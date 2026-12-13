@@ -3,7 +3,7 @@
 	"Version": 1,
 	"VersionName": "1.0.0",
 	"SemVersion": "1.0.0",
-	"GameVersion": ">=523335",
+	"GameVersion": ">=520140",
 	"FriendlyName": "Pioneer Toolkit",
 	"Description": "All-in-one cheat and utility menu: fly, no cost, teleports, mass upgrade, node upgrade, fill/trash buttons and more. Single player only.",
 	"Category": "Modding",
@@ -27,7 +27,7 @@
 		{
 			"Name": "SML",
 			"Enabled": true,
-			"SemVersion": "^3.12.0"
+			"SemVersion": "^3.12.1"
 		},
 		{
 			"Name": "EnhancedInput",
