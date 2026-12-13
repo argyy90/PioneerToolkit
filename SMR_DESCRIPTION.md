@@ -2,6 +2,8 @@
   Texts for the mod page on https://ficsit.app (not part of the mod itself).
   Short description: copy the line under "Short description".
   Full description: copy everything under "Full description" into the description field (Markdown).
+  AI Usage Transparency: copy the text under "AI Usage Transparency" into that field on ficsit.app.
+  Logo: Logo.png (512 x 512) in this folder.
 -->
 
 # Short description
@@ -63,10 +65,9 @@ You can also type `!menu` in the chat.
   worker thread, and a repair of broken conveyor chains when a save is loaded.
 - Turning an option off restores the game's own values.
 
-## Made with AI assistance
+## AI usage
 
-The code and the menu icons of this mod were created with the help of an AI assistant (Claude by Anthropic),
-directed, tested and reviewed by me.
+This mod was made with generative AI (Claude by Anthropic) - see the *AI Usage Transparency* section for details.
 
 ## Bugs, ideas, source
 
@@ -78,3 +79,20 @@ When reporting a crash, attach the crash report and `FactoryGame.log`.
 - Node upgrade prices are taken from the **NodeUpgrade** mod (MIT license, see `LICENSE-NodeUpgrade.txt`); the code is written from scratch.
 - The mass upgrade tool is inspired by the **MassUpgrade** mod; no code was copied.
 - Thanks to the Satisfactory Modding team for SML and the documentation.
+
+# AI Usage Transparency
+
+Generative AI (Claude by Anthropic) was used for the following parts of this mod:
+
+- **Source code:** the C++ source code was written by generative AI. I defined the features, tested every build in game,
+  reported bugs and decided on all changes; the AI wrote and changed the code.
+- **Mod art assets:** all menu icons (sidebar icons, fill/trash icons, mass upgrade tool icon) were created with AI.
+- **Mod page assets:** the mod logo was created with AI.
+- **Text:** the mod page description, the README and the patch notes were written with AI assistance and reviewed by me.
+  The in-game menu texts and tooltips were also written by AI.
+
+Not used:
+
+- The mod does **not** give players access to generative AI at runtime.
+- There are no translations (English only).
+- Node upgrade prices come from the NodeUpgrade mod (MIT license), not from AI.

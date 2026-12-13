@@ -1,3 +1,5 @@
+<img src="Logo.png" width="128" alt="Pioneer Toolkit logo">
+
 # Pioneer Toolkit
 
 All-in-one cheat and utility menu for **Satisfactory** (single player only).
@@ -28,8 +30,8 @@ Built with the Satisfactory Mod Loader (SML 3.12, Unreal Engine 5.6 CSS).
 
 ## Made with AI assistance
 
-The code and the menu icons were created with the help of an AI assistant (Claude by Anthropic),
-directed, tested and reviewed by the author.
+The source code, the menu icons, the logo and the texts were created with generative AI (Claude by Anthropic),
+directed, tested and reviewed by the author. Details: see the *AI Usage Transparency* section in `SMR_DESCRIPTION.md`.
 
 ## Credits
 
