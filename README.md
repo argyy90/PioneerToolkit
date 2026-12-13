@@ -38,3 +38,7 @@ directed, tested and reviewed by the author. Details: see the *AI Usage Transpar
 - Node upgrade prices are taken from the *NodeUpgrade* mod (MIT license, see `LICENSE-NodeUpgrade.txt`).
   The node upgrade code itself is written from scratch.
 - The mass upgrade tool is inspired by the *MassUpgrade* mod; no code was copied.
+
+## License
+
+MIT, see `LICENSE`. The node upgrade prices taken from the NodeUpgrade mod are under its own MIT license (`LICENSE-NodeUpgrade.txt`).
