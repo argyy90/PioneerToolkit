@@ -8,7 +8,7 @@
 
 # Short description
 
-All-in-one cheat and utility menu: fly, no cost, teleports, game speed, mass upgrade, node upgrade, fill/trash buttons and more. Single player only.
+All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, fill/trash buttons and more. Single player only.
 
 # Full description
 

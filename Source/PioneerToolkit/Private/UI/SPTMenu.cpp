@@ -703,6 +703,17 @@ FVector2D SPTMenu::GetInfoPopupPosition() const
 	return Pos;
 }
 
+/** a path for display without the user's own folders: C:/Users/<name>/AppData/Local/... -> %LOCALAPPDATA%/... */
+static FString PT_ShortPath(const FString& Path)
+{
+	FString Full = FPaths::ConvertRelativePathToFull(Path);
+	FPaths::NormalizeFilename(Full);
+	FString Local = FPlatformMisc::GetEnvironmentVariable(TEXT("LOCALAPPDATA"));
+	FPaths::NormalizeFilename(Local);
+	if (!Local.IsEmpty() && Full.StartsWith(Local, ESearchCase::IgnoreCase)) return TEXT("%LOCALAPPDATA%") + Full.Mid(Local.Len());
+	return Full;
+}
+
 TSharedRef<SWidget> SPTMenu::MakeNote(const FText& Text)
 {
 	// always visible small text (lists, command overview)
@@ -2691,7 +2702,7 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 	TSharedRef<SWidget> Info = MakeGroup(LOCTEXT("GrpInfo", "Info"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("Version", "Pioneer Toolkit 1.0"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeNote(FText::Format(LOCTEXT("SettingsFile", "Settings and fly speeds: {0}"), FText::FromString(FPTSettings::GetFilePath())))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(FText::Format(LOCTEXT("SettingsFile", "Settings and fly speeds: {0}"), FText::FromString(PT_ShortPath(FPTSettings::GetFilePath()))))]);
 
 	TSharedRef<SWidget> Keys = MakeGroup(LOCTEXT("GrpKeys", "Key bindings"),
 		SNew(SVerticalBox)

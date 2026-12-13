@@ -405,6 +405,19 @@ void APTSubsystem::EnforceGameChatHidden()
 			// the game shows its window again for every new message: invisible and transparent, checked every frame
 			if (Widget->GetRenderOpacity() != 0.f) Widget->SetRenderOpacity(0.f);
 			if (Widget->GetVisibility() != ESlateVisibility::Collapsed) Widget->SetVisibility(ESlateVisibility::Collapsed);
+			// the game opened its own (hidden) chat, e.g. the Enter that confirmed a value in a machine window also
+			// reached the game's chat key: its invisible input line had the keyboard and nothing else worked.
+			// Give the input back to the game.
+			if (!bChatOpen && Widget->HasFocusedDescendants())
+			{
+				if (APlayerController* PC = GetLocalPC())
+				{
+					PC->SetInputMode(FInputModeGameOnly());
+					PC->SetShowMouseCursor(false);
+				}
+				if (FSlateApplication::IsInitialized()) FSlateApplication::Get().SetAllUserFocusToGameViewport();
+				UE_LOG(LogPioneerToolkit, Display, TEXT("Chat: the game's hidden chat took the keyboard, input given back to the game"));
+			}
 		}
 		else
 		{
