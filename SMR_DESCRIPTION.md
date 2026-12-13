@@ -71,7 +71,7 @@ This mod was made with generative AI (Claude by Anthropic) - see the *AI Usage T
 
 ## Bugs, ideas, source
 
-Source code and bug reports: https://github.com/argyy90/PioneerToolkit (please open an *Issue*).
+Source code and bug reports: https://github.com/argyy90/PioneerToolkit (please open an *Issue*), or on Discord: `.argyy`
 When reporting a crash, attach the crash report and `FactoryGame.log`.
 
 ## Credits
