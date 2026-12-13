@@ -20,6 +20,18 @@ Built with the Satisfactory Mod Loader (SML 3.12, Unreal Engine 5.6 CSS).
 - **Chat:** own chat window with history and commands (`!menu`, `!fly`, `!tp`, `!speed`, ...)
 - **Keys:** all main actions can be bound in Settings
 
+## Screenshots
+
+<img src="docs/screenshots/factory.png" width="420" alt="Factory">
+<img src="docs/screenshots/movement.png" width="420" alt="Movement and player">
+<img src="docs/screenshots/teleports.png" width="420" alt="Teleports">
+<img src="docs/screenshots/research.png" width="420" alt="Research">
+<img src="docs/screenshots/items.png" width="420" alt="Items">
+<img src="docs/screenshots/world.png" width="420" alt="World">
+<img src="docs/screenshots/display.png" width="420" alt="Display and map">
+<img src="docs/screenshots/chat.png" width="420" alt="Chat">
+<img src="docs/screenshots/settings.png" width="420" alt="Keys and settings">
+
 ## Building
 
 1. Set up the SML modding project (Unreal Engine 5.6 CSS) as described in the

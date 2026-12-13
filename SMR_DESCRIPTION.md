@@ -57,6 +57,44 @@ You can also type `!menu` in the chat.
 **Keys**
 - Menu, Node Upgrade, chat, game speed, stopwatch, heal and fly can be bound
 
+## Screenshots
+
+**Factory**
+
+![Factory](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/factory.png)
+
+**Movement and player**
+
+![Movement and player](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/movement.png)
+
+**Teleports**
+
+![Teleports](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/teleports.png)
+
+**Research**
+
+![Research](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/research.png)
+
+**Items**
+
+![Items](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/items.png)
+
+**World**
+
+![World](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/world.png)
+
+**Display and map**
+
+![Display and map](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/display.png)
+
+**Chat**
+
+![Chat](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/chat.png)
+
+**Keys and settings**
+
+![Keys and settings](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/settings.png)
+
 ## Good to know
 
 - **Single player only.** The mod is not made for multiplayer or dedicated servers.
