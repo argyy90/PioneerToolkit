@@ -2,6 +2,8 @@
 // on top of the game UI, next to those windows, so the game's own layout is never changed.
 
 #include "PTSubsystem.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "PTPerf.h"
 #include "PTLog.h"
 
@@ -160,7 +162,9 @@ void APTSubsystem::InjectMamButton(UUserWidget* NodeInfo)
 
 void APTSubsystem::DumpGameUIOnce(UUserWidget* Widget)
 {
-	if (!Widget || DumpedGameUIClasses.Contains(Widget->GetClass()->GetFName())) return;
+	// development help: the widget tree of a game window in the log, only with -PioneerToolkitDumpUI on the command line
+	static const bool bDump = FParse::Param(FCommandLine::Get(), TEXT("PioneerToolkitDumpUI"));
+	if (!bDump || !Widget || DumpedGameUIClasses.Contains(Widget->GetClass()->GetFName())) return;
 	DumpedGameUIClasses.Add(Widget->GetClass()->GetFName());
 	UE_LOG(LogPioneerToolkit, Display, TEXT("[UI] ---- widget tree of %s ----"), *Widget->GetClass()->GetName());
 	int32 Lines = 0;

@@ -1,0 +1,80 @@
+<!--
+  Texts for the mod page on https://ficsit.app (not part of the mod itself).
+  Short description: copy the line under "Short description".
+  Full description: copy everything under "Full description" into the description field (Markdown).
+-->
+
+# Short description
+
+All-in-one cheat and utility menu: fly, no cost, teleports, game speed, mass upgrade, node upgrade, fill/trash buttons and more. Single player only.
+
+# Full description
+
+**Pioneer Toolkit** is an all-in-one cheat and utility menu for single player. Everything is switched on and off in one
+in-game menu – nothing is active until you turn it on.
+
+**Getting started:** press **Insert** in game to open the menu (the key can be changed under *Settings → Keys*).
+You can also type `!menu` in the chat.
+
+## Features
+
+**Movement**
+- Fly (double-tap Space after landing), no clip, fly speed presets, on-screen fly bar
+- Teleports: save locations, star favorites, `!tp <name>`, *Back* to where you came from
+
+**Player**
+- Invincible, heal me, no fall damage, no radiation, no ammo, one hit kill
+- Health bars above creatures (enemies and passive ones, with filter)
+
+**Factory**
+- No cost, no power, no fuel
+- Unlimited length for belts, pipes, lifts, power wires and vehicle paths (long paths are split into normal pieces automatically)
+- Stubby lifts: short lifts everywhere, not only between stacked splitters
+- Fill / trash buttons in machine, generator, container and vehicle windows
+- All nodes pure, **Node Upgrade** (look at a node and press Y: upgrade or downgrade its purity)
+- **Mass upgrade tool**: upgrade (or downgrade) whole belt, pipe and power networks with one click, cost and refund shown first
+- AWESOME Sink takes everything, trash everything
+
+**Vehicles**
+- Full speed in curves and uphill for self-driving trucks, tractors and explorers, and for trains
+
+**Research**
+- No research time, hard drive time slider, unlock or unresearch milestones and MAM research from a browser
+
+**Items**
+- Give any item, favorites bar on screen
+
+**World & display**
+- Game speed (with key), time of day and pause, forced weather, no fog
+- Resources and collectibles (slugs, somersloops, mercer spheres, hard drives) on the map, with filters
+- Time bar, FPS, stopwatch, performance graph with spike log
+
+**Chat**
+- Optional own chat window with history, copyable text and commands (`!menu`, `!fly`, `!tp`, `!speed`, `!day`, ...)
+
+**Keys**
+- Menu, Node Upgrade, chat, game speed, stopwatch, heal and fly can be bound
+
+## Good to know
+
+- **Single player only.** The mod is not made for multiplayer or dedicated servers.
+- Settings are stored in `Saved/PioneerToolkit*.json` (game saves are not changed by the settings).
+- Two small fixes are always active: a guard against a known game crash when a broken conveyor chain is rebuilt on a
+  worker thread, and a repair of broken conveyor chains when a save is loaded.
+- Turning an option off restores the game's own values.
+
+## Made with AI assistance
+
+The code and the menu icons of this mod were created with the help of an AI assistant (Claude by Anthropic),
+directed, tested and reviewed by me.
+
+## Bugs, ideas, source
+
+Source code and bug reports: https://github.com/argyy90/PioneerToolkit (please open an *Issue*).
+When reporting a crash, attach the crash report and `FactoryGame.log`.
+
+## Credits
+
+- Node upgrade prices are taken from the **NodeUpgrade** mod (MIT license, see `LICENSE-NodeUpgrade.txt`); the code is written from scratch.
+- The mass upgrade tool is inspired by the **MassUpgrade** mod; no code was copied.
+- Thanks to the Satisfactory Modding team for SML and the documentation.

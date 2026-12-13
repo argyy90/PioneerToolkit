@@ -2619,7 +2619,7 @@ TSharedRef<SWidget> SPTMenu::MakeChatPage()
 
 	TSharedRef<SWidget> Behaviour = MakeGroup(LOCTEXT("GrpChat", "Chat"),
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("OwnChat", "Toolkit chat window"), PT_SUB_CALL(S->GetOwnChat(), true), PT_SUB_SET(SetOwnChat), LOCTEXT("TipSetOwnChat", "Use the toolkit chat instead of the game chat"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("OwnChat", "Toolkit chat window"), PT_SUB_CALL(S->GetOwnChat(), false), PT_SUB_SET(SetOwnChat), LOCTEXT("TipSetOwnChat", "Use the toolkit chat instead of the game chat"))]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			MakeFloatSlider(LOCTEXT("ChatFade", "New messages visible for"), 3.f, 61.f, &FPTSettings::ChatFadeSeconds,
@@ -2690,7 +2690,7 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 
 	TSharedRef<SWidget> Info = MakeGroup(LOCTEXT("GrpInfo", "Info"),
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("Version", "Pioneer Toolkit 0.5"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("Version", "Pioneer Toolkit 1.0"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeNote(FText::Format(LOCTEXT("SettingsFile", "Settings and fly speeds: {0}"), FText::FromString(FPTSettings::GetFilePath())))]);
 
 	TSharedRef<SWidget> Keys = MakeGroup(LOCTEXT("GrpKeys", "Key bindings"),

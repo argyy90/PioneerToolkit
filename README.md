@@ -1,6 +1,7 @@
 # Pioneer Toolkit
 
-Personal all-in-one cheat and utility menu for **Satisfactory** (single player).
+All-in-one cheat and utility menu for **Satisfactory** (single player only).
+Open the menu in game with **Insert** (or type `!menu` in the chat).
 Built with the Satisfactory Mod Loader (SML 3.12, Unreal Engine 5.6 CSS).
 
 ## Features (overview)
@@ -24,6 +25,11 @@ Built with the Satisfactory Mod Loader (SML 3.12, Unreal Engine 5.6 CSS).
 2. Put this folder at `SatisfactoryModLoader/Mods/PioneerToolkit`.
 3. Build with **Alpakit** ("Alpakit Dev PioneerToolkit").
    After changing `Config/AccessTransformers.ini` or `PioneerToolkit.Build.cs`, restart the editor before building.
+
+## Made with AI assistance
+
+The code and the menu icons were created with the help of an AI assistant (Claude by Anthropic),
+directed, tested and reviewed by the author.
 
 ## Credits
 

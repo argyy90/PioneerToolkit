@@ -90,7 +90,7 @@ void FPTSettings::SetDefaults()
 	HiddenCreatures.Reset();
 	bCreatureNames[0] = bCreatureNames[1] = true;
 	bCreatureNumbers[0] = bCreatureNumbers[1] = true;
-	bOwnChat = true;
+	bOwnChat = false;
 	bInfButtons = true;
 	ChatPosMode = 0;
 	ChatPos = FVector2D(24.f, 400.f);
@@ -103,7 +103,7 @@ void FPTSettings::SetDefaults()
 	ChatFadeSeconds = 12.f;
 	bChatTimestamps = true;
 	bChatHideSystem = false;
-	bChatSaveLog = true;
+	bChatSaveLog = false;
 	FavoriteItems.Reset();
 	bFavBarVisible = false;
 	bFavBarLocked = false;

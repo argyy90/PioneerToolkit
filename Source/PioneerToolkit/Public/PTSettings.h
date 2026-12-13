@@ -100,7 +100,7 @@ struct FPTSettings
 	/** [0] enemies, [1] passive creatures */
 	bool bCreatureNames[2] = { true, true };
 	bool bCreatureNumbers[2] = { true, true };
-	bool bOwnChat = true;
+	bool bOwnChat = false;
 	/** fill / trash buttons on machine and container windows */
 	bool bInfButtons = true;
 	/** Chat window: 0 bottom left, 1 middle left, 2 bottom right, 3 middle right, 4 free (dragged) */
@@ -118,7 +118,7 @@ struct FPTSettings
 	float ChatFadeSeconds = 12.f;
 	bool bChatTimestamps = true;
 	bool bChatHideSystem = false;
-	bool bChatSaveLog = true;
+	bool bChatSaveLog = false;
 	/** Favorite items (class names) in the order they were marked */
 	TArray<FString> FavoriteItems;
 	/** On-screen favorites bar */
