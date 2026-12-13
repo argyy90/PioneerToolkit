@@ -1,0 +1,50 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class UFGCharacterMovementComponent;
+class AFGPlayerState;
+class UFGSchematic;
+class AFGResourceNode;
+class UWorld;
+class AFGPlayerController;
+class AFGCharacterBase;
+class UCurveFloat;
+
+/** Only place that touches private game members (friend via Config/AccessTransformers.ini). */
+class FPTGameAccess
+{
+public:
+	static void SetFlySpeeds(UFGCharacterMovementComponent* Movement, float SprintSpeed, float VerticalSpeed, float VerticalSprintSpeed);
+	static bool GetGodMode(const AFGPlayerState* PlayerState);
+	static float GetTimeToComplete(const UFGSchematic* Schematic);
+	static void SetTimeToComplete(UFGSchematic* Schematic, float Seconds);
+	/** Level purity of the node (without overrides, e.g. from Node Upgrade) */
+	static uint8 GetBasePurity(const AFGResourceNode* Node);
+	/** Purity override of the node (RP_MAX = none). Saved with the game. */
+	static uint8 GetPurityOverride(const AFGResourceNode* Node);
+	/** Recompute extraction rates of all miners, extractors, well pressurizers and geothermal generators */
+	static void RefreshAllExtractors(UWorld* World);
+	/** Node upgrade: recompute only the machines on these nodes (extractors, geothermal generators) */
+	static void RefreshBuildingsOn(UWorld* World, const TSet<AFGResourceNode*>& Nodes);
+	/** the geyser a geothermal generator stands on */
+	static class AActor* GetGeoThermalNode(const class AFGBuildableGeneratorGeoThermal* Generator);
+	/** mass upgrade: how many "units" a buildable counts as (belt / pipe length), and the spline of an upgrade hologram */
+	static int32 RefundMultiplier(const class AFGBuildable* Buildable);
+	/** chain actors of belt tick groups whose belts point to another chain actor (the game only repairs that on worker threads, and crashes) */
+	static void FindBrokenTickGroupChains(UWorld* World, TSet<class AFGConveyorChainActor*>& OutChains);
+	static void UpdateBeltHologramSpline(class AFGConveyorBeltHologram* Hologram, const struct FHitResult& Hit);
+	static void UpdatePipeHologramSpline(class AFGPipelineHologram* Hologram, const struct FHitResult& Hit);
+	/** Sends a chat line like the game's chat box (SML chat commands included) */
+	static void EnterChatMessage(AFGPlayerController* PC, const FString& Text);
+	static UCurveFloat* GetFallDamageOverride(const AFGCharacterBase* Character);
+	/** One hit kill: damage the player does to a creature is raised so it dies (GPTOneHitKill) */
+	static void InstallOneHitKillHook();
+	/** conveyor lift hologram height limit; returns the value before */
+	static float SetLiftMaxHeight(class AFGConveyorLiftHologram* Hologram, float MaxHeight);
+	/** stubby lifts: minimum height of a lift hologram (returns the value before), and the short minimum the game
+	 *  uses between two stacked splitters / mergers */
+	static float SetLiftMinHeight(class AFGConveyorLiftHologram* Hologram, float MinHeight);
+	static float GetLiftMinHeightVertical(const class AFGConveyorLiftHologram* Hologram);
+	static float GetLiftStepHeight(const class AFGConveyorLiftHologram* Hologram);
+};

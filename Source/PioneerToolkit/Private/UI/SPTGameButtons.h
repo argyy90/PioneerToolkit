@@ -1,0 +1,46 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Widgets/SCompoundWidget.h"
+
+class APTSubsystem;
+class UUserWidget;
+class UWidget;
+
+/**
+ * Floating "unlock / unresearch" buttons drawn on top of the game UI, next to the MAM node info and the HUB window.
+ * Positions follow the game widgets every frame.
+ */
+class SPTGameButtons : public SCompoundWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SPTGameButtons) {}
+		SLATE_ARGUMENT(APTSubsystem*, Subsystem)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs);
+	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
+
+private:
+	struct FTarget
+	{
+		TWeakObjectPtr<UUserWidget> GameWidget;
+		FVector2D Position = FVector2D::ZeroVector;
+		FVector2D Size = FVector2D(320.f, 40.f);
+		bool bVisible = false;
+	};
+
+	TSharedRef<SWidget> MakeButton(int32 Kind);
+	UClass* GetSchematic(int32 Kind) const;
+	bool IsUnlocked(int32 Kind) const;
+	FReply OnClicked(int32 Kind);
+
+	TWeakObjectPtr<APTSubsystem> Subsystem;
+	FTarget Targets[2];
+	FText LastResult;
+	/** Position of the HUB button relative to the HUB window, taken from the "Select Milestone" tab */
+	FVector2D HubOffset = FVector2D::ZeroVector;
+	FVector2D HubSize = FVector2D(330.f, 46.f);
+	bool bHaveHubOffset = false;
+	double LastResultTime = -100.0;
+};

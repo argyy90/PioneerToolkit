@@ -1,0 +1,431 @@
+#include "PTSettings.h"
+
+#include "Dom/JsonObject.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+
+static FLinearColor PT_ColorFromHex(const FString& Hex, const FLinearColor& Fallback)
+{
+	if (Hex.IsEmpty()) return Fallback;
+	return FLinearColor::FromSRGBColor(FColor::FromHex(Hex));
+}
+
+static FString PT_ColorToHex(const FLinearColor& C)
+{
+	return C.ToFColor(true).ToHex();
+}
+
+FString FPTSettings::GetFilePath()
+{
+	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("PioneerToolkit.json"));
+}
+
+void FPTSettings::SetDefaults()
+{
+	FlyPresets.Reset();
+	auto Add = [this](const TCHAR* Key, const TCHAR* Label, float Speed, const FLinearColor& Color)
+	{
+		FPTFlyPreset P;
+		P.Key = Key; P.Label = Label; P.Speed = Speed; P.SprintMultiplier = 3.f; P.Color = Color;
+		FlyPresets.Add(P);
+	};
+	Add(TEXT("s"),  TEXT("slow"),   10.f,   FLinearColor::White);
+	Add(TEXT("m"),  TEXT("medium"), 40.f,   FLinearColor::FromSRGBColor(FColor(255, 140, 26)));
+	Add(TEXT("f"),  TEXT("fast"),   100.f,  FLinearColor::FromSRGBColor(FColor(51, 153, 255)));
+	Add(TEXT("vf"), TEXT("insane"), 1000.f, FLinearColor::FromSRGBColor(FColor(166, 77, 255)));
+	ActiveFlyPreset = 1;
+	MenuKey = EKeys::Insert;
+	NodeUpgradeKey = EKeys::Y;
+	ChatKey = EKeys::Enter;
+	GameSpeedKey = FKey();
+	GameSpeed = 2.f;
+	bShowGameSpeedHud = true;
+	ForcedWeather = 0;
+	StopwatchKey = FKey();
+	HealKey = FKey();
+	FlyKey = FKey();
+	StopwatchShowSeconds = 5.f;
+	bStopwatchLocked = false;
+	StopwatchPos = FVector2D(40.f, 140.f);
+	bPerfBarOn = false;
+	bPerfBarLocked = false;
+	PerfBarPos = FVector2D(40.f, 300.f);
+	Accent = FLinearColor::FromSRGBColor(FColor(0, 210, 225));
+	bShowFps = false;
+	bShowFlyHud = true;
+	bFlyEnabled = false;
+	bNoClip = false;
+	LastTab = 0;
+	bNoResearchTime = false;
+	HardDriveTime = -1.f;
+	bNoFog = false;
+	bShowResourcesOnMap = false;
+	HiddenResources.Reset();
+	bResPurity[0] = bResPurity[1] = bResPurity[2] = true;
+	bShowCollectibles = false;
+	for (bool& b : bCollectibleShown) b = true;
+	bNoCost = false;
+	bNoPower = false;
+	bNoFuel = false;
+	bGod = false;
+	bTimeOfDayPaused = false;
+	bAllNodesPure = false;
+	bNodeUpgradeEnabled = true;
+	bNoFallDamage = false;
+	bNoAmmo = false;
+	bSinkEverything = false;
+	bBeltLengthUnlimited = false;
+	bStubbyLifts = false;
+	bVehicleCurveFullSpeed = bVehicleSlopeFullSpeed = bTrainCurveFullSpeed = bTrainSlopeFullSpeed = false;
+	bMassUpgradeTool = false;
+	bTrashEverything = false;
+	bNoRadiation = false;
+	bOneHitKill = false;
+	bShowEnemyHealth = false;
+	bShowTimeBar = false;
+	bShowFriendlyHealth = false;
+	HiddenCreatures.Reset();
+	bCreatureNames[0] = bCreatureNames[1] = true;
+	bCreatureNumbers[0] = bCreatureNumbers[1] = true;
+	bOwnChat = true;
+	bInfButtons = true;
+	ChatPosMode = 0;
+	ChatPos = FVector2D(24.f, 400.f);
+	bChatLocked = false;
+	ChatWidth = 620.f;
+	ChatHeight = 300.f;
+	ChatFontSize = 11;
+	ChatBgOpacity = 0.f;
+	TimeBarBgOpacity = 0.45f;
+	ChatFadeSeconds = 12.f;
+	bChatTimestamps = true;
+	bChatHideSystem = false;
+	bChatSaveLog = true;
+	FavoriteItems.Reset();
+	bFavBarVisible = false;
+	bFavBarLocked = false;
+	bFavBarVertical = false;
+	FavBarPos = FVector2D(40.f, 220.f);
+	bFlyBarVisible = false;
+	bFlyBarLocked = false;
+	bFlyBarVertical = false;
+	FlyBarPos = FVector2D(40.f, 300.f);
+	bTpBarVisible = false;
+	bTpBarLocked = false;
+	bTpBarVertical = false;
+	TpBarPos = FVector2D(40.f, 380.f);
+	GiveAmount = 100;
+	WindowOffset = FVector2D::ZeroVector;
+}
+
+void FPTSettings::Load()
+{
+	SetDefaults();
+
+	FString Text;
+	if (!FFileHelper::LoadFileToString(Text, *GetFilePath()))
+	{
+		Save(); // write defaults so the user can edit them
+		return;
+	}
+
+	TSharedPtr<FJsonObject> Root;
+	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
+	if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+	{
+		return;
+	}
+
+	const TArray<TSharedPtr<FJsonValue>>* Presets = nullptr;
+	if (Root->TryGetArrayField(TEXT("flyPresets"), Presets) && Presets && Presets->Num() > 0)
+	{
+		FlyPresets.Reset();
+		for (const TSharedPtr<FJsonValue>& V : *Presets)
+		{
+			const TSharedPtr<FJsonObject> O = V.IsValid() ? V->AsObject() : nullptr;
+			if (!O.IsValid()) continue;
+			FPTFlyPreset P;
+			P.Key = O->GetStringField(TEXT("key"));
+			P.Label = O->HasField(TEXT("label")) ? O->GetStringField(TEXT("label")) : P.Key;
+			P.Speed = (float)O->GetNumberField(TEXT("speed"));
+			P.SprintMultiplier = O->HasField(TEXT("sprintMultiplier")) ? (float)O->GetNumberField(TEXT("sprintMultiplier")) : 3.f;
+			P.Color = PT_ColorFromHex(O->HasField(TEXT("color")) ? O->GetStringField(TEXT("color")) : FString(), FLinearColor::White);
+			FlyPresets.Add(P);
+		}
+	}
+
+	int32 Active = ActiveFlyPreset;
+	if (Root->TryGetNumberField(TEXT("activeFlyPreset"), Active))
+	{
+		ActiveFlyPreset = FMath::Clamp(Active, 0, FMath::Max(0, FlyPresets.Num() - 1));
+	}
+
+	auto ReadKey = [&Root](const TCHAR* Field, FKey& Out)
+	{
+		FString KeyName;
+		if (Root->TryGetStringField(Field, KeyName))
+		{
+			const FKey Key(*KeyName);
+			if (Key.IsValid()) Out = Key;
+		}
+	};
+	ReadKey(TEXT("menuKey"), MenuKey);
+	ReadKey(TEXT("nodeUpgradeKey"), NodeUpgradeKey);
+	ReadKey(TEXT("chatKey"), ChatKey);
+	ReadKey(TEXT("gameSpeedKey"), GameSpeedKey);
+	ReadKey(TEXT("stopwatchKey"), StopwatchKey);
+	ReadKey(TEXT("healKey"), HealKey);
+	ReadKey(TEXT("flyKey"), FlyKey);
+	double SwShow = StopwatchShowSeconds;
+	if (Root->TryGetNumberField(TEXT("stopwatchShowSeconds"), SwShow)) StopwatchShowSeconds = FMath::Clamp((float)SwShow, 1.f, 61.f);
+	Root->TryGetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);
+	double SwX = StopwatchPos.X, SwY = StopwatchPos.Y;
+	if (Root->TryGetNumberField(TEXT("stopwatchX"), SwX) && Root->TryGetNumberField(TEXT("stopwatchY"), SwY)) StopwatchPos = FVector2D(SwX, SwY);
+	Root->TryGetBoolField(TEXT("perfBarOn"), bPerfBarOn);
+	Root->TryGetBoolField(TEXT("perfBarLocked"), bPerfBarLocked);
+	double PerfX = PerfBarPos.X, PerfY = PerfBarPos.Y;
+	if (Root->TryGetNumberField(TEXT("perfBarX"), PerfX) && Root->TryGetNumberField(TEXT("perfBarY"), PerfY)) PerfBarPos = FVector2D(PerfX, PerfY);
+	double Speed = GameSpeed;
+	if (Root->TryGetNumberField(TEXT("gameSpeed"), Speed)) GameSpeed = FMath::Clamp((float)Speed, 1.f, 10.f);
+
+	FString AccentHex;
+	if (Root->TryGetStringField(TEXT("accent"), AccentHex))
+	{
+		Accent = PT_ColorFromHex(AccentHex, Accent);
+	}
+
+	Root->TryGetBoolField(TEXT("showFps"), bShowFps);
+	Root->TryGetBoolField(TEXT("showFlyHud"), bShowFlyHud);
+	Root->TryGetBoolField(TEXT("flyEnabled"), bFlyEnabled);
+	Root->TryGetNumberField(TEXT("lastTab"), LastTab);
+	Root->TryGetBoolField(TEXT("noResearchTime"), bNoResearchTime);
+	double Hdd = HardDriveTime;
+	if (Root->TryGetNumberField(TEXT("hardDriveTime"), Hdd)) HardDriveTime = (float)Hdd;
+	Root->TryGetBoolField(TEXT("noFog"), bNoFog);
+	Root->TryGetBoolField(TEXT("noCost"), bNoCost);
+	Root->TryGetBoolField(TEXT("noPower"), bNoPower);
+	Root->TryGetBoolField(TEXT("noFuel"), bNoFuel);
+	Root->TryGetBoolField(TEXT("invincible"), bGod);
+	Root->TryGetBoolField(TEXT("pauseTimeOfDay"), bTimeOfDayPaused);
+	Root->TryGetBoolField(TEXT("allNodesPure"), bAllNodesPure);
+	Root->TryGetBoolField(TEXT("nodeUpgradeEnabled"), bNodeUpgradeEnabled);
+	Root->TryGetBoolField(TEXT("noFallDamage"), bNoFallDamage);
+	Root->TryGetBoolField(TEXT("noAmmo"), bNoAmmo);
+	Root->TryGetBoolField(TEXT("sinkEverything"), bSinkEverything);
+	Root->TryGetBoolField(TEXT("beltLengthUnlimited"), bBeltLengthUnlimited);
+	Root->TryGetBoolField(TEXT("stubbyLifts"), bStubbyLifts);
+	Root->TryGetBoolField(TEXT("vehicleCurveFullSpeed"), bVehicleCurveFullSpeed);
+	Root->TryGetBoolField(TEXT("vehicleSlopeFullSpeed"), bVehicleSlopeFullSpeed);
+	Root->TryGetBoolField(TEXT("trainCurveFullSpeed"), bTrainCurveFullSpeed);
+	Root->TryGetBoolField(TEXT("trainSlopeFullSpeed"), bTrainSlopeFullSpeed);
+	Root->TryGetBoolField(TEXT("massUpgradeTool"), bMassUpgradeTool);
+	Root->TryGetBoolField(TEXT("trashEverything"), bTrashEverything);
+	Root->TryGetBoolField(TEXT("noRadiation"), bNoRadiation);
+	Root->TryGetBoolField(TEXT("oneHitKill"), bOneHitKill);
+	Root->TryGetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
+	Root->TryGetBoolField(TEXT("showTimeBar"), bShowTimeBar);
+	Root->TryGetBoolField(TEXT("showFriendlyHealth"), bShowFriendlyHealth);
+	for (int32 i = 0; i < 2; ++i)
+	{
+		Root->TryGetBoolField(FString::Printf(TEXT("creatureNames%d"), i), bCreatureNames[i]);
+		Root->TryGetBoolField(FString::Printf(TEXT("creatureNumbers%d"), i), bCreatureNumbers[i]);
+	}
+	const TArray<TSharedPtr<FJsonValue>>* HiddenCreatureList = nullptr;
+	if (Root->TryGetArrayField(TEXT("hiddenCreatures"), HiddenCreatureList) && HiddenCreatureList)
+	{
+		HiddenCreatures.Reset();
+		for (const TSharedPtr<FJsonValue>& V : *HiddenCreatureList)
+		{
+			FString Name;
+			if (V.IsValid() && V->TryGetString(Name) && !Name.IsEmpty()) HiddenCreatures.AddUnique(Name);
+		}
+	}
+	Root->TryGetBoolField(TEXT("ownChat"), bOwnChat);
+	Root->TryGetBoolField(TEXT("infButtons"), bInfButtons);
+	Root->TryGetNumberField(TEXT("chatPosMode"), ChatPosMode);
+	double ChatX = ChatPos.X, ChatY = ChatPos.Y;
+	if (Root->TryGetNumberField(TEXT("chatX"), ChatX) && Root->TryGetNumberField(TEXT("chatY"), ChatY)) ChatPos = FVector2D(ChatX, ChatY);
+	Root->TryGetBoolField(TEXT("chatLocked"), bChatLocked);
+	double ChatNum = 0.0;
+	if (Root->TryGetNumberField(TEXT("chatWidth"), ChatNum)) ChatWidth = FMath::Clamp((float)ChatNum, 300.f, 1200.f);
+	if (Root->TryGetNumberField(TEXT("chatHeight"), ChatNum)) ChatHeight = FMath::Clamp((float)ChatNum, 100.f, 700.f);
+	Root->TryGetNumberField(TEXT("chatFontSize"), ChatFontSize);
+	ChatFontSize = FMath::Clamp(ChatFontSize, 8, 18);
+	if (Root->TryGetNumberField(TEXT("chatBgOpacity"), ChatNum)) ChatBgOpacity = FMath::Clamp((float)ChatNum, 0.f, 0.95f);
+	if (Root->TryGetNumberField(TEXT("timeBarBgOpacity"), ChatNum)) TimeBarBgOpacity = FMath::Clamp((float)ChatNum, 0.f, 1.f);
+	if (Root->TryGetNumberField(TEXT("chatFadeSeconds"), ChatNum)) ChatFadeSeconds = FMath::Clamp((float)ChatNum, 3.f, 61.f);
+	Root->TryGetBoolField(TEXT("chatTimestamps"), bChatTimestamps);
+	Root->TryGetBoolField(TEXT("chatHideSystem"), bChatHideSystem);
+	Root->TryGetBoolField(TEXT("chatSaveLog"), bChatSaveLog);
+	Root->TryGetBoolField(TEXT("showResourcesOnMap"), bShowResourcesOnMap);
+	Root->TryGetBoolField(TEXT("resImpure"), bResPurity[0]);
+	Root->TryGetBoolField(TEXT("resNormal"), bResPurity[1]);
+	Root->TryGetBoolField(TEXT("resPure"), bResPurity[2]);
+	Root->TryGetBoolField(TEXT("showCollectibles"), bShowCollectibles);
+	for (int32 i = 0; i < 6; ++i) Root->TryGetBoolField(FString::Printf(TEXT("collectible%d"), i), bCollectibleShown[i]);
+	const TArray<TSharedPtr<FJsonValue>>* Hidden = nullptr;
+	if (Root->TryGetArrayField(TEXT("hiddenResources"), Hidden) && Hidden)
+	{
+		HiddenResources.Reset();
+		for (const TSharedPtr<FJsonValue>& V : *Hidden)
+		{
+			FString Name;
+			if (V.IsValid() && V->TryGetString(Name) && !Name.IsEmpty()) HiddenResources.AddUnique(Name);
+		}
+	}
+	Root->TryGetBoolField(TEXT("showGameSpeedHud"), bShowGameSpeedHud);
+	Root->TryGetNumberField(TEXT("forcedWeather"), ForcedWeather);
+	Root->TryGetBoolField(TEXT("favBarVisible"), bFavBarVisible);
+	Root->TryGetBoolField(TEXT("favBarLocked"), bFavBarLocked);
+	Root->TryGetBoolField(TEXT("favBarVertical"), bFavBarVertical);
+	double FavX = FavBarPos.X, FavY = FavBarPos.Y;
+	if (Root->TryGetNumberField(TEXT("favBarX"), FavX) && Root->TryGetNumberField(TEXT("favBarY"), FavY)) FavBarPos = FVector2D(FavX, FavY);
+	Root->TryGetBoolField(TEXT("flyBarVisible"), bFlyBarVisible);
+	Root->TryGetBoolField(TEXT("flyBarLocked"), bFlyBarLocked);
+	Root->TryGetBoolField(TEXT("flyBarVertical"), bFlyBarVertical);
+	double FlyX = FlyBarPos.X, FlyY = FlyBarPos.Y;
+	if (Root->TryGetNumberField(TEXT("flyBarX"), FlyX) && Root->TryGetNumberField(TEXT("flyBarY"), FlyY)) FlyBarPos = FVector2D(FlyX, FlyY);
+	Root->TryGetBoolField(TEXT("tpBarVisible"), bTpBarVisible);
+	Root->TryGetBoolField(TEXT("tpBarLocked"), bTpBarLocked);
+	Root->TryGetBoolField(TEXT("tpBarVertical"), bTpBarVertical);
+	double TpX = TpBarPos.X, TpY = TpBarPos.Y;
+	if (Root->TryGetNumberField(TEXT("tpBarX"), TpX) && Root->TryGetNumberField(TEXT("tpBarY"), TpY)) TpBarPos = FVector2D(TpX, TpY);
+	const TArray<TSharedPtr<FJsonValue>>* Favorites = nullptr;
+	if (Root->TryGetArrayField(TEXT("favoriteItems"), Favorites) && Favorites)
+	{
+		FavoriteItems.Reset();
+		for (const TSharedPtr<FJsonValue>& V : *Favorites)
+		{
+			FString Name;
+			if (V.IsValid() && V->TryGetString(Name) && !Name.IsEmpty()) FavoriteItems.AddUnique(Name);
+		}
+	}
+	Root->TryGetNumberField(TEXT("giveAmount"), GiveAmount);
+}
+
+void FPTSettings::Save() const
+{
+	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+
+	TArray<TSharedPtr<FJsonValue>> Presets;
+	for (const FPTFlyPreset& P : FlyPresets)
+	{
+		TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
+		O->SetStringField(TEXT("key"), P.Key);
+		O->SetStringField(TEXT("label"), P.Label);
+		O->SetNumberField(TEXT("speed"), P.Speed);
+		O->SetNumberField(TEXT("sprintMultiplier"), P.SprintMultiplier);
+		O->SetStringField(TEXT("color"), PT_ColorToHex(P.Color));
+		Presets.Add(MakeShared<FJsonValueObject>(O));
+	}
+	Root->SetArrayField(TEXT("flyPresets"), Presets);
+	Root->SetNumberField(TEXT("activeFlyPreset"), ActiveFlyPreset);
+	Root->SetStringField(TEXT("menuKey"), MenuKey.GetFName().ToString());
+	Root->SetStringField(TEXT("nodeUpgradeKey"), NodeUpgradeKey.GetFName().ToString());
+	Root->SetStringField(TEXT("chatKey"), ChatKey.GetFName().ToString());
+	Root->SetStringField(TEXT("gameSpeedKey"), GameSpeedKey.IsValid() ? GameSpeedKey.GetFName().ToString() : FString());
+	Root->SetNumberField(TEXT("gameSpeed"), GameSpeed);
+	Root->SetStringField(TEXT("stopwatchKey"), StopwatchKey.IsValid() ? StopwatchKey.GetFName().ToString() : FString());
+	Root->SetStringField(TEXT("healKey"), HealKey.IsValid() ? HealKey.GetFName().ToString() : FString());
+	Root->SetStringField(TEXT("flyKey"), FlyKey.IsValid() ? FlyKey.GetFName().ToString() : FString());
+	Root->SetNumberField(TEXT("stopwatchShowSeconds"), StopwatchShowSeconds);
+	Root->SetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);
+	Root->SetNumberField(TEXT("stopwatchX"), StopwatchPos.X);
+	Root->SetNumberField(TEXT("stopwatchY"), StopwatchPos.Y);
+	Root->SetBoolField(TEXT("perfBarOn"), bPerfBarOn);
+	Root->SetBoolField(TEXT("perfBarLocked"), bPerfBarLocked);
+	Root->SetNumberField(TEXT("perfBarX"), PerfBarPos.X);
+	Root->SetNumberField(TEXT("perfBarY"), PerfBarPos.Y);
+	Root->SetStringField(TEXT("accent"), PT_ColorToHex(Accent));
+	Root->SetBoolField(TEXT("showFps"), bShowFps);
+	Root->SetBoolField(TEXT("showFlyHud"), bShowFlyHud);
+	Root->SetBoolField(TEXT("flyEnabled"), bFlyEnabled);
+	Root->SetNumberField(TEXT("lastTab"), LastTab);
+	Root->SetBoolField(TEXT("noResearchTime"), bNoResearchTime);
+	Root->SetNumberField(TEXT("hardDriveTime"), HardDriveTime);
+	Root->SetBoolField(TEXT("noFog"), bNoFog);
+	Root->SetBoolField(TEXT("noCost"), bNoCost);
+	Root->SetBoolField(TEXT("noPower"), bNoPower);
+	Root->SetBoolField(TEXT("noFuel"), bNoFuel);
+	Root->SetBoolField(TEXT("invincible"), bGod);
+	Root->SetBoolField(TEXT("pauseTimeOfDay"), bTimeOfDayPaused);
+	Root->SetBoolField(TEXT("allNodesPure"), bAllNodesPure);
+	Root->SetBoolField(TEXT("nodeUpgradeEnabled"), bNodeUpgradeEnabled);
+	Root->SetBoolField(TEXT("noFallDamage"), bNoFallDamage);
+	Root->SetBoolField(TEXT("noAmmo"), bNoAmmo);
+	Root->SetBoolField(TEXT("sinkEverything"), bSinkEverything);
+	Root->SetBoolField(TEXT("beltLengthUnlimited"), bBeltLengthUnlimited);
+	Root->SetBoolField(TEXT("stubbyLifts"), bStubbyLifts);
+	Root->SetBoolField(TEXT("vehicleCurveFullSpeed"), bVehicleCurveFullSpeed);
+	Root->SetBoolField(TEXT("vehicleSlopeFullSpeed"), bVehicleSlopeFullSpeed);
+	Root->SetBoolField(TEXT("trainCurveFullSpeed"), bTrainCurveFullSpeed);
+	Root->SetBoolField(TEXT("trainSlopeFullSpeed"), bTrainSlopeFullSpeed);
+	Root->SetBoolField(TEXT("massUpgradeTool"), bMassUpgradeTool);
+	Root->SetBoolField(TEXT("trashEverything"), bTrashEverything);
+	Root->SetBoolField(TEXT("noRadiation"), bNoRadiation);
+	Root->SetBoolField(TEXT("oneHitKill"), bOneHitKill);
+	Root->SetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
+	Root->SetBoolField(TEXT("showTimeBar"), bShowTimeBar);
+	Root->SetBoolField(TEXT("showFriendlyHealth"), bShowFriendlyHealth);
+	for (int32 i = 0; i < 2; ++i)
+	{
+		Root->SetBoolField(FString::Printf(TEXT("creatureNames%d"), i), bCreatureNames[i]);
+		Root->SetBoolField(FString::Printf(TEXT("creatureNumbers%d"), i), bCreatureNumbers[i]);
+	}
+	TArray<TSharedPtr<FJsonValue>> HiddenCreatureValues;
+	for (const FString& Name : HiddenCreatures) HiddenCreatureValues.Add(MakeShared<FJsonValueString>(Name));
+	Root->SetArrayField(TEXT("hiddenCreatures"), HiddenCreatureValues);
+	Root->SetBoolField(TEXT("ownChat"), bOwnChat);
+	Root->SetBoolField(TEXT("infButtons"), bInfButtons);
+	Root->SetNumberField(TEXT("chatPosMode"), ChatPosMode);
+	Root->SetNumberField(TEXT("chatX"), ChatPos.X);
+	Root->SetNumberField(TEXT("chatY"), ChatPos.Y);
+	Root->SetBoolField(TEXT("chatLocked"), bChatLocked);
+	Root->SetNumberField(TEXT("chatWidth"), ChatWidth);
+	Root->SetNumberField(TEXT("chatHeight"), ChatHeight);
+	Root->SetNumberField(TEXT("chatFontSize"), ChatFontSize);
+	Root->SetNumberField(TEXT("chatBgOpacity"), ChatBgOpacity);
+	Root->SetNumberField(TEXT("timeBarBgOpacity"), TimeBarBgOpacity);
+	Root->SetNumberField(TEXT("chatFadeSeconds"), ChatFadeSeconds);
+	Root->SetBoolField(TEXT("chatTimestamps"), bChatTimestamps);
+	Root->SetBoolField(TEXT("chatHideSystem"), bChatHideSystem);
+	Root->SetBoolField(TEXT("chatSaveLog"), bChatSaveLog);
+	Root->SetBoolField(TEXT("showResourcesOnMap"), bShowResourcesOnMap);
+	TArray<TSharedPtr<FJsonValue>> Hidden;
+	for (const FString& Name : HiddenResources) Hidden.Add(MakeShared<FJsonValueString>(Name));
+	Root->SetArrayField(TEXT("hiddenResources"), Hidden);
+	Root->SetBoolField(TEXT("resImpure"), bResPurity[0]);
+	Root->SetBoolField(TEXT("resNormal"), bResPurity[1]);
+	Root->SetBoolField(TEXT("resPure"), bResPurity[2]);
+	Root->SetBoolField(TEXT("showCollectibles"), bShowCollectibles);
+	for (int32 i = 0; i < 6; ++i) Root->SetBoolField(FString::Printf(TEXT("collectible%d"), i), bCollectibleShown[i]);
+	Root->SetBoolField(TEXT("showGameSpeedHud"), bShowGameSpeedHud);
+	Root->SetNumberField(TEXT("forcedWeather"), ForcedWeather);
+	TArray<TSharedPtr<FJsonValue>> Favorites;
+	for (const FString& Name : FavoriteItems) Favorites.Add(MakeShared<FJsonValueString>(Name));
+	Root->SetArrayField(TEXT("favoriteItems"), Favorites);
+	Root->SetBoolField(TEXT("favBarVisible"), bFavBarVisible);
+	Root->SetBoolField(TEXT("favBarLocked"), bFavBarLocked);
+	Root->SetBoolField(TEXT("favBarVertical"), bFavBarVertical);
+	Root->SetNumberField(TEXT("favBarX"), FavBarPos.X);
+	Root->SetNumberField(TEXT("favBarY"), FavBarPos.Y);
+	Root->SetBoolField(TEXT("flyBarVisible"), bFlyBarVisible);
+	Root->SetBoolField(TEXT("flyBarLocked"), bFlyBarLocked);
+	Root->SetBoolField(TEXT("flyBarVertical"), bFlyBarVertical);
+	Root->SetNumberField(TEXT("flyBarX"), FlyBarPos.X);
+	Root->SetNumberField(TEXT("flyBarY"), FlyBarPos.Y);
+	Root->SetBoolField(TEXT("tpBarVisible"), bTpBarVisible);
+	Root->SetBoolField(TEXT("tpBarLocked"), bTpBarLocked);
+	Root->SetBoolField(TEXT("tpBarVertical"), bTpBarVertical);
+	Root->SetNumberField(TEXT("tpBarX"), TpBarPos.X);
+	Root->SetNumberField(TEXT("tpBarY"), TpBarPos.Y);
+	Root->SetNumberField(TEXT("giveAmount"), GiveAmount);
+
+	FString Out;
+	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
+	FJsonSerializer::Serialize(Root, Writer);
+	FFileHelper::SaveStringToFile(Out, *GetFilePath());
+}

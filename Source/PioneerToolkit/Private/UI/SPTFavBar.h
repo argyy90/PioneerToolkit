@@ -1,0 +1,135 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Widgets/SCompoundWidget.h"
+#include "PTSettings.h"
+
+class APTSubsystem;
+class SBox;
+struct FSlateBrush;
+
+/**
+ * Base of the on-screen bars (favorites, fly): position / visibility / lock / orientation come from the settings.
+ * Unlocked: drag it by the colored grip. The drag follows the global cursor in Tick, so it also works while the
+ * toolkit menu is open. Buttons are not focusable, so they never take the keyboard from the menu or a game window.
+ */
+class SPTFloatingBar : public SCompoundWidget
+{
+public:
+	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
+
+protected:
+	struct FBarSettings
+	{
+		FVector2D FPTSettings::* Pos = nullptr;
+		bool FPTSettings::* Visible = nullptr;
+		bool FPTSettings::* Locked = nullptr;
+		bool FPTSettings::* Vertical = nullptr;
+	};
+
+	void ConstructBar(APTSubsystem* InSubsystem, const FBarSettings& InBar);
+	/** Fill the bar; Add() puts one widget in a row or column */
+	virtual void BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add) = 0;
+	/** True when the content changed and the bar must be rebuilt */
+	virtual bool NeedsRebuild() const { return false; }
+	virtual bool HasContent() const { return true; }
+	/** Length of the grip along the bar's cross axis (match the buttons) */
+	virtual float GripLength() const;
+	void Rebuild();
+
+	FPTSettings* GetSet() const;
+	FLinearColor GetAccent() const;
+	bool IsVertical() const;
+	void ShowResult(const FText& Text);
+
+	TWeakObjectPtr<APTSubsystem> Subsystem;
+	FBarSettings Bar;
+
+private:
+	TSharedRef<SWidget> MakeGrip();
+	void StopDragging();
+
+	TSharedPtr<SBox> Content;
+	bool bBuilt = false;
+	bool bBuiltVertical = false;
+	bool bDragging = false;
+	FVector2D DragStartCursor = FVector2D::ZeroVector;
+	FVector2D DragStartPos = FVector2D::ZeroVector;
+	FText LastResult;
+	double LastResultTime = -100.0;
+};
+
+/** Favorite items: click = give the amount chosen in the menu */
+class SPTFavBar : public SPTFloatingBar
+{
+public:
+	SLATE_BEGIN_ARGS(SPTFavBar) {}
+		SLATE_ARGUMENT(APTSubsystem*, Subsystem)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs);
+
+protected:
+	virtual void BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add) override;
+	virtual bool NeedsRebuild() const override;
+	virtual bool HasContent() const override;
+
+private:
+	TArray<TSharedPtr<FSlateBrush>> Brushes;
+	int32 BuiltRevision = -1;
+	int32 BuiltCount = -1;
+};
+
+/** Fly on/off and the speed presets */
+class SPTFlyBar : public SPTFloatingBar
+{
+public:
+	SLATE_BEGIN_ARGS(SPTFlyBar) {}
+		SLATE_ARGUMENT(APTSubsystem*, Subsystem)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs);
+
+protected:
+	virtual void BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add) override;
+	virtual bool NeedsRebuild() const override;
+
+private:
+	int32 BuiltPresetCount = -1;
+};
+
+/** Favorite teleport locations (and "Back") */
+class SPTTeleportBar : public SPTFloatingBar
+{
+public:
+	SLATE_BEGIN_ARGS(SPTTeleportBar) {}
+		SLATE_ARGUMENT(APTSubsystem*, Subsystem)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs);
+
+protected:
+	virtual void BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add) override;
+	virtual bool NeedsRebuild() const override;
+	virtual bool HasContent() const override;
+	virtual float GripLength() const override;
+
+private:
+	int32 BuiltRevision = -1;
+};
+
+/** Stopwatch: shown while running and for a while after stopping */
+class SPTStopwatchBar : public SPTFloatingBar
+{
+public:
+	SLATE_BEGIN_ARGS(SPTStopwatchBar) {}
+		SLATE_ARGUMENT(APTSubsystem*, Subsystem)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs);
+	static FText FormatTime(double Seconds);
+
+protected:
+	virtual void BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add) override;
+	virtual bool HasContent() const override;
+};

@@ -1,0 +1,155 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "FGSaveInterface.h"
+#include "Resources/FGItemDescriptor.h"
+#include "Resources/FGResourceNode.h"
+#include "Subsystem/ModSubsystem.h"
+#include "PTNodeUpgrade.generated.h"
+
+class AFGCharacterPlayer;
+
+/** What happened when a node was changed (shown in the window and in the chat) */
+UENUM()
+enum class EPTNodeResult : uint8
+{
+	Done,
+	NoNode,       // nothing usable looked at / not a node that can change
+	NoCost,       // no cost defined for this node (cost file)
+	AlreadyPure,
+	AtOriginal,   // already impure, nothing lower
+	MissingItems,
+	NoSpace       // refund does not fit in the inventory
+};
+
+USTRUCT()
+struct PIONEERTOOLKIT_API FPTNodeItem
+{
+	GENERATED_BODY()
+
+	UPROPERTY(SaveGame)
+	TSubclassOf<UFGItemDescriptor> Item = nullptr;
+
+	UPROPERTY(SaveGame)
+	int32 Amount = 0;
+};
+
+/** One node changed by the toolkit; saved with the game */
+USTRUCT()
+struct PIONEERTOOLKIT_API FPTUpgradedNode
+{
+	GENERATED_BODY()
+
+	UPROPERTY(SaveGame)
+	TObjectPtr<AFGResourceNode> Node = nullptr;
+
+	/** purity before the first upgrade (lowest it can go back to) */
+	UPROPERTY(SaveGame)
+	uint8 Original = RP_MAX;
+
+	UPROPERTY(SaveGame)
+	uint8 Current = RP_MAX;
+
+	/** items that were really paid, per step: refunds come from these */
+	UPROPERTY(SaveGame)
+	TArray<FPTNodeItem> PaidToNormal;
+
+	UPROPERTY(SaveGame)
+	TArray<FPTNodeItem> PaidToPure;
+
+	TArray<FPTNodeItem>& Paid(int32 Step) { return Step == 0 ? PaidToNormal : PaidToPure; }
+};
+
+/** Everything the window shows for one node */
+struct FPTNodePreview
+{
+	bool bValid = false;
+	bool bHasCost = false;
+	EResourcePurity Purity = RP_MAX;
+	EResourcePurity Original = RP_MAX;
+	// next step up
+	bool bCanUpgrade = false;
+	EResourcePurity UpPurity = RP_MAX;
+	struct FLine { TSubclassOf<UFGItemDescriptor> Item; int32 Need = 0; int32 Have = 0; };
+	TArray<FLine> Cost;
+	bool bAffordable = false;
+	/** below its own purity (downgraded before): the step back up is free */
+	bool bFreeBackUp = false;
+	// one step down
+	bool bCanDowngrade = false;
+	EResourcePurity DownPurity = RP_MAX;
+	TArray<FPTNodeItem> Refund;
+	bool bRefundFits = false;
+};
+
+/**
+ * Node purity upgrades: look at a resource node (or a machine on it), press the key, pay items, the node goes up one
+ * purity step. Downgrading gives back part of what was paid. Costs come from Saved/PioneerToolkit_NodeCosts.json.
+ */
+UCLASS()
+class PIONEERTOOLKIT_API APTNodeUpgradeSubsystem : public AModSubsystem, public IFGSaveInterface
+{
+	GENERATED_BODY()
+
+public:
+	APTNodeUpgradeSubsystem();
+	static APTNodeUpgradeSubsystem* Get(const UObject* WorldContext);
+
+	// IFGSaveInterface
+	virtual void PreSaveGame_Implementation(int32 SaveVersion, int32 GameVersion) override {}
+	virtual void PostSaveGame_Implementation(int32 SaveVersion, int32 GameVersion) override {}
+	virtual void PreLoadGame_Implementation(int32 SaveVersion, int32 GameVersion) override {}
+	virtual void PostLoadGame_Implementation(int32 SaveVersion, int32 GameVersion) override;
+	virtual void GatherDependencies_Implementation(TArray<UObject*>& OutDependentObjects) override {}
+	virtual bool NeedTransform_Implementation() override { return false; }
+	virtual bool ShouldSave_Implementation() const override { return true; }
+
+	FPTNodePreview MakePreview(AFGResourceNode* Node, AFGCharacterPlayer* Character);
+	EPTNodeResult Upgrade(AFGResourceNode* Node, AFGCharacterPlayer* Character);
+	EPTNodeResult Downgrade(AFGResourceNode* Node, AFGCharacterPlayer* Character);
+	bool HasCost(const AFGResourceNode* Node) const;
+	int32 NumUpgraded() const { return Upgraded.Num(); }
+
+	/** reads the cost file again (writes the default one if it is missing); returns a short status line */
+	FString ReloadCosts();
+	static FString GetCostFilePath();
+
+	/** node itself, its mesh, a miner / extractor / geothermal generator on it */
+	static AFGResourceNode* ResolveNode(AActor* Actor);
+	/** what the player looks at (the game's "use" target first, then a short trace) */
+	static AFGResourceNode* FindLookedAtNode(AFGCharacterPlayer* Character);
+	static bool CanChange(const AFGResourceNode* Node);
+
+	static FText PurityName(EResourcePurity Purity);
+	static FText ResultText(EPTNodeResult Result, bool bUp, EResourcePurity NewPurity);
+
+	/** fired after every change (window refresh, look-at hint) */
+	FSimpleMulticastDelegate OnChanged;
+
+protected:
+	virtual void BeginPlay() override;
+
+private:
+	struct FCost
+	{
+		int32 Kind = 0;      // 0 solid, 1 oil node, 2 resource well satellite, 3 geyser
+		FName Resource;      // NAME_None = every resource of this kind
+		TArray<TPair<FName, int32>> Steps[2];
+	};
+
+	FPTUpgradedNode* Find(const AFGResourceNode* Node);
+	const FCost* FindCost(const AFGResourceNode* Node) const;
+	bool GetStepCost(const AFGResourceNode* Node, int32 Step, TArray<FPTNodeItem>& Out);
+	void GetRefund(FPTUpgradedNode& Entry, int32 Step, TArray<FPTNodeItem>& Out) const;
+	void SetPurity(AFGResourceNode* Node, EResourcePurity Purity);
+	void RestoreAll();
+	TSubclassOf<UFGItemDescriptor> FindItemClass(FName Name);
+	static int32 KindOf(const AFGResourceNode* Node);
+
+	UPROPERTY(SaveGame)
+	TArray<FPTUpgradedNode> Upgraded;
+
+	TArray<FCost> Costs;
+	float RefundShare = 0.5f;
+	TMap<FName, TWeakObjectPtr<UClass>> ItemClassCache;
+};

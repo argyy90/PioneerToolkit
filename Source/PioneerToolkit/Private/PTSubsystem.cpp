@@ -1,0 +1,1998 @@
+#include "PTSubsystem.h"
+#include "HAL/IConsoleManager.h"
+#include "FGGamePhaseManager.h"
+#include "FGUnlockSubsystem.h"
+#include "Unlocks/FGUnlockRecipe.h"
+#include "Resources/FGBuildingDescriptor.h"
+#include "Buildables/FGBuildableBlueprintDesigner.h"
+
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundWaveProcedural.h"
+#include "FGSkySphere.h"
+#include "Resources/FGResourceNodeBase.h"
+#include "Resources/FGResourceDescriptor.h"
+#include "FGWeatherReaction.h"
+#include "Widgets/SWeakWidget.h"
+#include "Widgets/SViewport.h"
+
+#include "FGCharacterMovementComponent.h"
+#include "FGCharacterPlayer.h"
+#include "FGChatManager.h"
+#include "FGGameState.h"
+#include "FGHealthComponent.h"
+#include "FGPlayerState.h"
+#include "FGTimeSubsystem.h"
+#include "FGInventoryComponent.h"
+#include "FGSchematic.h"
+#include "FGSchematicManager.h"
+#include "FGRecipeManager.h"
+#include "FGMapManager.h"
+#include "FGResearchManager.h"
+#include "FGResearchTree.h"
+#include "FGResearchTreeNode.h"
+#include "PTLog.h"
+#include "FGRecipe.h"
+#include "Unlocks/FGUnlockRecipe.h"
+#include "FGUnlockSubsystem.h"
+#include "Resources/FGItemDescriptor.h"
+#include "Resources/FGBuildDescriptor.h"
+#include "Resources/FGAnyUndefinedDescriptor.h"
+#include "Resources/FGNoneDescriptor.h"
+#include "Resources/FGOverflowDescriptor.h"
+#include "Resources/FGWildCardDescriptor.h"
+#include "Resources/FGVisualizationModeDescriptor.h"
+#include "FGFactoryColoringTypes.h"
+#include "FGResourceSinkCreditDescriptor.h"
+#include "Creature/FGCreatureDescriptor.h"
+#include "EngineUtils.h"
+#include "UObject/UObjectIterator.h"
+
+#include "PTGameAccess.h"
+#include "PTNodeUpgrade.h"
+#include "PTMassUpgrade.h"
+#include "PTMassUpgradeUI.h"
+#include "FGOutlineComponent.h"
+#include "UI/PTStyle.h"
+#include "Equipment/FGEquipment.h"
+#include "Equipment/FGBuildGun.h"
+#include "FGInventoryComponentEquipment.h"
+#include "PTNodeUpgradeUI.h"
+#include "FGPlayerController.h"
+#include "UI/SPTGameButtons.h"
+#include "UI/SPTInfButtons.h"
+#include "UI/SPTEnemyHealth.h"
+#include "UI/SPTChat.h"
+#include "UI/SPTFavBar.h"
+#include "UI/SPTPerf.h"
+#include "PTPerf.h"
+#include "Framework/Application/IInputProcessor.h"
+
+void PT_CreateChat(APTSubsystem* Self, UGameViewportClient* Viewport, TSharedPtr<SPTChat>& OutWidget, TSharedPtr<SWidget>& OutContainer, TSharedPtr<IInputProcessor>& OutProcessor);
+#include "Dom/JsonObject.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+#include "Resources/FGResourceNode.h"
+#include "Buildables/FGBuildableResourceExtractor.h"
+#include "Resources/FGResourceNodeFrackingSatellite.h"
+#include "Resources/FGResourceDeposit.h"
+#include "Resources/FGResourceNodeFrackingCore.h"
+#include "Resources/FGResourceDescriptorGeyser.h"
+#include "UI/SPTHud.h"
+#include "UI/SPTMenu.h"
+
+APTSubsystem::APTSubsystem()
+{
+	ReplicationPolicy = ESubsystemReplicationPolicy::SpawnLocal;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+	SetTickableWhenPaused(true);
+}
+
+void APTSubsystem::BeginPlay()
+{
+	Super::BeginPlay();
+	Settings.Load();
+	UPTUpgradeToolDescriptor::Setup(PTStyle::IconTexture(TEXT("massupgrade")));
+	// a save can contain broken belt chains (old upgrade bug, other mods): rebuild them before the first factory tick
+	PTMassUpgrade::RepairConveyorChains(GetWorld());
+	LoadChatHistory();
+	LoadChatLog();
+	LoadTeleports();
+	if (Settings.bNoFog) ApplyFog(); // r.Fog 0 once after loading, nothing to check later
+	// after every actor (and the game UI) ticked, right before drawing: keep the game's chat window hidden
+	PostActorTickHandle = FWorldDelegates::OnWorldPostActorTick.AddWeakLambda(this, [this](UWorld* World, ELevelTick, float)
+	{
+		PTPerf::FScope PerfScope(PTPerf::PostTick);
+		if (World == GetWorld()) EnforceGameChatHidden();
+	});
+	CreateHud();
+}
+
+void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (bMenuOpen) CloseMenu();
+	CloseChat();
+	SaveChatLog();
+	SaveInf();
+	// console variables outlive this world: fog back for the main menu (set again when a save is loaded)
+	if (Settings.bNoFog) { Settings.bNoFog = false; ApplyFog(); Settings.bNoFog = true; }
+	// class defaults outlive this world: belt length limit back
+	if (Settings.bBeltLengthUnlimited) { Settings.bBeltLengthUnlimited = false; ApplyBeltLength(); Settings.bBeltLengthUnlimited = true; }
+	RestoreVehicleSpeed(); // vehicle class templates outlive this world
+	// give the item class defaults back their "can not be discarded" flag (they outlive this world)
+	if (const FBoolProperty* DiscardProp = FindFProperty<FBoolProperty>(UFGItemDescriptor::StaticClass(), TEXT("mCanBeDiscarded")))
+	{
+		for (const TWeakObjectPtr<UClass>& Weak : DiscardChanged) if (UClass* Class = Weak.Get()) DiscardProp->SetPropertyValue_InContainer(Class->GetDefaultObject(), false);
+		DiscardChanged.Reset();
+	}
+	if (bGameSpeedActive) { bGameSpeedActive = false; ApplyGameSpeed(); }
+	FWorldDelegates::OnWorldPostActorTick.Remove(PostActorTickHandle);
+	RemoveHud();
+	Super::EndPlay(EndPlayReason);
+}
+
+void APTSubsystem::Tick(float DeltaSeconds)
+{
+	PTPerf::GEnabled = Settings.bPerfBarOn;
+	PTPerf::FScope PerfScope(PTPerf::SubTick);
+	Super::Tick(DeltaSeconds);
+	PTMassUpgrade::ProcessDeferredChainDestroys(GetWorld());
+
+	// FPS (real time, also while paused)
+	const float RealDelta = FApp::GetDeltaTime();
+	if (RealDelta > KINDA_SMALL_NUMBER)
+	{
+		const float Fps = 1.f / RealDelta;
+		SmoothedFps = SmoothedFps <= 0.f ? Fps : FMath::Lerp(SmoothedFps, Fps, 0.1f);
+	}
+
+	PurchasedCacheTimer -= RealDelta;
+	if (PurchasedCacheTimer <= 0.f)
+	{
+		PurchasedCacheTimer = 0.25f;
+		RefreshPurchasedCache();
+	}
+	if (MamRefreshTimer > 0.f)
+	{
+		MamRefreshTimer -= RealDelta;
+		if (MamRefreshTimer <= 0.f)
+		{
+			MamRefreshTimer = -1.f;
+			RefreshOpenMamTree();
+		}
+	}
+	GameUITimer -= RealDelta;
+	if (GameUITimer <= 0.f)
+	{
+		GameUITimer = 0.5f;
+		TickGameUIButtons();
+	}
+
+	if (bPendingClose)
+	{
+		bPendingClose = false;
+		CloseMenu();
+		return;
+	}
+
+	APlayerController* PC = GetLocalPC();
+	if (PendingOpenFrames > 0 && --PendingOpenFrames == 0)
+	{
+		if (!bMenuOpen && !bChatOpen) OpenMenu();
+	}
+	if (PC && !bMenuOpen && PC->WasInputKeyJustPressed(Settings.MenuKey))
+	{
+		OpenMenu();
+	}
+	else if (PC && !bMenuOpen && Settings.GameSpeedKey.IsValid() && PC->WasInputKeyJustPressed(Settings.GameSpeedKey))
+	{
+		SetGameSpeedActive(!bGameSpeedActive);
+	}
+	else if (PC && !bMenuOpen && Settings.StopwatchKey.IsValid() && PC->WasInputKeyJustPressed(Settings.StopwatchKey))
+	{
+		ToggleStopwatch();
+	}
+	else if (PC && !bMenuOpen && Settings.HealKey.IsValid() && PC->WasInputKeyJustPressed(Settings.HealKey))
+	{
+		HealPlayer();
+	}
+	else if (PC && !bMenuOpen && Settings.FlyKey.IsValid() && PC->WasInputKeyJustPressed(Settings.FlyKey))
+	{
+		SetFly(!IsFlyEnabled());
+	}
+	else if (PC && !bMenuOpen && Settings.bNodeUpgradeEnabled && Settings.NodeUpgradeKey.IsValid() && NodeKeyPressed(PC) && FSlateApplication::IsInitialized())
+	{
+		// Node Upgrade window key, only while playing (not while typing in the chat or with another window open)
+		const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetKeyboardFocusedWidget();
+		const bool bFree = !PC->ShouldShowMouseCursor() && (!Focused.IsValid() || Focused->GetType() == FName(TEXT("SViewport")))
+			&& !UPTNodeUpgradeWindow::IsAnyOpen() && UPTNodeUpgradeWindow::SecondsSinceClose() > 0.3;
+		AFGCharacterPlayer* Player = GetPlayer();
+		AFGResourceNode* Node = bFree && Player ? APTNodeUpgradeSubsystem::FindLookedAtNode(Player) : nullptr;
+		UPTNodeUpgradeWindow* Window = Node ? UPTNodeUpgradeWindow::Open(Cast<AFGPlayerController>(PC), Player, Node) : nullptr;
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Node upgrade key: playing %d (focus %s), looking at %s, node %s, window %s"),
+			bFree ? 1 : 0, Focused.IsValid() ? *Focused->GetTypeAsString() : TEXT("none"),
+			Player && Player->GetBestUsableActor() ? *Player->GetBestUsableActor()->GetName() : TEXT("nothing"),
+			Node ? *Node->GetName() : TEXT("none"), Window ? TEXT("opened") : TEXT("not opened"));
+	}
+	else if (bMenuOpen && Menu.IsValid())
+	{
+		// game popups (e.g. milestone completed) can steal the keyboard focus from the menu
+		if (PC && (PC->WasInputKeyJustPressed(Settings.MenuKey) || PC->WasInputKeyJustPressed(EKeys::Escape)))
+		{
+			CloseMenu();
+			return;
+		}
+		// ...or switch back to game input (cursor hidden, character moves)
+		if (PC && FSlateApplication::IsInitialized() && (!PC->ShouldShowMouseCursor() || !Menu->HasAnyUserFocusOrFocusedDescendants()))
+		{
+			FSlateApplication& App = FSlateApplication::Get();
+			const TSharedPtr<SWidget> Focused = App.GetUserFocusedWidget(0);
+			const bool bGameTookIt = !Focused.IsValid() || Focused->GetType() == FName(TEXT("SViewport"));
+			if (bGameTookIt || Menu->HasAnyUserFocusOrFocusedDescendants())
+			{
+				// game input mode: take the menu input back
+				ApplyMenuInputMode(PC);
+			}
+			else
+			{
+				// a game window or popup wants input (e.g. "Scan completed"): get out of its way
+				CloseMenu(true);
+				return;
+			}
+		}
+	}
+
+	// double space while walking re-starts flying (like the UtilityMod)
+	if (PC && !bMenuOpen && PC->WasInputKeyJustPressed(EKeys::SpaceBar))
+	{
+		const double Now = FPlatformTime::Seconds();
+		if (Settings.bFlyEnabled && !IsFlying() && Now - LastSpacePressTime < 0.35)
+		{
+			StartFlying();
+			LastSpacePressTime = 0.0;
+		}
+		else
+		{
+			LastSpacePressTime = Now;
+		}
+	}
+
+	UpdateNoClip();
+	TickPlayerExtras();
+	ResourceRevealTimer -= RealDelta;
+	if (ResourceRevealTimer <= 0.f)
+	{
+		ResourceRevealTimer = 5.f;
+		if (Settings.bShowResourcesOnMap) ApplyResourceReveal(); // nodes that were loaded in since
+	}
+	WeatherTimer -= RealDelta;
+	if (WeatherTimer <= 0.f)
+	{
+		WeatherTimer = 2.f;
+		if (Settings.ForcedWeather > 0) ApplyWeather(false); // the game rolls new weather from time to time
+	}
+	GameSpeedTimer -= RealDelta;
+	if (GameSpeedTimer <= 0.f)
+	{
+		GameSpeedTimer = 1.f;
+		if (bGameSpeedActive) ApplyGameSpeed(); // in case the game resets it (loading, cutscenes)
+	}
+	TickInf();
+	TickNodeHint(RealDelta);
+	TickUpgradeTool();
+	LengthHologramTimer -= RealDelta;
+	if (LengthHologramTimer <= 0.f)
+	{
+		LengthHologramTimer = 0.1f;
+		if (Settings.bBeltLengthUnlimited) TickLengthHolograms(); // a lift hologram gets its limit when it is made
+		if (Settings.bStubbyLifts) TickStubbyLifts();
+		PathSplitTimer -= 0.1f;
+		if (PathSplitTimer <= 0.f) { PathSplitTimer = 0.5f; if (Settings.bBeltLengthUnlimited) TickLongPathSplit(); }
+	}
+	SinkTimer -= RealDelta;
+	if (SinkTimer <= 0.f)
+	{
+		SinkTimer = 5.f;
+		if (Settings.bSinkEverything) ApplySinkEverything(); // the table is built a bit after loading
+		if (Settings.bSinkEverything || Settings.bTrashEverything) ApplyDiscardOverride(); // items loaded since
+		if (Settings.bBeltLengthUnlimited) ApplyBeltLength(); // hologram classes loaded since
+		ApplyVehicleSpeed(); // vehicles built or loaded since (nothing to do when all options are off)
+	}
+	TickCollectibles(RealDelta);
+	ProcessChat();
+	SyncChatLines();
+	UpdateChatPreviewLayer();
+	ChatLogTimer -= RealDelta;
+	if (ChatLogTimer <= 0.f)
+	{
+		ChatLogTimer = 30.f;
+		SaveChatLog();
+	}
+	TickChatFocus();
+	GameChatTimer -= RealDelta;
+	if (GameChatTimer <= 0.f)
+	{
+		GameChatTimer = 0.5f;
+		UpdateGameChatVisibility();
+	}
+	EnforceGameChatHidden();
+
+	if (!bResearchTimesApplied) ApplyResearchTimes();
+	if (!bSavedCheatsApplied) bSavedCheatsApplied = ApplySavedCheats();
+	if (!bNodePurityApplied && GetPlayer())
+	{
+		bNodePurityApplied = true;
+		if (Settings.bAllNodesPure) ApplyNodePurity();
+	}
+
+	// keep our fly speeds applied (the game may reset them, e.g. after loading)
+	FlyReapplyTimer -= RealDelta;
+	if (FlyReapplyTimer <= 0.f)
+	{
+		FlyReapplyTimer = 0.5f;
+		if (IsFlying()) ApplyFlySpeed();
+	}
+
+	if (!HudContainer.IsValid()) CreateHud();
+}
+
+APlayerController* APTSubsystem::GetLocalPC() const
+{
+	UWorld* World = GetWorld();
+	return World ? World->GetFirstPlayerController() : nullptr;
+}
+
+AFGCharacterPlayer* APTSubsystem::GetPlayer() const
+{
+	APlayerController* PC = GetLocalPC();
+	return PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
+}
+
+// ---------------------------------------------------------------- Menu
+
+void APTSubsystem::ToggleMenu()
+{
+	if (bMenuOpen) CloseMenu(); else OpenMenu();
+}
+
+void APTSubsystem::OpenMenu()
+{
+	PTPerf::FScope PerfScope(PTPerf::MenuOpen);
+	if (bMenuOpen) return;
+	UWorld* World = GetWorld();
+	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+	APlayerController* PC = GetLocalPC();
+	if (!Viewport || !PC) return;
+
+	bCursorWasVisible = PC->ShouldShowMouseCursor(); // e.g. a game window like the MAM is open
+	SAssignNew(Menu, SPTMenu).Subsystem(this);
+	MenuContainer = SNew(SWeakWidget).PossiblyNullContent(Menu.ToSharedRef());
+	Viewport->AddViewportWidgetContent(MenuContainer.ToSharedRef(), 1000);
+
+	ApplyMenuInputMode(PC);
+	bMenuOpen = true;
+}
+
+void APTSubsystem::ApplyMenuInputMode(APlayerController* PC)
+{
+	if (!PC || !Menu.IsValid()) return;
+	FInputModeUIOnly Mode;
+	Mode.SetWidgetToFocus(Menu);
+	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	PC->SetInputMode(Mode);
+	PC->SetShowMouseCursor(true);
+	if (FSlateApplication::IsInitialized())
+	{
+		FSlateApplication::Get().SetKeyboardFocus(Menu, EFocusCause::SetDirectly);
+	}
+}
+
+void APTSubsystem::CloseMenu(bool bForPopup)
+{
+	PTPerf::FScope PerfScope(PTPerf::MenuClose);
+	if (!bMenuOpen) return;
+	bMenuOpen = false;
+
+	UWorld* World = GetWorld();
+	if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
+	{
+		if (MenuContainer.IsValid()) Viewport->RemoveViewportWidgetContent(MenuContainer.ToSharedRef());
+	}
+	MenuContainer.Reset();
+	Menu.Reset();
+
+	APlayerController* PC = GetLocalPC();
+	if (!PC) return;
+
+	if (bForPopup || bCursorWasVisible)
+	{
+		// a game window is (still) open: keep the cursor and let the game UI keep its focus
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(false);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(Mode);
+		PC->SetShowMouseCursor(true);
+		return;
+	}
+
+	PC->SetInputMode(FInputModeGameOnly());
+	PC->SetShowMouseCursor(false);
+	if (FSlateApplication::IsInitialized())
+	{
+		FSlateApplication::Get().SetAllUserFocusToGameViewport();
+	}
+}
+
+// ---------------------------------------------------------------- HUD
+
+void APTSubsystem::CreateHud()
+{
+	UWorld* World = GetWorld();
+	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+	if (!Viewport) return;
+
+	SAssignNew(Hud, SPTHud).Subsystem(this);
+	HudContainer = SNew(SWeakWidget).PossiblyNullContent(Hud.ToSharedRef());
+	Viewport->AddViewportWidgetContent(HudContainer.ToSharedRef(), 50);
+
+	SAssignNew(EnemyHealth, SPTEnemyHealth).Subsystem(this);
+	EnemyHealthContainer = SNew(SWeakWidget).PossiblyNullContent(EnemyHealth.ToSharedRef());
+	Viewport->AddViewportWidgetContent(EnemyHealthContainer.ToSharedRef(), 49);
+
+	SAssignNew(GameButtons, SPTGameButtons).Subsystem(this);
+	GameButtonsContainer = SNew(SWeakWidget).PossiblyNullContent(GameButtons.ToSharedRef());
+	Viewport->AddViewportWidgetContent(GameButtonsContainer.ToSharedRef(), 950);
+
+	SAssignNew(InfButtons, SPTInfButtons).Subsystem(this);
+	InfButtonsContainer = SNew(SWeakWidget).PossiblyNullContent(InfButtons.ToSharedRef());
+	Viewport->AddViewportWidgetContent(InfButtonsContainer.ToSharedRef(), 951);
+
+	PT_CreateChat(this, Viewport, ChatWidget, ChatContainer, ChatInputProcessor);
+
+	SAssignNew(FavBar, SPTFavBar).Subsystem(this);
+	FavBarContainer = SNew(SWeakWidget).PossiblyNullContent(FavBar.ToSharedRef());
+	Viewport->AddViewportWidgetContent(FavBarContainer.ToSharedRef(), 1010); // above the menu, so it can be used while the menu is open
+
+	SAssignNew(FlyBar, SPTFlyBar).Subsystem(this);
+	FlyBarContainer = SNew(SWeakWidget).PossiblyNullContent(FlyBar.ToSharedRef());
+	Viewport->AddViewportWidgetContent(FlyBarContainer.ToSharedRef(), 1011);
+
+	SAssignNew(TpBar, SPTTeleportBar).Subsystem(this);
+	TpBarContainer = SNew(SWeakWidget).PossiblyNullContent(TpBar.ToSharedRef());
+	Viewport->AddViewportWidgetContent(TpBarContainer.ToSharedRef(), 1012);
+
+	SAssignNew(StopwatchBar, SPTStopwatchBar).Subsystem(this);
+	StopwatchBarContainer = SNew(SWeakWidget).PossiblyNullContent(StopwatchBar.ToSharedRef());
+	Viewport->AddViewportWidgetContent(StopwatchBarContainer.ToSharedRef(), 1013);
+
+	SAssignNew(PerfBar, SPTPerfBar).Subsystem(this);
+	PerfBarContainer = SNew(SWeakWidget).PossiblyNullContent(PerfBar.ToSharedRef());
+	Viewport->AddViewportWidgetContent(PerfBarContainer.ToSharedRef(), 1014);
+}
+
+void APTSubsystem::RemoveHud()
+{
+	UWorld* World = GetWorld();
+	if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
+	{
+		if (HudContainer.IsValid()) Viewport->RemoveViewportWidgetContent(HudContainer.ToSharedRef());
+		if (GameButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(GameButtonsContainer.ToSharedRef());
+		if (InfButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(InfButtonsContainer.ToSharedRef());
+		if (EnemyHealthContainer.IsValid()) Viewport->RemoveViewportWidgetContent(EnemyHealthContainer.ToSharedRef());
+		if (ChatContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ChatContainer.ToSharedRef());
+		if (FavBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(FavBarContainer.ToSharedRef());
+		if (FlyBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(FlyBarContainer.ToSharedRef());
+		if (TpBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(TpBarContainer.ToSharedRef());
+		if (StopwatchBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(StopwatchBarContainer.ToSharedRef());
+		if (PerfBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(PerfBarContainer.ToSharedRef());
+	}
+	if (ChatInputProcessor.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().UnregisterInputPreProcessor(ChatInputProcessor);
+	ChatInputProcessor.Reset();
+	ChatContainer.Reset();
+	bChatOnTop = false;
+	bChatPreview = false;
+	ChatWidget.Reset();
+	FavBarContainer.Reset();
+	FavBar.Reset();
+	FlyBarContainer.Reset();
+	FlyBar.Reset();
+	TpBarContainer.Reset();
+	TpBar.Reset();
+	StopwatchBarContainer.Reset();
+	StopwatchBar.Reset();
+	PerfBarContainer.Reset();
+	PerfBar.Reset();
+	PTPerf::GEnabled = false;
+	GameButtonsContainer.Reset();
+	GameButtons.Reset();
+	InfButtonsContainer.Reset();
+	InfButtons.Reset();
+	EnemyHealthContainer.Reset();
+	EnemyHealth.Reset();
+	HudContainer.Reset();
+	Hud.Reset();
+}
+
+// ---------------------------------------------------------------- Movement
+
+bool APTSubsystem::IsFlying() const
+{
+	const AFGCharacterPlayer* Player = GetPlayer();
+	const UCharacterMovementComponent* Move = Player ? Player->GetCharacterMovement() : nullptr;
+	// the cheat flag alone is not enough: leaving a vehicle puts the player back to walking, but the flag stays set
+	// (then double space and no clip thought we were still flying)
+	return Move && Move->bCheatFlying && Move->MovementMode == MOVE_Flying;
+}
+
+void APTSubsystem::StartFlying()
+{
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (!Player) return;
+	Player->Server_CheatFly();
+	ApplyFlySpeed();
+}
+
+void APTSubsystem::SetFly(bool bEnable)
+{
+	Settings.bFlyEnabled = bEnable;
+	Settings.Save();
+
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (!Player) return;
+	if (bEnable)
+	{
+		StartFlying();
+	}
+	else if (IsFlying())
+	{
+		Player->Server_CheatWalk();
+	}
+}
+
+void APTSubsystem::SetNoClip(bool bEnable)
+{
+	Settings.bNoClip = bEnable;
+	Settings.Save();
+	UpdateNoClip();
+}
+
+void APTSubsystem::UpdateNoClip()
+{
+	PTPerf::FScope PerfScope(PTPerf::NoClip);
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (!Player) return;
+	// no collision only while flying, otherwise we would fall through the ground
+	const bool bWantCollision = !(Settings.bNoClip && IsFlying());
+	if (Player->GetActorEnableCollision() != bWantCollision)
+	{
+		Player->SetActorEnableCollision(bWantCollision);
+	}
+}
+
+const FPTFlyPreset* APTSubsystem::GetActiveFlyPreset() const
+{
+	return Settings.FlyPresets.IsValidIndex(Settings.ActiveFlyPreset) ? &Settings.FlyPresets[Settings.ActiveFlyPreset] : nullptr;
+}
+
+void APTSubsystem::SetFlyPresetIndex(int32 Index)
+{
+	if (!Settings.FlyPresets.IsValidIndex(Index)) return;
+	Settings.ActiveFlyPreset = Index;
+	Settings.Save();
+	ApplyFlySpeed();
+}
+
+void APTSubsystem::ApplyFlySpeed()
+{
+	AFGCharacterPlayer* Player = GetPlayer();
+	const FPTFlyPreset* Preset = GetActiveFlyPreset();
+	if (!Player || !Preset) return;
+	UFGCharacterMovementComponent* Move = Player->GetFGMovementComponent();
+	if (!Move) return;
+
+	const float Speed = FMath::Max(1.f, Preset->Speed) * 100.f; // m/s -> cm/s
+	const float Sprint = Speed * FMath::Max(1.f, Preset->SprintMultiplier);
+	Move->MaxFlySpeed = Speed;
+	Move->BrakingDecelerationFlying = Speed * 4.f;
+	FPTGameAccess::SetFlySpeeds(Move, Sprint, Speed, Sprint);
+}
+
+bool APTSubsystem::IsGod() const
+{
+	APlayerController* PC = GetLocalPC();
+	return PC ? FPTGameAccess::GetGodMode(PC->GetPlayerState<AFGPlayerState>()) : false;
+}
+
+void APTSubsystem::SetGod(bool bEnable)
+{
+	APlayerController* PC = GetLocalPC();
+	Settings.bGod = bEnable;
+	Settings.Save();
+	if (AFGPlayerState* PS = PC ? PC->GetPlayerState<AFGPlayerState>() : nullptr)
+	{
+		PS->SetGodMode(bEnable);
+	}
+}
+
+void APTSubsystem::HealPlayer()
+{
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (UFGHealthComponent* Health = Player ? Player->GetHealthComponent() : nullptr)
+	{
+		Health->Heal(Health->GetMaxHealth());
+	}
+}
+
+// ---------------------------------------------------------------- Factory
+
+static AFGGameState* PT_GetGameState(const UObject* Ctx)
+{
+	const UWorld* World = Ctx ? Ctx->GetWorld() : nullptr;
+	return World ? World->GetGameState<AFGGameState>() : nullptr;
+}
+
+bool APTSubsystem::GetNoCost() const  { const AFGGameState* GS = PT_GetGameState(this); return GS && GS->GetCheatNoCost(); }
+bool APTSubsystem::GetNoPower() const { const AFGGameState* GS = PT_GetGameState(this); return GS && GS->GetCheatNoPower(); }
+bool APTSubsystem::GetNoFuel() const  { const AFGGameState* GS = PT_GetGameState(this); return GS && GS->GetCheatNoFuel(); }
+void APTSubsystem::SetNoCost(bool b)  { Settings.bNoCost = b;  Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoCost(b); }
+void APTSubsystem::SetNoPower(bool b) { Settings.bNoPower = b; Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoPower(b); }
+void APTSubsystem::SetNoFuel(bool b)  { Settings.bNoFuel = b;  Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoFuel(b); }
+
+bool APTSubsystem::ApplySavedCheats()
+{
+	AFGGameState* GS = PT_GetGameState(this);
+	APlayerController* PC = GetLocalPC();
+	AFGPlayerState* PS = PC ? PC->GetPlayerState<AFGPlayerState>() : nullptr;
+	AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(GetWorld());
+	if (!GS || !PS || !Time || !GetPlayer()) return false; // not ready yet, try again next tick
+
+	if (GS->GetCheatNoCost() != Settings.bNoCost) GS->SetCheatNoCost(Settings.bNoCost);
+	if (GS->GetCheatNoPower() != Settings.bNoPower) GS->SetCheatNoPower(Settings.bNoPower);
+	if (GS->GetCheatNoFuel() != Settings.bNoFuel) GS->SetCheatNoFuel(Settings.bNoFuel);
+	if (FPTGameAccess::GetGodMode(PS) != Settings.bGod) PS->SetGodMode(Settings.bGod);
+	if (Settings.bTimeOfDayPaused) Time->SetTimeSpeedMultiplier(0.f);
+	return true;
+}
+
+// ---------------------------------------------------------------- World
+
+bool APTSubsystem::IsGamePausedPT() const
+{
+	return UGameplayStatics::IsGamePaused(this);
+}
+
+void APTSubsystem::SetGamePausedPT(bool bPause)
+{
+	UGameplayStatics::SetGamePaused(this, bPause);
+}
+
+void APTSubsystem::SetTimeOfDayPaused(bool bPause)
+{
+	if (AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(GetWorld()))
+	{
+		Time->SetTimeSpeedMultiplier(bPause ? 0.f : 1.f);
+	}
+	Settings.bTimeOfDayPaused = bPause;
+	Settings.Save();
+}
+
+float APTSubsystem::GetTimeOfDayHours() const
+{
+	const AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(GetWorld());
+	return Time ? Time->GetTimeOfDayHours() : 12.f;
+}
+
+void APTSubsystem::SetTimeOfDayHours(float Hours)
+{
+	if (AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(GetWorld()))
+	{
+		Time->SetDaySeconds(FMath::Clamp(Hours, 0.f, 23.99f) * 3600.f);
+		Time->ForceReplicateTimeToClients();
+	}
+}
+
+// ---------------------------------------------------------------- Display
+
+void APTSubsystem::SetShowFps(bool bShow)
+{
+	Settings.bShowFps = bShow;
+	Settings.Save();
+}
+
+void APTSubsystem::SetShowFlyHud(bool bShow)
+{
+	Settings.bShowFlyHud = bShow;
+	Settings.Save();
+}
+
+// ---------------------------------------------------------------- Chat commands (!fly, !fly <speed>, !flyspeeds)
+
+int32 APTSubsystem::FindFlyPreset(const FString& Name) const
+{
+	for (int32 i = 0; i < Settings.FlyPresets.Num(); ++i)
+	{
+		const FPTFlyPreset& P = Settings.FlyPresets[i];
+		if (P.Key.Equals(Name, ESearchCase::IgnoreCase) || P.Label.Equals(Name, ESearchCase::IgnoreCase)) return i;
+	}
+	return INDEX_NONE;
+}
+
+void APTSubsystem::ChatReply(const FString& Text)
+{
+	if (AFGChatManager* Chat = AFGChatManager::Get(GetWorld()))
+	{
+		FChatMessageStruct Msg;
+		Msg.MessageText = FText::FromString(Text);
+		Msg.MessageType = EFGChatMessageType::CMT_SystemMessage;
+		// right after the command, so the chat window sorts it in correctly
+		Msg.ServerTimeStamp = CurrentCommandTimestamp + 0.001f;
+		Msg.bIsLocalPlayerMessage = false;
+		Chat->AddChatMessageToReceived(Msg);
+	}
+}
+
+void APTSubsystem::ProcessChat()
+{
+	PTPerf::FScope PerfScope(PTPerf::ChatProcess);
+	AFGChatManager* Chat = AFGChatManager::Get(GetWorld());
+	if (!Chat) return;
+
+	TArray<FChatMessageStruct> Messages;
+	Chat->GetReceivedChatMessages(Messages);
+
+	float Newest = LastChatTimestamp;
+	for (const FChatMessageStruct& Msg : Messages)
+	{
+		Newest = FMath::Max(Newest, Msg.ServerTimeStamp);
+	}
+
+	if (LastChatTimestamp < 0.f)
+	{
+		// first look: do not replay old messages from the history
+		LastChatTimestamp = FMath::Max(0.f, Newest);
+		return;
+	}
+
+	// the same message can show up twice in the history (local copy + broadcast), handle each one once
+	TSet<FString> Handled;
+	for (const FChatMessageStruct& Msg : Messages)
+	{
+		if (Msg.ServerTimeStamp > LastChatTimestamp && Msg.bIsLocalPlayerMessage)
+		{
+			const FString Text = Msg.MessageText.ToString().TrimStartAndEnd();
+			const FString& Id = Text; // one command per text and frame
+			if (Handled.Contains(Id)) continue;
+			Handled.Add(Id);
+			// the copy may also arrive a few frames later
+			const double Now = FPlatformTime::Seconds();
+			if (Text == LastChatCommand && Now - LastChatCommandTime < 1.0) continue;
+			LastChatCommand = Text;
+			LastChatCommandTime = Now;
+			CurrentCommandTimestamp = Msg.ServerTimeStamp;
+			HandleChatCommand(Text);
+		}
+	}
+	LastChatTimestamp = FMath::Max(Newest, CurrentCommandTimestamp + 0.001f);
+}
+
+void APTSubsystem::HandleChatCommand(const FString& Message)
+{
+	if (HandleToolkitChatCommand(Message)) return;
+	if (!Message.StartsWith(TEXT("!fly"), ESearchCase::IgnoreCase)) return;
+
+	TArray<FString> Parts;
+	Message.ParseIntoArrayWS(Parts);
+	if (Parts.Num() == 0) return;
+	const FString Cmd = Parts[0].ToLower();
+
+	if (Cmd == TEXT("!flyspeed") || Cmd == TEXT("!flyspeeds"))
+	{
+		FString List;
+		for (const FPTFlyPreset& P : Settings.FlyPresets)
+		{
+			List += FString::Printf(TEXT("%s%s (%s, %.0f m/s)"), List.IsEmpty() ? TEXT("") : TEXT(", "), *P.Key, *P.Label, P.Speed);
+		}
+		const FPTFlyPreset* Active = GetActiveFlyPreset();
+		ChatReply(FString::Printf(TEXT("Fly speed: %s. Available: %s"), Active ? *Active->Label : TEXT("-"), *List));
+		return;
+	}
+
+	if (Cmd != TEXT("!fly")) return;
+
+	if (Parts.Num() == 1)
+	{
+		SetFly(!Settings.bFlyEnabled);
+		ChatReply(Settings.bFlyEnabled ? TEXT("Fly enabled") : TEXT("Fly disabled"));
+		return;
+	}
+
+	const FString Arg = Parts[1].ToLower();
+	if (Arg == TEXT("on") || Arg == TEXT("off"))
+	{
+		SetFly(Arg == TEXT("on"));
+		ChatReply(Settings.bFlyEnabled ? TEXT("Fly enabled") : TEXT("Fly disabled"));
+		return;
+	}
+
+	const int32 Index = FindFlyPreset(Parts[1]);
+	if (Index == INDEX_NONE)
+	{
+		ChatReply(FString::Printf(TEXT("Unknown fly speed '%s'. Use !flyspeeds"), *Parts[1]));
+		return;
+	}
+	const FPTFlyPreset* Old = GetActiveFlyPreset();
+	const FString OldLabel = Old ? Old->Label : FString(TEXT("-"));
+	SetFlyPresetIndex(Index);
+	ChatReply(FString::Printf(TEXT("Changed fly speed from %s to %s"), *OldLabel, *Settings.FlyPresets[Index].Label));
+}
+
+// ---------------------------------------------------------------- Research
+
+static bool PT_IsHardDriveResearch(const UClass* Class)
+{
+	return Class && Class->GetName().Contains(TEXT("Research_HardDrive"));
+}
+
+void APTSubsystem::ApplyResearchTimes()
+{
+	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
+	if (!Manager) return;
+
+	TArray<TSubclassOf<UFGSchematic>> All;
+	Manager->GetAllSchematics(All);
+	if (All.Num() == 0) return;
+
+	for (const TSubclassOf<UFGSchematic>& Class : All)
+	{
+		UFGSchematic* CDO = Class ? Class->GetDefaultObject<UFGSchematic>() : nullptr;
+		if (!CDO) continue;
+
+		float* Original = OriginalResearchTimes.Find(Class.Get());
+		if (!Original)
+		{
+			Original = &OriginalResearchTimes.Add(Class.Get(), FPTGameAccess::GetTimeToComplete(CDO));
+		}
+
+		float Time = Settings.bNoResearchTime ? 0.f : *Original;
+		if (PT_IsHardDriveResearch(Class.Get()))
+		{
+			// hard drives always use the slider (min 3 s, the alternate choice needs a moment)
+			HardDriveDefaultTime = *Original;
+			Time = Settings.HardDriveTime >= 0.f ? FMath::Max(3.f, Settings.HardDriveTime) : *Original;
+		}
+
+		FPTGameAccess::SetTimeToComplete(CDO, Time);
+	}
+	bResearchTimesApplied = true;
+}
+
+void APTSubsystem::SetNoResearchTime(bool bEnable)
+{
+	Settings.bNoResearchTime = bEnable;
+	Settings.Save();
+	ApplyResearchTimes();
+}
+
+float APTSubsystem::GetHardDriveTime() const
+{
+	return Settings.HardDriveTime >= 0.f ? Settings.HardDriveTime : HardDriveDefaultTime;
+}
+
+void APTSubsystem::SetHardDriveTime(float Seconds)
+{
+	Settings.HardDriveTime = FMath::RoundToFloat(FMath::Max(3.f, Seconds));
+	Settings.Save();
+	ApplyResearchTimes();
+}
+
+FText APTSubsystem::CompleteCurrentMilestone()
+{
+	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (!Manager || !Player) return FText::FromString(TEXT("Not available"));
+
+	const TSubclassOf<UFGSchematic> Active = Manager->GetActiveSchematic();
+	if (!Active) return FText::FromString(TEXT("No milestone selected in the HUB"));
+	if (Manager->IsSchematicPurchased(Active)) return FText::FromString(TEXT("Milestone already completed"));
+
+	Manager->GiveAccessToSchematic(Active, Player);
+	return FText::Format(FText::FromString(TEXT("Completed: {0}")), UFGSchematic::GetSchematicDisplayName(Active));
+}
+
+FText APTSubsystem::UnlockSchematicsOfTypes(const TArray<uint8>& Types, const FText& What)
+{
+	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (!Manager || !Player) return FText::FromString(TEXT("Not available"));
+
+	TArray<TSubclassOf<UFGSchematic>> ToGive;
+	for (const uint8 Type : Types)
+	{
+		TArray<TSubclassOf<UFGSchematic>> OfType;
+		Manager->GetAllSchematicsOfType((ESchematicType)Type, OfType);
+		for (const TSubclassOf<UFGSchematic>& Class : OfType)
+		{
+			if (Class && !Manager->IsSchematicPurchased(Class)) ToGive.AddUnique(Class);
+		}
+	}
+	if (ToGive.Num() > 0) Manager->GiveAccessToSchematics(ToGive, Player);
+	return FText::Format(FText::FromString(TEXT("{0}: {1} unlocked")), What, FText::AsNumber(ToGive.Num()));
+}
+
+FText APTSubsystem::UnlockAllMilestones()
+{
+	// tiers 3+ stay locked in the HUB until the Space Elevator reaches their phase: unlock the phases too
+	if (AFGGamePhaseManager* Phases = AFGGamePhaseManager::Get(GetWorld())) Phases->UnlockAllGamePhases();
+	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_Tutorial, (uint8)ESchematicType::EST_Milestone }, FText::FromString(TEXT("Milestones")));
+}
+
+FText APTSubsystem::UnlockBlueprintDesigners()
+{
+	// only the Blueprint Designer recipes (Mk.1 - Mk.3) and the blueprint feature, not the milestones they are in
+	AFGRecipeManager* Recipes = AFGRecipeManager::Get(GetWorld());
+	if (!Recipes) return FText::FromString(TEXT("Recipe manager not available"));
+	if (AFGUnlockSubsystem* Unlocks = AFGUnlockSubsystem::Get(GetWorld())) Unlocks->UnlockBlueprints();
+
+	TSet<UClass*> Done;
+	for (const FPTSchematicEntry& Entry : GetSchematicList())
+	{
+		for (UFGUnlock* Unlock : UFGSchematic::GetUnlocks(Entry.Class))
+		{
+			const UFGUnlockRecipe* RecipeUnlock = Cast<UFGUnlockRecipe>(Unlock);
+			if (!RecipeUnlock) continue;
+			for (const TSubclassOf<UFGRecipe>& Recipe : RecipeUnlock->GetRecipesToUnlock())
+			{
+				if (!Recipe || Done.Contains(Recipe.Get())) continue;
+				for (const FItemAmount& Product : UFGRecipe::GetProducts(Recipe))
+				{
+					const TSubclassOf<UFGBuildingDescriptor> Building(Product.ItemClass.Get());
+					if (!Building || !Product.ItemClass->IsChildOf(UFGBuildingDescriptor::StaticClass())) continue;
+					const TSubclassOf<AFGBuildable> Buildable = UFGBuildingDescriptor::GetBuildableClass(Building);
+					if (Buildable && Buildable->IsChildOf(AFGBuildableBlueprintDesigner::StaticClass()))
+					{
+						Recipes->AddAvailableRecipe(Recipe);
+						Done.Add(Recipe.Get());
+					}
+				}
+			}
+		}
+	}
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Blueprint Designer: %d recipes unlocked"), Done.Num());
+	return FText::FromString(Done.Num() > 0 ? FString::Printf(TEXT("Blueprint Designer unlocked (%d)"), Done.Num()) : TEXT("No Blueprint Designer recipe found"));
+}
+
+FText APTSubsystem::UnlockAllResearch()
+{
+	if (AFGResearchManager* Research = AFGResearchManager::Get(GetWorld())) Research->UnlockAllResearchTrees();
+	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_MAM }, FText::FromString(TEXT("MAM research")));
+}
+
+FText APTSubsystem::UnlockAllAwesomeShop()
+{
+	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_ResourceSink }, FText::FromString(TEXT("AWESOME Shop items")));
+}
+
+FText APTSubsystem::RevealMap()
+{
+	AFGMapManager* Map = AFGMapManager::Get(GetWorld());
+	if (!Map) return FText::FromString(TEXT("Map not available"));
+	Map->ReplaceFogOfWarData(0xFF); // 0xFF = fully revealed
+	return FText::FromString(TEXT("Map revealed"));
+}
+
+FText APTSubsystem::UnlockAllAlternates()
+{
+	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_Alternate }, FText::FromString(TEXT("Alternate recipes")));
+}
+
+// ---------------------------------------------------------------- Items
+
+static bool PT_IsGivableItem(UClass* Class)
+{
+	if (!Class || !Class->IsChildOf(UFGItemDescriptor::StaticClass())) return false;
+	if (Class->IsChildOf(UPTUpgradeToolDescriptor::StaticClass())) return false; // added by GetItemList when "Mass upgrade tool" is on
+	if (Class->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists)) return false;
+	const FString ClassName = Class->GetName();
+	if (ClassName.StartsWith(TEXT("SKEL_")) || ClassName.StartsWith(TEXT("REINST_")) || ClassName.StartsWith(TEXT("TRASHCLASS"))) return false;
+	if (Class->IsChildOf(UFGBuildDescriptor::StaticClass())
+		|| Class->IsChildOf(UFGFactoryCustomizationDescriptor::StaticClass())
+		|| Class->IsChildOf(UFGResourceSinkCreditDescriptor::StaticClass())
+		|| Class->IsChildOf(UFGAnyUndefinedDescriptor::StaticClass())
+		|| Class->IsChildOf(UFGNoneDescriptor::StaticClass())
+		|| Class->IsChildOf(UFGOverflowDescriptor::StaticClass())
+		|| Class->IsChildOf(UFGWildCardDescriptor::StaticClass())
+		|| Class->IsChildOf(UFGVisualizationModeDescriptor::StaticClass())
+		|| Class->IsChildOf(UFGCreatureDescriptor::StaticClass()))
+	{
+		return false;
+	}
+	const TSubclassOf<UFGItemDescriptor> Item(Class);
+	if (UFGItemDescriptor::GetForm(Item) != EResourceForm::RF_SOLID) return false;
+	if (UFGItemDescriptor::GetStackSize(Item) <= 0) return false;
+	return true;
+}
+
+const TArray<FPTItemEntry>& APTSubsystem::GetItemList()
+{
+	if (ItemList.Num() > 0) return ItemList;
+
+	TSet<FString> SeenNames;
+	for (TObjectIterator<UClass> It; It; ++It)
+	{
+		UClass* Class = *It;
+		if (!PT_IsGivableItem(Class)) continue;
+
+		const TSubclassOf<UFGItemDescriptor> Item(Class);
+		const FText Name = UFGItemDescriptor::GetItemName(Item);
+		UTexture2D* Icon = UFGItemDescriptor::GetSmallIcon(Item);
+		if (Name.IsEmpty() || !Icon) continue;
+
+		const FString NameString = Name.ToString();
+		if (SeenNames.Contains(NameString)) continue;
+		SeenNames.Add(NameString);
+
+		FPTItemEntry Entry;
+		Entry.Class = Item;
+		Entry.Name = Name;
+		Entry.SearchName = NameString.ToLower();
+		Entry.ClassName = Class->GetName();
+		Entry.Icon = Icon;
+		ItemList.Add(Entry);
+		ItemIcons.Add(Icon);
+		ItemClasses.Add(Class);
+	}
+	if (Settings.bMassUpgradeTool)
+	{
+		const TSubclassOf<UFGItemDescriptor> Tool = UPTUpgradeToolDescriptor::StaticClass();
+		FPTItemEntry Entry;
+		Entry.Class = Tool;
+		Entry.Name = UFGItemDescriptor::GetItemName(Tool);
+		Entry.SearchName = Entry.Name.ToString().ToLower();
+		Entry.ClassName = UPTUpgradeToolDescriptor::StaticClass()->GetName();
+		Entry.Icon = UFGItemDescriptor::GetSmallIcon(Tool);
+		if (Entry.Icon) ItemList.Add(Entry);
+	}
+	ItemList.Sort([](const FPTItemEntry& A, const FPTItemEntry& B) { return A.SearchName < B.SearchName; });
+	return ItemList;
+}
+
+FText APTSubsystem::GiveItem(TSubclassOf<UFGItemDescriptor> ItemClass, int32 Amount)
+{
+	AFGCharacterPlayer* Player = GetPlayer();
+	UFGInventoryComponent* Inventory = Player ? Player->GetInventory() : nullptr;
+	if (!Inventory || !ItemClass || Amount <= 0) return FText::FromString(TEXT("Not available"));
+
+	const int32 Added = Inventory->AddStack(FInventoryStack(Amount, ItemClass), true);
+	const FText Name = UFGItemDescriptor::GetItemName(ItemClass);
+	if (Added < Amount)
+	{
+		return FText::Format(FText::FromString(TEXT("{0}x {1} added (inventory full, {2} did not fit)")),
+			FText::AsNumber(Added), Name, FText::AsNumber(Amount - Added));
+	}
+	return FText::Format(FText::FromString(TEXT("{0}x {1} added")), FText::AsNumber(Added), Name);
+}
+
+FText APTSubsystem::GiveCoupons(int32 Amount)
+{
+	for (const FPTItemEntry& Entry : GetItemList())
+	{
+		if (Entry.ClassName.Contains(TEXT("ResourceSinkCoupon")))
+		{
+			return GiveItem(Entry.Class, Amount);
+		}
+	}
+	return FText::FromString(TEXT("Coupon item not found"));
+}
+
+FText APTSubsystem::AddInventorySlots(int32 Amount)
+{
+	AFGUnlockSubsystem* Unlocks = AFGUnlockSubsystem::Get(GetWorld());
+	if (!Unlocks || Amount <= 0) return FText::FromString(TEXT("Not available"));
+	Unlocks->UnlockInventorySlots(Amount);
+	return FText::Format(FText::FromString(TEXT("+{0} inventory slots")), FText::AsNumber(Amount));
+}
+
+int32 APTSubsystem::GetInventorySlotCount() const
+{
+	const AFGCharacterPlayer* Player = GetPlayer();
+	const UFGInventoryComponent* Inventory = Player ? Player->GetInventory() : nullptr;
+	return Inventory ? Inventory->GetSizeLinear() : 0;
+}
+
+// ---------------------------------------------------------------- Fog
+
+void APTSubsystem::SetNoFog(bool bEnable)
+{
+	Settings.bNoFog = bEnable;
+	Settings.Save();
+	ApplyFog();
+}
+
+void APTSubsystem::ApplyFog()
+{
+	PTPerf::FScope PerfScope(PTPerf::Fog);
+	// same as the console command "r.Fog 0": the renderer skips all fog, whatever the weather does
+	IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.Fog"));
+	if (!CVar)
+	{
+		UE_LOG(LogPioneerToolkit, Warning, TEXT("No fog: console variable r.Fog not found"));
+		return;
+	}
+	// on: r.Fog 0, off: r.Fog 1
+	CVar->Set(Settings.bNoFog ? 0 : 1, ECVF_SetByCode);
+}
+
+// ---------------------------------------------------------------- All Nodes Pure
+
+FKey APTSubsystem::GetBinding(int32 Index) const
+{
+	switch (Index)
+	{
+	case 0: return Settings.MenuKey;
+	case 1: return Settings.NodeUpgradeKey;
+	case 2: return Settings.ChatKey;
+	case 3: return Settings.GameSpeedKey;
+	case 4: return Settings.StopwatchKey;
+	case 5: return Settings.HealKey;
+	default: return Settings.FlyKey;
+	}
+}
+
+FText APTSubsystem::GetBindingName(int32 Index)
+{
+	switch (Index)
+	{
+	case 0: return NSLOCTEXT("PioneerToolkit", "BindMenu", "Open menu");
+	case 1: return NSLOCTEXT("PioneerToolkit", "BindNode", "Node Upgrade");
+	case 2: return NSLOCTEXT("PioneerToolkit", "BindChat", "Open chat");
+	case 3: return NSLOCTEXT("PioneerToolkit", "BindSpeed", "Game speed");
+	case 4: return NSLOCTEXT("PioneerToolkit", "BindStopwatch", "Stopwatch");
+	case 5: return NSLOCTEXT("PioneerToolkit", "BindHeal", "Heal me");
+	default: return NSLOCTEXT("PioneerToolkit", "BindFly", "Fly on / off");
+	}
+}
+
+FText APTSubsystem::SetBinding(int32 Index, const FKey& Key)
+{
+	FKey* Keys[] = { &Settings.MenuKey, &Settings.NodeUpgradeKey, &Settings.ChatKey, &Settings.GameSpeedKey, &Settings.StopwatchKey, &Settings.HealKey, &Settings.FlyKey };
+	constexpr int32 NumKeys = UE_ARRAY_COUNT(Keys);
+	Index = FMath::Clamp(Index, 0, NumKeys - 1);
+	if (Index >= 3 && (Key == EKeys::BackSpace || Key == EKeys::Delete))
+	{
+		*Keys[Index] = FKey(); // game speed, stopwatch, heal and fly keys may be empty
+		Settings.Save();
+		return FText::GetEmpty();
+	}
+	if (!Key.IsValid() || Key == EKeys::Escape) return FText::GetEmpty();
+	// key already used: menu, Node Upgrade and chat (0..2) must always have a key, so it is refused with a note
+	// (change that one first); any other action simply loses it
+	for (int32 i = 0; i < NumKeys; ++i)
+	{
+		if (i != Index && i < 3 && *Keys[i] == Key)
+		{
+			return FText::Format(NSLOCTEXT("PioneerToolkit", "KeyTaken", "{0} is already used by \"{1}\". Give \"{1}\" another key first."),
+				Key.GetDisplayName(), GetBindingName(i));
+		}
+	}
+	for (int32 i = 0; i < NumKeys; ++i)
+	{
+		if (i != Index && *Keys[i] == Key) *Keys[i] = FKey();
+	}
+	*Keys[Index] = Key;
+	Settings.Save();
+	NodeHintTimer = 0.f; // "Press [key]" line with the new key
+	return FText::GetEmpty();
+}
+
+void APTSubsystem::SetGameSpeedActive(bool bActive)
+{
+	if (bGameSpeedActive != bActive) PlayToggleSound(bActive);
+	bGameSpeedActive = bActive;
+	ApplyGameSpeed();
+}
+
+void APTSubsystem::PlayToggleSound(bool bOn)
+{
+	// game speed: two tones, up when switched on, down when switched off
+	if (bOn) PlayTones({ FVector2D(660.f, 0.07f), FVector2D(990.f, 0.07f) });
+	else PlayTones({ FVector2D(990.f, 0.07f), FVector2D(660.f, 0.07f) });
+}
+
+void APTSubsystem::PlayTones(const TArray<FVector2D>& Tones)
+{
+	// generated sound (the game's own sounds live in Wwise and are not reachable by name)
+	// each tone: X = frequency in Hz (0 = silence), Y = length in seconds
+	constexpr int32 SampleRate = 44100;
+	TArray<int16> Pcm;
+	float Total = 0.f;
+	for (const FVector2D& Tone : Tones)
+	{
+		const int32 Samples = FMath::Max(1, FMath::RoundToInt(Tone.Y * SampleRate));
+		Total += Tone.Y;
+		for (int32 i = 0; i < Samples; ++i)
+		{
+			if (Tone.X <= 0.f) { Pcm.Add(0); continue; }
+			const float T = (float)i / SampleRate;
+			const float Edge = FMath::Min(1.f, FMath::Min(i, Samples - 1 - i) / (0.008f * SampleRate)); // no clicks
+			Pcm.Add((int16)(FMath::Sin(2.f * PI * Tone.X * T) * 0.22f * Edge * 32767.f));
+		}
+	}
+
+	USoundWaveProcedural* Wave = NewObject<USoundWaveProcedural>(this);
+	Wave->SetSampleRate(SampleRate);
+	Wave->NumChannels = 1;
+	Wave->Duration = Total;
+	Wave->SoundGroup = SOUNDGROUP_Default;
+	Wave->bLooping = false;
+	Wave->QueueAudio(reinterpret_cast<const uint8*>(Pcm.GetData()), Pcm.Num() * sizeof(int16));
+	ToggleSound = Wave; // keep it alive while it plays
+	UGameplayStatics::PlaySound2D(this, Wave);
+}
+
+void APTSubsystem::SetGameSpeed(float Speed)
+{
+	Settings.GameSpeed = FMath::Clamp(FMath::RoundToFloat(Speed * 2.f) / 2.f, 1.f, 10.f); // steps of 0.5
+	Settings.Save();
+	ApplyGameSpeed();
+}
+
+void APTSubsystem::ApplyGameSpeed()
+{
+	PTPerf::FScope PerfScope(PTPerf::GameSpeed);
+	UWorld* World = GetWorld();
+	if (!World) return;
+	const float Wanted = bGameSpeedActive ? Settings.GameSpeed : 1.f;
+	if (!FMath::IsNearlyEqual(UGameplayStatics::GetGlobalTimeDilation(World), Wanted)) UGameplayStatics::SetGlobalTimeDilation(World, Wanted);
+}
+
+namespace
+{
+	struct FPTWeather { const TCHAR* Name; const TCHAR* Icon; const TCHAR* Class; };
+	const FPTWeather PTWeathers[] =
+	{
+		{ TEXT("Game default"), TEXT("w_default"),    nullptr },
+		{ TEXT("Clear"),        TEXT("w_clear"),      TEXT("BP_Weather_Clear") },
+		{ TEXT("Overcast"),     TEXT("w_overcast"),   TEXT("BP_Weather_Overcast") },
+		{ TEXT("Light rain"),   TEXT("w_rain_light"), TEXT("BP_Weather_Rain_Light") },
+		{ TEXT("Heavy rain"),   TEXT("w_rain_heavy"), TEXT("BP_Weather_Rain_Heavy") },
+		{ TEXT("Thunderstorm"), TEXT("w_thunder"),    TEXT("BP_Weather_Thunderstorm") },
+		{ TEXT("Windy"),        TEXT("w_windy"),      TEXT("BP_Weather_Windy_Strong") },
+		{ TEXT("Rainbow"),      TEXT("w_rainbow"),    TEXT("BP_Weather_Rainbow") },
+		{ TEXT("Aurora"),       TEXT("w_aurora"),     TEXT("BP_Weather_Clear_aurora") },
+	};
+
+	AFGSkySphere* PT_FindSky(UWorld* World)
+	{
+		if (!World) return nullptr;
+		for (TActorIterator<AFGSkySphere> It(World); It; ++It) return *It;
+		return nullptr;
+	}
+}
+
+int32 APTSubsystem::GetWeatherCount() { return UE_ARRAY_COUNT(PTWeathers); }
+FString APTSubsystem::GetWeatherName(int32 Index) { return PTWeathers[FMath::Clamp(Index, 0, GetWeatherCount() - 1)].Name; }
+FString APTSubsystem::GetWeatherIcon(int32 Index) { return PTWeathers[FMath::Clamp(Index, 0, GetWeatherCount() - 1)].Icon; }
+
+void APTSubsystem::SetForcedWeather(int32 Index)
+{
+	Index = FMath::Clamp(Index, 0, GetWeatherCount() - 1);
+	const bool bWasForced = Settings.ForcedWeather > 0;
+	Settings.ForcedWeather = Index;
+	Settings.Save();
+
+	if (Index == 0)
+	{
+		// back to the game's own weather: let the current preset roll a new state
+		if (bWasForced)
+		{
+			if (AFGSkySphere* Sky = PT_FindSky(GetWorld())) Sky->SetWeatherPreset(Sky->mCurrentWeatherPreset);
+		}
+		return;
+	}
+	ApplyWeather(true);
+}
+
+void APTSubsystem::ApplyWeather(bool bForce)
+{
+	PTPerf::FScope PerfScope(PTPerf::Weather);
+	const int32 Index = Settings.ForcedWeather;
+	if (Index <= 0 || Index >= GetWeatherCount()) return;
+
+	if (WeatherClasses.Num() != GetWeatherCount())
+	{
+		WeatherClasses.SetNum(GetWeatherCount());
+		for (int32 i = 1; i < GetWeatherCount(); ++i)
+		{
+			const FString Path = FString::Printf(TEXT("/Game/FactoryGame/World/Environment/Weather/%s.%s_C"), PTWeathers[i].Class, PTWeathers[i].Class);
+			WeatherClasses[i] = StaticLoadClass(AFGWeatherReaction::StaticClass(), nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
+			if (!WeatherClasses[i]) UE_LOG(LogPioneerToolkit, Display, TEXT("Weather class not found: %s"), *Path);
+		}
+	}
+	UClass* Wanted = WeatherClasses[Index];
+	AFGSkySphere* Sky = PT_FindSky(GetWorld());
+	if (!Wanted || !Sky) return;
+	// the running weather object tells the truth (CurrentWeatherReactionClass is not updated by ForceSetWeather);
+	// re-forcing the same weather restarts its fade-in, so only do it when the game switched to something else
+	const UClass* Current = Sky->CurrentWeatherReaction ? Sky->CurrentWeatherReaction->GetClass() : Sky->CurrentWeatherReactionClass.Get();
+	if (bForce ? Current != Wanted || !Sky->CurrentWeatherReaction : Current != Wanted)
+	{
+		// fast switch: the old weather fades out and the new one fades in within about a second
+		// (TransitionTime is protected, set through reflection; only the forced switch is shortened)
+		constexpr float FastTransition = 1.f;
+		FFloatProperty* TransitionProp = FindFProperty<FFloatProperty>(AFGWeatherReaction::StaticClass(), TEXT("TransitionTime"));
+		if (TransitionProp && Sky->CurrentWeatherReaction)
+		{
+			TransitionProp->SetPropertyValue_InContainer(Sky->CurrentWeatherReaction.Get(), FastTransition);
+		}
+		UObject* WantedDefaults = Wanted->GetDefaultObject();
+		const float OriginalTransition = TransitionProp ? TransitionProp->GetPropertyValue_InContainer(WantedDefaults) : 0.f;
+		if (TransitionProp) TransitionProp->SetPropertyValue_InContainer(WantedDefaults, FastTransition);
+
+		Sky->ForceSetWeather(Wanted);
+
+		if (TransitionProp) TransitionProp->SetPropertyValue_InContainer(WantedDefaults, OriginalTransition); // natural weather keeps its slow fade
+	}
+}
+
+void APTSubsystem::SetShowResourcesOnMap(bool bShow)
+{
+	Settings.bShowResourcesOnMap = bShow;
+	Settings.Save();
+	ApplyResourceReveal();
+}
+
+void APTSubsystem::ApplyResourceReveal()
+{
+	PTPerf::FScope PerfScope(PTPerf::ResReveal);
+	UWorld* World = GetWorld();
+	if (!World) return;
+	int32 Added = 0, Removed = 0, Shown = 0, Deposits = 0, Satellites = 0, Cores = 0, Nodes = 0;
+	for (TActorIterator<AFGResourceNodeBase> It(World); It; ++It)
+	{
+		AFGResourceNodeBase* Node = *It;
+		if (!IsValid(Node)) continue;
+		// resource deposits (the small rock piles) are not shown, like with radar towers: hundreds of extra map icons
+		// that the game builds every time the map opens
+		const bool bDeposit = Node->IsA<AFGResourceDeposit>();
+		if (bDeposit) ++Deposits;
+		else if (Node->IsA<AFGResourceNodeFrackingSatellite>()) ++Satellites;
+		else if (Node->IsA<AFGResourceNodeFrackingCore>()) ++Cores;
+		else ++Nodes;
+		const UClass* Resource = Node->GetResourceClass();
+		bool bPurityOk = true;
+		if (const AFGResourceNode* WithPurity = Cast<AFGResourceNode>(Node))
+		{
+			const int32 Purity = (int32)WithPurity->GetResourcePurity(); // RP_Inpure, RP_Normal, RP_Pure
+			bPurityOk = Purity < 0 || Purity > 2 || Settings.bResPurity[Purity];
+		}
+		const bool bWanted = Settings.bShowResourcesOnMap && !bDeposit && Resource && bPurityOk && !Settings.HiddenResources.Contains(Resource->GetName());
+		if (bWanted) ++Shown;
+		const bool bRevealed = RevealedNodes.Contains(Node);
+		if (bWanted && !bRevealed)
+		{
+			Node->ScanResourceNodeScan_Server(); // same reveal a radar tower does
+			RevealedNodes.Add(Node);
+			++Added;
+		}
+		else if (!bWanted && bRevealed)
+		{
+			Node->RemoveResourceNodeScan_Server();
+			RevealedNodes.Remove(Node);
+			++Removed;
+		}
+	}
+	for (auto It = RevealedNodes.CreateIterator(); It; ++It)
+	{
+		if (!It->IsValid()) It.RemoveCurrent();
+	}
+	if (Added > 0 || Removed > 0)
+	{
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Resources on map: %d shown (+%d -%d) | in the world: %d nodes, %d wells, %d well cores, %d deposits (never shown)"),
+			Shown, Added, Removed, Nodes, Satellites, Cores, Deposits);
+	}
+}
+
+TArray<FPTResourceType> APTSubsystem::GetResourceTypes()
+{
+	// best possible extraction at 100 %, normal purity, per minute; x2.5 overclock, x0.5 / x1 / x2 by purity
+	constexpr float SolidBase = 240.f;     // Miner Mk.3
+	constexpr float OilBase = 120.f;       // Oil Extractor (m³)
+	constexpr float WellBase = 60.f;       // Resource Well Extractor (m³)
+	constexpr float MaxClock = 2.5f;
+	const float PurityMult[3] = { 0.5f, 1.f, 2.f };
+
+	TMap<FString, FPTResourceType> Found;
+	UWorld* World = GetWorld();
+	if (World)
+	{
+		for (TActorIterator<AFGResourceNodeBase> It(World); It; ++It)
+		{
+			TSubclassOf<UFGResourceDescriptor> Resource = IsValid(*It) ? It->GetResourceClass() : nullptr;
+			if (!Resource) continue;
+			FPTResourceType& Type = Found.FindOrAdd(Resource->GetName());
+			if (Type.Count == 0)
+			{
+				Type.ClassName = Resource->GetName();
+				Type.Name = UFGItemDescriptor::GetItemName(Resource);
+				Type.Icon = UFGItemDescriptor::GetSmallIcon(Resource);
+				Type.bFluid = UFGItemDescriptor::GetForm(Resource) != EResourceForm::RF_SOLID;
+				if (Type.Icon) ResourceIcons.AddUnique(Type.Icon); // keep alive for the filter window
+			}
+			++Type.Count;
+			if (It->IsOccupied()) ++Type.Used;
+
+			// geysers give power, not items: no rate
+			if (Resource->IsChildOf(UFGResourceDescriptorGeyser::StaticClass())) continue;
+			const AFGResourceNode* Node = Cast<AFGResourceNode>(*It);
+			if (!Node) continue; // fracking cores: their satellites count
+			const int32 Purity = FMath::Clamp((int32)Node->GetResourcePurity(), 0, 2);
+			const float Base = It->IsA<AFGResourceNodeFrackingSatellite>() ? WellBase : (Type.bFluid ? OilBase : SolidBase);
+			Type.MaxRate += Base * PurityMult[Purity] * MaxClock;
+		}
+
+		// what is mined right now (extractors standing on a node; water pumps on lakes have no node)
+		for (TActorIterator<AFGBuildableResourceExtractor> It(World); It; ++It)
+		{
+			const AFGResourceNodeBase* Node = IsValid(*It) ? Cast<AFGResourceNodeBase>(It->GetExtractableResource().GetObject()) : nullptr;
+			const UClass* Resource = Node ? Node->GetResourceClass().Get() : nullptr;
+			if (FPTResourceType* Type = Resource ? Found.Find(Resource->GetName()) : nullptr)
+			{
+				Type->CurrentRate += It->GetExtractionPerMinute(); // already m³ for fluids
+			}
+		}
+	}
+	TArray<FPTResourceType> Result;
+	Found.GenerateValueArray(Result);
+	Result.Sort([](const FPTResourceType& A, const FPTResourceType& B) { return A.Name.ToString() < B.Name.ToString(); });
+	return Result;
+}
+
+void APTSubsystem::SetResourceTypeShown(const FString& ClassName, bool bShown)
+{
+	if (bShown) Settings.HiddenResources.Remove(ClassName);
+	else Settings.HiddenResources.AddUnique(ClassName);
+	Settings.Save();
+	ApplyResourceReveal();
+}
+
+void APTSubsystem::SetResourcePurityShown(int32 Purity, bool bShown)
+{
+	Settings.bResPurity[FMath::Clamp(Purity, 0, 2)] = bShown;
+	Settings.Save();
+	ApplyResourceReveal();
+}
+
+void APTSubsystem::SetAllResourceTypesShown(bool bShown)
+{
+	Settings.HiddenResources.Reset();
+	if (!bShown)
+	{
+		for (const FPTResourceType& Type : GetResourceTypes()) Settings.HiddenResources.Add(Type.ClassName);
+	}
+	Settings.Save();
+	ApplyResourceReveal();
+}
+
+bool APTSubsystem::HandleToolkitChatCommand(const FString& Message)
+{
+	TArray<FString> Parts;
+	Message.ParseIntoArrayWS(Parts);
+	if (Parts.Num() == 0) return false;
+	const FString Cmd = Parts[0].ToLower();
+	const FString Rest = Message.TrimStartAndEnd().Mid(Parts[0].Len()).TrimStartAndEnd();
+
+	if (Cmd == TEXT("!menu"))
+	{
+		PendingOpenFrames = 3;
+		return true;
+	}
+	if (Cmd == TEXT("!tp"))
+	{
+		if (Rest.IsEmpty())
+		{
+			FString Names;
+			for (const FPTTeleport& T : Teleports) Names += (Names.IsEmpty() ? TEXT("") : TEXT(", ")) + T.Name;
+			ChatReply(Names.IsEmpty() ? TEXT("No saved locations. Save some on the Teleport page.") : FString::Printf(TEXT("Locations: %s. Use !tp <name> or !tp back"), *Names));
+			return true;
+		}
+		if (Rest.Equals(TEXT("back"), ESearchCase::IgnoreCase))
+		{
+			ChatReply(TeleportBack().ToString());
+			return true;
+		}
+		// exact name first, then the first name that starts with / contains the text
+		const FPTTeleport* Found = Teleports.FindByPredicate([&Rest](const FPTTeleport& T) { return T.Name.Equals(Rest, ESearchCase::IgnoreCase); });
+		if (!Found) Found = Teleports.FindByPredicate([&Rest](const FPTTeleport& T) { return T.Name.StartsWith(Rest, ESearchCase::IgnoreCase); });
+		if (!Found) Found = Teleports.FindByPredicate([&Rest](const FPTTeleport& T) { return T.Name.Contains(Rest, ESearchCase::IgnoreCase); });
+		ChatReply(Found ? TeleportToLocation(Found->Id).ToString() : FString::Printf(TEXT("No saved location '%s'. Use !tp to list them"), *Rest));
+		return true;
+	}
+	if (Cmd == TEXT("!speed"))
+	{
+		if (Rest.IsEmpty() || Rest.Equals(TEXT("off"), ESearchCase::IgnoreCase) || Rest == TEXT("1"))
+		{
+			SetGameSpeedActive(false);
+			ChatReply(TEXT("Game speed 1x"));
+			return true;
+		}
+		const float Speed = FCString::Atof(*Rest.Replace(TEXT("x"), TEXT("")));
+		if (Speed < 1.f || Speed > 10.f)
+		{
+			ChatReply(TEXT("Use !speed <1-10> or !speed off"));
+			return true;
+		}
+		SetGameSpeed(Speed);
+		SetGameSpeedActive(true);
+		ChatReply(FString::Printf(TEXT("Game speed %gx"), Settings.GameSpeed));
+		return true;
+	}
+	if (Cmd == TEXT("!day") || Cmd == TEXT("!night") || Cmd == TEXT("!time"))
+	{
+		float Hours = Cmd == TEXT("!day") ? 12.f : 0.f;
+		if (Cmd == TEXT("!time"))
+		{
+			if (Rest.IsEmpty()) { ChatReply(TEXT("Use !time <0-23> or !time <hh:mm>")); return true; }
+			FString H, M;
+			if (Rest.Split(TEXT(":"), &H, &M)) Hours = FCString::Atof(*H) + FCString::Atof(*M) / 60.f;
+			else Hours = FCString::Atof(*Rest);
+			Hours = FMath::Fmod(FMath::Max(0.f, Hours), 24.f);
+		}
+		SetTimeOfDayHours(Hours);
+		const int32 Minutes = FMath::RoundToInt(Hours * 60.f);
+		ChatReply(FString::Printf(TEXT("Time set to %02d:%02d"), (Minutes / 60) % 24, Minutes % 60));
+		return true;
+	}
+	return false;
+}
+
+void APTSubsystem::ToggleStopwatch()
+{
+	const double Now = FPlatformTime::Seconds();
+	if (bStopwatchRunning)
+	{
+		StopwatchElapsed = Now - StopwatchStartTime;
+		StopwatchStopTime = Now;
+		bStopwatchRunning = false;
+	}
+	else
+	{
+		StopwatchStartTime = Now; // every start begins at 0
+		StopwatchElapsed = 0.0;
+		bStopwatchRunning = true;
+		bStopwatchUsed = true;
+	}
+	// stopwatch: two short high beeps on start, one longer low beep on stop
+	if (bStopwatchRunning) PlayTones({ FVector2D(1320.f, 0.05f), FVector2D(0.f, 0.04f), FVector2D(1320.f, 0.05f) });
+	else PlayTones({ FVector2D(784.f, 0.18f) });
+}
+
+void APTSubsystem::ResetStopwatch()
+{
+	bStopwatchRunning = false;
+	bStopwatchUsed = false;
+	StopwatchElapsed = 0.0;
+	StopwatchStopTime = -1000.0;
+}
+
+double APTSubsystem::GetStopwatchSeconds() const
+{
+	return bStopwatchRunning ? FPlatformTime::Seconds() - StopwatchStartTime : StopwatchElapsed;
+}
+
+bool APTSubsystem::ShouldShowStopwatch() const
+{
+	if (bStopwatchRunning) return true;
+	if (!bStopwatchUsed) return false;
+	if (Settings.StopwatchShowSeconds >= 61.f) return true; // "always"
+	return FPlatformTime::Seconds() - StopwatchStopTime < Settings.StopwatchShowSeconds;
+}
+
+FString APTSubsystem::GetLocalPlayerName() const
+{
+	const APlayerController* PC = GetLocalPC();
+	return PC && PC->PlayerState ? PC->PlayerState->GetPlayerName() : FString();
+}
+
+void APTSubsystem::ToggleFavoriteItem(const FString& ClassName)
+{
+	if (ClassName.IsEmpty()) return;
+	if (Settings.FavoriteItems.Remove(ClassName) == 0) Settings.FavoriteItems.Add(ClassName);
+	++FavoritesRevision;
+	Settings.Save();
+}
+
+bool APTSubsystem::NodeKeyPressed(APlayerController* PC)
+{
+	// own edge detection on the key state: works even when the game's input did not report "just pressed"
+	const bool bDown = PC && PC->IsInputKeyDown(Settings.NodeUpgradeKey);
+	const bool bPressed = bDown && !bNodeKeyWasDown;
+	bNodeKeyWasDown = bDown;
+	return bPressed || (PC && PC->WasInputKeyJustPressed(Settings.NodeUpgradeKey) && !bDown);
+}
+
+void APTSubsystem::TickNodeHint(float RealDelta)
+{
+	// "Press [Y] to upgrade this node" under the game's look-at prompt: only for nodes that can still go up
+	NodeHintTimer -= RealDelta;
+	if (NodeHintTimer > 0.f) return;
+	NodeHintTimer = 0.1f;
+	PTPerf::FScope PerfScope(PTPerf::NodeHint);
+	FText Key;
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (Settings.bNodeUpgradeEnabled && Player && Settings.NodeUpgradeKey.IsValid())
+	{
+		const AFGResourceNode* Node = APTNodeUpgradeSubsystem::ResolveNode(Player->GetBestUsableActor());
+		const APTNodeUpgradeSubsystem* NodeSub = APTNodeUpgradeSubsystem::Get(this);
+		if (Node && NodeSub && Node->GetResourcePurity() != RP_Pure && NodeSub->HasCost(Node)) Key = Settings.NodeUpgradeKey.GetDisplayName();
+	}
+	UPTNodeHintRow::SetKey(Key);
+}
+
+void APTSubsystem::SetMassUpgradeTool(bool bEnable)
+{
+	Settings.bMassUpgradeTool = bEnable;
+	Settings.Save();
+	ItemList.Reset(); // the tool shows up in / leaves the item list
+	if (bEnable) return;
+	// off: take the tool away again (inventory and hands)
+	if (AFGCharacterPlayer* Player = GetPlayer())
+	{
+		const TSubclassOf<UFGItemDescriptor> Tool = UPTUpgradeToolDescriptor::StaticClass();
+		if (UFGInventoryComponent* Inv = Player->GetInventory())
+		{
+			const int32 Num = Inv->GetNumItems(Tool);
+			if (Num > 0) Inv->Remove(Tool, Num);
+		}
+		if (UFGInventoryComponentEquipment* Arms = Player->GetEquipmentSlot(EEquipmentSlot::ES_ARMS))
+		{
+			const int32 Num = Arms->GetNumItems(Tool);
+			if (Num > 0) Arms->Remove(Tool, Num);
+		}
+	}
+}
+
+FText APTSubsystem::GiveUpgradeTool()
+{
+	if (!Settings.bMassUpgradeTool) return FText::FromString(TEXT("Turn on the mass upgrade tool first"));
+	UPTUpgradeToolDescriptor::Setup(nullptr); // in case the game item was not loaded yet at start
+	if (!UPTUpgradeToolDescriptor::IsUsable()) return FText::FromString(TEXT("No game hand tool found to use, see the log"));
+	return GiveItem(UPTUpgradeToolDescriptor::StaticClass(), 1);
+}
+
+bool APTSubsystem::IsUpgradeToolInHands() const
+{
+	const AFGCharacterPlayer* Player = GetPlayer();
+	// the hand tool is a borrowed game one: our item must be the active one AND its tool must really be in the hands
+	// (with the build gun out, the item stays "active" in the hands slot)
+	if (!Player || Player->GetActiveEquipmentItem(EEquipmentSlot::ES_ARMS).GetItemClass() != UPTUpgradeToolDescriptor::StaticClass()) return false;
+	const AFGEquipment* Held = Player->GetEquipmentInSlot(EEquipmentSlot::ES_ARMS);
+	const UClass* ToolClass = UFGEquipmentDescriptor::GetEquipmentClass(UPTUpgradeToolDescriptor::StaticClass());
+	const AFGBuildGun* BuildGun = Player->GetBuildGun();
+	if (BuildGun && BuildGun->IsEquipped()) return false; // building / dismantling: the click belongs to the build gun
+	return Held && ToolClass && Held->GetClass() == ToolClass && Held->IsEquipped();
+}
+
+FText APTSubsystem::GetUpgradeToolHint() const
+{
+	if (!Settings.bMassUpgradeTool || !IsUpgradeToolInHands()) return FText::GetEmpty();
+	if (FPlatformTime::Seconds() - UpgradeToolMessageTime < 2.5) return UpgradeToolMessage;
+	if (const AFGBuildable* Target = Cast<AFGBuildable>(UpgradeToolTarget.Get()))
+	{
+		return FText::Format(FText::FromString(TEXT("Mass upgrade: {0}  -  left click")), PTMassUpgrade::PartName(Target));
+	}
+	return FText::FromString(TEXT("Mass upgrade: aim at a belt, lift, pipe, pump or power pole and left click"));
+}
+
+void APTSubsystem::SetUpgradeToolTarget(AActor* Target)
+{
+	// shown by a marker in the HUD (the game's outline does not draw belts and instanced parts)
+	UpgradeToolTarget = Target;
+}
+
+void APTSubsystem::TickUpgradeTool()
+{
+	APlayerController* PC = GetLocalPC();
+	const bool bActive = Settings.bMassUpgradeTool && !bMenuOpen && !UPTMassUpgradeWindow::IsAnyOpen()
+		&& PC && !PC->ShouldShowMouseCursor() && IsUpgradeToolInHands();
+	if (!bActive)
+	{
+		SetUpgradeToolTarget(nullptr);
+		return;
+	}
+	AFGCharacterPlayer* Player = GetPlayer();
+	// outline what the crosshair is on (a few times per second)
+	UpgradeToolTraceTimer -= FApp::GetDeltaTime();
+	if (UpgradeToolTraceTimer <= 0.f)
+	{
+		UpgradeToolTraceTimer = 0.08f;
+		SetUpgradeToolTarget(PTMassUpgrade::FindTarget(Player, &UpgradeToolHit));
+	}
+	if (!PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)) return;
+	AFGBuildable* Target = PTMassUpgrade::FindTarget(Player);
+	if (!Target)
+	{
+		UpgradeToolMessage = FText::FromString(TEXT("Nothing to upgrade here: aim at a belt, lift, pipe, pump or power pole"));
+		UpgradeToolMessageTime = FPlatformTime::Seconds();
+		return;
+	}
+	SetUpgradeToolTarget(nullptr);
+	UPTMassUpgradeWindow::Open(Cast<AFGPlayerController>(PC), Player, Target);
+}
+
+void APTSubsystem::SetNodeUpgradeEnabled(bool bEnable)
+{
+	Settings.bNodeUpgradeEnabled = bEnable;
+	Settings.Save();
+	NodeHintTimer = 0.f; // show / hide the "Press Y" line
+	if (!bEnable) UPTNodeUpgradeWindow::CloseAny();
+}
+
+void APTSubsystem::SetAllNodesPure(bool bEnable)
+{
+	Settings.bAllNodesPure = bEnable;
+	Settings.Save();
+	ApplyNodePurity();
+}
+
+// The original purity overrides are kept in Saved/PioneerToolkit_NodePurity.json per save session while
+// All Nodes Pure is on, because the override itself is saved with the game.
+static FString PT_NodePurityFile()
+{
+	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("PioneerToolkit_NodePurity.json"));
+}
+
+void APTSubsystem::ApplyNodePurity()
+{
+	PTPerf::FScope PerfScope(PTPerf::NodePurity);
+	UWorld* World = GetWorld();
+	AFGGameState* GS = PT_GetGameState(this);
+	if (!World || !GS) return;
+
+	// load the stored originals
+	TSharedPtr<FJsonObject> Root = MakeShared<FJsonObject>();
+	{
+		FString Text;
+		TSharedPtr<FJsonObject> Loaded;
+		if (FFileHelper::LoadFileToString(Text, *PT_NodePurityFile())
+			&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Loaded) && Loaded.IsValid())
+		{
+			Root = Loaded;
+		}
+	}
+	const FString Session = GS->GetSessionName().IsEmpty() ? FString(TEXT("default")) : GS->GetSessionName();
+	TSharedPtr<FJsonObject> Originals;
+	{
+		const TSharedPtr<FJsonObject>* Found = nullptr;
+		if (Root->TryGetObjectField(Session, Found) && Found && Found->IsValid()) Originals = *Found;
+		else Originals = MakeShared<FJsonObject>();
+	}
+
+	bool bChanged = false;
+	for (TActorIterator<AFGResourceNode> It(World); It; ++It)
+	{
+		AFGResourceNode* Node = *It;
+		if (!IsValid(Node)) continue;
+		const FString Key = Node->GetName();
+		const uint8 Current = FPTGameAccess::GetPurityOverride(Node);
+
+		if (Settings.bAllNodesPure)
+		{
+			if (!Originals->HasField(Key)) Originals->SetNumberField(Key, Current);
+			if (Current != (uint8)RP_Pure)
+			{
+				Node->SetResourcePurityOverride(RP_Pure);
+				bChanged = true;
+			}
+		}
+		else
+		{
+			double Original = 0.0;
+			if (Originals->TryGetNumberField(Key, Original))
+			{
+				if (Current != (uint8)Original)
+				{
+					Node->SetResourcePurityOverride((EResourcePurity)(uint8)Original);
+					bChanged = true;
+				}
+			}
+		}
+	}
+
+	// while on: keep the originals; when switched off they are restored and forgotten
+	if (Settings.bAllNodesPure) Root->SetObjectField(Session, Originals);
+	else Root->RemoveField(Session);
+
+	FString Out;
+	FJsonSerializer::Serialize(Root.ToSharedRef(), TJsonWriterFactory<>::Create(&Out));
+	FFileHelper::SaveStringToFile(Out, *PT_NodePurityFile());
+
+	if (bChanged) FPTGameAccess::RefreshAllExtractors(World);
+}
+
+// ---------------------------------------------------------------- Research browser
+
+static FString PT_SchematicTypeName(ESchematicType Type)
+{
+	switch (Type)
+	{
+	case ESchematicType::EST_Milestone:     return TEXT("Milestone");
+	case ESchematicType::EST_Tutorial:      return TEXT("HUB upgrade");
+	case ESchematicType::EST_MAM:           return TEXT("MAM");
+	case ESchematicType::EST_Alternate:     return TEXT("Alternate");
+	case ESchematicType::EST_ResourceSink:  return TEXT("AWESOME Shop");
+	case ESchematicType::EST_HardDrive:     return TEXT("Hard drive");
+	case ESchematicType::EST_Story:         return TEXT("Story");
+	case ESchematicType::EST_Customization: return TEXT("Customization");
+	case ESchematicType::EST_Prototype:     return TEXT("Prototype");
+	case ESchematicType::EST_Custom:        return TEXT("Custom");
+	default:                                return TEXT("Other");
+	}
+}
+
+const TArray<FPTSchematicEntry>& APTSubsystem::GetSchematicList()
+{
+	if (SchematicList.Num() > 0) return SchematicList;
+
+	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
+	if (!Manager) return SchematicList;
+
+	TArray<TSubclassOf<UFGSchematic>> All;
+	Manager->GetAllSchematics(All);
+	for (const TSubclassOf<UFGSchematic>& Class : All)
+	{
+		if (!Class) continue;
+		const ESchematicType Type = UFGSchematic::GetType(Class);
+		if (Type == ESchematicType::EST_Cheat) continue;
+
+		const FText Name = UFGSchematic::GetSchematicDisplayName(Class);
+		if (Name.IsEmpty()) continue;
+
+		// rewards: names of the recipes it unlocks (so "Miner Mk.3" finds its milestone)
+		FString Rewards;
+		for (UFGUnlock* Unlock : UFGSchematic::GetUnlocks(Class))
+		{
+			if (const UFGUnlockRecipe* RecipeUnlock = Cast<UFGUnlockRecipe>(Unlock))
+			{
+				for (const TSubclassOf<UFGRecipe>& Recipe : RecipeUnlock->GetRecipesToUnlock())
+				{
+					if (!Recipe) continue;
+					const FString RecipeName = UFGRecipe::GetRecipeName(Recipe).ToString();
+					if (RecipeName.IsEmpty()) continue;
+					Rewards += Rewards.IsEmpty() ? RecipeName : FString(TEXT(", ")) + RecipeName;
+				}
+			}
+		}
+
+		FPTSchematicEntry Entry;
+		Entry.Class = Class;
+		Entry.Name = Name;
+		FString Info = FString::Printf(TEXT("%s  ·  Tier %d"), *PT_SchematicTypeName(Type), UFGSchematic::GetTechTier(Class));
+		if (!Rewards.IsEmpty()) Info += TEXT("  ·  ") + Rewards;
+		Entry.Info = FText::FromString(Info);
+		Entry.SearchText = (Name.ToString() + TEXT(" ") + Rewards + TEXT(" ") + PT_SchematicTypeName(Type)).ToLower();
+
+		UTexture2D* Icon = UFGSchematic::GetSmallIcon(Class);
+		if (!Icon) Icon = Cast<UTexture2D>(UFGSchematic::GetItemIcon(Class).GetResourceObject());
+		Entry.Icon = Icon;
+		if (Icon) SchematicIcons.Add(Icon);
+		ItemClasses.Add(Class.Get()); // keep the class alive too
+
+		SchematicList.Add(Entry);
+	}
+	SchematicList.Sort([](const FPTSchematicEntry& A, const FPTSchematicEntry& B) { return A.SearchText < B.SearchText; });
+	return SchematicList;
+}
+
+void APTSubsystem::UnlockResearchTreeOf(TSubclassOf<UFGSchematic> Schematic)
+{
+	// MAM research: the game only shows the node icons of unlocked trees
+	if (!Schematic || UFGSchematic::GetType(Schematic) != ESchematicType::EST_MAM) return;
+	AFGResearchManager* Research = AFGResearchManager::Get(GetWorld());
+	if (!Research) return;
+
+	TArray<TSubclassOf<UFGResearchTree>> Trees;
+	Research->GetAllResearchTrees(Trees);
+	for (const TSubclassOf<UFGResearchTree>& Tree : Trees)
+	{
+		if (!Tree || Research->IsResesearchTreeUnlocked(Tree)) continue;
+		for (UFGResearchTreeNode* Node : UFGResearchTree::GetNodes(Tree))
+		{
+			if (Node && Node->GetNodeSchematic() == Schematic)
+			{
+				Research->UnlockResearchTree(Tree);
+				MamRefreshTimer = 0.15f;
+				UE_LOG(LogPioneerToolkit, Display, TEXT("Research tree unlocked: %s"), *UFGResearchTree::GetDisplayName(Tree).ToString());
+				break;
+			}
+		}
+	}
+}
+
+bool APTSubsystem::IsSchematicUnlocked(TSubclassOf<UFGSchematic> Schematic) const
+{
+	// cached: the research browser asks this for every row every frame
+	return Schematic && PurchasedCache.Contains(Schematic.Get());
+}
+
+void APTSubsystem::RefreshPurchasedCache()
+{
+	PTPerf::FScope PerfScope(PTPerf::PurchasedCache);
+	PurchasedCache.Reset();
+	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
+	if (!Manager) return;
+	TArray<TSubclassOf<UFGSchematic>> Purchased;
+	Manager->GetAllPurchasedSchematics(Purchased);
+	for (const TSubclassOf<UFGSchematic>& Class : Purchased)
+	{
+		if (Class) PurchasedCache.Add(Class.Get());
+	}
+}
+
+static void PT_CollectRecipes(TSubclassOf<UFGSchematic> Schematic, TArray<TSubclassOf<UFGRecipe>>& Out)
+{
+	for (UFGUnlock* Unlock : UFGSchematic::GetUnlocks(Schematic))
+	{
+		if (const UFGUnlockRecipe* RecipeUnlock = Cast<UFGUnlockRecipe>(Unlock))
+		{
+			for (const TSubclassOf<UFGRecipe>& Recipe : RecipeUnlock->GetRecipesToUnlock())
+			{
+				if (Recipe) Out.AddUnique(Recipe);
+			}
+		}
+	}
+}
+
+FText APTSubsystem::UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic)
+{
+	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
+	if (!Manager || !Schematic) return FText::FromString(TEXT("Not available"));
+	const FText Name = UFGSchematic::GetSchematicDisplayName(Schematic);
+	if (!Manager->IsSchematicPurchased(Schematic)) return FText::Format(FText::FromString(TEXT("Not unlocked: {0}")), Name);
+
+	TArray<TSubclassOf<UFGRecipe>> ToRemove;
+	PT_CollectRecipes(Schematic, ToRemove);
+
+	// the game resets the schematic but keeps what it unlocked
+	Manager->ResetPurchasedSchematics({ Schematic });
+
+	if (ToRemove.Num() > 0)
+	{
+		TArray<TSubclassOf<UFGSchematic>> StillPurchased;
+		Manager->GetAllPurchasedSchematics(StillPurchased);
+		TArray<TSubclassOf<UFGRecipe>> StillGranted;
+		for (const TSubclassOf<UFGSchematic>& Other : StillPurchased)
+		{
+			if (Other && Other != Schematic) PT_CollectRecipes(Other, StillGranted);
+		}
+		ToRemove.RemoveAll([&StillGranted](const TSubclassOf<UFGRecipe>& R) { return StillGranted.Contains(R); });
+		if (AFGRecipeManager* Recipes = AFGRecipeManager::Get(GetWorld()))
+		{
+			if (ToRemove.Num() > 0) Recipes->RemoveAvailableRecipes(ToRemove);
+		}
+	}
+
+	RefreshPurchasedCache();
+	return FText::Format(FText::FromString(TEXT("Unresearched: {0}")), Name);
+}
+
+FText APTSubsystem::UnlockSchematic(TSubclassOf<UFGSchematic> Schematic)
+{
+	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (!Manager || !Player || !Schematic) return FText::FromString(TEXT("Not available"));
+	const FText Name = UFGSchematic::GetSchematicDisplayName(Schematic);
+	if (Manager->IsSchematicPurchased(Schematic)) return FText::Format(FText::FromString(TEXT("Already unlocked: {0}")), Name);
+	Manager->GiveAccessToSchematic(Schematic, Player);
+	UnlockResearchTreeOf(Schematic);
+	RefreshPurchasedCache();
+	return FText::Format(FText::FromString(TEXT("Unlocked: {0}")), Name);
+}

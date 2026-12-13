@@ -1,0 +1,146 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "InputCoreTypes.h"
+
+/** One fly speed step (speed in m/s, like the UtilityMod config). */
+struct FPTFlyPreset
+{
+	FString Key;           // short name, e.g. "m"
+	FString Label;         // shown in the HUD, e.g. "medium"
+	float Speed = 40.f;    // m/s
+	float SprintMultiplier = 3.f;
+	FLinearColor Color = FLinearColor::White;
+};
+
+/** Toolkit settings, stored as JSON in Saved/PioneerToolkit.json */
+struct FPTSettings
+{
+	TArray<FPTFlyPreset> FlyPresets;
+	int32 ActiveFlyPreset = 1;
+	FKey MenuKey = EKeys::Insert;
+	FKey NodeUpgradeKey = EKeys::Y;
+	FKey ChatKey = EKeys::Enter;
+	/** Switches between 1x and GameSpeed (no key by default) */
+	FKey GameSpeedKey;
+	float GameSpeed = 2.f;
+	bool bShowGameSpeedHud = true;
+	/** 0 = game default weather, otherwise index into the toolkit weather list */
+	int32 ForcedWeather = 0;
+	/** Stopwatch: start / stop key (empty by default), how long it stays after stop (61 = always), floating box */
+	FKey StopwatchKey;
+	/** optional keys: heal me, fly on/off */
+	FKey HealKey;
+	FKey FlyKey;
+	float StopwatchShowSeconds = 5.f;
+	bool bStopwatchBarOn = true;
+	bool bStopwatchLocked = false;
+	bool bStopwatchVertical = false;
+	FVector2D StopwatchPos = FVector2D(40.f, 140.f);
+	/** Performance graph: floating panel */
+	bool bPerfBarOn = false;
+	bool bPerfBarLocked = false;
+	bool bPerfBarVertical = false; // unused, the panel has one layout
+	FVector2D PerfBarPos = FVector2D(40.f, 300.f);
+	FLinearColor Accent = FLinearColor(0.f, 0.80f, 0.88f, 1.f);
+	bool bShowFps = false;
+	bool bShowFlyHud = true;
+	bool bFlyEnabled = false;
+	bool bNoClip = false; // session only, not saved
+	int32 LastTab = 0;
+	bool bNoResearchTime = false;
+	/** Hard drive research time in seconds, < 0 = game default */
+	float HardDriveTime = -1.f;
+	bool bNoFog = false;
+	bool bShowResourcesOnMap = false;
+	/** Resource types (descriptor class names) left off the map */
+	TArray<FString> HiddenResources;
+	/** Purities put on the map (impure, normal, pure) */
+	bool bResPurity[3] = { true, true, true };
+	/** collectibles on the map: somersloop, mercer sphere, hard drive, blue / yellow / purple power slug */
+	bool bShowCollectibles = false;
+	bool bCollectibleShown[6] = { true, true, true, true, true, true };
+	bool bNoCost = false;
+	bool bNoPower = false;
+	bool bNoFuel = false;
+	bool bGod = false;
+	bool bTimeOfDayPaused = false;
+	bool bAllNodesPure = false;
+	bool bNodeUpgradeEnabled = true;
+	bool bNoFallDamage = false;
+	/** weapons (rifle, rebar gun, nobelisk detonator) never run out of ammo */
+	bool bNoAmmo = false;
+	/** AWESOME Sink takes every item */
+	bool bSinkEverything = false;
+	/** conveyor belts without the 56 m limit */
+	bool bBeltLengthUnlimited = false;
+	/** conveyor lifts can be as short as between two stacked splitters, everywhere */
+	bool bStubbyLifts = false;
+	/** Vehicles card: full speed in curves / uphill for trucks, tractors, explorers (autopilot) and for trains */
+	bool bVehicleCurveFullSpeed = false;
+	bool bVehicleSlopeFullSpeed = false;
+	bool bTrainCurveFullSpeed = false;
+	bool bTrainSlopeFullSpeed = false;
+	/** Mass upgrade tool item available (item list, "Give tool") */
+	bool bMassUpgradeTool = false;
+	/** the player's trash can destroys every item */
+	bool bTrashEverything = false;
+	/** the player takes no radiation damage (like wearing the hazmat suit) */
+	bool bNoRadiation = false;
+	/** creatures die from any damage the player does */
+	bool bOneHitKill = false;
+	/** health bars above creatures */
+	bool bShowEnemyHealth = false;
+	/** session / in-game / local time at the top of the screen */
+	bool bShowTimeBar = false;
+	/** health bars above passive creatures (they never attack) */
+	bool bShowFriendlyHealth = false;
+	/** creature classes without a health bar, name / numbers over the bar */
+	TArray<FString> HiddenCreatures;
+	/** [0] enemies, [1] passive creatures */
+	bool bCreatureNames[2] = { true, true };
+	bool bCreatureNumbers[2] = { true, true };
+	bool bOwnChat = true;
+	/** fill / trash buttons on machine and container windows */
+	bool bInfButtons = true;
+	/** Chat window: 0 bottom left, 1 middle left, 2 bottom right, 3 middle right, 4 free (dragged) */
+	int32 ChatPosMode = 0;
+	FVector2D ChatPos = FVector2D(24.f, 400.f);
+	bool bChatLocked = false;
+	float ChatWidth = 620.f;
+	float ChatHeight = 300.f;
+	int32 ChatFontSize = 11;
+	/** background of the closed chat (0 = text only) */
+	float ChatBgOpacity = 0.f;
+	/** backdrop of the time bar, 0..1 */
+	float TimeBarBgOpacity = 0.45f;
+	/** seconds new lines stay in the closed chat (61 = always) */
+	float ChatFadeSeconds = 12.f;
+	bool bChatTimestamps = true;
+	bool bChatHideSystem = false;
+	bool bChatSaveLog = true;
+	/** Favorite items (class names) in the order they were marked */
+	TArray<FString> FavoriteItems;
+	/** On-screen favorites bar */
+	bool bFavBarVisible = false;
+	bool bFavBarLocked = false;
+	bool bFavBarVertical = false;
+	FVector2D FavBarPos = FVector2D(40.f, 220.f);
+	/** On-screen fly bar */
+	bool bFlyBarVisible = false;
+	bool bFlyBarLocked = false;
+	bool bFlyBarVertical = false;
+	FVector2D FlyBarPos = FVector2D(40.f, 300.f);
+	/** On-screen teleport bar */
+	bool bTpBarVisible = false;
+	bool bTpBarLocked = false;
+	bool bTpBarVertical = false;
+	FVector2D TpBarPos = FVector2D(40.f, 380.f);
+	int32 GiveAmount = 100;
+	FVector2D WindowOffset = FVector2D::ZeroVector; // session only, menu opens centered after a restart
+
+	void SetDefaults();
+	void Load();
+	void Save() const;
+	static FString GetFilePath();
+};

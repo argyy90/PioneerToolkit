@@ -1,0 +1,191 @@
+// Saved teleport locations, favorites (order = order of marking) and "back to the last spot".
+
+#include "PTSubsystem.h"
+#include "PTLog.h"
+
+#include "Dom/JsonObject.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+
+#include "FGCharacterPlayer.h"
+
+namespace
+{
+	FString TeleportFilePath()
+	{
+		return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("PioneerToolkit_Teleports.json"));
+	}
+}
+
+void APTSubsystem::LoadTeleports()
+{
+	Teleports.Reset();
+	FavoriteTeleports.Reset();
+	NextTeleportId = 1;
+
+	FString Text;
+	if (!FFileHelper::LoadFileToString(Text, *TeleportFilePath())) return;
+	TSharedPtr<FJsonObject> Root;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid()) return;
+
+	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+	if (Root->TryGetArrayField(TEXT("locations"), List) && List)
+	{
+		for (const TSharedPtr<FJsonValue>& V : *List)
+		{
+			const TSharedPtr<FJsonObject>* O = nullptr;
+			if (!V.IsValid() || !V->TryGetObject(O) || !O) continue;
+			FPTTeleport T;
+			double Id = 0, X = 0, Y = 0, Z = 0, Yaw = 0;
+			(*O)->TryGetNumberField(TEXT("id"), Id);
+			(*O)->TryGetStringField(TEXT("name"), T.Name);
+			(*O)->TryGetNumberField(TEXT("x"), X);
+			(*O)->TryGetNumberField(TEXT("y"), Y);
+			(*O)->TryGetNumberField(TEXT("z"), Z);
+			(*O)->TryGetNumberField(TEXT("yaw"), Yaw);
+			T.Id = (int32)Id;
+			T.Location = FVector(X, Y, Z);
+			T.Yaw = (float)Yaw;
+			if (T.Id <= 0) T.Id = NextTeleportId;
+			NextTeleportId = FMath::Max(NextTeleportId, T.Id + 1);
+			Teleports.Add(T);
+		}
+	}
+	const TArray<TSharedPtr<FJsonValue>>* Favs = nullptr;
+	if (Root->TryGetArrayField(TEXT("favorites"), Favs) && Favs)
+	{
+		for (const TSharedPtr<FJsonValue>& V : *Favs)
+		{
+			double Id = 0;
+			if (V.IsValid() && V->TryGetNumber(Id) && Teleports.ContainsByPredicate([Id](const FPTTeleport& T) { return T.Id == (int32)Id; }))
+			{
+				FavoriteTeleports.AddUnique((int32)Id);
+			}
+		}
+	}
+	++TeleportRevision;
+}
+
+void APTSubsystem::SaveTeleports() const
+{
+	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+	TArray<TSharedPtr<FJsonValue>> List;
+	for (const FPTTeleport& T : Teleports)
+	{
+		TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
+		O->SetNumberField(TEXT("id"), T.Id);
+		O->SetStringField(TEXT("name"), T.Name);
+		O->SetNumberField(TEXT("x"), T.Location.X);
+		O->SetNumberField(TEXT("y"), T.Location.Y);
+		O->SetNumberField(TEXT("z"), T.Location.Z);
+		O->SetNumberField(TEXT("yaw"), T.Yaw);
+		List.Add(MakeShared<FJsonValueObject>(O));
+	}
+	Root->SetArrayField(TEXT("locations"), List);
+	TArray<TSharedPtr<FJsonValue>> Favs;
+	for (const int32 Id : FavoriteTeleports) Favs.Add(MakeShared<FJsonValueNumber>(Id));
+	Root->SetArrayField(TEXT("favorites"), Favs);
+
+	FString Text;
+	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Text);
+	FJsonSerializer::Serialize(Root, Writer);
+	FFileHelper::SaveStringToFile(Text, *TeleportFilePath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+}
+
+bool APTSubsystem::GetPlayerLocation(FVector& Out) const
+{
+	const AFGCharacterPlayer* Player = GetPlayer();
+	if (!Player) return false;
+	Out = Player->GetActorLocation();
+	return true;
+}
+
+FText APTSubsystem::SaveCurrentLocation(const FString& InName)
+{
+	const AFGCharacterPlayer* Player = GetPlayer();
+	if (!Player) return FText::FromString(TEXT("No player"));
+
+	FPTTeleport T;
+	T.Id = NextTeleportId++;
+	T.Name = InName.TrimStartAndEnd();
+	if (T.Name.IsEmpty()) T.Name = FString::Printf(TEXT("Location %d"), T.Id);
+	T.Location = Player->GetActorLocation();
+	const APlayerController* PC = GetLocalPC();
+	T.Yaw = PC ? PC->GetControlRotation().Yaw : Player->GetActorRotation().Yaw;
+	Teleports.Add(T);
+	++TeleportRevision;
+	SaveTeleports();
+	return FText::Format(FText::FromString(TEXT("Saved: {0}")), FText::FromString(T.Name));
+}
+
+void APTSubsystem::RenameTeleport(int32 Id, const FString& NewName)
+{
+	const FString Name = NewName.TrimStartAndEnd();
+	FPTTeleport* T = Teleports.FindByPredicate([Id](const FPTTeleport& E) { return E.Id == Id; });
+	if (!T || Name.IsEmpty() || T->Name == Name) return;
+	T->Name = Name;
+	++TeleportRevision;
+	SaveTeleports();
+}
+
+void APTSubsystem::DeleteTeleport(int32 Id)
+{
+	Teleports.RemoveAll([Id](const FPTTeleport& E) { return E.Id == Id; });
+	FavoriteTeleports.Remove(Id);
+	++TeleportRevision;
+	SaveTeleports();
+}
+
+void APTSubsystem::ToggleFavoriteTeleport(int32 Id)
+{
+	if (FavoriteTeleports.Remove(Id) == 0) FavoriteTeleports.Add(Id);
+	++TeleportRevision;
+	SaveTeleports();
+}
+
+FText APTSubsystem::DoTeleport(const FVector& Location, float Yaw, const FString& What)
+{
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (!Player) return FText::FromString(TEXT("No player"));
+
+	const FVector Before = Player->GetActorLocation();
+	APlayerController* PC = GetLocalPC();
+	const float BeforeYaw = PC ? PC->GetControlRotation().Yaw : Player->GetActorRotation().Yaw;
+
+	// no collision check: the spot was a valid standing spot when it was saved
+	if (!Player->TeleportTo(Location, FRotator(0.f, Yaw, 0.f), false, true))
+	{
+		return FText::Format(FText::FromString(TEXT("Teleport failed: {0}")), FText::FromString(What));
+	}
+	if (UCharacterMovementComponent* Move = Player->GetCharacterMovement()) Move->StopMovementImmediately();
+	if (PC)
+	{
+		FRotator Control = PC->GetControlRotation();
+		Control.Yaw = Yaw;
+		PC->SetControlRotation(Control);
+	}
+
+	TeleportBackLocation = Before;
+	TeleportBackYaw = BeforeYaw;
+	bHasTeleportBack = true;
+	return FText::Format(FText::FromString(TEXT("Teleported: {0}")), FText::FromString(What));
+}
+
+FText APTSubsystem::TeleportToLocation(int32 Id)
+{
+	const FPTTeleport* T = Teleports.FindByPredicate([Id](const FPTTeleport& E) { return E.Id == Id; });
+	if (!T) return FText::FromString(TEXT("Location not found"));
+	const FPTTeleport Copy = *T;
+	return DoTeleport(Copy.Location, Copy.Yaw, Copy.Name);
+}
+
+FText APTSubsystem::TeleportBack()
+{
+	if (!bHasTeleportBack) return FText::FromString(TEXT("Nothing to go back to"));
+	return DoTeleport(TeleportBackLocation, TeleportBackYaw, TEXT("back"));
+}

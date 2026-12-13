@@ -1,0 +1,646 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Curves/CurveFloat.h"
+#include "Subsystem/ModSubsystem.h"
+#include "PTSettings.h"
+#include "Layout/Margin.h"
+#include "PTSubsystem.generated.h"
+
+class AFGCharacterPlayer;
+class APlayerController;
+class SPTMenu;
+class SPTHud;
+class UFGItemDescriptor;
+class UFGSchematic;
+class UTexture2D;
+
+/** One entry of the item list */
+struct FPTItemEntry
+{
+	TSubclassOf<UFGItemDescriptor> Class;
+	FText Name;
+	FString SearchName;
+	FString ClassName;
+	UTexture2D* Icon = nullptr;
+};
+
+/** One line of the toolkit chat window */
+struct FPTChatLine
+{
+	FText Sender;
+	FText Text;
+	FLinearColor SenderColor = FLinearColor::White;
+	FString TimeText;
+	/** FPlatformTime::Seconds() when it arrived, old messages are never shown in the closed chat */
+	double Arrival = -1000.0;
+	bool bSystem = false;
+};
+
+/** A kind of creature (for the health bar filter) */
+struct FPTCreatureType
+{
+	FString ClassName;
+	FText Name;
+	class UTexture2D* Icon = nullptr;
+	bool bPassive = false;
+};
+
+/** A collectible on the map (somersloop, mercer sphere, hard drive, power slug) */
+struct FPTCollectible
+{
+	FVector Location = FVector::ZeroVector;
+	int32 Type = 0;
+};
+
+/** Fill / trash mode of a machine or container (buttons on its window) */
+enum class EPTInfMode : uint8 { None = 0, Fill = 1, Trash = 2 };
+
+struct FPTInfEntry
+{
+	TWeakObjectPtr<AActor> Building;
+	TWeakObjectPtr<class UFGInventoryComponent> Inventory;
+	/** for saving: path of the building, name of the inventory component */
+	FString Path;
+	FName InventoryName;
+	/** slot index, -1 = the whole inventory (containers) */
+	int32 Slot = -1;
+	EPTInfMode Mode = EPTInfMode::None;
+	/** last item seen, so an emptied slot / container is filled again with it */
+	TSubclassOf<class UFGItemDescriptor> Item;
+	FString ItemPath;
+	/** Item was picked in the item list (generators, vehicles): it replaces whatever is in the slot */
+	bool bChosen = false;
+};
+
+/** A saved teleport location */
+struct FPTTeleport
+{
+	int32 Id = 0;
+	FString Name;
+	FVector Location = FVector::ZeroVector;
+	float Yaw = 0.f;
+};
+
+/** One resource type found on the map (for the resource filter) */
+struct FPTResourceType
+{
+	FString ClassName;
+	FText Name;
+	UTexture2D* Icon = nullptr;
+	int32 Count = 0;
+	/** nodes with a miner / extractor on them */
+	int32 Used = 0;
+	/** per minute if every node had the best extractor at 250 % (Miner Mk.3 / Oil Extractor / Resource Well) */
+	float MaxRate = 0.f;
+	/** what the extractors on these nodes produce right now, per minute */
+	float CurrentRate = 0.f;
+	/** liquid or gas: rates are in m³ */
+	bool bFluid = false;
+};
+
+/** One entry of the research browser (milestones, MAM, alternates, ...) */
+struct FPTSchematicEntry
+{
+	TSubclassOf<UFGSchematic> Class;
+	FText Name;
+	FText Info;
+	FString SearchText;
+	UTexture2D* Icon = nullptr;
+};
+
+/**
+ * Pioneer Toolkit: owns the menu, the HUD overlay and every cheat toggle.
+ * Single player only (the menu calls the game directly).
+ */
+UCLASS()
+class PIONEERTOOLKIT_API APTSubsystem : public AModSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	APTSubsystem();
+
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	// Menu
+	void ToggleMenu();
+	void OpenMenu();
+	/** bForPopup: a game popup took over, leave cursor and focus to it */
+	void CloseMenu(bool bForPopup = false);
+	/** Close on the next tick (safe to call from inside the menu's own events) */
+	void RequestCloseMenu() { bPendingClose = true; }
+	bool IsMenuOpen() const { return bMenuOpen; }
+	/** Name of the local player (shown on top of the menu) */
+	FString GetLocalPlayerName() const;
+
+	// Movement
+	/** Fly switched on in the menu (double space re-starts flying after landing) */
+	bool IsFlyEnabled() const { return Settings.bFlyEnabled; }
+	void SetFly(bool bEnable);
+	/** Player is currently in the air in fly mode */
+	bool IsFlying() const;
+	bool IsNoClip() const { return Settings.bNoClip; }
+	void SetNoClip(bool bEnable);
+	int32 GetFlyPresetIndex() const { return Settings.ActiveFlyPreset; }
+	void SetFlyPresetIndex(int32 Index);
+	const FPTFlyPreset* GetActiveFlyPreset() const;
+	bool IsGod() const;
+	void SetGod(bool bEnable);
+	void HealPlayer();
+	bool GetNoFallDamage() const { return Settings.bNoFallDamage; }
+	void SetNoFallDamage(bool bEnable) { Settings.bNoFallDamage = bEnable; Settings.Save(); }
+	bool GetNoAmmo() const { return Settings.bNoAmmo; }
+	bool GetSinkEverything() const { return Settings.bSinkEverything; }
+	void SetSinkEverything(bool bEnable);
+	/** adds / removes the items the AWESOME Sink normally refuses (PTSink.cpp) */
+	void ApplySinkEverything();
+	bool GetTrashEverything() const { return Settings.bTrashEverything; }
+	bool GetNoRadiation() const { return Settings.bNoRadiation; }
+	void SetNoRadiation(bool bEnable) { Settings.bNoRadiation = bEnable; Settings.Save(); }
+	bool GetBeltLengthUnlimited() const { return Settings.bBeltLengthUnlimited; }
+	void SetBeltLengthUnlimited(bool bEnable);
+	bool GetStubbyLifts() const { return Settings.bStubbyLifts; }
+	void SetStubbyLifts(bool bEnable);
+	/** Vehicles card: 0 vehicle curves, 1 vehicle uphill, 2 train curves, 3 train uphill */
+	bool GetVehicleSpeedOption(int32 Index) const;
+	void SetVehicleSpeedOption(int32 Index, bool bEnable);
+	// Mass upgrade tool
+	bool GetMassUpgradeTool() const { return Settings.bMassUpgradeTool; }
+	/** off: the tool also leaves your inventory and hands */
+	void SetMassUpgradeTool(bool bEnable);
+	FText GiveUpgradeTool();
+	/** line at the bottom of the screen while the tool is in your hands (empty otherwise) */
+	FText GetUpgradeToolHint() const;
+	/** part under the crosshair while the tool is in the hands, and where the crosshair hits it (HUD marker) */
+	AActor* GetUpgradeToolTarget(FVector& OutHit) const { OutHit = UpgradeToolHit; return UpgradeToolTarget.Get(); }
+	/** belt hologram length limit (PTBuildLimits.cpp) */
+	void ApplyBeltLength();
+	void TickLengthHolograms();
+	float LengthHologramTimer = 0.f;
+	void SetTrashEverything(bool bEnable);
+	/** every item discardable while "sink everything" or "trash everything" is on */
+	void ApplyDiscardOverride();
+	void SetNoAmmo(bool bEnable) { Settings.bNoAmmo = bEnable; Settings.Save(); }
+	bool GetOneHitKill() const { return Settings.bOneHitKill; }
+	void SetOneHitKill(bool bEnable) { Settings.bOneHitKill = bEnable; Settings.Save(); }
+	bool GetShowEnemyHealth() const { return Settings.bShowEnemyHealth; }
+	/** local player controller (for widgets that project world positions) */
+	APlayerController* GetLocalPlayerController() const { return GetLocalPC(); }
+	void SetShowEnemyHealth(bool bEnable) { Settings.bShowEnemyHealth = bEnable; Settings.Save(); }
+	bool GetShowFriendlyHealth() const { return Settings.bShowFriendlyHealth; }
+	/** creature kinds of the game (descriptors) plus the ones met in the world, sorted by name (PTCreatures.cpp) */
+	TArray<FPTCreatureType> GetCreatureTypes(bool bPassive);
+	/** the kind of this creature class (added on first sight) */
+	const FPTCreatureType& GetCreatureType(UClass* CreatureClass);
+	bool IsCreatureTypeShown(const FString& ClassName) const { return !Settings.HiddenCreatures.Contains(ClassName); }
+	void SetCreatureTypeShown(const FString& ClassName, bool bShown);
+	void SetAllCreatureTypesShown(bool bPassive, bool bShown);
+	void SetShowFriendlyHealth(bool bEnable) { Settings.bShowFriendlyHealth = bEnable; Settings.Save(); }
+
+	// Factory
+	bool GetNoCost() const;
+	void SetNoCost(bool bEnable);
+	bool GetNoPower() const;
+	void SetNoPower(bool bEnable);
+	bool GetNoFuel() const;
+	void SetNoFuel(bool bEnable);
+
+	// World
+	bool IsGamePausedPT() const;
+	void SetGamePausedPT(bool bPause);
+	bool IsTimeOfDayPaused() const { return Settings.bTimeOfDayPaused; }
+	void SetTimeOfDayPaused(bool bPause);
+	float GetTimeOfDayHours() const;
+	void SetTimeOfDayHours(float Hours);
+
+	// Resource nodes
+	bool GetAllNodesPure() const { return Settings.bAllNodesPure; }
+	void SetAllNodesPure(bool bEnable);
+	bool GetNodeUpgradeEnabled() const { return Settings.bNodeUpgradeEnabled; }
+	void SetNodeUpgradeEnabled(bool bEnable);
+
+	// Game speed (time dilation); "active" is not saved, every game starts at 1x
+	bool IsGameSpeedActive() const { return bGameSpeedActive; }
+	void SetGameSpeedActive(bool bActive);
+	float GetGameSpeed() const { return Settings.GameSpeed; }
+	void SetGameSpeed(float Speed);
+	// Weather: 0 = game default, 1.. = forced weather (kept until switched back)
+	static int32 GetWeatherCount();
+	static FString GetWeatherName(int32 Index);
+	static FString GetWeatherIcon(int32 Index);
+	int32 GetForcedWeather() const { return Settings.ForcedWeather; }
+	void SetForcedWeather(int32 Index);
+
+	bool GetShowGameSpeedHud() const { return Settings.bShowGameSpeedHud; }
+	void SetShowGameSpeedHud(bool bShow) { Settings.bShowGameSpeedHud = bShow; Settings.Save(); }
+
+	// Stopwatch (real time, not affected by game speed)
+	bool IsStopwatchRunning() const { return bStopwatchRunning; }
+	/** Key: start (from 0) or stop */
+	void ToggleStopwatch();
+	void ResetStopwatch();
+	double GetStopwatchSeconds() const;
+	/** Running, or stopped less than the "show after stop" time ago */
+	bool ShouldShowStopwatch() const;
+
+	// Key bindings: 0 = menu, 1 = Node Upgrade, 2 = chat, 3 = game speed, 4 = stopwatch (3 and 4 can be empty)
+	FKey GetBinding(int32 Index) const;
+	/** Sets a key; if another action already uses it, that action gets the old key (swap) */
+	/** empty when done, otherwise why not (key used by menu / Node Upgrade / chat) */
+	FText SetBinding(int32 Index, const FKey& Key);
+	static FText GetBindingName(int32 Index);
+
+	// Research
+	bool GetNoResearchTime() const { return Settings.bNoResearchTime; }
+	void SetNoResearchTime(bool bEnable);
+	/** Effective hard drive research time in seconds */
+	float GetHardDriveTime() const;
+	float GetHardDriveDefaultTime() const { return HardDriveDefaultTime; }
+	void SetHardDriveTime(float Seconds);
+	/** Returns a short result text for the menu */
+	FText CompleteCurrentMilestone();
+	FText UnlockAllMilestones();
+	FText UnlockAllResearch();
+	FText UnlockAllAlternates();
+	FText UnlockAllAwesomeShop();
+	/** Removes the fog on the whole map (saved with the game) */
+	FText RevealMap();
+	const TArray<FPTSchematicEntry>& GetSchematicList();
+	/** only the Blueprint Designers (all Mk) and blueprints, nothing else of their milestones */
+	FText UnlockBlueprintDesigners();
+	bool IsSchematicUnlocked(TSubclassOf<UFGSchematic> Schematic) const;
+	FText UnlockSchematic(TSubclassOf<UFGSchematic> Schematic);
+	/** Takes a schematic back (also removes the recipes it gave, unless another unlocked schematic gives them too) */
+	FText UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic);
+
+	// Items
+	const TArray<FPTItemEntry>& GetItemList();
+	FText GiveItem(TSubclassOf<UFGItemDescriptor> ItemClass, int32 Amount);
+	FText GiveCoupons(int32 Amount);
+	FText AddInventorySlots(int32 Amount);
+	int32 GetInventorySlotCount() const;
+	bool IsFavoriteItem(const FString& ClassName) const { return Settings.FavoriteItems.Contains(ClassName); }
+	/** Marks / unmarks; new favorites go to the end, the others move up when one is removed */
+	void ToggleFavoriteItem(const FString& ClassName);
+	const TArray<FString>& GetFavoriteItems() const { return Settings.FavoriteItems; }
+	/** Changes whenever the favorites change (the on-screen bar rebuilds then) */
+	int32 GetFavoritesRevision() const { return FavoritesRevision; }
+
+	// World
+	bool GetNoFog() const { return Settings.bNoFog; }
+	// Collectibles on the map (PTCollectibles.cpp)
+	static constexpr int32 NumCollectibleTypes = 6;
+	static FText GetCollectibleName(int32 Type);
+	static FLinearColor GetCollectibleColor(int32 Type);
+	/** the game's item icon (somersloop, hard drive, ...) */
+	static class UTexture2D* GetCollectibleIcon(int32 Type);
+	void SetAllCollectiblesShown(bool bShow);
+	bool GetShowCollectibles() const { return Settings.bShowCollectibles; }
+	void SetShowCollectibles(bool bShow);
+	bool IsCollectibleShown(int32 Type) const { return Type >= 0 && Type < NumCollectibleTypes && Settings.bCollectibleShown[Type]; }
+	void SetCollectibleShown(int32 Type, bool bShow);
+	/** known collectibles of this type that are still there */
+	int32 GetCollectibleCount(int32 Type) const;
+	const TMap<FString, FPTCollectible>& GetCollectibles() const { return Collectibles; }
+	/** the toolkit subsystem of the world of this object (nullptr while loading) */
+	static APTSubsystem* Get(const UObject* WorldContext);
+
+	bool GetShowResourcesOnMap() const { return Settings.bShowResourcesOnMap; }
+	void SetShowResourcesOnMap(bool bShow);
+	/** All resource types of the nodes in the world, sorted by name (built when asked) */
+	TArray<FPTResourceType> GetResourceTypes();
+	bool IsResourceTypeShown(const FString& ClassName) const { return !Settings.HiddenResources.Contains(ClassName); }
+	void SetResourceTypeShown(const FString& ClassName, bool bShown);
+	void SetAllResourceTypesShown(bool bShown);
+	/** 0 = impure, 1 = normal, 2 = pure */
+	bool IsResourcePurityShown(int32 Purity) const { return Settings.bResPurity[FMath::Clamp(Purity, 0, 2)]; }
+	void SetResourcePurityShown(int32 Purity, bool bShown);
+	void SetNoFog(bool bEnable);
+
+	// Display
+	bool GetShowFps() const { return Settings.bShowFps; }
+	bool GetShowTimeBar() const { return Settings.bShowTimeBar; }
+	void SetShowTimeBar(bool bShow) { Settings.bShowTimeBar = bShow; Settings.Save(); }
+	void SetShowFps(bool bShow);
+	bool GetShowFlyHud() const { return Settings.bShowFlyHud; }
+	void SetShowFlyHud(bool bShow);
+	float GetFps() const { return SmoothedFps; }
+
+	/** Game windows of one kind (0 = MAM node info, 1 = HUB) currently alive */
+	const TArray<TWeakObjectPtr<class UUserWidget>>& GetGameUIWidgets(bool bHub) const { return GameUIWidgets[bHub ? 1 : 0]; }
+	/** Writes the widget tree of a game window to the log once (to find places for our buttons) */
+	void DumpGameUIOnce(class UUserWidget* Widget);
+	/** MAM node info: our unlock button sits inside the game's box (between the costs and "missing materials") */
+	bool HasMamButtonInjected(class UUserWidget* NodeInfo) const;
+
+	// Fill / trash buttons on machine and container windows (PTInfinite.cpp)
+	/** machine or container that may get the buttons */
+	bool CanUseInf(AActor* Building) const;
+	/** true = one button pair for the whole inventory (containers), false = one per slot */
+	bool IsInfWholeInventory(AActor* Building) const;
+	/** wheeled vehicles (tractor, truck, explorer): fuel slot only */
+	bool IsInfVehicle(const AActor* Building) const;
+	/** inventories of the building the buttons work on (not the power shard / somersloop slots) */
+	void GetInfInventories(AActor* Building, TArray<class UFGInventoryComponent*>& Out) const;
+	EPTInfMode GetInfMode(class UFGInventoryComponent* Inventory, int32 Slot) const;
+	void SetInfMode(class UFGInventoryComponent* Inventory, int32 Slot, EPTInfMode Mode);
+	/** item shown on the fill button: what is in the slot, what it is meant for, or what was in it before */
+	TSubclassOf<class UFGItemDescriptor> GetInfItem(class UFGInventoryComponent* Inventory, int32 Slot) const;
+	int32 GetInfCount(EPTInfMode Mode) const;
+	void ClearInfAll();
+	/** items the slot accepts (fuel list of generators and vehicles), sorted by name */
+	void GetInfCandidates(class UFGInventoryComponent* Inventory, int32 Slot, TArray<TSubclassOf<class UFGItemDescriptor>>& Out);
+	/** item picked in the list (nullptr = automatic: what is in the slot) */
+	TSubclassOf<class UFGItemDescriptor> GetInfChosen(class UFGInventoryComponent* Inventory, int32 Slot) const;
+	void SetInfChosen(class UFGInventoryComponent* Inventory, int32 Slot, TSubclassOf<class UFGItemDescriptor> Item);
+
+	// Chat
+	bool GetOwnChat() const { return Settings.bOwnChat; }
+	void SetOwnChat(bool bEnable);
+	bool IsChatOpen() const { return bChatOpen; }
+	/** Opens the toolkit chat input (Enter while playing) */
+	bool TryOpenChatFromKey();
+	void OpenChat();
+	void CloseChat();
+	void SendChat(const FString& Text);
+	const TArray<FString>& GetChatHistory() const { return ChatHistory; }
+	void ClearChatHistory();
+	const TArray<FPTChatLine>& GetChatLines() const { return ChatLines; }
+	int32 GetChatRevision() const { return ChatRevision; }
+	/** Chat preview while the menu is open (to see size / font changes live) */
+	bool IsChatPreview() const { return bChatPreview; }
+	void SetChatPreview(bool bEnable) { bChatPreview = bEnable; }
+	/** Where the game's own chat window sits (for the position "Original"). False if not known yet. */
+	bool GetGameChatRect(const FVector2D& Screen, FVector2D& OutPos, FVector2D& OutSize) const;
+
+	// Teleport (Saved/PioneerToolkit_Teleports.json, same list for every save: it is the same map)
+	const TArray<FPTTeleport>& GetTeleports() const { return Teleports; }
+	/** Changes on every add / rename / delete / favorite change */
+	int32 GetTeleportRevision() const { return TeleportRevision; }
+	FText SaveCurrentLocation(const FString& Name);
+	void RenameTeleport(int32 Id, const FString& NewName);
+	void DeleteTeleport(int32 Id);
+	FText TeleportToLocation(int32 Id);
+	bool IsFavoriteTeleport(int32 Id) const { return FavoriteTeleports.Contains(Id); }
+	void ToggleFavoriteTeleport(int32 Id);
+	const TArray<int32>& GetFavoriteTeleports() const { return FavoriteTeleports; }
+	/** Back to where the player stood before the last teleport */
+	bool CanTeleportBack() const { return bHasTeleportBack; }
+	FText TeleportBack();
+	/** Current player location (cm), false if there is no player */
+	bool GetPlayerLocation(FVector& Out) const;
+
+	FPTSettings& GetSettings() { return Settings; }
+	const FPTSettings& GetSettings() const { return Settings; }
+	void SaveSettings() const { Settings.Save(); }
+
+private:
+	void TickNodeHint(float RealDelta);
+	void TickUpgradeTool();
+	bool IsUpgradeToolInHands() const;
+	FText UpgradeToolMessage;
+	/** part under the crosshair while the tool is in the hands (outlined) */
+	TWeakObjectPtr<AActor> UpgradeToolTarget;
+	float UpgradeToolTraceTimer = 0.f;
+	void SetUpgradeToolTarget(AActor* Target);
+	FVector UpgradeToolHit = FVector::ZeroVector;
+	double UpgradeToolMessageTime = -100.0;
+	bool NodeKeyPressed(class APlayerController* PC);
+	float NodeHintTimer = 0.f;
+	bool bNodeKeyWasDown = false;
+	/** Keeps the item icons alive while the item list shows them (Slate brushes do not hold a GC reference) */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UTexture2D>> ItemIcons;
+
+	/** Keeps the schematic icons alive for the research browser */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UTexture2D>> SchematicIcons;
+
+	/** Keeps the item classes alive while the list points to them */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UClass>> ItemClasses;
+
+	/** Fall damage curve that is always 0 (No fall damage) */
+	UPROPERTY(Transient)
+	TObjectPtr<class UCurveFloat> NoFallDamageCurve;
+	void TickPlayerExtras();
+
+	/** Game widgets we know (MAM node info, HUB terminal); loaded once */
+	UPROPERTY(Transient)
+	TObjectPtr<UClass> MamNodeInfoClass;
+	UPROPERTY(Transient)
+	TObjectPtr<UClass> HubWidgetClass;
+
+	APlayerController* GetLocalPC() const;
+	void RefreshPurchasedCache();
+	/** Unlocks the MAM research tree that contains this schematic (otherwise the MAM hides its icon) */
+	void UnlockResearchTreeOf(TSubclassOf<UFGSchematic> Schematic);
+	/** Makes an open MAM window rebuild its tree (after a tree got unlocked) */
+	void RefreshOpenMamTree();
+	float MamRefreshTimer = -1.f;
+	/** Finds the game's MAM node info and HUB windows (our buttons float next to them) */
+	void TickGameUIButtons();
+	AFGCharacterPlayer* GetPlayer() const;
+	void ApplyFlySpeed();
+	void ApplyMenuInputMode(APlayerController* PC);
+	void StartFlying();
+	void UpdateNoClip();
+	void ProcessChat();
+	void HandleChatCommand(const FString& Message);
+	/** !tp, !speed, !day, !night, !time - true if it was one of them */
+	bool HandleToolkitChatCommand(const FString& Message);
+	void ChatReply(const FString& Text);
+	int32 FindFlyPreset(const FString& Name) const;
+	void ApplyResearchTimes();
+	void ApplyFog();
+	void ApplyNodePurity();
+	/** Re-applies the saved cheat toggles after loading a game */
+	bool ApplySavedCheats();
+	FText UnlockSchematicsOfTypes(const TArray<uint8>& Types, const FText& What);
+	void CreateHud();
+	void SyncChatLines();
+	void UpdateGameChatVisibility();
+	void LoadChatHistory();
+	void SaveChatHistory() const;
+	/** Chat lines kept across game starts (setting \"Save chat\") */
+	void LoadChatLog();
+	void SaveChatLog();
+	int32 ChatLogSavedRevision = -1;
+	float ChatLogTimer = 0.f;
+	void TickChatFocus();
+	void RemoveHud();
+
+	FPTSettings Settings;
+
+	TSharedPtr<SPTMenu> Menu;
+	TSharedPtr<SWidget> MenuContainer;
+	TSharedPtr<SPTHud> Hud;
+	TSharedPtr<SWidget> HudContainer;
+
+	bool bMenuOpen = false;
+	bool bPendingClose = false;
+	/** !menu: opened a few frames later, after the chat has closed and given the input back */
+	int32 PendingOpenFrames = 0;
+	bool bCursorWasVisible = false;
+	float SmoothedFps = 0.f;
+	float FlyReapplyTimer = 0.f;
+	double LastSpacePressTime = 0.0;
+	float LastChatTimestamp = -1.f;
+	float CurrentCommandTimestamp = 0.f;
+	bool bResearchTimesApplied = false;
+	bool bSavedCheatsApplied = false;
+	bool bNodePurityApplied = false;
+	float HardDriveDefaultTime = 600.f;
+	TMap<UClass*, float> OriginalResearchTimes;
+	TArray<FPTItemEntry> ItemList;
+	TArray<FPTSchematicEntry> SchematicList;
+	bool bGameSpeedActive = false;
+	float GameSpeedTimer = 0.f;
+	void ApplyGameSpeed();
+	/** Resource nodes we put on the map (like a radar tower does), so they can be taken off again */
+	TSet<TWeakObjectPtr<class AFGResourceNodeBase>> RevealedNodes;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UTexture2D>> ResourceIcons;
+	float ResourceRevealTimer = 0.f;
+
+	/** by actor guid, from the game's scannable subsystem */
+	TMap<FString, FPTCollectible> Collectibles;
+	float CollectibleTimer = 0.f;
+	void TickCollectibles(float RealDelta);
+	void ScanCollectibles();
+	void ApplyResourceReveal();
+	bool bStopwatchRunning = false;
+	bool bStopwatchUsed = false;
+	double StopwatchStartTime = 0.0;
+	double StopwatchElapsed = 0.0;
+	double StopwatchStopTime = -1000.0;
+	TSharedPtr<class SPTStopwatchBar> StopwatchBar;
+	TSharedPtr<SWidget> StopwatchBarContainer;
+	TSharedPtr<class SPTPerfBar> PerfBar;
+	TSharedPtr<SWidget> PerfBarContainer;
+	void ApplyWeather(bool bForce);
+	float WeatherTimer = 0.f;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UClass>> WeatherClasses;
+	/** Short generated beep: rising when switched on, falling when switched off */
+	void PlayToggleSound(bool bOn);
+	void PlayTones(const TArray<FVector2D>& Tones);
+	UPROPERTY(Transient)
+	TObjectPtr<class USoundWaveProcedural> ToggleSound;
+	int32 FavoritesRevision = 0;
+	// teleport
+	TArray<FPTTeleport> Teleports;
+	TArray<int32> FavoriteTeleports;
+	int32 NextTeleportId = 1;
+	int32 TeleportRevision = 0;
+	FVector TeleportBackLocation = FVector::ZeroVector;
+	float TeleportBackYaw = 0.f;
+	bool bHasTeleportBack = false;
+	void LoadTeleports();
+	void SaveTeleports() const;
+	FText DoTeleport(const FVector& Location, float Yaw, const FString& What);
+	TSharedPtr<class SPTTeleportBar> TpBar;
+	TSharedPtr<SWidget> TpBarContainer;
+	TSharedPtr<class SPTFavBar> FavBar;
+	TSharedPtr<SWidget> FavBarContainer;
+	TSharedPtr<class SPTFlyBar> FlyBar;
+	TSharedPtr<SWidget> FlyBarContainer;
+	// toolkit chat
+	TSharedPtr<class SPTChat> ChatWidget;
+	TSharedPtr<SWidget> ChatContainer;
+	TSharedPtr<class IInputProcessor> ChatInputProcessor;
+	TArray<FPTChatLine> ChatLines;
+	TArray<FString> ChatHistory;
+	int32 ChatRevision = 0;
+	float ChatShownTimestamp = -1.f;
+	bool bChatOpen = false;
+	bool bGameChatHidden = false;
+	TArray<TWeakObjectPtr<class UUserWidget>> GameChatWindows;
+	void EnforceGameChatHidden();
+	// fill / trash (PTInfinite.cpp)
+	TArray<FPTInfEntry> InfEntries;
+	TArray<TWeakObjectPtr<UClass>> SinkAddedItems;
+	TArray<TWeakObjectPtr<UClass>> DiscardChanged;
+	/** player that got our extra radiation immunity */
+	TWeakObjectPtr<class AFGCharacterPlayer> RadiationImmunePlayer;
+	TMap<TWeakObjectPtr<UObject>, float> BeltLengthOriginal;
+	/** power wire class defaults: original max length / max power tower length */
+	TMap<TWeakObjectPtr<UClass>, FVector2f> WireLengthOriginal;
+	/** long vehicle paths: split into pieces of the game's normal length (drawn correctly) */
+	void TickLongPathSplit();
+	float PathSplitTimer = 0.f;
+	/** stubby lifts: lift holograms that got the short minimum, with their original minimum */
+	TMap<TWeakObjectPtr<class AFGConveyorLiftHologram>, float> StubbyLiftOriginal;
+	void TickStubbyLifts();
+	/** Vehicles card: original values of every changed vehicle part (templates and vehicles in the world) */
+	struct FPTVehicleSpeedOriginal
+	{
+		FRuntimeFloatCurve Curvature;
+		FRuntimeFloatCurve Tractive;
+		float Drag = 0.f, Roll = 0.f, CurveRes = 0.f;
+	};
+	TMap<TWeakObjectPtr<UObject>, FPTVehicleSpeedOriginal> VehicleSpeedOriginal;
+	int32 LastVehicleSpeedCount = -1;
+	void ApplyVehicleSpeed();
+	void RestoreVehicleSpeed();
+	void KeepCurveAssetsAlive(const FPTVehicleSpeedOriginal& Orig);
+	/** curve assets of the originals (kept from the garbage collector while our copies are in use) */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UCurveFloat>> VehicleCurveKeepAlive;
+	float SinkTimer = 0.f;
+	TMap<FString, FPTCreatureType> CreatureTypes;
+	/** creature class name -> name / icon from the game's creature descriptors */
+	TMap<FString, TPair<FText, class UTexture2D*>> CreatureDescriptorInfo;
+	/** descriptor class name -> name / icon (fallback match by name) */
+	TMap<FString, TPair<FText, class UTexture2D*>> CreatureDescriptorByName;
+	bool bCreatureDescriptorsRead = false;
+	void ReadCreatureDescriptors();
+	TArray<FPTInfEntry> InfPending;
+	/** last item seen per inventory slot (-1 = whole inventory), kept until another item shows up */
+	mutable TMap<TPair<TWeakObjectPtr<class UFGInventoryComponent>, int32>, TSubclassOf<class UFGItemDescriptor>> InfSeen;
+	TMap<TPair<TWeakObjectPtr<class UFGInventoryComponent>, int32>, TSubclassOf<class UFGItemDescriptor>> InfChosen;
+	TMap<TPair<TWeakObjectPtr<class UFGInventoryComponent>, int32>, TArray<TSubclassOf<class UFGItemDescriptor>>> InfCandidateCache;
+	float InfResolveTimer = 0.f;
+	int32 InfResolveTries = 0;
+	FString InfSession;
+	void TickInf();
+	void LoadInf();
+	void SaveInf();
+	int32 FindInf(const class UFGInventoryComponent* Inventory, int32 Slot) const;
+	void FillInf(FPTInfEntry& Entry);
+	TSharedPtr<class SPTInfButtons> InfButtons;
+	TSharedPtr<SWidget> InfButtonsContainer;
+	TSharedPtr<class SPTEnemyHealth> EnemyHealth;
+	TSharedPtr<SWidget> EnemyHealthContainer;
+	bool bChatPreview = false;
+	bool bChatOnTop = false;
+	void UpdateChatPreviewLayer();
+	/** canvas slot layout of the game's chat window */
+	bool bHasGameChatLayout = false;
+	bool bLoggedGameChatLayout = false;
+	FVector2D GameChatAnchorMin = FVector2D::ZeroVector;
+	FVector2D GameChatAnchorMax = FVector2D::ZeroVector;
+	FVector2D GameChatAlignment = FVector2D::ZeroVector;
+	FMargin GameChatOffsets;
+	void ReadGameChatLayout(class UUserWidget* Widget);
+	FDelegateHandle PostActorTickHandle;
+	float GameChatTimer = 0.f;
+	UPROPERTY(Transient)
+	TObjectPtr<UClass> GameChatWindowClass;
+	TSet<const UClass*> PurchasedCache;
+	float PurchasedCacheTimer = 0.f;
+	float GameUITimer = 0.f;
+	bool bGameUIClassesLoaded = false;
+	TArray<TWeakObjectPtr<class UUserWidget>> GameUIWidgets[2];
+	TSet<FName> DumpedGameUIClasses;
+	TMap<TWeakObjectPtr<class UUserWidget>, TWeakObjectPtr<class UWidget>> MamInjected;
+	TSet<TWeakObjectPtr<class UUserWidget>> MamInjectFailed;
+	void InjectMamButton(class UUserWidget* NodeInfo);
+	TSharedPtr<class SPTGameButtons> GameButtons;
+	TSharedPtr<SWidget> GameButtonsContainer;
+	FString LastChatCommand;
+	double LastChatCommandTime = 0.0;
+};

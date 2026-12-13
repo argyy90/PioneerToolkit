@@ -1,0 +1,2740 @@
+#include "UI/SPTMenu.h"
+
+#include "PTSubsystem.h"
+#include "PTPerf.h"
+#include "Engine/Texture2D.h"
+#include "Resources/FGItemDescriptor.h"
+#include "FGSchematic.h"
+#include "UI/PTStyle.h"
+#include "UI/SPTFavBar.h"
+
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SEditableTextBox.h"
+#include "Widgets/Input/SSlider.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SSpacer.h"
+#include "Widgets/Layout/SWidgetSwitcher.h"
+#include "Widgets/Layout/SWrapBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/SNullWidget.h"
+#include "Widgets/Text/STextBlock.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Rendering/SlateRenderer.h"
+
+#define LOCTEXT_NAMESPACE "PioneerToolkit"
+
+using namespace PTStyle;
+
+void SPTMenu::Construct(const FArguments& InArgs)
+{
+	Subsystem = InArgs._Subsystem;
+	if (APTSubsystem* S = Sub())
+	{
+		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, 8);
+		WindowOffset = S->GetSettings().WindowOffset;
+	}
+
+	SAssignNew(Pages, SWidgetSwitcher)
+		.WidgetIndex_Lambda([this]() { return ActiveTab; });
+	Pages->AddSlot()[MakeMovementPage()];
+	Pages->AddSlot()[MakeFactoryPage()];
+	Pages->AddSlot()[MakeResearchPage()];
+	Pages->AddSlot()[MakeItemsPage()];
+	Pages->AddSlot()[MakeWorldPage()];
+	Pages->AddSlot()[MakeChatPage()];
+	Pages->AddSlot()[MakeSettingsPage()];
+	Pages->AddSlot()[MakeTeleportPage()]; // index 7, shown second in the sidebar
+	Pages->AddSlot()[MakeDisplayPage()]; // index 8, after World
+
+	// thin multicolor line on top of the window
+	TSharedRef<SHorizontalBox> TopLine = SNew(SHorizontalBox);
+	const FLinearColor LineColors[] = { Hex(55, 177, 218), Hex(140, 110, 210), Hex(204, 90, 167), Hex(215, 160, 90), Hex(204, 227, 53) };
+	for (const FLinearColor& C : LineColors)
+	{
+		TopLine->AddSlot().FillWidth(1.f)
+		[
+			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(C)).Padding(0)
+			[
+				SNew(SBox).HeightOverride(2.f)
+			]
+		];
+	}
+
+	ChildSlot
+	[
+		SNew(SOverlay)
+		// resource filter panel, right next to the window (moves with it)
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(270.f)
+			.HeightOverride(660.f)
+			.Visibility_Lambda([this]() { return bResourceFilterOpen && ActiveTab == 8 ? EVisibility::Visible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
+			[
+				MakeResourceFilterPanel()
+			]
+		]
+		// creature filters (health bars), same place as the resource filter
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(270.f)
+			.HeightOverride(660.f)
+			.Visibility_Lambda([this]() { return bCreatureFilterOpen[0] && ActiveTab == 0 ? EVisibility::Visible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
+			[
+				MakeCreatureFilterPanel(false)
+			]
+		]
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(270.f)
+			.HeightOverride(660.f)
+			.Visibility_Lambda([this]() { return bCreatureFilterOpen[1] && ActiveTab == 0 ? EVisibility::Visible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
+			[
+				MakeCreatureFilterPanel(true)
+			]
+		]
+		// unresearch disclaimer ("Risk"), same place as the filter panels
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(270.f)
+			.Visibility_Lambda([this]() { return bUnresearchRiskOpen && ActiveTab == 2 ? EVisibility::Visible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
+			[
+				MakeRiskPanel()
+			]
+		]
+		// collectibles filter panel, same place
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(270.f)
+			.HeightOverride(660.f)
+			.Visibility_Lambda([this]() { return bCollectibleFilterOpen && ActiveTab == 8 ? EVisibility::Visible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
+			[
+				MakeCollectibleFilterPanel()
+			]
+		]
+		+ SOverlay::Slot()
+		[
+		SNew(SBox)
+		.Visibility(EVisibility::SelfHitTestInvisible) // full-screen wrapper must not cover the filter panel
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SAssignNew(Window, SBox)
+			.WidthOverride(900.f)
+			.HeightOverride(660.f)
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset)); })
+			[
+				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+				[
+					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowBg)).Padding(0.f)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							TopLine
+						]
+						+ SVerticalBox::Slot().FillHeight(1.f)
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().AutoWidth()
+							[
+								MakeSidebar()
+							]
+							+ SHorizontalBox::Slot().FillWidth(1.f)
+							[
+								SNew(SOverlay)
+								+ SOverlay::Slot()
+								[
+									SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(24.f, 30.f, 24.f, 20.f))
+									[
+										Pages.ToSharedRef()
+									]
+								]
+								+ SOverlay::Slot()
+								.HAlign(HAlign_Center)
+								.VAlign(VAlign_Top)
+								.Padding(0.f, 6.f, 0.f, 0.f)
+								[
+									SNew(STextBlock)
+									.Visibility(EVisibility::HitTestInvisible)
+									.Font(Font(11, true))
+									.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
+									.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? S->GetLocalPlayerName() : FString()); })
+								]
+								+ SOverlay::Slot()
+								.HAlign(HAlign_Right)
+								.VAlign(VAlign_Top)
+								.Padding(0.f, 3.f, 8.f, 0.f)
+								[
+									SNew(SButton)
+									.ButtonStyle(&FlatButton())
+									.ToolTipText(LOCTEXT("Close", "Close (Esc)"))
+									.OnClicked_Lambda([this]() { if (APTSubsystem* S = Sub()) S->RequestCloseMenu(); return FReply::Handled(); })
+									[
+										SNew(SBox).WidthOverride(22.f).HeightOverride(22.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+										[
+											SNew(STextBlock)
+											.Text(FText::FromString(TEXT("X")))
+											.Font(Font(12, true))
+											.ColorAndOpacity_Lambda([this]() { return FSlateColor(Hex(150, 150, 150)); })
+										]
+									]
+								]
+							]
+						]
+					]
+				]
+			]
+		]
+		]
+		// help popup of an "i" button (like a game tooltip): next to the button, clicks go through it
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Left)
+		.VAlign(VAlign_Top)
+		[
+			SAssignNew(InfoPopup, SBox)
+			.Visibility_Lambda([this]() { return InfoOpenId != INDEX_NONE && InfoAnchor.IsValid() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(GetInfoPopupPosition())); })
+			[
+				SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([this]() { return FSlateColor(GetAccent()); }).Padding(1.f)
+				[
+					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupBg)).Padding(FMargin(12.f, 9.f, 12.f, 11.f))
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
+						[
+							SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+							.Text_Lambda([this]() { return InfoTitle; })
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SAssignNew(InfoBodyBox, SBox)
+						]
+					]
+				]
+			]
+		]
+	];
+}
+
+FReply SPTMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (APTSubsystem* S = Sub())
+	{
+		const FKey Key = InKeyEvent.GetKey();
+		if (Key == EKeys::Escape || Key == S->GetSettings().MenuKey)
+		{
+			S->RequestCloseMenu();
+		}
+	}
+	return FReply::Handled();
+}
+
+FReply SPTMenu::OnPreviewKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	if (CapturingBinding < 0) return FReply::Unhandled();
+	const FKey Key = InKeyEvent.GetKey();
+	if (Key != EKeys::Escape)
+	{
+		if (APTSubsystem* S = Sub())
+		{
+			KeyMessage = S->SetBinding(CapturingBinding, Key);
+			KeyMessageIndex = KeyMessage.IsEmpty() ? -1 : CapturingBinding;
+			KeyMessageTime = FPlatformTime::Seconds();
+		}
+	}
+	CapturingBinding = -1;
+	return FReply::Handled();
+}
+
+TSharedRef<SWidget> SPTMenu::MakeKeyRow(int32 Index, const FText& Label)
+{
+	return SNew(SBox)
+		.Padding(FMargin(0.f, 3.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(21.f, 0.f, 8.f, 0.f)
+			[
+				SNew(STextBlock).Text(Label).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+			]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(SBox).WidthOverride(150.f).HeightOverride(30.f)
+				[
+					SNew(SBorder)
+					.BorderImage(White())
+					.Padding(1.f)
+					.BorderBackgroundColor_Lambda([this, Index]() { return FSlateColor(CapturingBinding == Index ? GetAccent() : ControlOutline); })
+					[
+						SNew(SButton)
+						.ButtonStyle(&DarkButton())
+						.ContentPadding(FMargin(6.f, 0.f)) // the style's padding cut the key name off at the bottom
+						.HAlign(HAlign_Center)
+						.VAlign(VAlign_Center)
+						.OnClicked_Lambda([this, Index]()
+						{
+							CapturingBinding = CapturingBinding == Index ? -1 : Index;
+							return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::SetDirectly);
+						})
+						[
+							SNew(STextBlock)
+							.Font(Font(10, true))
+							.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(CapturingBinding == Index ? GetAccent() : TextTitle); })
+							.Text_Lambda([this, Index]()
+							{
+								if (CapturingBinding == Index) return LOCTEXT("PressKey", "Press a key...");
+								const APTSubsystem* S = Sub();
+								if (!S) return FText::GetEmpty();
+								const FKey Key = S->GetBinding(Index);
+								return Key.IsValid() ? Key.GetDisplayName() : LOCTEXT("NoKey", "None");
+							})
+						]
+					]
+				]
+			]
+			]
+			// "Y is already used by ..." under the row, for a few seconds
+			+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 3.f, 0.f, 0.f)
+			[
+				SNew(STextBlock)
+				.Font(Font(9)).ColorAndOpacity(FSlateColor(FLinearColor(1.f, 0.6f, 0.15f)))
+				.WrapTextAt(330.f)
+				.Visibility_Lambda([this, Index]() { return KeyMessageIndex == Index && FPlatformTime::Seconds() - KeyMessageTime < 6.0 ? EVisibility::Visible : EVisibility::Collapsed; })
+				.Text_Lambda([this]() { return KeyMessage; })
+			]
+		];
+}
+
+FReply SPTMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	FReply Reply = FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse);
+	CloseInfoPopup(); // a click next to the controls closes the help popup
+	// clicks that no control used land here: drag the window if they are on it
+	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && Window.IsValid()
+		&& Window->GetPaintSpaceGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition()))
+	{
+		bDragging = true;
+		Reply.CaptureMouse(SharedThis(this));
+	}
+	return Reply;
+}
+
+FReply SPTMenu::OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	if (bDragging && HasMouseCapture())
+	{
+		const float Scale = FMath::Max(MyGeometry.Scale, 0.01f);
+		WindowOffset += MouseEvent.GetCursorDelta() / Scale;
+		return FReply::Handled();
+	}
+	return FReply::Unhandled();
+}
+
+FReply SPTMenu::OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	if (bDragging)
+	{
+		bDragging = false;
+		if (APTSubsystem* S = Sub())
+		{
+			S->GetSettings().WindowOffset = WindowOffset;
+			S->SaveSettings();
+		}
+		return FReply::Handled().ReleaseMouseCapture();
+	}
+	return FReply::Handled();
+}
+
+void SPTMenu::SetActiveTab(int32 Index)
+{
+	ActiveTab = Index;
+	CloseInfoPopup();
+	if (APTSubsystem* S = Sub())
+	{
+		S->GetSettings().LastTab = Index;
+		S->SaveSettings();
+	}
+}
+
+FLinearColor SPTMenu::GetAccent() const
+{
+	const APTSubsystem* S = Subsystem.Get();
+	return S ? const_cast<APTSubsystem*>(S)->GetSettings().Accent : Hex(0, 210, 225);
+}
+
+// ------------------------------------------------------------------ building blocks
+
+TSharedRef<SWidget> SPTMenu::MakeSidebar()
+{
+	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Box->AddSlot().AutoHeight()[MakeTabButton(0, TEXT("movement"), LOCTEXT("TabMovement", "Movement & Player"))];
+	Box->AddSlot().AutoHeight()[MakeTabButton(7, TEXT("teleport"), LOCTEXT("TabTeleport", "Teleport"))];
+	Box->AddSlot().AutoHeight()[MakeTabButton(1, TEXT("factory"),  LOCTEXT("TabFactory", "Factory"))];
+	Box->AddSlot().AutoHeight()[MakeTabButton(2, TEXT("research"), LOCTEXT("TabResearch", "Research"))];
+	Box->AddSlot().AutoHeight()[MakeTabButton(3, TEXT("items"),    LOCTEXT("TabItems", "Items"))];
+	Box->AddSlot().AutoHeight()[MakeTabButton(4, TEXT("world"),    LOCTEXT("TabWorld", "World"))];
+	Box->AddSlot().AutoHeight()[MakeTabButton(8, TEXT("display"),  LOCTEXT("TabDisplay", "Display & Map"))];
+	Box->AddSlot().AutoHeight()[MakeTabButton(5, TEXT("chat"),     LOCTEXT("TabChat", "Chat"))];
+	Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)];
+	Box->AddSlot().AutoHeight()[MakeTabButton(6, TEXT("settings"), LOCTEXT("TabSettings", "Settings"))];
+
+	return SNew(SBox)
+		.WidthOverride(96.f)
+		[
+			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(SidebarBg)).Padding(0.f)
+			[
+				Box
+			]
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName, const FText& Tooltip)
+{
+	return SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ToolTipText(Tooltip)
+		.OnClicked_Lambda([this, Index]() { SetActiveTab(Index); return FReply::Handled(); })
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.Padding(0.f)
+			.BorderBackgroundColor_Lambda([this, Index]() { return FSlateColor(ActiveTab == Index ? SidebarSelected : SidebarBg); })
+			[
+				SNew(SBox)
+				.HeightOverride(68.f)
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				[
+					SNew(SImage)
+					.Image(Icon(IconName))
+					.DesiredSizeOverride(FVector2D(40.f, 40.f))
+					.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(ActiveTab == Index ? FLinearColor::White : Hex(90, 90, 90)); })
+				]
+			]
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> Content, TSharedPtr<SWidget> HeaderExtra)
+{
+	// help texts made for this card's content: shown in a popup by the "i" button in the title line
+	TSharedPtr<SWidget> InfoButton;
+	if (PendingInfoTexts.Num() > 0)
+	{
+		FString Body;
+		for (const FText& T : PendingInfoTexts)
+		{
+			if (!Body.IsEmpty()) Body += TEXT("\n");
+			Body += T.ToString();
+		}
+		PendingInfoTexts.Reset();
+		InfoButton = MakeInfoButton(Title, FText::FromString(Body));
+	}
+
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupOutline)).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupBg)).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Text(Title).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
+				[
+					HeaderExtra.IsValid() ? HeaderExtra.ToSharedRef() : SNullWidget::NullWidget
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
+				[
+					InfoButton.IsValid() ? InfoButton.ToSharedRef() : SNullWidget::NullWidget
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				Content
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip)
+{
+	return SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ToolTipText(Tooltip.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Tooltip))
+		.OnClicked_Lambda([Getter, Setter]() { Setter(!Getter()); return FReply::Handled(); })
+		[
+			SNew(SBox)
+			.Padding(FMargin(0.f, 4.f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+				[
+					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+					[
+						SNew(SBorder)
+						.BorderImage(White())
+						.Padding(0.f)
+						.BorderBackgroundColor_Lambda([this, Getter]() { return FSlateColor(Getter() ? GetAccent() : ControlBg); })
+						[
+							SNew(SBox).WidthOverride(9.f).HeightOverride(9.f)
+						]
+					]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock)
+					.Text(Label)
+					.Font(Font(10))
+					.ColorAndOpacity_Lambda([Getter]() { return FSlateColor(Getter() ? TextTitle : TextNormal); })
+				]
+			]
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeButton(const FText& Label, TFunction<void()> OnClick)
+{
+	return SNew(SButton)
+		.ButtonStyle(&DarkButton())
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		.ContentPadding(FMargin(4.f, 0.f))
+		.OnClicked_Lambda([OnClick]() { OnClick(); return FReply::Handled(); })
+		[
+			SNew(STextBlock).Text(Label).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextNormal))
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLabeledButton(const FText& Label, const FText& ButtonText, TFunction<void()> OnClick)
+{
+	return SNew(SBox)
+		.Padding(FMargin(0.f, 3.f))
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(21.f, 0.f, 8.f, 0.f)
+			[
+				SNew(STextBlock).Text(Label).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+			]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(SBox).WidthOverride(130.f).HeightOverride(28.f)
+				[
+					MakeButton(ButtonText, OnClick)
+				]
+			]
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeSlider(const FText& Label, float Min, float Max, TFunction<float()> Getter, TFunction<void(float)> Setter, TFunction<FText(float)> Format)
+{
+	const float Range = FMath::Max(Max - Min, KINDA_SMALL_NUMBER);
+	TFunction<float()> Frac = [Getter, Min, Range]() { return FMath::Clamp((Getter() - Min) / Range, 0.f, 1.f); };
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 4.f, 0.f, 4.f)
+		[
+			SNew(STextBlock).Text(Label).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
+		[
+			SNew(SBox)
+			.HeightOverride(9.f)
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot()
+				[
+					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(TAttribute<float>::CreateLambda([Frac]() { return FMath::Max(0.0001f, Frac()); }))
+						[
+							SNew(SBorder).BorderImage(White()).Padding(0.f)
+							.BorderBackgroundColor_Lambda([this]() { return FSlateColor(GetAccent()); })
+						]
+						+ SHorizontalBox::Slot().FillWidth(TAttribute<float>::CreateLambda([Frac]() { return FMath::Max(0.0001f, 1.f - Frac()); }))
+						[
+							SNew(SBorder).BorderImage(White()).Padding(0.f).BorderBackgroundColor(FSlateColor(ControlBg))
+						]
+					]
+				]
+				+ SOverlay::Slot()
+				[
+					SNew(SSlider)
+					.Style(&InvisibleSlider())
+					.MinValue(Min)
+					.MaxValue(Max)
+					.Value_Lambda([Getter]() { return Getter(); })
+					.OnValueChanged_Lambda([Setter](float V) { Setter(V); })
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 2.f, 0.f, 4.f)
+		[
+			SNew(STextBlock)
+			.Text_Lambda([Getter, Format]() { return Format(Getter()); })
+			.Font(Font(9, true))
+			.ColorAndOpacity(FSlateColor(TextTitle))
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeInfo(const FText& Text)
+{
+	// help text of a card: not shown in the card, the next MakeGroup puts it behind its "i" button
+	PendingInfoTexts.Add(Text);
+	return SNullWidget::NullWidget;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeInfoButton(const FText& Title, const FText& Body)
+{
+	const int32 Id = NextInfoId++;
+	TSharedRef<TWeakPtr<SWidget>> Self = MakeShared<TWeakPtr<SWidget>>();
+	TSharedRef<SWidget> Button = MakeHeaderButton(FText::FromString(TEXT("i")), GetAccent(),
+		[this, Id]() { return InfoOpenId == Id; },
+		[this, Id, Self, Title, Body]()
+		{
+			if (InfoOpenId == Id) { CloseInfoPopup(); return; }
+			InfoOpenId = Id;
+			InfoTitle = Title;
+			InfoBody = Body;
+			if (InfoBodyBox.IsValid()) InfoBodyBox->SetContent(MakeInfoBody(Body));
+			InfoAnchor = *Self;
+		},
+		LOCTEXT("InfoTip", "Explanation"));
+	*Self = Button;
+	return Button;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeInfoBody(const FText& Body)
+{
+	// one line per function: "Name: text" -> name in the accent color, the text wrapped next to it
+	constexpr float Width = 340.f;
+	const FSlateFontInfo TextFont = Font(10);
+	const FSlateFontInfo NameFont = Font(10, true);
+	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	TArray<FString> Lines;
+	Body.ToString().ParseIntoArray(Lines, TEXT("\n"), true);
+	for (int32 i = 0; i < Lines.Num(); ++i)
+	{
+		const FString& Line = Lines[i];
+		const int32 Colon = Line.Find(TEXT(": "));
+		const FString Name = Colon > 0 ? Line.Left(Colon) : FString();
+		const bool bNamed = Colon > 0 && Colon <= 26 && !Name.Contains(TEXT("."));
+		TSharedPtr<SWidget> Row;
+		if (bNamed)
+		{
+			float NameW = 80.f;
+			if (FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer())
+			{
+				NameW = FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Name + TEXT(":"), NameFont).X;
+			}
+			Row = SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)
+				[
+					SNew(STextBlock).Font(NameFont).Text(FText::FromString(Name + TEXT(":")))
+					.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(STextBlock).Font(TextFont).ColorAndOpacity(FSlateColor(TextNormal))
+					.WrapTextAt(FMath::Max(140.f, Width - NameW - 6.f)).LineHeightPercentage(1.1f)
+					.Text(FText::FromString(Line.Mid(Colon + 2)))
+				];
+		}
+		else
+		{
+			Row = SNew(STextBlock).Font(TextFont).ColorAndOpacity(FSlateColor(TextNormal))
+				.WrapTextAt(Width).LineHeightPercentage(1.1f).Text(FText::FromString(Line));
+		}
+		Box->AddSlot().AutoHeight().Padding(0.f, i > 0 ? 5.f : 0.f, 0.f, 0.f)[Row.ToSharedRef()];
+	}
+	return Box;
+}
+
+void SPTMenu::CloseInfoPopup()
+{
+	InfoOpenId = INDEX_NONE;
+	InfoAnchor.Reset();
+}
+
+FVector2D SPTMenu::GetInfoPopupPosition() const
+{
+	TSharedPtr<SWidget> Anchor = InfoAnchor.Pin();
+	if (!Anchor.IsValid() || !InfoPopup.IsValid()) return FVector2D::ZeroVector;
+	const FGeometry& Me = GetPaintSpaceGeometry();
+	const FGeometry& A = Anchor->GetPaintSpaceGeometry();
+	const FVector2D TopLeft = Me.AbsoluteToLocal(A.GetAbsolutePosition());
+	const FVector2D BottomRight = Me.AbsoluteToLocal(A.GetAbsolutePosition() + A.GetAbsoluteSize());
+	const FVector2D Size = InfoPopup->GetDesiredSize();
+	const FVector2D Screen = Me.GetLocalSize();
+	// right of the button, top aligned; to the left if it does not fit
+	FVector2D Pos(BottomRight.X + 8.f, TopLeft.Y);
+	if (Pos.X + Size.X > Screen.X - 4.f) Pos.X = TopLeft.X - 8.f - Size.X;
+	Pos.X = FMath::Max(4.f, Pos.X);
+	Pos.Y = FMath::Clamp(Pos.Y, 4.f, FMath::Max(4.f, Screen.Y - Size.Y - 4.f));
+	return Pos;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeNote(const FText& Text)
+{
+	// always visible small text (lists, command overview)
+	return SNew(SBox)
+		.Padding(FMargin(0.f, 4.f))
+		[
+			SNew(STextBlock).Text(Text).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeHeaderButton(const FText& Label, const FLinearColor& Color, TFunction<bool()> IsActive, TFunction<void()> OnClick, const FText& Tooltip)
+{
+	// small button in a card title line ("i", "Risk"): same look everywhere
+	static const FButtonStyle TightStyle = FButtonStyle(DarkButton()).SetNormalPadding(FMargin(0.f)).SetPressedPadding(FMargin(0.f, 1.f, 0.f, 0.f));
+	return SNew(SBox).HeightOverride(22.f).MinDesiredWidth(22.f)
+		[
+			SNew(SBorder).BorderImage(White()).Padding(1.f)
+			.BorderBackgroundColor_Lambda([IsActive, Color]() { return FSlateColor(IsActive() ? Color : ControlOutline); })
+			[
+				SNew(SButton)
+				.ButtonStyle(&TightStyle)
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(7.f, 0.f))
+				.ToolTipText(Tooltip)
+				.OnClicked_Lambda([OnClick]() { OnClick(); return FReply::Handled(); })
+				[
+					SNew(STextBlock).Text(Label).Font(Font(9, true))
+					.ColorAndOpacity_Lambda([IsActive, Color]() { return FSlateColor(IsActive() ? Color : TextNormal); })
+				]
+			]
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeConfirmButton(const FText& Label, const FText& ButtonText, TFunction<FText()> Action, FText* Status)
+{
+	TSharedRef<bool> bArmed = MakeShared<bool>(false);
+	return SNew(SBox)
+		.Padding(FMargin(0.f, 3.f))
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(21.f, 0.f, 8.f, 0.f)
+			[
+				SNew(STextBlock).Text(Label).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+			]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(SBox).WidthOverride(130.f).HeightOverride(28.f)
+				[
+					SNew(SButton)
+					.ButtonStyle(&DarkButton())
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					.OnClicked_Lambda([bArmed, Action, Status]()
+					{
+						if (!*bArmed) { *bArmed = true; return FReply::Handled(); }
+						*bArmed = false;
+						const FText Result = Action();
+						if (Status) *Status = Result;
+						return FReply::Handled();
+					})
+					[
+						SNew(STextBlock)
+						.Font(Font(10, true))
+						.Text_Lambda([bArmed, ButtonText]() { return *bArmed ? FText::FromString(TEXT("Sure?")) : ButtonText; })
+						.ColorAndOpacity_Lambda([bArmed]() { return FSlateColor(*bArmed ? Hex(255, 170, 60) : TextNormal); })
+					]
+				]
+			]
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeChoiceRow(const TArray<int32>& Values, TFunction<int32()> Getter, TFunction<void(int32)> Setter, const FString& Prefix)
+{
+	TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+	for (const int32 Value : Values)
+	{
+		Row->AddSlot().FillWidth(1.f).Padding(3.f, 0.f)
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.OnClicked_Lambda([Setter, Value]() { Setter(Value); return FReply::Handled(); })
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.Padding(1.f)
+				.BorderBackgroundColor_Lambda([this, Getter, Value]() { return FSlateColor(Getter() == Value ? GetAccent() : ControlOutline); })
+				[
+					SNew(SBorder)
+					.BorderImage(White())
+					.Padding(FMargin(6.f, 5.f))
+					.HAlign(HAlign_Center)
+					.BorderBackgroundColor_Lambda([this, Getter, Value]() { return FSlateColor(Getter() == Value ? GetAccent() * 0.35f + ControlBg * 0.65f : ControlBg); })
+					[
+						SNew(STextBlock).Text(FText::FromString(Prefix + FString::FromInt(Value))).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+					]
+				]
+			]
+		];
+	}
+	return Row;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeTwoColumns(TSharedRef<SWidget> Left, TSharedRef<SWidget> Right)
+{
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.f)
+		[
+			Left
+		]
+		+ SHorizontalBox::Slot().AutoWidth()
+		[
+			SNew(SSpacer).Size(FVector2D(24.f, 1.f))
+		]
+		+ SHorizontalBox::Slot().FillWidth(1.f)
+		[
+			Right
+		];
+}
+
+// ------------------------------------------------------------------ pages
+
+#define PT_SUB_CALL(Expr, Fallback) [this]() { APTSubsystem* S = Sub(); return S ? (Expr) : (Fallback); }
+#define PT_SUB_SET(Func) [this](bool b) { if (APTSubsystem* S = Sub()) S->Func(b); }
+
+TSharedRef<SWidget> SPTMenu::MakeFlyPresetRow()
+{
+	TSharedRef<SWrapBox> Row = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 6.f));
+	APTSubsystem* S = Sub();
+	if (!S) return Row;
+
+	const TArray<FPTFlyPreset>& Presets = S->GetSettings().FlyPresets;
+	for (int32 i = 0; i < Presets.Num(); ++i)
+	{
+		const FPTFlyPreset P = Presets[i];
+		Row->AddSlot()
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.OnClicked_Lambda([this, i]() { if (APTSubsystem* Sx = Sub()) Sx->SetFlyPresetIndex(i); return FReply::Handled(); })
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.Padding(1.f)
+				.BorderBackgroundColor_Lambda([this, i]()
+				{
+					const APTSubsystem* Sx = Sub();
+					return FSlateColor(Sx && Sx->GetFlyPresetIndex() == i ? GetAccent() : ControlOutline);
+				})
+				[
+					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(10.f, 4.f))
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(P.Label))
+						.Font(Font(10, true))
+						.ColorAndOpacity(FSlateColor(P.Color))
+					]
+				]
+			]
+		];
+	}
+	return Row;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeMovementPage()
+{
+	auto MakeFlyBarToggle = [this](const FText& Label, bool FPTSettings::* Member)
+	{
+		return MakeToggle(Label,
+			[this, Member]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().*Member : false; },
+			[this, Member](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().*Member = b; S->SaveSettings(); } });
+	};
+	auto SubTitle = [](const FText& Text)
+	{
+		return SNew(STextBlock).Text(Text).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal));
+	};
+
+	// everything about flying in one card
+	TSharedRef<SWidget> Fly = MakeGroup(LOCTEXT("GrpFly", "Fly"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("Fly", "Fly"), PT_SUB_CALL(S->IsFlyEnabled(), false), PT_SUB_SET(SetFly), LOCTEXT("TipSetFly", "Fly freely (double-tap Space after landing)"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoClip", "No clip"), PT_SUB_CALL(S->IsNoClip(), false), PT_SUB_SET(SetNoClip), LOCTEXT("TipSetNoClip", "Fly through walls and terrain (only while flying)"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyHint", "Fly again: after landing, double-tap Space.\nNo clip: fly through walls and terrain. Only works while flying, on its own it does nothing (you would fall through the floor).\nKey: fly on / off can have its own key (Settings, Keys).\nChat: !fly, !fly on/off, !fly <s|m|f|vf>, !flyspeeds"))]
+
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 10.f, 0.f, 4.f)[SubTitle(LOCTEXT("FlySpeed", "Fly speed"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 4.f)[MakeFlyPresetRow()]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
+		[
+			SNew(STextBlock)
+			.Font(Font(9))
+			.ColorAndOpacity(FSlateColor(TextDim))
+			.Text_Lambda([this]()
+			{
+				const APTSubsystem* S = Sub();
+				const FPTFlyPreset* P = S ? S->GetActiveFlyPreset() : nullptr;
+				if (!P) return FText::GetEmpty();
+				return FText::Format(LOCTEXT("FlySpeedInfo", "{0} m/s  ·  sprint {1} m/s"),
+					FText::AsNumber(FMath::RoundToInt(P->Speed)), FText::AsNumber(FMath::RoundToInt(P->Speed * P->SprintMultiplier)));
+			})
+		]
+
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 14.f, 0.f, 2.f)[SubTitle(LOCTEXT("FlyOnScreen", "On screen"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ShowFlyHud", "Show fly indicator"), PT_SUB_CALL(S->GetShowFlyHud(), false), PT_SUB_SET(SetShowFlyHud), LOCTEXT("TipSetShowFlyHud", "Fly state and speed at the left of the screen"))]
+
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 10.f, 0.f, 2.f)[SubTitle(LOCTEXT("GrpFlyBar", "Fly bar"))]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarShow", "Show"), &FPTSettings::bFlyBarVisible)]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarLock", "Lock"), &FPTSettings::bFlyBarLocked)]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarVertical", "Vertical"), &FPTSettings::bFlyBarVertical)]
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyBarInfo", "Fly bar: fly on/off and speed buttons on screen.\nMove: drag it by the colored strip."))]);
+
+	TSharedRef<SWidget> Player = MakeGroup(LOCTEXT("GrpPlayer", "Player"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("Invincible", "Invincible"), PT_SUB_CALL(S->IsGod(), false), PT_SUB_SET(SetGod), LOCTEXT("TipSetGod", "You take no damage at all"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("Heal", "Heal me"), LOCTEXT("HealBtn", "Heal"), [this]() { if (APTSubsystem* S = Sub()) S->HealPlayer(); })]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoFallDamage", "No fall damage"), PT_SUB_CALL(S->GetNoFallDamage(), false), PT_SUB_SET(SetNoFallDamage), LOCTEXT("TipSetNoFallDamage", "Falling never hurts"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoRadiation", "No radiation"), PT_SUB_CALL(S->GetNoRadiation(), false), PT_SUB_SET(SetNoRadiation), LOCTEXT("TipSetNoRadiation", "Radiation does not damage you"))]
+);
+
+	// toggle + "Filter" button, like "Show all resources on map"
+	auto CreatureRow = [this](bool bPassive, TSharedRef<SWidget> Toggle) -> TSharedRef<SWidget>
+	{
+		const int32 Index = bPassive ? 1 : 0;
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Toggle]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				[
+					SNew(SBorder)
+					.BorderImage(White())
+					.Padding(1.f)
+					.BorderBackgroundColor_Lambda([this, Index]() { return FSlateColor(bCreatureFilterOpen[Index] ? GetAccent() : ControlOutline); })
+					[
+						SNew(SButton)
+						.ButtonStyle(&DarkButton())
+						.HAlign(HAlign_Center)
+						.VAlign(VAlign_Center)
+						.ContentPadding(0.f)
+						.OnClicked_Lambda([this, Index, bPassive]()
+						{
+							const bool bOpen = !bCreatureFilterOpen[Index];
+							bCreatureFilterOpen[0] = bCreatureFilterOpen[1] = false;
+							bCreatureFilterOpen[Index] = bOpen;
+							if (bOpen) RebuildCreatureFilter(bPassive);
+							return FReply::Handled();
+						})
+						[
+							SNew(STextBlock).Text(LOCTEXT("CreatureFilter", "Filter")).Font(Font(10, true))
+							.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(bCreatureFilterOpen[Index] ? GetAccent() : TextNormal); })
+						]
+					]
+				]
+			];
+	};
+
+	TSharedRef<SWidget> Combat = MakeGroup(LOCTEXT("GrpCombat", "Combat"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("OneHitKill", "One hit kill (creatures)"), PT_SUB_CALL(S->GetOneHitKill(), false), PT_SUB_SET(SetOneHitKill), LOCTEXT("TipSetOneHitKill", "Creatures die from your first hit"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoAmmo", "No ammo"), PT_SUB_CALL(S->GetNoAmmo(), false), PT_SUB_SET(SetNoAmmo), LOCTEXT("TipSetNoAmmo", "Rifle, rebar gun and nobelisk never run out, reloading works as usual"))]
+		+ SVerticalBox::Slot().AutoHeight()[CreatureRow(false, MakeToggle(LOCTEXT("ShowEnemyHealth", "Show enemy health"), PT_SUB_CALL(S->GetShowEnemyHealth(), false), PT_SUB_SET(SetShowEnemyHealth), LOCTEXT("TipSetShowEnemyHealth", "Health bar above creatures that attack")))]
+		+ SVerticalBox::Slot().AutoHeight()[CreatureRow(true, MakeToggle(LOCTEXT("ShowFriendlyHealth", "Show passive creature health"), PT_SUB_CALL(S->GetShowFriendlyHealth(), false), PT_SUB_SET(SetShowFriendlyHealth), LOCTEXT("TipSetShowFriendlyHealth", "Pink health bar above passive creatures")))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("EnemyHealthInfo", "No ammo: rifle, rebar gun and nobelisk never run out.\nHealth bars: creatures within 120 m, pink = passive.\nFilter: which creatures, name and numbers."))]);
+
+
+	return MakeTwoColumns(
+		SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[Fly],
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Player]
+		+ SVerticalBox::Slot().AutoHeight()[Combat]);
+}
+
+void SPTMenu::RebuildTeleportList()
+{
+	const APTSubsystem* S = Sub();
+	if (!S || !TeleportList.IsValid()) return;
+	TeleportBuiltRevision = S->GetTeleportRevision();
+	TeleportList->ClearChildren();
+
+	if (S->GetTeleports().Num() == 0)
+	{
+		TeleportList->AddSlot().AutoHeight()[MakeNote(LOCTEXT("NoTeleports", "No saved locations yet. Stand where you want to come back to and press Save."))];
+		return;
+	}
+
+	for (const FPTTeleport& T : S->GetTeleports())
+	{
+		const int32 Id = T.Id;
+		const bool bFavorite = S->IsFavoriteTeleport(Id);
+		const FText Coords = FText::FromString(FString::Printf(TEXT("X %.0f   Y %.0f   Z %.0f"), T.Location.X / 100.0, T.Location.Y / 100.0, T.Location.Z / 100.0));
+
+		TeleportList->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(FMargin(6.f, 4.f))
+			[
+				SNew(SHorizontalBox)
+				// favorite star
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ContentPadding(FMargin(2.f))
+					.ToolTipText(bFavorite ? LOCTEXT("TpUnfavorite", "Remove from the teleport bar") : LOCTEXT("TpFavorite", "Add to the teleport bar"))
+					.OnClicked_Lambda([this, Id]() { if (APTSubsystem* Sx = Sub()) Sx->ToggleFavoriteTeleport(Id); return FReply::Handled(); })
+					[
+						SNew(SImage)
+						.Image(Icon(bFavorite ? TEXT("star") : TEXT("star_outline")))
+						.DesiredSizeOverride(FVector2D(18.f, 18.f))
+						.ColorAndOpacity(FSlateColor(bFavorite ? FLinearColor(1.f, 0.78f, 0.15f) : FLinearColor(1.f, 1.f, 1.f, 0.6f)))
+					]
+				]
+				// name (click to rename, Enter or click elsewhere saves)
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+				[
+					SNew(SEditableTextBox)
+					.Text(FText::FromString(T.Name))
+					.Font(Font(10, true))
+					.BackgroundColor(FSlateColor(ControlBg))
+					.ForegroundColor(FSlateColor(TextTitle))
+					.ToolTipText(LOCTEXT("TpRename", "Click to rename"))
+					.OnTextCommitted_Lambda([this, Id](const FText& Text, ETextCommit::Type)
+					{
+						if (APTSubsystem* Sx = Sub()) Sx->RenameTeleport(Id, Text.ToString());
+					})
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+				[
+					SNew(SBox).WidthOverride(210.f)
+					[
+						SNew(STextBlock).Text(Coords).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim))
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
+				[
+					SNew(SBox).WidthOverride(64.f).HeightOverride(28.f)
+					[
+						MakeButton(LOCTEXT("TpGo", "Go"), [this, Id]() { if (APTSubsystem* Sx = Sub()) TeleportStatus = Sx->TeleportToLocation(Id); })
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+					[
+						SNew(SButton)
+						.ButtonStyle(&DarkButton())
+						.ContentPadding(FMargin(2.f, 0.f))
+						.HAlign(HAlign_Center)
+						.VAlign(VAlign_Center)
+						.ToolTipText(LOCTEXT("TpDeleteTip", "Delete (click twice)"))
+						.OnClicked_Lambda([this, Id]()
+						{
+							if (PendingDeleteTeleport == Id)
+							{
+								PendingDeleteTeleport = -1;
+								if (APTSubsystem* Sx = Sub()) Sx->DeleteTeleport(Id); // list is rebuilt next frame
+							}
+							else
+							{
+								PendingDeleteTeleport = Id;
+								PendingDeleteTime = FPlatformTime::Seconds();
+							}
+							return FReply::Handled();
+						})
+						[
+							SNew(STextBlock)
+							.Font(Font(10, true))
+							.Text_Lambda([this, Id]() { return PendingDeleteTeleport == Id ? LOCTEXT("TpSure", "Sure?") : LOCTEXT("TpDelete", "Delete"); })
+							.ColorAndOpacity_Lambda([this, Id]() { return FSlateColor(PendingDeleteTeleport == Id ? FLinearColor(1.f, 0.35f, 0.3f) : TextNormal); })
+						]
+					]
+				]
+			]
+		];
+	}
+}
+
+TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
+{
+	SAssignNew(TeleportList, SVerticalBox);
+	RebuildTeleportList();
+
+	auto SaveNow = [this]()
+	{
+		if (APTSubsystem* S = Sub())
+		{
+			TeleportStatus = S->SaveCurrentLocation(NewTeleportName);
+			NewTeleportName.Reset();
+			if (NewTeleportBox.IsValid()) NewTeleportBox->SetText(FText::GetEmpty());
+		}
+	};
+
+	TSharedRef<SWidget> Locations = MakeGroup(LOCTEXT("GrpTeleports", "Saved locations"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+			[
+				SAssignNew(NewTeleportBox, SEditableTextBox)
+				.HintText(LOCTEXT("TpNameHint", "Name for the current location (optional)"))
+				.Font(Font(10))
+				.BackgroundColor(FSlateColor(ControlBg))
+				.ForegroundColor(FSlateColor(TextTitle))
+				.OnTextChanged_Lambda([this](const FText& T) { NewTeleportName = T.ToString(); })
+				.OnTextCommitted_Lambda([SaveNow](const FText&, ETextCommit::Type Type) { if (Type == ETextCommit::OnEnter) SaveNow(); })
+			]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(SBox).WidthOverride(210.f).HeightOverride(28.f)
+				[
+					MakeButton(LOCTEXT("TpSave", "Save current location"), SaveNow)
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SBox).HeightOverride(330.f)
+			[
+				SNew(SScrollBox)
+				+ SScrollBox::Slot()
+				[
+					TeleportList.ToSharedRef()
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 6.f, 0.f, 0.f)
+		[
+			SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
+			.Text_Lambda([this]() { return TeleportStatus.IsEmpty() ? LOCTEXT("TpHelp", "Star = show on the teleport bar. Click a name to rename it.") : TeleportStatus; })
+		]);
+
+	TSharedRef<SWidget> Position = MakeGroup(LOCTEXT("GrpPosition", "Position"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 0.f, 0.f, 8.f)
+		[
+			SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+			.Text_Lambda([this]()
+			{
+				FVector L;
+				const APTSubsystem* S = Sub();
+				if (!S || !S->GetPlayerLocation(L)) return FText::GetEmpty();
+				return FText::FromString(FString::Printf(TEXT("X %.0f   Y %.0f   Z %.0f  (m)"), L.X / 100.0, L.Y / 100.0, L.Z / 100.0));
+			})
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeLabeledButton(LOCTEXT("TpBackLabel", "Before last teleport"), LOCTEXT("TpBack", "Back"),
+				[this]() { if (APTSubsystem* S = Sub()) TeleportStatus = S->TeleportBack(); })
+		]);
+
+	auto MakeTpBarToggle = [this](const FText& Label, bool FPTSettings::* Member)
+	{
+		return MakeToggle(Label,
+			[this, Member]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().*Member : false; },
+			[this, Member](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().*Member = b; S->SaveSettings(); } });
+	};
+	TSharedRef<SWidget> Bar = MakeGroup(LOCTEXT("GrpTpBar", "Teleport bar"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeTpBarToggle(LOCTEXT("TpBarShow", "Show"), &FPTSettings::bTpBarVisible)]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeTpBarToggle(LOCTEXT("TpBarLock", "Lock"), &FPTSettings::bTpBarLocked)]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeTpBarToggle(LOCTEXT("TpBarVertical", "Vertical"), &FPTSettings::bTpBarVertical)]
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("TpBarInfo", "Teleport bar: starred locations and Back on screen.\nMove: drag it by the colored strip."))]);
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Locations]
+		+ SVerticalBox::Slot().AutoHeight()[MakeTwoColumns(Position, Bar)];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
+{
+	TSharedRef<SWidget> Building = MakeGroup(LOCTEXT("GrpBuilding", "Building"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoCost", "No cost"), PT_SUB_CALL(S->GetNoCost(), false), PT_SUB_SET(SetNoCost), LOCTEXT("TipSetNoCost", "Build and craft without materials"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("BeltUnlimited", "Unlimited length (belts, pipes, lifts, wires, paths)"), PT_SUB_CALL(S->GetBeltLengthUnlimited(), false), PT_SUB_SET(SetBeltLengthUnlimited), LOCTEXT("TipSetBeltLengthUnlimited", "No length limit for belts, pipes and power wires, no height limit for lifts"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("StubbyLifts", "Stubby lifts"), PT_SUB_CALL(S->GetStubbyLifts(), false), PT_SUB_SET(SetStubbyLifts), LOCTEXT("TipSetStubbyLifts", "Conveyor lifts can be as short as between two stacked splitters, everywhere"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("BuildingInfo", "No cost: build without materials.\nUnlimited length: belts and pipes longer than 56 m, lifts higher than 48 m, power wires without their length limit (poles and power towers), vehicle path segments up to 1 km instead of 100 m.\nStubby lifts: lifts as short as the game allows between two stacked splitters, everywhere."))]);
+
+	TSharedRef<SWidget> Production = MakeGroup(LOCTEXT("GrpProduction", "Production"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoPower", "No power"), PT_SUB_CALL(S->GetNoPower(), false), PT_SUB_SET(SetNoPower), LOCTEXT("TipSetNoPower", "Machines run without power"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoFuel", "No fuel"), PT_SUB_CALL(S->GetNoFuel(), false), PT_SUB_SET(SetNoFuel), LOCTEXT("TipSetNoFuel", "Generators and vehicles run without fuel"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("SinkEverything", "Sink everything (AWESOME Sink)"), PT_SUB_CALL(S->GetSinkEverything(), false), PT_SUB_SET(SetSinkEverything), LOCTEXT("TipSetSinkEverything", "The AWESOME Sink takes every item"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("SinkEverythingInfo", "Sink everything: the AWESOME Sink also takes power shards, somersloops, hard drives, power slugs, creature parts and so on."))]);
+
+	TSharedRef<SWidget> Nodes = MakeGroup(LOCTEXT("GrpNodes", "Resource nodes"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("AllNodesPure", "All nodes pure"), PT_SUB_CALL(S->GetAllNodesPure(), false), PT_SUB_SET(SetAllNodesPure), LOCTEXT("TipSetAllNodesPure", "Every resource node becomes pure"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NodeUpgradeToggle", "Node Upgrade"), PT_SUB_CALL(S->GetNodeUpgradeEnabled(), true), PT_SUB_SET(SetNodeUpgradeEnabled), LOCTEXT("TipSetNodeUpgradeEnabled", "Upgrade node purity with the Node Upgrade key"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("NodesInfo", "All nodes pure: every node incl. oil, wells and geysers; turning it off restores the original purity.\nNode Upgrade: look at a node or a machine on it and press its key (default Y, see Settings).\nPrices: Saved/PioneerToolkit_NodeCosts.json, 50 % back on downgrade. No cost makes it free."))]);
+
+	TSharedRef<SWidget> FillTrash = MakeGroup(LOCTEXT("GrpFillTrash", "Fill / trash"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeToggle(LOCTEXT("InfButtons", "Buttons on machine and container windows"),
+				[this]() { APTSubsystem* S = Sub(); return !S || S->GetSettings().bInfButtons; },
+				[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bInfButtons = b; S->SaveSettings(); } })
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("InfButtonsInfo", "Infinity: keeps a slot or container full.\nTrash: deletes its content.\nSaved: per save game."))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 4.f, 0.f, 6.f)
+		[
+			SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+			.Text_Lambda([this]()
+			{
+				const APTSubsystem* S = Sub();
+				const int32 Fill = S ? S->GetInfCount(EPTInfMode::Fill) : 0;
+				const int32 Trash = S ? S->GetInfCount(EPTInfMode::Trash) : 0;
+				return FText::FromString(FString::Printf(TEXT("Active: %d filling, %d trashing"), Fill, Trash));
+			})
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LOCTEXT("InfStopAll", "Stop all"), [this]() { if (APTSubsystem* S = Sub()) S->ClearInfAll(); })]);
+
+	TSharedRef<SWidget> MassUpgrade = MakeGroup(LOCTEXT("GrpMassUpgrade", "Mass upgrade"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("MassUpgradeTool", "Mass upgrade tool"),
+			[this]() { const APTSubsystem* S = Sub(); return S && S->GetMassUpgradeTool(); },
+			[this](bool b) { if (APTSubsystem* S = Sub()) { S->SetMassUpgradeTool(b); bItemGridDirty = true; } },
+			LOCTEXT("TipMassUpgradeTool", "A hand tool that changes whole connected lines of belts, lifts, pipes, pumps or power poles to another tier"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("MassUpgradeGive", "Tool into inventory"), LOCTEXT("MassUpgradeGiveBtn", "Give"), [this]()
+			{
+				if (APTSubsystem* S = Sub()) ShowMassUpgradeResult(S->GiveUpgradeTool());
+			})]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 2.f, 0.f, 0.f)
+		[
+			SNew(STextBlock).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim))
+			.Text_Lambda([this]() { return FPlatformTime::Seconds() - MassUpgradeResultTime < 3.0 ? MassUpgradeResult : FText::GetEmpty(); })
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("MassUpgradeInfo",
+			"Start: turn it on, then take the tool with Give (it is also in the item list).\n"
+			"Use: put it in your hands, aim at a belt, lift, pipe, pump or power pole and left click.\n"
+			"Window: everything connected, grouped by type. Pick a new tier per group (also lower ones), see the cost and what you get back, then Upgrade.\n"
+			"Items: taken from your inventory and the dimensional depot; refunds that do not fit end up in a crate. No cost makes it free.\n"
+			"To-do list: puts the needed parts on the game's to-do list.\n"
+			"Off: takes the tool away again."))]);
+
+	auto SpeedToggle = [this](int32 Index, const FText& Label, const FText& Tip)
+	{
+		return MakeToggle(Label,
+			[this, Index]() { const APTSubsystem* S = Sub(); return S && S->GetVehicleSpeedOption(Index); },
+			[this, Index](bool b) { if (APTSubsystem* S = Sub()) S->SetVehicleSpeedOption(Index, b); }, Tip);
+	};
+	TSharedRef<SWidget> Vehicles = MakeGroup(LOCTEXT("GrpVehicles", "Vehicles"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)[MakeNote(LOCTEXT("VehTrucks", "Tractor, truck, explorer (self-driving)"))]
+		+ SVerticalBox::Slot().AutoHeight()[SpeedToggle(0, LOCTEXT("VehCurves", "Full speed in curves"), LOCTEXT("TipVehCurves", "Self-driving vehicles do not slow down in curves"))]
+		+ SVerticalBox::Slot().AutoHeight()[SpeedToggle(1, LOCTEXT("VehSlopes", "Full speed uphill"), LOCTEXT("TipVehSlopes", "Self-driving vehicles barely slow down uphill"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 6.f, 0.f, 0.f)[MakeNote(LOCTEXT("VehTrains", "Trains"))]
+		+ SVerticalBox::Slot().AutoHeight()[SpeedToggle(2, LOCTEXT("TrainCurves", "Full speed in curves"), LOCTEXT("TipTrainCurves", "No extra friction on curved track"))]
+		+ SVerticalBox::Slot().AutoHeight()[SpeedToggle(3, LOCTEXT("TrainSlopes", "Full speed uphill"), LOCTEXT("TipTrainSlopes", "Trains barely slow down uphill"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("VehiclesInfo",
+			"Curves (vehicles): self-driving trucks, tractors and explorers keep their speed in curves (they follow the path, they do not tip over).\n"
+			"Curves (trains): no extra friction on curved track.\n"
+			"Uphill: engine and air / rolling resistance 5x stronger together: same top speed on flat ground, uphill only a fifth of the slowdown.\n"
+			"Still slowing down: at intersections, behind other vehicles and when arriving at a station (needed to stop and dock).\n"
+			"Driving yourself: vehicles drive like normal, trains get the same values."))]);
+
+	return MakeTwoColumns(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Building]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Production]
+		+ SVerticalBox::Slot().AutoHeight()[Vehicles],
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[FillTrash]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Nodes]
+		+ SVerticalBox::Slot().AutoHeight()[MassUpgrade]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeResearchPage()
+{
+	TSharedRef<SWidget> Times = MakeGroup(LOCTEXT("GrpResearchTime", "Research time"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoResearchTime", "No research time (MAM + HUB)"), PT_SUB_CALL(S->GetNoResearchTime(), false), PT_SUB_SET(SetNoResearchTime), LOCTEXT("TipSetNoResearchTime", "MAM research and HUB milestones finish at once"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+		[
+			MakeSlider(LOCTEXT("HddTime", "Hard drive research time"), 3.f, 600.f,
+				[this]() { const APTSubsystem* S = Sub(); return S ? S->GetHardDriveTime() : 600.f; },
+				[this](float V) { if (APTSubsystem* S = Sub()) S->SetHardDriveTime(V); },
+				[](float V)
+				{
+					const int32 Sec = FMath::RoundToInt(V);
+					return FText::FromString(FString::Printf(TEXT("%d:%02d min"), Sec / 60, Sec % 60));
+				})
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("HddInfo", "Applies to: newly started research.\nHard drives: always use this slider, even with \"No research time\" on."))]);
+
+	// compact: 2 x 3 buttons with the action written on them, click twice to confirm
+	auto Tile = [this](const FText& Label, TFunction<FText()> Action) -> TSharedRef<SWidget>
+	{
+		TSharedRef<bool> bArmed = MakeShared<bool>(false);
+		return SNew(SBox).HeightOverride(34.f).Padding(FMargin(3.f))
+			[
+				SNew(SButton)
+				.ButtonStyle(&DarkButton())
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(4.f, 0.f))
+				.OnClicked_Lambda([this, bArmed, Action]()
+				{
+					if (!*bArmed) { *bArmed = true; return FReply::Handled(); }
+					*bArmed = false;
+					ResearchStatus = Action();
+					return FReply::Handled();
+				})
+				[
+					SNew(STextBlock)
+					.Font(Font(10, true))
+					.Text_Lambda([bArmed, Label]() { return *bArmed ? FText::FromString(TEXT("Sure? Click again")) : Label; })
+					.ColorAndOpacity_Lambda([bArmed]() { return FSlateColor(*bArmed ? Hex(255, 170, 60) : TextNormal); })
+				]
+			];
+	};
+	auto TileRow = [](TSharedRef<SWidget> A, TSharedRef<SWidget> B) -> TSharedRef<SWidget>
+	{
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f)[A]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[B];
+	};
+
+	TSharedRef<SWidget> Unlock = MakeGroup(LOCTEXT("GrpUnlock", "Unlock"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 0.f, 0.f, 0.f)
+		[
+			TileRow(
+				Tile(LOCTEXT("CompleteMilestone", "Complete milestone"), [this]() { APTSubsystem* S = Sub(); return S ? S->CompleteCurrentMilestone() : FText::GetEmpty(); }),
+				Tile(LOCTEXT("AllMilestones", "All milestones"), [this]() { APTSubsystem* S = Sub(); return S ? S->UnlockAllMilestones() : FText::GetEmpty(); }))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 0.f, 0.f, 0.f)
+		[
+			TileRow(
+				Tile(LOCTEXT("AllResearch", "All MAM researches"), [this]() { APTSubsystem* S = Sub(); return S ? S->UnlockAllResearch() : FText::GetEmpty(); }),
+				Tile(LOCTEXT("AllAlternates", "All alternate recipes"), [this]() { APTSubsystem* S = Sub(); return S ? S->UnlockAllAlternates() : FText::GetEmpty(); }))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 0.f, 0.f, 0.f)
+		[
+			TileRow(
+				Tile(LOCTEXT("AllAwesome", "All AWESOME Shop"), [this]() { APTSubsystem* S = Sub(); return S ? S->UnlockAllAwesomeShop() : FText::GetEmpty(); }),
+				Tile(LOCTEXT("BlueprintDesigner", "Blueprint Designers"), [this]() { APTSubsystem* S = Sub(); return S ? S->UnlockBlueprintDesigners() : FText::GetEmpty(); }))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 6.f, 0.f, 0.f)
+		[
+			SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
+			.Text_Lambda([this]() { return ResearchStatus.IsEmpty() ? LOCTEXT("UnlockInfo", "Click twice to confirm.") : ResearchStatus; })
+		]);
+
+	// top: settings and unlock buttons, below: both lists side by side at the same height
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)
+		[
+			MakeTwoColumns(Times, Unlock)
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeTwoColumns(MakeResearchBrowser(false), MakeResearchBrowser(true))
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeResearchBrowser(bool bUnlockedList)
+{
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	FString* Filter = bUnlockedList ? &UnresearchFilter : &SchematicFilter;
+
+	if (APTSubsystem* S = Sub())
+	{
+		for (const FPTSchematicEntry& Entry : S->GetSchematicList())
+		{
+			TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+			Brush->SetResourceObject(Entry.Icon);
+			Brush->ImageSize = FVector2D(32.f, 32.f);
+			SchematicBrushes.Add(Brush);
+
+			const TSubclassOf<UFGSchematic> Schematic = Entry.Class;
+			const FString SearchText = Entry.SearchText;
+			auto IsUnlocked = [this, Schematic]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsSchematicUnlocked(Schematic); };
+			auto OnClick = [this, Schematic, bUnlockedList]()
+			{
+				if (APTSubsystem* Sx = Sub())
+				{
+					ResearchStatus = bUnlockedList ? Sx->UnresearchSchematic(Schematic) : Sx->UnlockSchematic(Schematic);
+				}
+				return FReply::Handled();
+			};
+			const FLinearColor OutlineColor = bUnlockedList ? FLinearColor(0.75f, 0.12f, 0.1f) : ControlOutline;
+
+			List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.BorderBackgroundColor(FSlateColor(ControlBg))
+				.Padding(FMargin(4.f, 3.f))
+				.Visibility_Lambda([Filter, SearchText, IsUnlocked, bUnlockedList]()
+				{
+					if (IsUnlocked() != bUnlockedList) return EVisibility::Collapsed;
+					if (!Filter->IsEmpty() && !SearchText.Contains(*Filter)) return EVisibility::Collapsed;
+					return EVisibility::Visible;
+				})
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SButton)
+						.ButtonStyle(&FlatButton())
+						.ToolTipText(bUnlockedList ? LOCTEXT("ClickToUnresearch", "Click to unresearch") : LOCTEXT("ClickToUnlock", "Click to unlock"))
+						.OnClicked_Lambda(OnClick)
+						[
+							SNew(SBorder)
+							.BorderImage(White())
+							.Padding(1.f)
+							.BorderBackgroundColor(FSlateColor(OutlineColor))
+							[
+								SNew(SImage).Image(Brush.Get()).DesiredSizeOverride(FVector2D(32.f, 32.f))
+							]
+						]
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock).Text(Entry.Name).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock).Text(Entry.Info).Font(Font(8)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+						]
+					]
+				]
+			];
+		}
+	}
+
+	// "Risk" button in the title line of the researched list
+	TSharedPtr<SWidget> RiskButton;
+	if (bUnlockedList)
+	{
+		RiskButton = MakeHeaderButton(LOCTEXT("RiskBtn", "Risk"), Hex(255, 110, 90), [this]() { return bUnresearchRiskOpen; },
+			[this]() { bUnresearchRiskOpen = !bUnresearchRiskOpen; }, LOCTEXT("RiskTip", "What can go wrong when unresearching"));
+	}
+
+	return MakeGroup(bUnlockedList ? LOCTEXT("GrpResearched", "Researched (click = unresearch)") : LOCTEXT("GrpBrowser", "Research browser"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
+		[
+			SNew(SEditableTextBox)
+			.HintText(LOCTEXT("SearchResearch", "Search, e.g. Miner Mk.3"))
+			.Font(Font(10))
+			.BackgroundColor(FSlateColor(ControlBg))
+			.ForegroundColor(FSlateColor(TextTitle))
+			.OnTextChanged_Lambda([Filter](const FText& T) { *Filter = T.ToString().TrimStartAndEnd().ToLower(); })
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SBox).HeightOverride(322.f)
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot()
+				[
+					SNew(SScrollBox)
+					+ SScrollBox::Slot()
+					[
+						List
+					]
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(bUnlockedList
+			? LOCTEXT("UnresearchInfo", "Unresearch: click the icon (removes its recipes too).")
+			: LOCTEXT("BrowserInfo", "Unlock: click the icon, instantly and free."))],
+		RiskButton);
+}
+
+void SPTMenu::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
+{
+	PTPerf::FScope PerfScope(PTPerf::MenuTick);
+	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+	if (bItemGridDirty)
+	{
+		bItemGridDirty = false;
+		RebuildItemGrid();
+	}
+	if (const APTSubsystem* S = Sub())
+	{
+		if (S->GetTeleportRevision() != TeleportBuiltRevision) RebuildTeleportList();
+	}
+	if (PendingDeleteTeleport != -1 && FPlatformTime::Seconds() - PendingDeleteTime > 3.0) PendingDeleteTeleport = -1;
+}
+
+void SPTMenu::RebuildItemGrid()
+{
+	APTSubsystem* S = Sub();
+	if (!S || !ItemGrid.IsValid()) return;
+	ItemGrid->ClearChildren();
+
+	const TArray<FPTItemEntry>& List = S->GetItemList();
+	if (ItemBrushes.Num() != List.Num())
+	{
+		ItemBrushes.Reset();
+		for (const FPTItemEntry& Entry : List)
+		{
+			TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+			Brush->SetResourceObject(Entry.Icon);
+			Brush->ImageSize = FVector2D(44.f, 44.f);
+			ItemBrushes.Add(Brush);
+		}
+	}
+
+	// favorites first, in the order they were marked, then everything else in the normal order
+	TArray<int32> Order;
+	for (const FString& Favorite : S->GetFavoriteItems())
+	{
+		const int32 Index = List.IndexOfByPredicate([&Favorite](const FPTItemEntry& E) { return E.ClassName == Favorite; });
+		if (Index != INDEX_NONE) Order.Add(Index);
+	}
+	for (int32 i = 0; i < List.Num(); ++i)
+	{
+		if (!S->IsFavoriteItem(List[i].ClassName)) Order.Add(i);
+	}
+
+	for (const int32 Index : Order)
+	{
+		const FPTItemEntry& Entry = List[Index];
+		const TSharedPtr<FSlateBrush> Brush = ItemBrushes[Index];
+		const TSubclassOf<UFGItemDescriptor> ItemClass = Entry.Class;
+		const FString SearchName = Entry.SearchName;
+		const FString ClassName = Entry.ClassName;
+		const bool bFavorite = S->IsFavoriteItem(ClassName);
+
+		// the star asks its tile whether the mouse is over it; the tile only exists after SAssignNew, so it is filled in below
+		TSharedRef<TWeakPtr<SOverlay>> TileRef = MakeShared<TWeakPtr<SOverlay>>();
+		TSharedPtr<SOverlay> Tile;
+		ItemGrid->AddSlot()
+		[
+			SAssignNew(Tile, SOverlay)
+			.Visibility_Lambda([this, SearchName]() { return ItemFilter.IsEmpty() || SearchName.Contains(ItemFilter) ? EVisibility::Visible : EVisibility::Collapsed; })
+			+ SOverlay::Slot()
+			[
+				SNew(SButton)
+				.ButtonStyle(&FlatButton())
+				.ToolTipText(Entry.Name)
+				.OnClicked_Lambda([this, ItemClass]()
+				{
+					if (APTSubsystem* Sx = Sub()) ItemStatus = Sx->GiveItem(ItemClass, Sx->GetSettings().GiveAmount);
+					return FReply::Handled();
+				})
+				[
+					SNew(SBorder)
+					.BorderImage(White())
+					.BorderBackgroundColor(FSlateColor(ControlBg))
+					.Padding(4.f)
+					[
+						SNew(SImage).Image(Brush.Get()).DesiredSizeOverride(FVector2D(44.f, 44.f))
+					]
+				]
+			]
+			+ SOverlay::Slot()
+			.HAlign(HAlign_Right)
+			.VAlign(VAlign_Top)
+			[
+				SNew(SButton)
+				.ButtonStyle(&FlatButton())
+				.ContentPadding(FMargin(1.f))
+				.ToolTipText(bFavorite ? LOCTEXT("Unfavorite", "Remove from favorites") : LOCTEXT("Favorite", "Add to favorites"))
+				.Visibility_Lambda([bFavorite, TileRef]()
+				{
+					// favorites always show their star, the others only while the mouse is over the item
+					const TSharedPtr<SOverlay> T = TileRef->Pin();
+					return bFavorite || (T.IsValid() && T->IsHovered()) ? EVisibility::Visible : EVisibility::Collapsed;
+				})
+				.OnClicked_Lambda([this, ClassName]()
+				{
+					if (APTSubsystem* Sx = Sub()) Sx->ToggleFavoriteItem(ClassName);
+					bItemGridDirty = true; // rebuild next frame, not inside this click
+					return FReply::Handled();
+				})
+				[
+					SNew(SImage)
+					.Image(Icon(bFavorite ? TEXT("star") : TEXT("star_outline")))
+					.DesiredSizeOverride(FVector2D(15.f, 15.f))
+					.ColorAndOpacity(FSlateColor(bFavorite ? FLinearColor(1.f, 0.78f, 0.15f) : FLinearColor(1.f, 1.f, 1.f, 0.85f)))
+				]
+			]
+		];
+		*TileRef = Tile;
+	}
+}
+
+TSharedRef<SWidget> SPTMenu::MakeItemsPage()
+{
+	SAssignNew(ItemGrid, SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5.f, 5.f));
+	RebuildItemGrid();
+	TSharedRef<SWrapBox> Grid = ItemGrid.ToSharedRef();
+
+	TSharedRef<SWidget> Items = MakeGroup(LOCTEXT("GrpItemList", "Items"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+		[
+			SNew(SEditableTextBox)
+			.HintText(LOCTEXT("Search", "Type to search"))
+			.Font(Font(10))
+			.BackgroundColor(FSlateColor(ControlBg))
+			.ForegroundColor(FSlateColor(TextTitle))
+			.OnTextChanged_Lambda([this](const FText& T) { ItemFilter = T.ToString().TrimStartAndEnd().ToLower(); })
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SBox).HeightOverride(300.f)
+			[
+				SNew(SScrollBox)
+				+ SScrollBox::Slot()
+				[
+					Grid
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.f, 0.f, 16.f, 0.f)
+			[
+				SNew(STextBlock).Text(LOCTEXT("GiveMe", "Give me")).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f)
+			[
+				MakeChoiceRow({ 1, 10, 100, 1000 },
+					[this]() { const APTSubsystem* S = Sub(); return S ? const_cast<APTSubsystem*>(S)->GetSettings().GiveAmount : 100; },
+					[this](int32 V) { if (APTSubsystem* S = Sub()) { S->GetSettings().GiveAmount = V; S->SaveSettings(); } },
+					FString())
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 8.f, 0.f, 0.f)
+		[
+			SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
+			.Text_Lambda([this]() { return ItemStatus.IsEmpty() ? LOCTEXT("ClickItem", "Click an item to get the selected amount.") : ItemStatus; })
+		]);
+
+	TSharedRef<SWidget> Slots = MakeGroup(LOCTEXT("GrpSlots", "Inventory"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)[MakeToggle(LOCTEXT("TrashEverything", "Trash everything (trash can destroys any item)"), PT_SUB_CALL(S->GetTrashEverything(), false), PT_SUB_SET(SetTrashEverything), LOCTEXT("TipSetTrashEverything", "The inventory trash can destroys any item"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 0.f, 0.f, 6.f)
+		[
+			SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+			.Text_Lambda([this]()
+			{
+				const APTSubsystem* S = Sub();
+				return FText::Format(LOCTEXT("SlotCount", "Current slots: {0}  (adding is permanent)"), FText::AsNumber(S ? S->GetInventorySlotCount() : 0));
+			})
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeChoiceRow({ 10, 25, 50, 100 },
+				[]() { return -1; },
+				[this](int32 V) { if (APTSubsystem* S = Sub()) ItemStatus = S->AddInventorySlots(V); },
+				TEXT("+"))
+		]);
+
+	auto MakeBarToggle = [this](const FText& Label, bool FPTSettings::* Member)
+	{
+		return MakeToggle(Label,
+			[this, Member]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().*Member : false; },
+			[this, Member](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().*Member = b; S->SaveSettings(); } });
+	};
+	TSharedRef<SWidget> FavBar = MakeGroup(LOCTEXT("GrpFavBar", "Favorites bar"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeBarToggle(LOCTEXT("FavBarShow", "Show"), &FPTSettings::bFavBarVisible)]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeBarToggle(LOCTEXT("FavBarLock", "Lock"), &FPTSettings::bFavBarLocked)]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeBarToggle(LOCTEXT("FavBarVertical", "Vertical"), &FPTSettings::bFavBarVertical)]
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FavBarInfo", "Click: gives you the set amount.\nMove: drag it by the colored strip."))]);
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Items]
+		+ SVerticalBox::Slot().AutoHeight()[MakeTwoColumns(FavBar, Slots)];
+}
+
+void SPTMenu::RebuildResourceFilter()
+{
+	APTSubsystem* S = Sub();
+	if (!S || !ResourceFilterList.IsValid()) return;
+	ResourceFilterList->ClearChildren();
+	ResourceBrushes.Reset();
+
+	const TArray<FPTResourceType> Types = S->GetResourceTypes();
+	if (Types.Num() == 0)
+	{
+		ResourceFilterList->AddSlot().AutoHeight()[MakeNote(LOCTEXT("ResNone", "No resource nodes found."))];
+		return;
+	}
+	for (const FPTResourceType& Type : Types)
+	{
+		TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+		Brush->SetResourceObject(Type.Icon);
+		Brush->ImageSize = FVector2D(26.f, 26.f);
+		ResourceBrushes.Add(Brush);
+		const FString ClassName = Type.ClassName;
+		auto IsShown = [this, ClassName]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsResourceTypeShown(ClassName); };
+
+		ResourceFilterList->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.ContentPadding(0.f)
+			.OnClicked_Lambda([this, ClassName, IsShown]() { if (APTSubsystem* Sx = Sub()) Sx->SetResourceTypeShown(ClassName, !IsShown()); return FReply::Handled(); })
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.BorderBackgroundColor(FSlateColor(ControlBg))
+				.Padding(FMargin(8.f, 3.f))
+				[
+					SNew(SHorizontalBox)
+					// check box like the toggles
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SBorder)
+						.BorderImage(White())
+						.Padding(1.f)
+						.BorderBackgroundColor(FSlateColor(ControlOutline))
+						[
+							SNew(SBorder)
+							.BorderImage(White())
+							.BorderBackgroundColor_Lambda([this, IsShown]() { return FSlateColor(IsShown() ? GetAccent() : ControlBg); })
+							[
+								SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
+							]
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SImage).Image(Brush.Get()).DesiredSizeOverride(FVector2D(26.f, 26.f))
+						.ColorAndOpacity_Lambda([IsShown]() { return FSlateColor(FLinearColor(1.f, 1.f, 1.f, IsShown() ? 1.f : 0.35f)); })
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock).Text(Type.Name).Font(Font(10))
+							.ColorAndOpacity_Lambda([IsShown]() { return FSlateColor(IsShown() ? TextTitle : TextDim); })
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock)
+							.Visibility(Type.MaxRate > 0.f ? EVisibility::Visible : EVisibility::Collapsed)
+							.Text(FText::Format(LOCTEXT("ResRate", "{0} / {1} {2}/min"),
+								FText::AsNumber(FMath::RoundToInt(Type.CurrentRate)), FText::AsNumber(FMath::RoundToInt(Type.MaxRate)),
+								FText::FromString(Type.bFluid ? TEXT("m³") : TEXT(""))))
+							.ToolTipText(LOCTEXT("ResRateTip", "Mined now / world maximum (every node with the best extractor at 250 %)"))
+							.Font(Font(8)).ColorAndOpacity(FSlateColor(TextDim))
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(FString::Printf(TEXT("%d / %d"), Type.Used, Type.Count)))
+						.ToolTipText(LOCTEXT("ResUsedTip", "Nodes with a miner or extractor / all nodes"))
+						.Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim))
+					]
+				]
+			]
+		];
+	}
+}
+
+TSharedRef<SWidget> SPTMenu::MakePurityButton(int32 Purity, const FText& Label, const FLinearColor& Color)
+{
+	auto IsShown = [this, Purity]() { const APTSubsystem* S = Sub(); return S && S->IsResourcePurityShown(Purity); };
+	return SNew(SBox).HeightOverride(28.f)
+	[
+		SNew(SBorder)
+		.BorderImage(White())
+		.Padding(1.f)
+		.BorderBackgroundColor_Lambda([IsShown, Color]() { return FSlateColor(IsShown() ? Color : ControlOutline); })
+		[
+			SNew(SButton)
+			.ButtonStyle(&DarkButton())
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			.ContentPadding(0.f)
+			.OnClicked_Lambda([this, Purity, IsShown]() { if (APTSubsystem* S = Sub()) S->SetResourcePurityShown(Purity, !IsShown()); return FReply::Handled(); })
+			[
+				SNew(STextBlock).Text(Label).Font(Font(9, true))
+				.ColorAndOpacity_Lambda([IsShown, Color]() { return FSlateColor(IsShown() ? Color : TextDim); })
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeCreatureOptionButton(int32 Kind, bool bNames, const FText& Label)
+{
+	auto IsOn = [this, Kind, bNames]() { const APTSubsystem* S = Sub(); return S && (bNames ? S->GetSettings().bCreatureNames[Kind] : S->GetSettings().bCreatureNumbers[Kind]); };
+	return SNew(SBox).HeightOverride(28.f)
+	[
+		SNew(SBorder)
+		.BorderImage(White())
+		.Padding(1.f)
+		.BorderBackgroundColor_Lambda([this, IsOn]() { return FSlateColor(IsOn() ? GetAccent() : ControlOutline); })
+		[
+			SNew(SButton)
+			.ButtonStyle(&DarkButton())
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			.ContentPadding(0.f)
+			.OnClicked_Lambda([this, Kind, bNames]()
+			{
+				if (APTSubsystem* S = Sub())
+				{
+					bool& Value = bNames ? S->GetSettings().bCreatureNames[Kind] : S->GetSettings().bCreatureNumbers[Kind];
+					Value = !Value;
+					S->SaveSettings();
+				}
+				return FReply::Handled();
+			})
+			[
+				SNew(STextBlock).Text(Label).Font(Font(9, true))
+				.ColorAndOpacity_Lambda([this, IsOn]() { return FSlateColor(IsOn() ? GetAccent() : TextDim); })
+			]
+		]
+	];
+}
+
+void SPTMenu::RebuildCreatureFilter(bool bPassive)
+{
+	const int32 Index = bPassive ? 1 : 0;
+	APTSubsystem* S = Sub();
+	if (!S || !CreatureFilterList[Index].IsValid()) return;
+	CreatureFilterList[Index]->ClearChildren();
+	CreatureBrushes[Index].Reset();
+
+	const TArray<FPTCreatureType> Types = S->GetCreatureTypes(bPassive);
+	if (Types.Num() == 0)
+	{
+		CreatureFilterList[Index]->AddSlot().AutoHeight()[MakeNote(LOCTEXT("CreatureNone", "No creatures found."))];
+		return;
+	}
+	for (const FPTCreatureType& Type : Types)
+	{
+		TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+		Brush->SetResourceObject(Type.Icon);
+		Brush->ImageSize = FVector2D(26.f, 26.f);
+		CreatureBrushes[Index].Add(Brush);
+		const FString ClassName = Type.ClassName;
+		auto IsShown = [this, ClassName]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsCreatureTypeShown(ClassName); };
+
+		CreatureFilterList[Index]->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.ContentPadding(0.f)
+			.OnClicked_Lambda([this, ClassName, IsShown]() { if (APTSubsystem* Sx = Sub()) Sx->SetCreatureTypeShown(ClassName, !IsShown()); return FReply::Handled(); })
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.BorderBackgroundColor(FSlateColor(ControlBg))
+				.Padding(FMargin(8.f, 3.f))
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SBorder)
+						.BorderImage(White())
+						.Padding(1.f)
+						.BorderBackgroundColor(FSlateColor(ControlOutline))
+						[
+							SNew(SBorder)
+							.BorderImage(White())
+							.BorderBackgroundColor_Lambda([this, IsShown]() { return FSlateColor(IsShown() ? GetAccent() : ControlBg); })
+							[
+								SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
+							]
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SBox).WidthOverride(26.f).HeightOverride(26.f)
+						[
+							SNew(SImage).Image(Brush.Get())
+							.Visibility(Type.Icon ? EVisibility::Visible : EVisibility::Hidden)
+							.ColorAndOpacity_Lambda([IsShown]() { return FSlateColor(FLinearColor(1.f, 1.f, 1.f, IsShown() ? 1.f : 0.35f)); })
+						]
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SNew(STextBlock).Text(Type.Name).Font(Font(10))
+						.ColorAndOpacity_Lambda([IsShown]() { return FSlateColor(IsShown() ? TextTitle : TextDim); })
+					]
+				]
+			]
+		];
+	}
+}
+
+TSharedRef<SWidget> SPTMenu::MakeCreatureFilterPanel(bool bPassive)
+{
+	const int32 Index = bPassive ? 1 : 0;
+	SAssignNew(CreatureFilterList[Index], SVerticalBox);
+
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Text(bPassive ? LOCTEXT("CreatureFilterPassive", "Passive creature health") : LOCTEXT("CreatureFilterEnemy", "Enemy health"))
+					.Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ToolTipText(LOCTEXT("CreatureFilterClose", "Close"))
+					.OnClicked_Lambda([this, Index]() { bCreatureFilterOpen[Index] = false; return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+					]
+				]
+			]
+			// shown over the bar
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 4.f, 0.f)[MakeCreatureOptionButton(Index, true, LOCTEXT("CreatureNames", "Name"))]
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(4.f, 0.f, 0.f, 0.f)[MakeCreatureOptionButton(Index, false, LOCTEXT("CreatureNumbers", "Health numbers"))]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 4.f, 0.f)
+				[
+					SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("CreatureAll", "All"), [this, bPassive]() { if (APTSubsystem* S = Sub()) S->SetAllCreatureTypesShown(bPassive, true); })]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(4.f, 0.f, 0.f, 0.f)
+				[
+					SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("CreatureNoneBtn", "None"), [this, bPassive]() { if (APTSubsystem* S = Sub()) S->SetAllCreatureTypesShown(bPassive, false); })]
+				]
+			]
+			+ SVerticalBox::Slot().FillHeight(1.f)
+			[
+				SNew(SScrollBox)
+				.ScrollBarThickness(FVector2D(4.f, 4.f))
+				+ SScrollBox::Slot()
+				[
+					CreatureFilterList[Index].ToSharedRef()
+				]
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeRiskPanel()
+{
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Text(LOCTEXT("RiskTitle", "Unresearch: risk")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Hex(255, 110, 90)))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ContentPadding(FMargin(4.f, 0.f))
+					.OnClicked_Lambda([this]() { bUnresearchRiskOpen = false; return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(11, true)).ColorAndOpacity(FSlateColor(TextNormal))
+					]
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal)).AutoWrapText(true)
+				.Text(LOCTEXT("RiskText", "The game itself can not take back a research or milestone. Unresearching removes the unlock and its recipes, but things that depend on it can break: buildings you already placed, recipes set in machines, later milestones or scripted events.\n\nSome of it can stay broken in your save.\n\nMake a backup save before you unresearch anything. Use it at your own risk."))
+			]
+		]
+	];
+}
+
+void SPTMenu::RebuildCollectibleFilter()
+{
+	if (!CollectibleFilterList.IsValid()) return;
+	CollectibleFilterList->ClearChildren();
+	CollectibleBrushes.Reset();
+
+	for (int32 Type = 0; Type < APTSubsystem::NumCollectibleTypes; ++Type)
+	{
+		TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+		Brush->SetResourceObject(APTSubsystem::GetCollectibleIcon(Type));
+		Brush->ImageSize = FVector2D(26.f, 26.f);
+		CollectibleBrushes.Add(Brush);
+		const FLinearColor Color = APTSubsystem::GetCollectibleColor(Type);
+		auto IsShown = [this, Type]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsCollectibleShown(Type); };
+
+		CollectibleFilterList->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.ContentPadding(0.f)
+			.OnClicked_Lambda([this, Type, IsShown]() { if (APTSubsystem* Sx = Sub()) Sx->SetCollectibleShown(Type, !IsShown()); return FReply::Handled(); })
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.BorderBackgroundColor(FSlateColor(ControlBg))
+				.Padding(FMargin(8.f, 3.f))
+				[
+					SNew(SHorizontalBox)
+					// check box like the toggles
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SBorder)
+						.BorderImage(White())
+						.Padding(1.f)
+						.BorderBackgroundColor(FSlateColor(ControlOutline))
+						[
+							SNew(SBorder)
+							.BorderImage(White())
+							.BorderBackgroundColor_Lambda([this, IsShown]() { return FSlateColor(IsShown() ? GetAccent() : ControlBg); })
+							[
+								SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
+							]
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SImage).Image(Brush.Get()).DesiredSizeOverride(FVector2D(26.f, 26.f))
+						.ColorAndOpacity_Lambda([IsShown]() { return FSlateColor(FLinearColor(1.f, 1.f, 1.f, IsShown() ? 1.f : 0.35f)); })
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock).Text(APTSubsystem::GetCollectibleName(Type)).Font(Font(10))
+							.ColorAndOpacity_Lambda([IsShown]() { return FSlateColor(IsShown() ? TextTitle : TextDim); })
+						]
+						// the dot color on the map
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(SHorizontalBox)
+							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 1.f, 4.f, 0.f)
+							[
+								SNew(SBox).WidthOverride(8.f).HeightOverride(8.f)
+								[
+									SNew(SImage).Image(Icon(TEXT("dot"))).ColorAndOpacity(FSlateColor(Color))
+								]
+							]
+							+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+							[
+								SNew(STextBlock).Text(LOCTEXT("ColOnMap", "on the map")).Font(Font(8)).ColorAndOpacity(FSlateColor(TextDim))
+							]
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text_Lambda([this, Type]() { const APTSubsystem* Sx = Sub(); return FText::AsNumber(Sx ? Sx->GetCollectibleCount(Type) : 0); })
+						.ToolTipText(LOCTEXT("ColCountTip", "Left to find"))
+						.Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim))
+					]
+				]
+			]
+		];
+	}
+}
+
+TSharedRef<SWidget> SPTMenu::MakeCollectibleFilterPanel()
+{
+	SAssignNew(CollectibleFilterList, SVerticalBox);
+
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[
+					SNew(STextBlock).Text(LOCTEXT("ColFilterTitle", "Collectibles on map")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					MakeInfoButton(LOCTEXT("ColFilterTitleInfo", "Collectibles on map"), LOCTEXT("ColFilterInfo", "Shown: only checked collectibles are drawn on the map while \"Show collectibles on map\" is on.\nRight: how many are left to find in the whole world, also in parts of the map that are not loaded.\nCollected: they disappear."))
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f)
+				[
+					SNew(SSpacer)
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ToolTipText(LOCTEXT("ColFilterClose", "Close"))
+					.OnClicked_Lambda([this]() { bCollectibleFilterOpen = false; CloseInfoPopup(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+					]
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 4.f, 0.f)
+				[
+					SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("ColAll", "All"), [this]() { if (APTSubsystem* S = Sub()) S->SetAllCollectiblesShown(true); })]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(4.f, 0.f, 0.f, 0.f)
+				[
+					SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("ColNoneBtn", "None"), [this]() { if (APTSubsystem* S = Sub()) S->SetAllCollectiblesShown(false); })]
+				]
+			]
+			+ SVerticalBox::Slot().FillHeight(1.f)
+			[
+				CollectibleFilterList.ToSharedRef()
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeResourceFilterPanel()
+{
+	SAssignNew(ResourceFilterList, SVerticalBox);
+
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[
+					SNew(STextBlock).Text(LOCTEXT("ResFilterTitle", "Resources on map")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					MakeInfoButton(LOCTEXT("ResFilterTitleInfo", "Resources on map"), LOCTEXT("ResFilterInfo", "Shown: only checked resources and purities are put on the map while \"Show all resources on map\" is on.\nRight: used / all nodes.\nBelow the name: mined now / world maximum per minute (best extractor at 250 % on every node)."))
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f)
+				[
+					SNew(SSpacer)
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ToolTipText(LOCTEXT("ResFilterClose", "Close"))
+					.OnClicked_Lambda([this]() { bResourceFilterOpen = false; CloseInfoPopup(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+					]
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 4.f, 0.f)
+				[
+					SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("ResAll", "All"), [this]() { if (APTSubsystem* S = Sub()) S->SetAllResourceTypesShown(true); })]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(4.f, 0.f, 0.f, 0.f)
+				[
+					SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("ResNoneBtn", "None"), [this]() { if (APTSubsystem* S = Sub()) S->SetAllResourceTypesShown(false); })]
+				]
+			]
+			// purity
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[MakePurityButton(0, LOCTEXT("PurImpure", "Impure"), FLinearColor(0.85f, 0.25f, 0.2f))]
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)[MakePurityButton(1, LOCTEXT("PurNormal", "Normal"), FLinearColor(0.95f, 0.65f, 0.15f))]
+				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[MakePurityButton(2, LOCTEXT("PurPure", "Pure"), FLinearColor(0.3f, 0.85f, 0.35f))]
+			]
+			+ SVerticalBox::Slot().FillHeight(1.f)
+			[
+				SAssignNew(ResourceScroll, SScrollBox)
+				.ScrollBarVisibility(EVisibility::Collapsed)
+				.ConsumeMouseWheel(EConsumeMouseWheel::Never) // everything fits: no scrolling needed
+				+ SScrollBox::Slot()
+				[
+					ResourceFilterList.ToSharedRef()
+				]
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeWorldPage()
+{
+	// quick time buttons
+	struct FTimePreset { const TCHAR* Icon; const TCHAR* Name; float Hours; };
+	static const FTimePreset TimePresets[] =
+	{
+		{ TEXT("t_sunrise"), TEXT("Sunrise (6:00)"), 6.f },
+		{ TEXT("w_clear"),   TEXT("Noon (12:00)"),   12.f },
+		{ TEXT("t_sunset"),  TEXT("Sunset (18:00)"), 18.f },
+		{ TEXT("t_moon"),    TEXT("Midnight (0:00)"), 0.f },
+	};
+	TSharedRef<SHorizontalBox> TimeButtons = SNew(SHorizontalBox);
+	for (const FTimePreset& P : TimePresets)
+	{
+		const float Hours = P.Hours;
+		TimeButtons->AddSlot().FillWidth(1.f).HAlign(HAlign_Center) // spread evenly over the card
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.ContentPadding(0.f)
+			.ToolTipText(FText::FromString(P.Name))
+			.OnClicked_Lambda([this, Hours]() { if (APTSubsystem* S = Sub()) S->SetTimeOfDayHours(Hours); return FReply::Handled(); })
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.Padding(1.f)
+				.BorderBackgroundColor_Lambda([this, Hours]()
+				{
+					// highlight the preset the clock is at (within 30 minutes)
+					const APTSubsystem* S = Sub();
+					const float Now = S ? S->GetTimeOfDayHours() : -10.f;
+					const float Distance = FMath::Abs(FMath::Fmod(Now - Hours + 36.f, 24.f) - 12.f); // hours, across midnight
+					return FSlateColor(Distance < 0.5f ? GetAccent() : ControlOutline);
+				})
+				[
+					SNew(SBorder)
+					.BorderImage(White())
+					.BorderBackgroundColor(FSlateColor(ControlBg))
+					.Padding(5.f)
+					[
+						SNew(SImage).Image(Icon(P.Icon)).DesiredSizeOverride(FVector2D(28.f, 28.f)).ColorAndOpacity(FSlateColor(FLinearColor(0.85f, 0.85f, 0.85f)))
+					]
+				]
+			]
+		];
+	}
+
+	TSharedRef<SWidget> Time = MakeGroup(LOCTEXT("GrpTime", "Time"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeSlider(LOCTEXT("TimeOfDay", "Time of day"), 0.f, 23.99f,
+				[this]() { const APTSubsystem* S = Sub(); return S ? S->GetTimeOfDayHours() : 12.f; },
+				[this](float V) { if (APTSubsystem* S = Sub()) S->SetTimeOfDayHours(V); },
+				[](float V)
+				{
+					const int32 TotalMinutes = FMath::FloorToInt(V * 60.f);
+					return FText::FromString(FString::Printf(TEXT("%02d:%02d"), TotalMinutes / 60, TotalMinutes % 60));
+				})
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 6.f, 0.f, 4.f)[TimeButtons]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("PauseTime", "Pause time of day"), PT_SUB_CALL(S->IsTimeOfDayPaused(), false), PT_SUB_SET(SetTimeOfDayPaused), LOCTEXT("TipSetTimeOfDayPaused", "The sun stops moving"))]);
+
+	TSharedRef<SWidget> Game = MakeGroup(LOCTEXT("GrpGame", "Game"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("PauseGame", "Pause game"), PT_SUB_CALL(S->IsGamePausedPT(), false), PT_SUB_SET(SetGamePausedPT), LOCTEXT("TipSetGamePausedPT", "Everything stops, you can still move"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 12.f, 0.f, 2.f)
+		[
+			SNew(STextBlock).Text(LOCTEXT("GrpGameSpeed", "Game speed")).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("GameSpeedOn", "Speed up the game"), PT_SUB_CALL(S->IsGameSpeedActive(), false), PT_SUB_SET(SetGameSpeedActive), LOCTEXT("TipSetGameSpeedActive", "Runs the whole game faster"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+		[
+			MakeSlider(LOCTEXT("GameSpeedValue", "Speed"), 1.f, 10.f,
+				[this]() { const APTSubsystem* S = Sub(); return S ? S->GetGameSpeed() : 2.f; },
+				[this](float V) { if (APTSubsystem* S = Sub()) S->SetGameSpeed(V); },
+				[](float V) { return FText::FromString(FString::Printf(TEXT("%.1fx"), FMath::RoundToFloat(V * 2.f) / 2.f)); })
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeKeyRow(3, LOCTEXT("GameSpeedKey", "Toggle key"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("GameSpeedHud", "Show game speed on screen"), PT_SUB_CALL(S->GetShowGameSpeedHud(), true), PT_SUB_SET(SetShowGameSpeedHud), LOCTEXT("TipSetShowGameSpeedHud", "Game speed at the left of the screen"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("GameSpeedInfo", "Game speed: factories, day and night and creatures all run faster.\nKey: switches between 1x and this speed.\nStart: every game starts at 1x."))]);
+
+	// "Display" tab (built here, shown by MakeDisplayPage): on screen, map
+	DisplayScreenCard = MakeGroup(LOCTEXT("GrpScreen", "On screen"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ShowFps", "Show FPS"), PT_SUB_CALL(S->GetShowFps(), false), PT_SUB_SET(SetShowFps), LOCTEXT("TipSetShowFps", "Frames per second at the top right"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ShowTimeBar", "Show time bar"), PT_SUB_CALL(S->GetShowTimeBar(), false), PT_SUB_SET(SetShowTimeBar), LOCTEXT("TipSetShowTimeBar", "Session, in-game and local time at the top"))]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeSlider(LOCTEXT("TimeBarBg", "Time bar background"), 0.f, 100.f,
+				[this]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().TimeBarBgOpacity * 100.f : 45.f; },
+				[this](float V) { if (APTSubsystem* S = Sub()) { S->GetSettings().TimeBarBgOpacity = FMath::RoundToFloat(V) / 100.f; S->SaveSettings(); } },
+				[](float V) { return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(V))); })
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ScreenInfo", "Time bar: session (since the game started), in-game time and the time of your PC, at the top of the screen.\nBackground: how dark the box behind the time bar is (0 % = text only)."))]);
+
+	DisplayMapCard = MakeGroup(LOCTEXT("GrpMap", "Map"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeConfirmButton(LOCTEXT("RevealMap", "Reveal the whole map"), LOCTEXT("RevealBtn", "Reveal"),
+			[this]() { APTSubsystem* S = Sub(); return S ? S->RevealMap() : FText::GetEmpty(); }, nullptr)]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				MakeToggle(LOCTEXT("ShowResources", "Show all resources on map"), PT_SUB_CALL(S->GetShowResourcesOnMap(), false), PT_SUB_SET(SetShowResourcesOnMap), LOCTEXT("TipSetShowResourcesOnMap", "All resource nodes on the map"))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				[
+					SNew(SBorder)
+					.BorderImage(White())
+					.Padding(1.f)
+					.BorderBackgroundColor_Lambda([this]() { return FSlateColor(bResourceFilterOpen ? GetAccent() : ControlOutline); })
+					[
+						SNew(SButton)
+						.ButtonStyle(&DarkButton())
+						.HAlign(HAlign_Center)
+						.VAlign(VAlign_Center)
+						.ContentPadding(0.f)
+						.OnClicked_Lambda([this]()
+						{
+							bResourceFilterOpen = !bResourceFilterOpen; CloseInfoPopup();
+							if (bResourceFilterOpen) { bCollectibleFilterOpen = false; RebuildResourceFilter(); } // types of the world right now
+							return FReply::Handled();
+						})
+						[
+							SNew(STextBlock).Text(LOCTEXT("ResFilter", "Filter")).Font(Font(10, true))
+							.ColorAndOpacity_Lambda([this]() { return FSlateColor(bResourceFilterOpen ? GetAccent() : TextNormal); })
+						]
+					]
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				MakeToggle(LOCTEXT("ShowCollectibles", "Show collectibles on map"), PT_SUB_CALL(S->GetShowCollectibles(), false), PT_SUB_SET(SetShowCollectibles), LOCTEXT("TipSetShowCollectibles", "Somersloops, mercer spheres, hard drives and power slugs on the map"))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				[
+					SNew(SBorder)
+					.BorderImage(White())
+					.Padding(1.f)
+					.BorderBackgroundColor_Lambda([this]() { return FSlateColor(bCollectibleFilterOpen ? GetAccent() : ControlOutline); })
+					[
+						SNew(SButton)
+						.ButtonStyle(&DarkButton())
+						.HAlign(HAlign_Center)
+						.VAlign(VAlign_Center)
+						.ContentPadding(0.f)
+						.OnClicked_Lambda([this]()
+						{
+							bCollectibleFilterOpen = !bCollectibleFilterOpen; CloseInfoPopup();
+							if (bCollectibleFilterOpen) { bResourceFilterOpen = false; RebuildCollectibleFilter(); } // item icons are loaded by now
+							return FReply::Handled();
+						})
+						[
+							SNew(STextBlock).Text(LOCTEXT("ColFilter", "Filter")).Font(Font(10, true))
+							.ColorAndOpacity_Lambda([this]() { return FSlateColor(bCollectibleFilterOpen ? GetAccent() : TextNormal); })
+						]
+					]
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("MapInfo", "Reveal: no more fog of war on the map (click twice).\nFilter: which resources / collectibles are drawn."))]);
+
+	TSharedRef<SWrapBox> WeatherButtons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 6.f));
+	for (int32 i = 0; i < APTSubsystem::GetWeatherCount(); ++i)
+	{
+		WeatherButtons->AddSlot()
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.ContentPadding(0.f)
+			.ToolTipText(FText::FromString(APTSubsystem::GetWeatherName(i)))
+			.OnClicked_Lambda([this, i]() { if (APTSubsystem* S = Sub()) S->SetForcedWeather(i); return FReply::Handled(); })
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.Padding(1.f)
+				.BorderBackgroundColor_Lambda([this, i]() { const APTSubsystem* S = Sub(); return FSlateColor(S && S->GetForcedWeather() == i ? GetAccent() : ControlOutline); })
+				[
+					SNew(SBorder)
+					.BorderImage(White())
+					.BorderBackgroundColor(FSlateColor(ControlBg))
+					.Padding(6.f)
+					[
+						SNew(SImage)
+						.Image(Icon(APTSubsystem::GetWeatherIcon(i)))
+						.DesiredSizeOverride(FVector2D(34.f, 34.f))
+						.ColorAndOpacity_Lambda([this, i]() { const APTSubsystem* S = Sub(); return FSlateColor(S && S->GetForcedWeather() == i ? GetAccent() : FLinearColor(0.85f, 0.85f, 0.85f)); })
+					]
+				]
+			]
+		];
+	}
+
+	TSharedRef<SWidget> Weather = MakeGroup(LOCTEXT("GrpWeather", "Weather"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)[MakeToggle(LOCTEXT("NoFog", "No fog"), PT_SUB_CALL(S->GetNoFog(), false), PT_SUB_SET(SetNoFog), LOCTEXT("TipSetNoFog", "Removes the fog"))]
+		+ SVerticalBox::Slot().AutoHeight()[WeatherButtons]
+		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 8.f, 0.f, 0.f)
+		[
+			SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
+			.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? APTSubsystem::GetWeatherName(S->GetForcedWeather()) : FString()); })
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("WeatherInfo", "Weather: kept until you pick Game default.\nChange: fades in within a few seconds."))]);
+
+	DisplayStopwatchCard = MakeGroup(LOCTEXT("GrpStopwatch", "Stopwatch"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(21.f, 0.f, 12.f, 0.f)
+			[
+				SNew(SBox).MinDesiredWidth(110.f)
+				[
+					SNew(STextBlock).Font(Font(14, true))
+					.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return SPTStopwatchBar::FormatTime(S ? S->GetStopwatchSeconds() : 0.0); })
+					.ColorAndOpacity_Lambda([this]() { const APTSubsystem* S = Sub(); return FSlateColor(S && S->IsStopwatchRunning() ? GetAccent() : TextTitle); })
+				]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 6.f, 0.f)
+			[
+				SNew(SBox).HeightOverride(28.f)
+				[
+					SNew(SButton)
+					.ButtonStyle(&DarkButton())
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					.OnClicked_Lambda([this]() { if (APTSubsystem* S = Sub()) S->ToggleStopwatch(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextNormal))
+						.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return S && S->IsStopwatchRunning() ? LOCTEXT("SwStop", "Stop") : LOCTEXT("SwStart", "Start"); })
+					]
+				]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f)
+			[
+				SNew(SBox).HeightOverride(28.f)
+				[
+					MakeButton(LOCTEXT("SwReset", "Reset"), [this]() { if (APTSubsystem* S = Sub()) S->ResetStopwatch(); })
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeKeyRow(4, LOCTEXT("SwKey", "Start / stop key"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)
+		[
+			MakeSlider(LOCTEXT("SwShow", "Show after stop"), 1.f, 61.f,
+				[this]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().StopwatchShowSeconds : 5.f; },
+				[this](float V) { if (APTSubsystem* S = Sub()) { S->GetSettings().StopwatchShowSeconds = FMath::RoundToFloat(V); S->SaveSettings(); } },
+				[](float V) { const int32 Sec = FMath::RoundToInt(V); return Sec >= 61 ? LOCTEXT("SwAlways", "Always") : FText::FromString(FString::Printf(TEXT("%d s"), Sec)); })
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("SwLock", "Lock position"),
+			[this]() { APTSubsystem* S = Sub(); return S && S->GetSettings().bStopwatchLocked; },
+			[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bStopwatchLocked = b; S->SaveSettings(); } })]);
+
+	return MakeTwoColumns(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Time]
+		+ SVerticalBox::Slot().AutoHeight()[Weather],
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[Game]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
+{
+	// the cards are made with the World page (MakeWorldPage runs first)
+	return MakeTwoColumns(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[DisplayScreenCard.ToSharedRef()]
+		+ SVerticalBox::Slot().AutoHeight()[DisplayStopwatchCard.ToSharedRef()],
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[DisplayMapCard.ToSharedRef()]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeChatPage()
+{
+	auto MakeSettingToggle = [this](const FText& Label, bool FPTSettings::* Member)
+	{
+		return MakeToggle(Label,
+			[this, Member]() { APTSubsystem* S = Sub(); return S && S->GetSettings().*Member; },
+			[this, Member](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().*Member = b; S->SaveSettings(); } });
+	};
+	auto MakeFloatSlider = [this](const FText& Label, float Min, float Max, float FPTSettings::* Member, TFunction<FText(float)> Format, float Step)
+	{
+		return MakeSlider(Label, Min, Max,
+			[this, Member]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().*Member : 0.f; },
+			[this, Member, Step](float V) { if (APTSubsystem* S = Sub()) { S->GetSettings().*Member = FMath::RoundToFloat(V / Step) * Step; S->SaveSettings(); } },
+			Format);
+	};
+
+	// position presets, two rows of three
+	struct FPos { const TCHAR* Label; int32 Mode; };
+	static const FPos Positions[] = {
+		{ TEXT("Original"), 5 }, { TEXT("Bottom left"), 0 }, { TEXT("Middle left"), 1 },
+		{ TEXT("Free"), 4 }, { TEXT("Bottom right"), 2 }, { TEXT("Middle right"), 3 } };
+	TSharedRef<SVerticalBox> PosGrid = SNew(SVerticalBox);
+	TSharedPtr<SHorizontalBox> PosRow;
+	for (int32 i = 0; i < UE_ARRAY_COUNT(Positions); ++i)
+	{
+		if (i % 3 == 0)
+		{
+			PosRow = SNew(SHorizontalBox);
+			PosGrid->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)[PosRow.ToSharedRef()];
+		}
+		const int32 Mode = Positions[i].Mode;
+		PosRow->AddSlot().FillWidth(1.f).Padding(2.f, 0.f)
+		[
+			SNew(SBox).HeightOverride(28.f)
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.Padding(1.f)
+				.BorderBackgroundColor_Lambda([this, Mode]() { APTSubsystem* S = Sub(); return FSlateColor(S && S->GetSettings().ChatPosMode == Mode ? GetAccent() : ControlOutline); })
+				[
+					SNew(SButton)
+					.ButtonStyle(&DarkButton())
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					.ContentPadding(FMargin(4.f, 0.f))
+					.OnClicked_Lambda([this, Mode]()
+					{
+						if (APTSubsystem* S = Sub())
+						{
+							S->GetSettings().ChatPosMode = Mode;
+							S->SaveSettings();
+						}
+						return FReply::Handled();
+					})
+					[
+						SNew(STextBlock).Text(FText::FromString(Positions[i].Label)).Font(Font(10, true))
+						.ColorAndOpacity_Lambda([this, Mode]() { APTSubsystem* S = Sub(); return FSlateColor(S && S->GetSettings().ChatPosMode == Mode ? GetAccent() : TextNormal); })
+					]
+				]
+			]
+		];
+	}
+
+	// live preview of the closed chat while the menu is open
+	TSharedRef<SWidget> PreviewButton =
+		SNew(SBox).HeightOverride(28.f)
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.Padding(1.f)
+			.BorderBackgroundColor_Lambda([this]() { APTSubsystem* S = Sub(); return FSlateColor(S && S->IsChatPreview() ? GetAccent() : ControlOutline); })
+			[
+				SNew(SButton)
+				.ButtonStyle(&DarkButton())
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(4.f, 0.f))
+				.IsEnabled_Lambda([this]() { APTSubsystem* S = Sub(); return S && S->GetOwnChat(); })
+				.OnClicked_Lambda([this]()
+				{
+					if (APTSubsystem* S = Sub()) S->SetChatPreview(!S->IsChatPreview());
+					return FReply::Handled();
+				})
+				[
+					SNew(STextBlock).Font(Font(10, true))
+					.Text_Lambda([this]() { APTSubsystem* S = Sub(); return S && S->IsChatPreview() ? LOCTEXT("ChatPreviewOff", "Hide chat preview") : LOCTEXT("ChatPreviewOn", "Show chat preview"); })
+					.ColorAndOpacity_Lambda([this]() { APTSubsystem* S = Sub(); return FSlateColor(S && S->IsChatPreview() ? GetAccent() : TextNormal); })
+				]
+			]
+		];
+
+	TSharedRef<SWidget> ChatWindowCard = MakeGroup(LOCTEXT("GrpChatWindow", "Chat window"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(17.f, 0.f, 2.f, 8.f)[PreviewButton]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 4.f)
+		[
+			SNew(STextBlock).Text(LOCTEXT("ChatPos", "Position")).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(15.f, 0.f, 0.f, 0.f)[PosGrid]
+		+ SVerticalBox::Slot().AutoHeight()[MakeSettingToggle(LOCTEXT("ChatLock", "Lock position"), &FPTSettings::bChatLocked)]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ChatFreeInfo", "Free: drag the chat preview, or the open chat by its title."))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 0.f)
+		[
+			MakeFloatSlider(LOCTEXT("ChatWidth", "Width"), 300.f, 1200.f, &FPTSettings::ChatWidth,
+				[](float V) { return FText::FromString(FString::Printf(TEXT("%d px"), FMath::RoundToInt(V / 10.f) * 10)); }, 10.f)
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeFloatSlider(LOCTEXT("ChatHeight", "Height"), 100.f, 700.f, &FPTSettings::ChatHeight,
+				[](float V) { return FText::FromString(FString::Printf(TEXT("%d px"), FMath::RoundToInt(V / 10.f) * 10)); }, 10.f)
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeSlider(LOCTEXT("ChatFont", "Font size"), 8.f, 18.f,
+				[this]() { APTSubsystem* S = Sub(); return S ? (float)S->GetSettings().ChatFontSize : 11.f; },
+				[this](float V) { if (APTSubsystem* S = Sub()) { S->GetSettings().ChatFontSize = FMath::RoundToInt(V); S->SaveSettings(); } },
+				[](float V) { return FText::AsNumber(FMath::RoundToInt(V)); })
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeFloatSlider(LOCTEXT("ChatBg", "Background (closed chat)"), 0.f, 0.95f, &FPTSettings::ChatBgOpacity,
+				[](float V) { const int32 P = FMath::RoundToInt(V * 20.f) * 5; return P == 0 ? LOCTEXT("ChatBgNone", "Text only") : FText::FromString(FString::Printf(TEXT("%d %%"), P)); }, 0.05f)
+		]);
+
+	TSharedRef<SWidget> Behaviour = MakeGroup(LOCTEXT("GrpChat", "Chat"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("OwnChat", "Toolkit chat window"), PT_SUB_CALL(S->GetOwnChat(), true), PT_SUB_SET(SetOwnChat), LOCTEXT("TipSetOwnChat", "Use the toolkit chat instead of the game chat"))]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeFloatSlider(LOCTEXT("ChatFade", "New messages visible for"), 3.f, 61.f, &FPTSettings::ChatFadeSeconds,
+				[](float V) { const int32 Sec = FMath::RoundToInt(V); return Sec >= 61 ? LOCTEXT("ChatAlways", "Always") : FText::FromString(FString::Printf(TEXT("%d s"), Sec)); }, 1.f)
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeSettingToggle(LOCTEXT("ChatTime", "Show time stamps"), &FPTSettings::bChatTimestamps)]
+		+ SVerticalBox::Slot().AutoHeight()[MakeSettingToggle(LOCTEXT("ChatHideSys", "Hide system messages"), &FPTSettings::bChatHideSystem)]
+		+ SVerticalBox::Slot().AutoHeight()[MakeSettingToggle(LOCTEXT("ChatSaveLog", "Keep chat after restart (last 100 lines)"), &FPTSettings::bChatSaveLog)]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("OwnChatInfo", "Chat key: opens the chat.\nEnter: sends.\nEsc: closes.\nPage Up / Down: scrolls.\nArrow Up / Down: brings back your last 10 inputs."))]);
+
+	TSharedRef<SWidget> Commands = MakeGroup(LOCTEXT("GrpCommands", "Commands"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("CmdFly", "!fly  -  toggle fly,   !fly on / off"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("CmdFlySpeed", "!fly s | m | f | vf  -  fly speed,   !flyspeeds  -  list"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("CmdMenu", "!menu  -  opens this menu"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("CmdTp", "!tp <name>  -  teleport,   !tp  -  list,   !tp back"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("CmdSpeed", "!speed <1-10>  -  game speed,   !speed off"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("CmdTime", "!day,  !night,  !time <hh> or <hh:mm>"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("CmdSml", "/help  -  commands of SML and other mods"))]);
+
+	return MakeTwoColumns(
+		SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[ChatWindowCard],
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Behaviour]
+		+ SVerticalBox::Slot().AutoHeight()[Commands]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
+{
+	TSharedRef<SWrapBox> Swatches = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 6.f));
+	const FLinearColor Colors[] = { Hex(0, 210, 225), Hex(149, 184, 6), Hex(255, 140, 26), Hex(230, 60, 70), Hex(166, 77, 255), Hex(240, 240, 240) };
+	for (const FLinearColor& C : Colors)
+	{
+		Swatches->AddSlot()
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.OnClicked_Lambda([this, C]()
+			{
+				if (APTSubsystem* S = Sub()) { S->GetSettings().Accent = C; S->SaveSettings(); }
+				return FReply::Handled();
+			})
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.Padding(2.f)
+				.BorderBackgroundColor_Lambda([this, C]() { return FSlateColor(GetAccent().Equals(C, 0.01f) ? FLinearColor::White : ControlOutline); })
+				[
+					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(C)).Padding(0.f)
+					[
+						SNew(SBox).WidthOverride(22.f).HeightOverride(14.f)
+					]
+				]
+			]
+		];
+	}
+
+	TSharedRef<SWidget> MenuGroup = MakeGroup(LOCTEXT("GrpMenu", "Menu"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 6.f)
+		[
+			SNew(STextBlock).Text(LOCTEXT("MenuColor", "Menu color")).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
+		[
+			Swatches
+		]);
+
+	TSharedRef<SWidget> Info = MakeGroup(LOCTEXT("GrpInfo", "Info"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("Version", "Pioneer Toolkit 0.5"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(FText::Format(LOCTEXT("SettingsFile", "Settings and fly speeds: {0}"), FText::FromString(FPTSettings::GetFilePath())))]);
+
+	TSharedRef<SWidget> Keys = MakeGroup(LOCTEXT("GrpKeys", "Key bindings"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(0, LOCTEXT("KeyMenu", "Open menu"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(1, LOCTEXT("KeyNodeUpgrade", "Node Upgrade"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(2, LOCTEXT("KeyChat", "Open chat"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(3, LOCTEXT("KeyGameSpeed", "Game speed"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(4, LOCTEXT("KeyStopwatch", "Stopwatch"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(5, LOCTEXT("KeyHeal", "Heal me"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(6, LOCTEXT("KeyFly", "Fly on / off"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("KeysInfo", "Change: click, then press the new key (Esc cancels, Backspace clears the game speed, stopwatch, heal and fly key).\nSame key: if the key is already used, the other action loses it (no key). Keys of Open menu, Node Upgrade and Open chat are never taken away: change those first."))]);
+
+	TSharedRef<SWidget> Perf = MakeGroup(LOCTEXT("GrpPerf", "Performance"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("PerfShow", "Show performance graph"),
+			[this]() { const APTSubsystem* S = Sub(); return S && S->GetSettings().bPerfBarOn; },
+			[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bPerfBarOn = b; if (b) PTPerf::GResetRequested = true; S->SaveSettings(); } },
+			LOCTEXT("TipPerfShow", "Frame time graph with spikes and the cost of this toolkit, on screen"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("PerfLock", "Lock position"),
+			[this]() { const APTSubsystem* S = Sub(); return S && S->GetSettings().bPerfBarLocked; },
+			[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bPerfBarLocked = b; S->SaveSettings(); } },
+			LOCTEXT("TipPerfLock", "Hide the drag strip"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("PerfStats", "Statistics"), LOCTEXT("PerfReset", "Reset"), []() { PTPerf::GResetRequested = true; })]
+		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("PerfPos", "Position"), LOCTEXT("PerfPosReset", "Reset"), [this]()
+			{
+				if (APTSubsystem* S = Sub()) { S->GetSettings().PerfBarPos = FVector2D(40.f, 300.f); S->SaveSettings(); }
+			})]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("PerfInfo",
+			"Graph: time of every frame, newest on the right, lines at 60 and 30 fps. Red = spike (a frame over 40 ms, at low fps over twice the usual frame), grey = regular spike (same rhythm, e.g. every 2 s from the game itself), orange = below 30 fps, pink = time used by this toolkit.\n"
+			"Game / Draw / GPU: time of the game thread, the render thread and the graphics card. The biggest one limits your fps (\"GPU bound\" = lower graphics settings help, \"CPU bound\" = big factories / many creatures).\n"
+			"Toolkit: what this mod costs per frame (tick = its logic, ui = its overlays, hooks = its changes inside the game, summed over all threads). Normally well below 1 %.\n"
+			"Log: while the graph is on, every spike (with what happened in that frame) and a summary every 10 s go to Saved/Logs/PioneerToolkit_Perf.log.\n"
+			"Move: drag it by the colored strip on its left."))]);
+
+	return MakeTwoColumns(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)[Keys]
+		+ SVerticalBox::Slot().AutoHeight()[MenuGroup],
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)[Perf]
+		+ SVerticalBox::Slot().AutoHeight()[Info]);
+}
+
+#undef PT_SUB_CALL
+#undef PT_SUB_SET
+#undef LOCTEXT_NAMESPACE

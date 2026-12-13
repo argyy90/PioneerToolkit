@@ -1,0 +1,32 @@
+# Pioneer Toolkit
+
+Personal all-in-one cheat and utility menu for **Satisfactory** (single player).
+Built with the Satisfactory Mod Loader (SML 3.12, Unreal Engine 5.6 CSS).
+
+## Features (overview)
+
+- **Movement:** fly (double-tap Space), no clip, fly speed presets, on-screen fly bar
+- **Player:** invincible, heal me, no fall damage, no radiation, no ammo, one hit kill, health bars for creatures
+- **Factory:** no cost / no power / no fuel, unlimited belt / pipe / lift / wire / vehicle path length, stubby lifts,
+  fill and trash buttons in machine windows, all nodes pure, node upgrade, mass upgrade tool
+- **Vehicles:** full speed in curves and uphill for self-driving vehicles and trains
+- **Research:** no research time, unlock / unresearch from a browser
+- **Items:** give items, favorites bar
+- **World / Display:** teleports, game speed, time of day, weather, no fog, resources and collectibles on the map,
+  time bar, FPS, stopwatch, performance graph with log
+- **Chat:** own chat window with history and commands (`!menu`, `!fly`, `!tp`, `!speed`, ...)
+- **Keys:** all main actions can be bound in Settings
+
+## Building
+
+1. Set up the SML modding project (Unreal Engine 5.6 CSS) as described in the
+   [SML documentation](https://docs.ficsit.app/).
+2. Put this folder at `SatisfactoryModLoader/Mods/PioneerToolkit`.
+3. Build with **Alpakit** ("Alpakit Dev PioneerToolkit").
+   After changing `Config/AccessTransformers.ini` or `PioneerToolkit.Build.cs`, restart the editor before building.
+
+## Credits
+
+- Node upgrade prices are taken from the *NodeUpgrade* mod (MIT license, see `LICENSE-NodeUpgrade.txt`).
+  The node upgrade code itself is written from scratch.
+- The mass upgrade tool is inspired by the *MassUpgrade* mod; no code was copied.

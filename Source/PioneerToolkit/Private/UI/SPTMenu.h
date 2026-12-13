@@ -1,0 +1,145 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Widgets/SCompoundWidget.h"
+
+class APTSubsystem;
+class SWidgetSwitcher;
+
+/** The main toolkit window: icon sidebar on the left, pages on the right. */
+class SPTMenu : public SCompoundWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SPTMenu) {}
+		SLATE_ARGUMENT(APTSubsystem*, Subsystem)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs);
+
+	virtual bool SupportsKeyboardFocus() const override { return true; }
+	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
+	virtual FReply OnPreviewKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
+	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
+	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+
+private:
+	// building blocks
+	TSharedRef<SWidget> MakeSidebar();
+	TSharedRef<SWidget> MakeTabButton(int32 Index, const FString& IconName, const FText& Tooltip);
+	TSharedRef<SWidget> MakeGroup(const FText& Title, TSharedRef<SWidget> Content, TSharedPtr<SWidget> HeaderExtra = nullptr);
+	/** always visible small text; MakeInfo texts go behind the card's "i" button */
+	TSharedRef<SWidget> MakeNote(const FText& Text);
+	TSharedRef<SWidget> MakeHeaderButton(const FText& Label, const FLinearColor& Color, TFunction<bool()> IsActive, TFunction<void()> OnClick, const FText& Tooltip);
+	/** help texts made since the last card, claimed by the next MakeGroup */
+	TArray<FText> PendingInfoTexts;
+	/** "i" button: opens a popup with the help text next to it */
+	TSharedRef<SWidget> MakeInfoButton(const FText& Title, const FText& Body);
+	void CloseInfoPopup();
+	FVector2D GetInfoPopupPosition() const;
+	TSharedPtr<SWidget> InfoPopup;
+	TWeakPtr<SWidget> InfoAnchor;
+	int32 InfoOpenId = INDEX_NONE;
+	int32 NextInfoId = 0;
+	FText InfoTitle;
+	FText InfoBody;
+	/** note under a key row when a key could not be set */
+	FText KeyMessage;
+	int32 KeyMessageIndex = -1;
+	double KeyMessageTime = 0.0;
+	TSharedPtr<class SBox> InfoBodyBox;
+	/** popup text: one line per function, "Name: text" with the name in the accent color */
+	TSharedRef<SWidget> MakeInfoBody(const FText& Body);
+	TSharedRef<SWidget> MakeDisplayPage();
+	TSharedPtr<SWidget> DisplayScreenCard;
+	TSharedPtr<SWidget> DisplayMapCard;
+	TSharedPtr<SWidget> DisplayStopwatchCard;
+	bool bUnresearchRiskOpen = false;
+	FText MassUpgradeResult;
+	double MassUpgradeResultTime = -100.0;
+	void ShowMassUpgradeResult(const FText& Text) { MassUpgradeResult = Text; MassUpgradeResultTime = FPlatformTime::Seconds(); }
+	TSharedRef<SWidget> MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip = FText::GetEmpty());
+	TSharedRef<SWidget> MakeButton(const FText& Label, TFunction<void()> OnClick);
+	TSharedRef<SWidget> MakeLabeledButton(const FText& Label, const FText& ButtonText, TFunction<void()> OnClick);
+	TSharedRef<SWidget> MakeSlider(const FText& Label, float Min, float Max, TFunction<float()> Getter, TFunction<void(float)> Setter, TFunction<FText(float)> Format);
+	TSharedRef<SWidget> MakeInfo(const FText& Text);
+	/** Button that needs two clicks ("Sure?") before it runs Action; result goes to Status */
+	TSharedRef<SWidget> MakeConfirmButton(const FText& Label, const FText& ButtonText, TFunction<FText()> Action, FText* Status);
+	TSharedRef<SWidget> MakeChoiceRow(const TArray<int32>& Values, TFunction<int32()> Getter, TFunction<void(int32)> Setter, const FString& Prefix);
+	TSharedRef<SWidget> MakeTwoColumns(TSharedRef<SWidget> Left, TSharedRef<SWidget> Right);
+
+	// pages
+	TSharedRef<SWidget> MakeMovementPage();
+	TSharedRef<SWidget> MakeFactoryPage();
+	TSharedRef<SWidget> MakeResearchPage();
+	TSharedRef<SWidget> MakeItemsPage();
+	TSharedRef<SWidget> MakeWorldPage();
+	TSharedRef<SWidget> MakeChatPage();
+	TSharedRef<SWidget> MakeSettingsPage();
+	TSharedRef<SWidget> MakeFlyPresetRow();
+	TSharedRef<SWidget> MakeTeleportPage();
+	/** Resource filter: panel that opens to the right of the window (World page) */
+	TSharedRef<SWidget> MakeResourceFilterPanel();
+	TSharedRef<SWidget> MakePurityButton(int32 Purity, const FText& Label, const FLinearColor& Color);
+	void RebuildResourceFilter();
+	bool bResourceFilterOpen = false;
+	bool bCollectibleFilterOpen = false;
+	TSharedRef<SWidget> MakeCollectibleFilterPanel();
+	void RebuildCollectibleFilter();
+	bool bCollectibleFilterInfo = false;
+	TSharedPtr<class SVerticalBox> CollectibleFilterList;
+	TArray<TSharedPtr<FSlateBrush>> CollectibleBrushes;
+	TSharedRef<SWidget> MakeRiskPanel();
+	/** creature filter (health bars): enemies or passive creatures */
+	TSharedRef<SWidget> MakeCreatureFilterPanel(bool bPassive);
+	void RebuildCreatureFilter(bool bPassive);
+	TSharedRef<SWidget> MakeCreatureOptionButton(int32 Kind, bool bNames, const FText& Label);
+	bool bCreatureFilterOpen[2] = { false, false };
+	TSharedPtr<class SVerticalBox> CreatureFilterList[2];
+	TArray<TSharedPtr<FSlateBrush>> CreatureBrushes[2];
+	bool bResourceFilterInfo = false;
+	TSharedPtr<class SScrollBox> ResourceScroll;
+	TSharedPtr<class SVerticalBox> ResourceFilterList;
+	TArray<TSharedPtr<FSlateBrush>> ResourceBrushes;
+	void RebuildTeleportList();
+	TSharedPtr<class SVerticalBox> TeleportList;
+	int32 TeleportBuiltRevision = -1;
+	FString NewTeleportName;
+	TSharedPtr<class SEditableTextBox> NewTeleportBox;
+	FText TeleportStatus;
+	int32 PendingDeleteTeleport = -1;
+	double PendingDeleteTime = 0.0;
+	/** Key binding row: click, then press the new key (Esc cancels) */
+	TSharedRef<SWidget> MakeKeyRow(int32 Index, const FText& Label);
+	int32 CapturingBinding = -1;
+
+	FLinearColor GetAccent() const;
+	APTSubsystem* Sub() const { return Subsystem.Get(); }
+
+	TWeakObjectPtr<APTSubsystem> Subsystem;
+	void SetActiveTab(int32 Index);
+
+	TSharedPtr<SWidgetSwitcher> Pages;
+	TSharedPtr<SWidget> Window;
+	int32 ActiveTab = 0;
+	FVector2D WindowOffset = FVector2D::ZeroVector;
+	bool bDragging = false;
+
+	// items page
+	FString ItemFilter;
+	FText ItemStatus;
+	FText ResearchStatus;
+	TArray<TSharedPtr<FSlateBrush>> ItemBrushes;
+	TSharedPtr<class SWrapBox> ItemGrid;
+	bool bItemGridDirty = false;
+	/** Fills the item grid: favorites first (in the order they were marked), then the rest */
+	void RebuildItemGrid();
+
+	// research browser
+	FString SchematicFilter;
+	FString UnresearchFilter;
+	TArray<TSharedPtr<FSlateBrush>> SchematicBrushes;
+	/** bUnlockedList: right list (already researched, click = unresearch), else left list (click = unlock) */
+	TSharedRef<SWidget> MakeResearchBrowser(bool bUnlockedList);
+};

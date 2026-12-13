@@ -1,0 +1,20 @@
+# Build output (made by Alpakit / Unreal, not part of the source)
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+
+# Editors / IDEs
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.VC.db
+*.opensdf
+*.sdf
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini
