@@ -40,6 +40,10 @@ public:
 	static UCurveFloat* GetFallDamageOverride(const AFGCharacterBase* Character);
 	/** One hit kill: damage the player does to a creature is raised so it dies (GPTOneHitKill) */
 	static void InstallOneHitKillHook();
+	/** with No cost the jetpack uses the preferred fuel, also when it is not in the inventory */
+	static void InstallJetpackFuelHook();
+	/** every jetpack picks its fuel again (after No cost was switched); No cost off: fuel "paid" for free is dropped */
+	static void RefreshJetpackFuel(UWorld* World, bool bNoCost);
 	/** conveyor lift hologram height limit; returns the value before */
 	static float SetLiftMaxHeight(class AFGConveyorLiftHologram* Hologram, float MaxHeight);
 	/** stubby lifts: minimum height of a lift hologram (returns the value before), and the short minimum the game

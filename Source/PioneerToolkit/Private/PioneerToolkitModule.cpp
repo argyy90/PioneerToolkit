@@ -19,6 +19,7 @@ public:
 		PT_InstallTrashOutputHook();
 		PT_InstallChainGuardHook();
 		FPTGameAccess::InstallOneHitKillHook();
+		FPTGameAccess::InstallJetpackFuelHook();
 	}
 
 	virtual void ShutdownModule() override

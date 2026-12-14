@@ -23,6 +23,8 @@
 #include "Creature/FGCreature.h"
 #include "GameFramework/Controller.h"
 #include "Patching/NativeHookManager.h"
+#include "Equipment/FGJetPack.h"
+#include "FGGameState.h"
 
 bool GPTOneHitKill = false;
 bool GPTNoRadiation = false;
@@ -161,6 +163,50 @@ void FPTGameAccess::InstallOneHitKillHook()
 		Scope.Override(FMath::Max(Health * 10.f, 1000000.f));
 	});
 #endif
+}
+
+static bool PT_IsNoCost(const UObject* Context)
+{
+	const UWorld* World = Context ? Context->GetWorld() : nullptr;
+	const AFGGameState* GS = World ? World->GetGameState<AFGGameState>() : nullptr;
+	return GS && GS->GetCheatNoCost();
+}
+
+void FPTGameAccess::InstallJetpackFuelHook()
+{
+#if !WITH_EDITOR
+	// The jetpack only switches to a fuel that is in the inventory. With No cost it keeps the last one
+	// forever. While No cost is on: the preferred fuel always counts as available. Off: game behaviour.
+	SUBSCRIBE_METHOD(AFGJetPack::FindPreferredFuelTypeFromInventory, [](auto& Scope, AFGJetPack* Self)
+	{
+		if (!Self || !PT_IsNoCost(Self)) return;
+		const int32 Selected = Self->mSelectedFuelType;
+		if (Self->mAllowedFuelTypes.IsValidIndex(Selected)) Scope.Override(Selected);
+	});
+	SUBSCRIBE_METHOD(AFGJetPack::HasEnoughFuelInInventory, [](auto& Scope, const AFGJetPack* Self, TSubclassOf<UFGItemDescriptor> ItemClass)
+	{
+		if (Self && PT_IsNoCost(Self)) Scope.Override(true);
+	});
+	// No cost switched (our menu, advanced game settings, loading): every jetpack picks its fuel again, once
+	SUBSCRIBE_METHOD_AFTER(AFGGameState::SetCheatNoCost, [](AFGGameState* Self, bool bNoCost)
+	{
+		if (Self) RefreshJetpackFuel(Self->GetWorld(), bNoCost);
+	});
+#endif
+}
+
+void FPTGameAccess::RefreshJetpackFuel(UWorld* World, bool bNoCost)
+{
+	if (!World) return;
+	for (TActorIterator<AFGJetPack> It(World); It; ++It)
+	{
+		AFGJetPack* Pack = *It;
+		if (!IsValid(Pack) || !Pack->HasAuthority()) continue;
+		// the jetpack takes one fuel item ahead for the next refill; with No cost that one was free.
+		// No cost off: forget it, so the fuel in the tank can still be used but it does not refill for free
+		if (!bNoCost) Pack->mPaidForFuel = 0.f;
+		Pack->PickPreferredFuelTypeFromInventory(true);
+	}
 }
 
 float FPTGameAccess::SetLiftMaxHeight(AFGConveyorLiftHologram* Hologram, float MaxHeight)
