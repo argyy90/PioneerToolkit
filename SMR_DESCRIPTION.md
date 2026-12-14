@@ -87,6 +87,10 @@ You can also type `!menu` in the chat.
 
 ![Display and map](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/display.png)
 
+**On-screen bars**
+
+![On-screen bars](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/onscreen.png)
+
 **Chat**
 
 ![Chat](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/chat.png)
@@ -105,7 +109,7 @@ You can also type `!menu` in the chat.
 
 ## AI usage
 
-This mod was made with generative AI (Claude by Anthropic) - see the *AI Usage Transparency* section for details.
+This mod was made with generative AI - see the *AI Usage Transparency* section for details.
 
 ## Bugs, ideas, source
 
