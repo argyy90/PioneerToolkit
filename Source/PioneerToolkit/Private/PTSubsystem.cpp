@@ -95,6 +95,8 @@ void PT_CreateChat(APTSubsystem* Self, UGameViewportClient* Viewport, TSharedPtr
 #include "UI/SPTHud.h"
 #include "UI/SPTMenu.h"
 
+extern bool GPTOwnChatActive; // PTGameAccess.cpp
+
 APTSubsystem::APTSubsystem()
 {
 	ReplicationPolicy = ESubsystemReplicationPolicy::SpawnLocal;
@@ -146,6 +148,7 @@ void APTSubsystem::BeginPlay()
 void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (bDedicatedServer) { Super::EndPlay(EndPlayReason); return; }
+	GPTOwnChatActive = false; // main menu and the next world: game chat key works until our chat says otherwise
 	if (bMenuOpen) CloseMenu();
 	FInternationalization::Get().OnCultureChanged().Remove(CultureChangedHandle);
 	Menu.Reset(); // the kept menu belongs to this world
@@ -742,6 +745,30 @@ void APTSubsystem::UpdateNoClip()
 const FPTFlyPreset* APTSubsystem::GetActiveFlyPreset() const
 {
 	return Settings.FlyPresets.IsValidIndex(Settings.ActiveFlyPreset) ? &Settings.FlyPresets[Settings.ActiveFlyPreset] : nullptr;
+}
+
+void APTSubsystem::SetFlyPresetSpeed(int32 Index, float Speed)
+{
+	if (!Settings.FlyPresets.IsValidIndex(Index)) return;
+	Settings.FlyPresets[Index].Speed = FMath::Clamp(Speed, FPTFlyPreset::MinSpeed, FPTFlyPreset::MaxSpeed);
+	Settings.Save();
+	if (Index == Settings.ActiveFlyPreset) ApplyFlySpeed();
+}
+
+void APTSubsystem::ResetFlyPresetSpeeds()
+{
+	FPTSettings Defaults;
+	Defaults.SetDefaults();
+	for (int32 i = 0; i < Settings.FlyPresets.Num(); ++i)
+	{
+		// same preset by its key ("s", "m", ...); presets added in the config file keep their speed
+		for (const FPTFlyPreset& D : Defaults.FlyPresets)
+		{
+			if (D.Key == Settings.FlyPresets[i].Key) Settings.FlyPresets[i].Speed = D.Speed;
+		}
+	}
+	Settings.Save();
+	ApplyFlySpeed();
 }
 
 void APTSubsystem::SetFlyPresetIndex(int32 Index)

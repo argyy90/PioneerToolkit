@@ -423,5 +423,11 @@
  "ChatPosFree": "自由",
  "ChatPosBottomRight": "右下",
  "ChatPosMiddleRight": "右中",
- "T_HostOnly": "多人游戏中只有房主可以执行此操作"
+ "T_HostOnly": "多人游戏中只有房主可以执行此操作",
+ "FlySpeedEdit": "编辑",
+ "FlySpeedEditTip": "更改每个预设的速度",
+ "FlySpeedPanelInfo": "每个预设的速度，立即保存。\n冲刺：速度显示在每个滑块下方。\n最大：1000 m/s，更快时游戏无法及时加载世界。",
+ "FlySpeedPanelTitle": "飞行速度",
+ "FlySpeedReset": "默认速度",
+ "FlySpeedValue": "{0} 米/秒  ·  冲刺 {1} 米/秒"
 }

@@ -132,6 +132,20 @@ void SPTMenu::Construct(const FArguments& InArgs)
 				MakeCreatureFilterPanel(true)
 			]
 		]
+		// fly speeds, same place as the filter panels
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(270.f)
+			.HeightOverride(660.f)
+			.Visibility_Lambda([this]() { return bFlySpeedPanelOpen && ActiveTab == 0 ? EVisibility::Visible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
+			[
+				MakeFlySpeedPanel()
+			]
+		]
 		// unresearch disclaimer ("Risk"), same place as the filter panels
 		+ SOverlay::Slot()
 		.HAlign(HAlign_Center)
@@ -987,6 +1001,77 @@ TSharedRef<SWidget> SPTMenu::MakeFlyPresetRow()
 	return Row;
 }
 
+TSharedRef<SWidget> SPTMenu::MakeFlySpeedPanel()
+{
+	// slider position 0..1 on a log scale: 1 m/s .. 1000 m/s, so slow speeds are as easy to set as fast ones
+	const float LogMax = FMath::Loge(FPTFlyPreset::MaxSpeed / FPTFlyPreset::MinSpeed);
+	auto ToSpeed = [LogMax](float T)
+	{
+		const float Raw = FPTFlyPreset::MinSpeed * FMath::Exp(FMath::Clamp(T, 0.f, 1.f) * LogMax);
+		const float Step = Raw < 20.f ? 1.f : Raw < 100.f ? 5.f : Raw < 400.f ? 10.f : 50.f;
+		return FMath::Clamp(FMath::RoundToFloat(Raw / Step) * Step, FPTFlyPreset::MinSpeed, FPTFlyPreset::MaxSpeed);
+	};
+	auto ToPos = [LogMax](float Speed) { return FMath::Loge(FMath::Max(Speed, FPTFlyPreset::MinSpeed) / FPTFlyPreset::MinSpeed) / LogMax; };
+
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	if (const APTSubsystem* S = Sub())
+	{
+		const TArray<FPTFlyPreset>& Presets = S->GetSettings().FlyPresets;
+		for (int32 i = 0; i < Presets.Num(); ++i)
+		{
+			const FPTFlyPreset P = Presets[i];
+			auto GetSpeed = [this, i]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->GetSettings().FlyPresets.IsValidIndex(i) ? Sx->GetSettings().FlyPresets[i].Speed : 0.f; };
+			List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
+			[
+				SNew(SBox).Padding(FMargin(-21.f, 0.f, 0.f, 0.f)) // the slider indents like in a card, the panel does not
+				[
+					MakeSlider(FText::FromString(P.Label), 0.f, 1.f,
+						[GetSpeed, ToPos]() { return ToPos(GetSpeed()); },
+						[this, i, ToSpeed](float T) { if (APTSubsystem* Sx = Sub()) Sx->SetFlyPresetSpeed(i, ToSpeed(T)); },
+						[GetSpeed, P](float) { return FText::Format(LOCTEXT("FlySpeedValue", "{0} m/s  ·  sprint {1} m/s"),
+							FText::AsNumber(FMath::RoundToInt(GetSpeed())), FText::AsNumber(FMath::RoundToInt(GetSpeed() * P.SprintMultiplier))); })
+				]
+			];
+		}
+	}
+
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 10.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[
+					SNew(STextBlock).Text(LOCTEXT("FlySpeedPanelTitle", "Fly speeds")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					MakeInfoButton(LOCTEXT("FlySpeedPanelTitle", "Fly speeds"), LOCTEXT("FlySpeedPanelInfo", "Speed of each preset, saved right away.\nSprint: its speed is shown under each slider.\nMaximum: 1000 m/s, faster than that the game can not load the world in time."))
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(SSpacer)]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ToolTipText(LOCTEXT("ResFilterClose", "Close"))
+					.OnClicked_Lambda([this]() { bFlySpeedPanelOpen = false; CloseInfoPopup(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+					]
+				]
+			]
+			+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[List]]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+			[
+				SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("FlySpeedReset", "Default speeds"), [this]() { if (APTSubsystem* S = Sub()) S->ResetFlyPresetSpeeds(); })]
+			]
+		]
+	];
+}
+
 TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 {
 	auto MakeFlyBarToggle = [this](const FText& Label, bool FPTSettings::* Member)
@@ -1007,7 +1092,34 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoClip", "No clip"), PT_SUB_CALL(S->IsNoClip(), false), PT_SUB_SET(SetNoClip), LOCTEXT("TipSetNoClip", "Fly through walls and terrain (only while flying)"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyHint", "Fly again: after landing, double-tap Space.\nNo clip: fly through walls and terrain. Only works while flying, on its own it does nothing (you would fall through the floor).\nKey: fly on / off can have its own key (Settings, Keys).\nChat: !fly, !fly on/off, !fly <s|m|f|vf>, !flyspeeds"))]
 
-		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 10.f, 0.f, 4.f)[SubTitle(LOCTEXT("FlySpeed", "Fly speed"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 10.f, 0.f, 4.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[SubTitle(LOCTEXT("FlySpeed", "Fly speed"))]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(SBox).WidthOverride(64.f).HeightOverride(22.f)
+				[
+					SNew(SBorder)
+					.BorderImage(White())
+					.Padding(1.f)
+					.BorderBackgroundColor_Lambda([this]() { return FSlateColor(bFlySpeedPanelOpen ? GetAccent() : ControlOutline); })
+					[
+						SNew(SButton)
+						.ButtonStyle(&DarkButton())
+						.HAlign(HAlign_Center)
+						.VAlign(VAlign_Center)
+						.ContentPadding(FMargin(4.f, 0.f))
+						.ToolTipText(LOCTEXT("FlySpeedEditTip", "Change the speed of each preset"))
+						.OnClicked_Lambda([this]() { const bool bOpen = !bFlySpeedPanelOpen; CloseSidePanels(); bFlySpeedPanelOpen = bOpen; CloseInfoPopup(); return FReply::Handled(); })
+						[
+							FitText(SNew(STextBlock).Text(LOCTEXT("FlySpeedEdit", "Edit")).Font(Font(10, true))
+							.ColorAndOpacity_Lambda([this]() { return FSlateColor(bFlySpeedPanelOpen ? GetAccent() : TextNormal); }))
+						]
+					]
+				]
+			]
+		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 4.f)[MakeFlyPresetRow()]
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
 		[
@@ -2280,6 +2392,7 @@ void SPTMenu::CloseSidePanels()
 	bCollectibleFilterOpen = false;
 	bCreatureFilterOpen[0] = bCreatureFilterOpen[1] = false;
 	bUnresearchRiskOpen = false;
+	bFlySpeedPanelOpen = false;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeLanguageButton()

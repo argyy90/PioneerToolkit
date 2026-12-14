@@ -423,5 +423,11 @@
  "ChatPosFree": "Libre",
  "ChatPosBottomRight": "Abajo der.",
  "ChatPosMiddleRight": "Centro der.",
- "T_HostOnly": "En multijugador solo el anfitrión puede hacer esto"
+ "T_HostOnly": "En multijugador solo el anfitrión puede hacer esto",
+ "FlySpeedEdit": "Editar",
+ "FlySpeedEditTip": "Cambiar la velocidad de cada preajuste",
+ "FlySpeedPanelInfo": "Velocidad de cada preajuste, se guarda al instante.\nSprint: su velocidad se muestra bajo cada control.\nMáximo: 1000 m/s, más rápido el juego no puede cargar el mundo a tiempo.",
+ "FlySpeedPanelTitle": "Velocidades de vuelo",
+ "FlySpeedReset": "Valores por defecto",
+ "FlySpeedValue": "{0} m/s  ·  sprint {1} m/s"
 }

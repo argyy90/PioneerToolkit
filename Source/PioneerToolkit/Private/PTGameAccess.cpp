@@ -1,5 +1,6 @@
 #include "PTGameAccess.h"
 #include "PTPerf.h"
+#include "PTLog.h"
 #include "FGPlayerController.h"
 
 #include "FGCharacterMovementComponent.h"
@@ -28,6 +29,7 @@
 
 bool GPTOneHitKill = false;
 bool GPTNoRadiation = false;
+bool GPTOwnChatActive = false; // set by the subsystem every frame
 
 void FPTGameAccess::SetFlySpeeds(UFGCharacterMovementComponent* Movement, float SprintSpeed, float VerticalSpeed, float VerticalSprintSpeed)
 {
@@ -192,6 +194,20 @@ void FPTGameAccess::InstallJetpackFuelHook()
 	{
 		if (Self) RefreshJetpackFuel(Self->GetWorld(), bNoCost);
 	});
+#endif
+}
+
+void FPTGameAccess::InstallGameChatHook()
+{
+#if !WITH_EDITOR
+	// The game opens its chat from its chat key (Input_Chat). With our chat on, the game's window is hidden, so an
+	// opened one is invisible and keeps the keyboard: e.g. the Enter that confirms a value in a machine window also
+	// reached the game's chat key, the window closed and the player could not move until Enter was pressed again.
+	SUBSCRIBE_METHOD_VIRTUAL(AFGPlayerController::Input_Chat, GetMutableDefault<AFGPlayerController>(), [](auto& Scope, AFGPlayerController* Self, const FInputActionValue& Value)
+	{
+		if (GPTOwnChatActive) Scope.Cancel();
+	});
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Game chat key hook installed"));
 #endif
 }
 

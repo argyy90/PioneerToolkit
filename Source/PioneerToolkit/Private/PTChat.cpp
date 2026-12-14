@@ -26,6 +26,8 @@
 #include "FGPlayerController.h"
 #include "UI/SPTChat.h"
 
+extern bool GPTOwnChatActive; // PTGameAccess.cpp
+
 namespace
 {
 	const TCHAR* GameChatWindowPath = TEXT("/Game/FactoryGame/Interface/UI/InGame/Chat/Widget_ChatWindow.Widget_ChatWindow_C");
@@ -394,6 +396,7 @@ void APTSubsystem::EnforceGameChatHidden()
 {
 	PTPerf::FScope PerfScope(PTPerf::GameChat);
 	const bool bHide = Settings.bOwnChat;
+	GPTOwnChatActive = bHide; // the game's chat key is blocked while our chat replaces it
 	if (!bHide && !bGameChatHidden) return;
 
 	for (const TWeakObjectPtr<UUserWidget>& Weak : GameChatWindows)

@@ -423,5 +423,11 @@
  "ChatPosFree": "Libera",
  "ChatPosBottomRight": "Basso destra",
  "ChatPosMiddleRight": "Centro destra",
- "T_HostOnly": "In multigiocatore può farlo solo l'host"
+ "T_HostOnly": "In multigiocatore può farlo solo l'host",
+ "FlySpeedEdit": "Modifica",
+ "FlySpeedEditTip": "Cambia la velocità di ogni preset",
+ "FlySpeedPanelInfo": "Velocità di ogni preset, salvata subito.\nScatto: la sua velocità è sotto ogni cursore.\nMassimo: 1000 m/s, più veloce il gioco non riesce a caricare il mondo in tempo.",
+ "FlySpeedPanelTitle": "Velocità di volo",
+ "FlySpeedReset": "Velocità predefinite",
+ "FlySpeedValue": "{0} m/s  ·  scatto {1} m/s"
 }

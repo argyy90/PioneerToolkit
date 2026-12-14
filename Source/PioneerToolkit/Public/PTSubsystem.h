@@ -160,6 +160,9 @@ public:
 	void SetNoClip(bool bEnable);
 	int32 GetFlyPresetIndex() const { return Settings.ActiveFlyPreset; }
 	void SetFlyPresetIndex(int32 Index);
+	/** fly speed panel: change one preset's speed (m/s, capped), or all back to the defaults */
+	void SetFlyPresetSpeed(int32 Index, float Speed);
+	void ResetFlyPresetSpeeds();
 	const FPTFlyPreset* GetActiveFlyPreset() const;
 	bool IsGod() const;
 	void SetGod(bool bEnable);

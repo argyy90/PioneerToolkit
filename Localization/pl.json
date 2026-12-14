@@ -423,5 +423,11 @@
  "ChatPosFree": "Dowolna",
  "ChatPosBottomRight": "Prawy dół",
  "ChatPosMiddleRight": "Prawy środek",
- "T_HostOnly": "W trybie wieloosobowym może to zrobić tylko host"
+ "T_HostOnly": "W trybie wieloosobowym może to zrobić tylko host",
+ "FlySpeedEdit": "Edytuj",
+ "FlySpeedEditTip": "Zmień prędkość każdego ustawienia",
+ "FlySpeedPanelInfo": "Prędkość każdego ustawienia, zapisywana od razu.\nSprint: jego prędkość jest pod każdym suwakiem.\nMaksimum: 1000 m/s, szybciej gra nie zdąży wczytać świata.",
+ "FlySpeedPanelTitle": "Prędkości latania",
+ "FlySpeedReset": "Domyślne prędkości",
+ "FlySpeedValue": "{0} m/s  ·  sprint {1} m/s"
 }

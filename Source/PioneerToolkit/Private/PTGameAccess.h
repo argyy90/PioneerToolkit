@@ -42,6 +42,8 @@ public:
 	static void InstallOneHitKillHook();
 	/** with No cost the jetpack uses the preferred fuel, also when it is not in the inventory */
 	static void InstallJetpackFuelHook();
+	/** own chat on: the game's chat key does nothing (its window is hidden, an open one would keep the keyboard) */
+	static void InstallGameChatHook();
 	/** every jetpack picks its fuel again (after No cost was switched); No cost off: fuel "paid" for free is dropped */
 	static void RefreshJetpackFuel(UWorld* World, bool bNoCost);
 	/** conveyor lift hologram height limit; returns the value before */

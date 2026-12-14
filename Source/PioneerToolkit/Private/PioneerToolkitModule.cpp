@@ -20,6 +20,7 @@ public:
 		PT_InstallChainGuardHook();
 		FPTGameAccess::InstallOneHitKillHook();
 		FPTGameAccess::InstallJetpackFuelHook();
+		FPTGameAccess::InstallGameChatHook();
 	}
 
 	virtual void ShutdownModule() override

@@ -423,5 +423,11 @@
  "ChatPosFree": "自由",
  "ChatPosBottomRight": "右下",
  "ChatPosMiddleRight": "右中央",
- "T_HostOnly": "マルチプレイではホストのみ実行できます"
+ "T_HostOnly": "マルチプレイではホストのみ実行できます",
+ "FlySpeedEdit": "編集",
+ "FlySpeedEditTip": "各プリセットの速度を変更",
+ "FlySpeedPanelInfo": "各プリセットの速度、すぐに保存されます。\nスプリント：速度は各スライダーの下に表示されます。\n最大：1000 m/s、これより速いとゲームが世界を読み込めません。",
+ "FlySpeedPanelTitle": "飛行速度",
+ "FlySpeedReset": "初期値に戻す",
+ "FlySpeedValue": "{0} m/s  ·  スプリント {1} m/s"
 }

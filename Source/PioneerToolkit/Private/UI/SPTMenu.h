@@ -87,6 +87,9 @@ private:
 	TSharedRef<SWidget> MakeChatPage();
 	TSharedRef<SWidget> MakeSettingsPage();
 	TSharedRef<SWidget> MakeFlyPresetRow();
+	/** fly speeds: panel to the right of the window (Movement page), one slider per preset */
+	TSharedRef<SWidget> MakeFlySpeedPanel();
+	bool bFlySpeedPanelOpen = false;
 	TSharedRef<SWidget> MakeTeleportPage();
 	/** Resource filter: panel that opens to the right of the window (World page) */
 	TSharedRef<SWidget> MakeResourceFilterPanel();

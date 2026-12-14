@@ -157,6 +157,9 @@ void FPTSettings::Load()
 			P.Label = O->HasField(TEXT("label")) ? O->GetStringField(TEXT("label")) : P.Key;
 			P.Speed = (float)O->GetNumberField(TEXT("speed"));
 			P.SprintMultiplier = O->HasField(TEXT("sprintMultiplier")) ? (float)O->GetNumberField(TEXT("sprintMultiplier")) : 3.f;
+			// capped: the menu can not go higher and the config file must not either
+			P.Speed = FMath::Clamp(P.Speed, FPTFlyPreset::MinSpeed, FPTFlyPreset::MaxSpeed);
+			P.SprintMultiplier = FMath::Clamp(P.SprintMultiplier, 1.f, FPTFlyPreset::MaxSprintMultiplier);
 			P.Color = PT_ColorFromHex(O->HasField(TEXT("color")) ? O->GetStringField(TEXT("color")) : FString(), FLinearColor::White);
 			FlyPresets.Add(P);
 		}

@@ -423,5 +423,11 @@
  "ChatPosFree": "자유",
  "ChatPosBottomRight": "오른쪽 아래",
  "ChatPosMiddleRight": "오른쪽 가운데",
- "T_HostOnly": "멀티플레이에서는 호스트만 할 수 있습니다"
+ "T_HostOnly": "멀티플레이에서는 호스트만 할 수 있습니다",
+ "FlySpeedEdit": "편집",
+ "FlySpeedEditTip": "각 프리셋의 속도 변경",
+ "FlySpeedPanelInfo": "각 프리셋의 속도, 바로 저장됩니다.\n질주: 속도는 각 슬라이더 아래에 표시됩니다.\n최대: 1000 m/s, 더 빠르면 게임이 월드를 제때 불러오지 못합니다.",
+ "FlySpeedPanelTitle": "비행 속도",
+ "FlySpeedReset": "기본 속도",
+ "FlySpeedValue": "{0} m/s  ·  질주 {1} m/s"
 }

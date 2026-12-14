@@ -423,5 +423,11 @@
  "ChatPosFree": "Serbest",
  "ChatPosBottomRight": "Sağ alt",
  "ChatPosMiddleRight": "Sağ orta",
- "T_HostOnly": "Çok oyunculu modda bunu yalnızca sunucu sahibi yapabilir"
+ "T_HostOnly": "Çok oyunculu modda bunu yalnızca sunucu sahibi yapabilir",
+ "FlySpeedEdit": "Düzenle",
+ "FlySpeedEditTip": "Her ön ayarın hızını değiştir",
+ "FlySpeedPanelInfo": "Her ön ayarın hızı, hemen kaydedilir.\nKoşu: hızı her kaydırıcının altında gösterilir.\nEn fazla: 1000 m/sn, daha hızlıda oyun dünyayı zamanında yükleyemez.",
+ "FlySpeedPanelTitle": "Uçuş hızları",
+ "FlySpeedReset": "Varsayılan hızlar",
+ "FlySpeedValue": "{0} m/sn  ·  koşu {1} m/sn"
 }

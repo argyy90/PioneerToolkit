@@ -6,6 +6,9 @@
 /** One fly speed step (speed in m/s, like the UtilityMod config). */
 struct FPTFlyPreset
 {
+	static constexpr float MinSpeed = 1.f;     // m/s
+	static constexpr float MaxSpeed = 1000.f;  // m/s, "insane": more makes the game stream the world too fast
+	static constexpr float MaxSprintMultiplier = 3.f;
 	FString Key;           // short name, e.g. "m"
 	FString Label;         // shown in the HUD, e.g. "medium"
 	float Speed = 40.f;    // m/s

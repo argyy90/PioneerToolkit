@@ -423,5 +423,11 @@
  "ChatPosFree": "Frei",
  "ChatPosBottomRight": "Unten rechts",
  "ChatPosMiddleRight": "Mitte rechts",
- "T_HostOnly": "Im Mehrspieler kann das nur der Host"
+ "T_HostOnly": "Im Mehrspieler kann das nur der Host",
+ "FlySpeedEdit": "Ändern",
+ "FlySpeedEditTip": "Geschwindigkeit jeder Stufe ändern",
+ "FlySpeedPanelInfo": "Geschwindigkeit jeder Stufe, wird sofort gespeichert.\nSprint: seine Geschwindigkeit steht unter jedem Regler.\nMaximum: 1000 m/s, schneller kann das Spiel die Welt nicht rechtzeitig laden.",
+ "FlySpeedPanelTitle": "Fluggeschwindigkeiten",
+ "FlySpeedReset": "Standardwerte",
+ "FlySpeedValue": "{0} m/s  ·  Sprint {1} m/s"
 }

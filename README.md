@@ -8,7 +8,7 @@ Built with the Satisfactory Mod Loader (SML 3.12, Unreal Engine 5.6 CSS).
 
 ## Features (overview)
 
-- **Movement:** fly (double-tap Space), no clip, fly speed presets, on-screen fly bar, hoverpack range 500 m
+- **Movement:** fly (double-tap Space), no clip, fly speed presets (editable), on-screen fly bar, hoverpack range 500 m
 - **Player:** invincible, heal me, no fall damage, no radiation, no ammo, one hit kill, health bars for creatures
 - **Factory:** no cost / no power / no fuel, unlimited belt / pipe / lift / wire / vehicle path length, stubby lifts,
   fill and trash buttons in machine windows, all nodes pure, node upgrade, mass upgrade tool

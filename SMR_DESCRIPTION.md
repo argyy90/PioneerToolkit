@@ -21,7 +21,7 @@ You can also type `!menu` in the chat.
 ## Features
 
 **Movement**
-- Fly (double-tap Space after landing), no clip, fly speed presets, on-screen fly bar
+- Fly (double-tap Space after landing), no clip, fly speed presets (speeds editable in the menu, up to 1000 m/s), on-screen fly bar
 - Hoverpack range 500 m
 - Teleports: save locations, star favorites, `!tp <name>`, *Back* to where you came from
 
