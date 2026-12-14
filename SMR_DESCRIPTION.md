@@ -22,6 +22,7 @@ You can also type `!menu` in the chat.
 
 **Movement**
 - Fly (double-tap Space after landing), no clip, fly speed presets, on-screen fly bar
+- Hoverpack range 500 m
 - Teleports: save locations, star favorites, `!tp <name>`, *Back* to where you came from
 
 **Player**
@@ -29,7 +30,7 @@ You can also type `!menu` in the chat.
 - Health bars above creatures (enemies and passive ones, with filter)
 
 **Factory**
-- No cost, no power, no fuel
+- No cost, no power, no fuel (with No cost the jetpack uses the fuel you pick, even without it in the inventory)
 - Unlimited length for belts, pipes, lifts, power wires and vehicle paths (long paths are split into normal pieces automatically)
 - Stubby lifts: short lifts everywhere, not only between stacked splitters
 - Fill / trash buttons in machine, generator, container and vehicle windows
@@ -50,6 +51,7 @@ You can also type `!menu` in the chat.
 - Game speed (with key), time of day and pause, forced weather, no fog
 - Resources and collectibles (slugs, somersloops, mercer spheres, hard drives) on the map, with filters
 - Time bar, FPS, stopwatch, performance graph with spike log
+- On-screen bars: adjustable button width and height; they stay behind the pause menu
 
 **Chat**
 - Optional own chat window with history, copyable text and commands (`!menu`, `!fly`, `!tp`, `!speed`, `!day`, ...)
