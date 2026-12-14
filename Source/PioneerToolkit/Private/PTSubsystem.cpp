@@ -9,7 +9,6 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
-#include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundWaveProcedural.h"
@@ -36,6 +35,12 @@
 #include "FGResearchTree.h"
 #include "FGResearchTreeNode.h"
 #include "PTLog.h"
+#include "UI/FGGameUI.h"
+#include "Blueprint/GameViewportSubsystem.h"
+#include "Slate/SGameLayerManager.h"
+#include "Engine/LocalPlayer.h"
+#include "Blueprint/UserWidget.h"
+#include "GameFramework/PlayerController.h"
 #include "FGRecipe.h"
 #include "Unlocks/FGUnlockRecipe.h"
 #include "FGUnlockSubsystem.h"
@@ -399,6 +404,66 @@ void APTSubsystem::OpenMenu()
 	bMenuOpen = true;
 }
 
+// Two stacks of screen layers: the viewport overlay (our widgets, always drawn above) and the player
+// layer (the game's UI: HUD, inventory, pause menu). No z-order in the viewport overlay can go below the
+// game's UI, so while the pause menu is open our widgets move into the player layer, right under BP_GameUI.
+
+void APTSubsystem::AddOverlay(UGameViewportClient* Viewport, const TSharedRef<SWidget>& Container, int32 ZOrder)
+{
+	if (!Viewport) return;
+	OverlayZOrder.Add(Container, ZOrder);
+	ULocalPlayer* LocalPlayer = GetLocalPC() ? GetLocalPC()->GetLocalPlayer() : nullptr;
+	const TSharedPtr<IGameLayerManager> LayerManager = Viewport->GetGameLayerManager();
+	if (bBehindPauseMenu && LocalPlayer && LayerManager.IsValid()) LayerManager->AddWidgetForPlayer(LocalPlayer, Container, PauseMenuLayer);
+	else Viewport->AddViewportWidgetContent(Container, ZOrder);
+}
+
+void APTSubsystem::SetPauseMenuOpen(bool bOpen)
+{
+	if (bOpen == bBehindPauseMenu) return;
+	UWorld* World = GetWorld();
+	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+	const AFGPlayerController* PC = Cast<AFGPlayerController>(GetLocalPC());
+	ULocalPlayer* LocalPlayer = PC ? PC->GetLocalPlayer() : nullptr;
+	const TSharedPtr<IGameLayerManager> LayerManager = Viewport ? Viewport->GetGameLayerManager() : nullptr;
+	if (!Viewport || !LocalPlayer || !LayerManager.IsValid()) return;
+
+	FString Front = TEXT("-");
+	if (bOpen)
+	{
+		// one below the game UI (which holds the pause menu) in the player layer
+		UFGGameUI* GameUI = PC->GetGameUI();
+		int32 FrontZ = 0;
+		if (UGameViewportSubsystem* ViewportSubsystem = UGameViewportSubsystem::Get(World))
+		{
+			if (GameUI && GameUI->IsInViewport()) FrontZ = ViewportSubsystem->GetWidgetSlot(GameUI).ZOrder;
+		}
+		PauseMenuLayer = FrontZ - 1;
+		Front = GameUI ? FString::Printf(TEXT("%s z %d%s"), *GameUI->GetClass()->GetName(), FrontZ, GameUI->IsInViewport() ? TEXT("") : TEXT(" (not in viewport)")) : FString(TEXT("none"));
+	}
+	bBehindPauseMenu = bOpen;
+
+	int32 Moved = 0;
+	for (auto It = OverlayZOrder.CreateIterator(); It; ++It)
+	{
+		const TSharedPtr<SWidget> Container = It->Key.Pin();
+		if (!Container.IsValid()) { It.RemoveCurrent(); continue; }
+		if (bOpen)
+		{
+			Viewport->RemoveViewportWidgetContent(Container.ToSharedRef());
+			LayerManager->AddWidgetForPlayer(LocalPlayer, Container.ToSharedRef(), PauseMenuLayer);
+		}
+		else
+		{
+			LayerManager->RemoveWidgetForPlayer(LocalPlayer, Container.ToSharedRef());
+			Viewport->AddViewportWidgetContent(Container.ToSharedRef(), It->Value);
+		}
+		++Moved;
+	}
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Pause menu %s: %d toolkit widgets %s (game UI %s, our layer %d)"),
+		bOpen ? TEXT("open") : TEXT("closed"), Moved, bOpen ? TEXT("moved under the game UI") : TEXT("back on top"), *Front, PauseMenuLayer);
+}
+
 void APTSubsystem::PrewarmMenu()
 {
 	if (Menu.IsValid()) return;
@@ -468,45 +533,46 @@ void APTSubsystem::CreateHud()
 
 	SAssignNew(Hud, SPTHud).Subsystem(this);
 	HudContainer = SNew(SWeakWidget).PossiblyNullContent(Hud.ToSharedRef());
-	Viewport->AddViewportWidgetContent(HudContainer.ToSharedRef(), 50);
+	AddOverlay(Viewport, HudContainer.ToSharedRef(), 50);
 
 	SAssignNew(EnemyHealth, SPTEnemyHealth).Subsystem(this);
 	EnemyHealthContainer = SNew(SWeakWidget).PossiblyNullContent(EnemyHealth.ToSharedRef());
-	Viewport->AddViewportWidgetContent(EnemyHealthContainer.ToSharedRef(), 49);
+	AddOverlay(Viewport, EnemyHealthContainer.ToSharedRef(), 49);
 
 	SAssignNew(GameButtons, SPTGameButtons).Subsystem(this);
 	GameButtonsContainer = SNew(SWeakWidget).PossiblyNullContent(GameButtons.ToSharedRef());
-	Viewport->AddViewportWidgetContent(GameButtonsContainer.ToSharedRef(), 950);
+	AddOverlay(Viewport, GameButtonsContainer.ToSharedRef(), 950);
 
 	SAssignNew(InfButtons, SPTInfButtons).Subsystem(this);
 	InfButtonsContainer = SNew(SWeakWidget).PossiblyNullContent(InfButtons.ToSharedRef());
-	Viewport->AddViewportWidgetContent(InfButtonsContainer.ToSharedRef(), 951);
+	AddOverlay(Viewport, InfButtonsContainer.ToSharedRef(), 951);
 
 	PT_CreateChat(this, Viewport, ChatWidget, ChatContainer, ChatInputProcessor);
 
 	SAssignNew(FavBar, SPTFavBar).Subsystem(this);
 	FavBarContainer = SNew(SWeakWidget).PossiblyNullContent(FavBar.ToSharedRef());
-	Viewport->AddViewportWidgetContent(FavBarContainer.ToSharedRef(), 1010); // above the menu, so it can be used while the menu is open
+	AddOverlay(Viewport, FavBarContainer.ToSharedRef(), 1010); // above the menu, so it can be used while the menu is open
 
 	SAssignNew(FlyBar, SPTFlyBar).Subsystem(this);
 	FlyBarContainer = SNew(SWeakWidget).PossiblyNullContent(FlyBar.ToSharedRef());
-	Viewport->AddViewportWidgetContent(FlyBarContainer.ToSharedRef(), 1011);
+	AddOverlay(Viewport, FlyBarContainer.ToSharedRef(), 1011);
 
 	SAssignNew(TpBar, SPTTeleportBar).Subsystem(this);
 	TpBarContainer = SNew(SWeakWidget).PossiblyNullContent(TpBar.ToSharedRef());
-	Viewport->AddViewportWidgetContent(TpBarContainer.ToSharedRef(), 1012);
+	AddOverlay(Viewport, TpBarContainer.ToSharedRef(), 1012);
 
 	SAssignNew(StopwatchBar, SPTStopwatchBar).Subsystem(this);
 	StopwatchBarContainer = SNew(SWeakWidget).PossiblyNullContent(StopwatchBar.ToSharedRef());
-	Viewport->AddViewportWidgetContent(StopwatchBarContainer.ToSharedRef(), 1013);
+	AddOverlay(Viewport, StopwatchBarContainer.ToSharedRef(), 1013);
 
 	SAssignNew(PerfBar, SPTPerfBar).Subsystem(this);
 	PerfBarContainer = SNew(SWeakWidget).PossiblyNullContent(PerfBar.ToSharedRef());
-	Viewport->AddViewportWidgetContent(PerfBarContainer.ToSharedRef(), 1014);
+	AddOverlay(Viewport, PerfBarContainer.ToSharedRef(), 1014);
 }
 
 void APTSubsystem::RemoveHud()
 {
+	SetPauseMenuOpen(false); // widgets moved under the pause menu go back first (removed from the viewport below)
 	UWorld* World = GetWorld();
 	if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
 	{
@@ -545,6 +611,8 @@ void APTSubsystem::RemoveHud()
 	EnemyHealthContainer.Reset();
 	EnemyHealth.Reset();
 	HudContainer.Reset();
+	OverlayZOrder.Reset();
+	bBehindPauseMenu = false;
 	Hud.Reset();
 }
 

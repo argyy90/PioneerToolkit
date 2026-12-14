@@ -128,6 +128,10 @@ public:
 	// Menu
 	void ToggleMenu();
 	void OpenMenu();
+	/** game pause menu (Esc) opened / closed (UPTPauseMenuWatcher): our on-screen widgets move under the game UI while it is open */
+	void SetPauseMenuOpen(bool bOpen);
+	/** puts a toolkit widget on screen on its layer (behind the pause menu while that is open) */
+	void AddOverlay(class UGameViewportClient* Viewport, const TSharedRef<SWidget>& Container, int32 ZOrder);
 	/** builds the menu once without showing it (after loading), so opening it is only showing it */
 	void PrewarmMenu();
 	/** bForPopup: a game popup took over, leave cursor and focus to it */
@@ -483,6 +487,12 @@ private:
 	TSharedPtr<SWidget> MenuContainer;
 	TSharedPtr<SPTHud> Hud;
 	TSharedPtr<SWidget> HudContainer;
+	/** layer (z-order) of every on-screen widget of the toolkit, so they can go behind the pause menu and back */
+	TMap<TWeakPtr<SWidget>, int32> OverlayZOrder;
+	/** while the game's pause menu is open our widgets sit on PauseMenuLayer (behind it; can be any number, also -1) */
+	bool bBehindPauseMenu = false;
+	int32 PauseMenuLayer = 0;
+
 
 	bool bMenuOpen = false;
 	bool bPendingClose = false;

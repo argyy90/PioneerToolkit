@@ -386,7 +386,7 @@ void APTSubsystem::UpdateChatPreviewLayer()
 	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
 	if (!Viewport) return;
 	Viewport->RemoveViewportWidgetContent(ChatContainer.ToSharedRef());
-	Viewport->AddViewportWidgetContent(ChatContainer.ToSharedRef(), bWantTop ? 1005 : 940);
+	AddOverlay(Viewport, ChatContainer.ToSharedRef(), bWantTop ? 1005 : 940);
 	bChatOnTop = bWantTop;
 }
 
@@ -434,7 +434,7 @@ void PT_CreateChat(APTSubsystem* Self, UGameViewportClient* Viewport, TSharedPtr
 {
 	SAssignNew(OutWidget, SPTChat).Subsystem(Self);
 	OutContainer = SNew(SWeakWidget).PossiblyNullContent(OutWidget.ToSharedRef());
-	Viewport->AddViewportWidgetContent(OutContainer.ToSharedRef(), 940);
+	Self->AddOverlay(Viewport, OutContainer.ToSharedRef(), 940);
 
 	if (FSlateApplication::IsInitialized() && !OutProcessor.IsValid())
 	{

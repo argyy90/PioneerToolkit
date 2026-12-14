@@ -2,6 +2,7 @@
 
 #include "PTNodeUpgradeUI.h"
 #include "PTMapLayer.h"
+#include "PTPauseMenuWatcher.h"
 #include "Patching/WidgetBlueprintHookManager.h"
 
 namespace
@@ -37,5 +38,16 @@ UPTGameInstanceModule::UPTGameInstanceModule()
 	MapHook->ParentSlotIndex = 1;
 	MapHook->SlotConfiguration = CreateDefaultSubobject<UWidgetBlueprintHookSlot_Generic>(TEXT("MapLayerSlot"));
 	WidgetBlueprintHooks.Add(MapHook);
+
+	// Pause menu (Esc): an invisible watcher in its button list (same place as SML's "Mods" button).
+	// It is built / taken down with the menu, so the toolkit knows when to put its widgets behind it.
+	UWidgetBlueprintHookData* PauseHook = CreateDefaultSubobject<UWidgetBlueprintHookData>(TEXT("PauseMenuHook"));
+	PauseHook->DeveloperComment = TEXT("Pioneer Toolkit: notice when the pause menu opens / closes.");
+	PauseHook->WidgetClass = TSoftClassPtr<UUserWidget>(FSoftObjectPath(TEXT("/Game/FactoryGame/Interface/UI/Menu/PauseMenu/BP_PauseWidget.BP_PauseWidget_C")));
+	PauseHook->NewWidgetClass = UPTPauseMenuWatcher::StaticClass();
+	PauseHook->NewWidgetName = TEXT("PioneerToolkitPauseWatcher");
+	PauseHook->ParentWidgetType = EWidgetBlueprintHookParentType::Indirect_Child;
+	PauseHook->ParentWidgetName = TEXT("mOptionsList");
+	WidgetBlueprintHooks.Add(PauseHook);
 
 }
