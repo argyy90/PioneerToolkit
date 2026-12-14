@@ -6,6 +6,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/SNullWidget.h"
 #include "Widgets/Text/STextBlock.h"
 
 #include "PTSubsystem.h"
@@ -38,6 +39,18 @@ bool SPTFloatingBar::IsVertical() const
 {
 	const FPTSettings* Set = GetSet();
 	return Set && Set->*Bar.Vertical;
+}
+
+float SPTFloatingBar::WidthScale() const
+{
+	const FPTSettings* Set = GetSet();
+	return Set && Bar.Width ? FMath::Clamp(Set->*Bar.Width, 0.5f, 2.f) : 1.f;
+}
+
+float SPTFloatingBar::HeightScale() const
+{
+	const FPTSettings* Set = GetSet();
+	return Set && Bar.Height ? FMath::Clamp(Set->*Bar.Height, 0.5f, 2.f) : 1.f;
 }
 
 void SPTFloatingBar::ShowResult(const FText& Text)
@@ -96,14 +109,15 @@ TSharedRef<SWidget> SPTFloatingBar::MakeGrip()
 		})
 		[
 			SNew(SBox)
-			.WidthOverride(bVertical ? GripLength() : 8.f)
-			.HeightOverride(bVertical ? 8.f : GripLength())
+			.WidthOverride_Lambda([this, bVertical]() { return FOptionalSize(bVertical ? GripLength() : 8.f); })
+			.HeightOverride_Lambda([this, bVertical]() { return FOptionalSize(bVertical ? 8.f : GripLength()); })
 		];
 }
 
 float SPTFloatingBar::GripLength() const
 {
-	return ButtonSize;
+	// favorites: icon boxes (icon + padding + outline), across the bar
+	return IsVertical() ? IconSize * WidthScale() + 8.f : IconSize * HeightScale() + 8.f;
 }
 
 void SPTFloatingBar::Rebuild()
@@ -112,6 +126,8 @@ void SPTFloatingBar::Rebuild()
 	bBuilt = true;
 	bBuiltVertical = IsVertical();
 	const bool bVertical = bBuiltVertical;
+	// let go of the old rows first: kept buttons (favorites) are put into the new row below
+	Content->SetContent(SNullWidget::NullWidget);
 
 	TSharedRef<SVerticalBox> VBox = SNew(SVerticalBox);
 	TSharedRef<SHorizontalBox> HBox = SNew(SHorizontalBox);
@@ -153,6 +169,7 @@ void SPTFloatingBar::Tick(const FGeometry& AllottedGeometry, const double InCurr
 	FPTSettings* Set = GetSet();
 	if (!Set || !(Set->*Bar.Visible)) return;
 
+	// button width / height are read live by the buttons (no rebuild while a size slider moves)
 	if (!bBuilt || bBuiltVertical != IsVertical() || NeedsRebuild()) Rebuild();
 
 	FVector2D& Pos = Set->*Bar.Pos;
@@ -192,6 +209,8 @@ void SPTFavBar::Construct(const FArguments& InArgs)
 	B.Visible = &FPTSettings::bFavBarVisible;
 	B.Locked = &FPTSettings::bFavBarLocked;
 	B.Vertical = &FPTSettings::bFavBarVertical;
+	B.Width = &FPTSettings::FavBarWidth;
+	B.Height = &FPTSettings::FavBarHeight;
 	ConstructBar(InArgs._Subsystem, B);
 }
 
@@ -216,25 +235,36 @@ void SPTFavBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add)
 	BuiltRevision = S->GetFavoritesRevision();
 	BuiltCount = Set.FavoriteItems.Num();
 
-	Brushes.Reset();
+
+	// forget buttons of items that are no longer favorites
+	for (auto It = Entries.CreateIterator(); It; ++It)
+	{
+		if (!Set.FavoriteItems.Contains(It->Key)) It.RemoveCurrent();
+	}
+
 	const TArray<FPTItemEntry>& List = S->GetItemList();
 	for (const FString& Favorite : Set.FavoriteItems)
 	{
-		const FPTItemEntry* Entry = List.FindByPredicate([&Favorite](const FPTItemEntry& E) { return E.ClassName == Favorite; });
-		if (!Entry) continue;
+		if (const FEntry* Existing = Entries.Find(Favorite))
+		{
+			Add(Existing->Button.ToSharedRef());
+			continue;
+		}
+		const FPTItemEntry* Item = List.FindByPredicate([&Favorite](const FPTItemEntry& E) { return E.ClassName == Favorite; });
+		if (!Item) continue;
 
-		TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
-		Brush->SetResourceObject(Entry->Icon);
-		Brush->ImageSize = FVector2D(IconSize, IconSize);
-		Brushes.Add(Brush);
+		FEntry Entry;
+		Entry.Brush = MakeShared<FSlateBrush>();
+		Entry.Brush->SetResourceObject(Item->Icon);
+		Entry.Brush->ImageSize = FVector2D(IconSize, IconSize);
 
-		const TSubclassOf<UFGItemDescriptor> ItemClass = Entry->Class;
-		Add(
+		const TSubclassOf<UFGItemDescriptor> ItemClass = Item->Class;
+		Entry.Button =
 			SNew(SButton)
 			.ButtonStyle(&FlatButton())
 			.IsFocusable(false)
 			.ContentPadding(0.f)
-			.ToolTipText(Entry->Name)
+			.ToolTipText(Item->Name)
 			.OnClicked_Lambda([this, ItemClass]()
 			{
 				if (APTSubsystem* Sx = Subsystem.Get()) ShowResult(Sx->GiveItem(ItemClass, Sx->GetSettings().GiveAmount));
@@ -251,10 +281,24 @@ void SPTFavBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add)
 					.BorderBackgroundColor(FSlateColor(ControlBg.CopyWithNewOpacity(0.88f)))
 					.Padding(3.f)
 					[
-						SNew(SImage).Image(Brush.Get()).DesiredSizeOverride(FVector2D(IconSize, IconSize))
+						// size read live from the settings: the size sliders only resize, nothing is built
+						SNew(SBox)
+						.WidthOverride_Lambda([this]() { return FOptionalSize(IconSize * WidthScale()); })
+						.HeightOverride_Lambda([this]() { return FOptionalSize(IconSize * HeightScale()); })
+						.HAlign(HAlign_Center).VAlign(VAlign_Center)
+						[
+							SNew(SImage).Image(Entry.Brush.Get())
+							.DesiredSizeOverride_Lambda([this]() // the icon stays square in the box
+							{
+								const float Px = IconSize * FMath::Min(WidthScale(), HeightScale());
+								return TOptional<FVector2D>(FVector2D(Px, Px));
+							})
+						]
 					]
 				]
-			]);
+			];
+		Add(Entry.Button.ToSharedRef());
+		Entries.Add(Favorite, MoveTemp(Entry));
 	}
 }
 
@@ -267,7 +311,21 @@ void SPTFlyBar::Construct(const FArguments& InArgs)
 	B.Visible = &FPTSettings::bFlyBarVisible;
 	B.Locked = &FPTSettings::bFlyBarLocked;
 	B.Vertical = &FPTSettings::bFlyBarVertical;
+	B.Width = &FPTSettings::FlyBarWidth;
+	B.Height = &FPTSettings::FlyBarHeight;
 	ConstructBar(InArgs._Subsystem, B);
+}
+
+FVector2D SPTFlyBar::FlyButtonSize() const
+{
+	const FVector2D Base = IsVertical() ? FVector2D(ButtonSize + 40.f, 30.f) : FVector2D(ButtonSize + 18.f, ButtonSize);
+	return FVector2D(Base.X * WidthScale(), Base.Y * HeightScale());
+}
+
+float SPTFlyBar::GripLength() const
+{
+	const FVector2D Size = FlyButtonSize();
+	return (IsVertical() ? Size.X : Size.Y) + 2.f; // + outline
 }
 
 bool SPTFlyBar::NeedsRebuild() const
@@ -282,10 +340,8 @@ void SPTFlyBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add)
 	if (!Set) return;
 	BuiltPresetCount = Set->FlyPresets.Num();
 	const bool bVertical = IsVertical();
-	const FVector2D Size = bVertical ? FVector2D(ButtonSize + 40.f, 30.f) : FVector2D(ButtonSize + 18.f, ButtonSize);
-
-	// one bar button: dark box, outline in accent color when active
-	auto MakeBarButton = [this, Size](TFunction<FText()> Label, TFunction<FLinearColor()> TextColor, TFunction<bool()> IsActive, TFunction<void()> OnClick) -> TSharedRef<SWidget>
+	// one bar button: dark box, outline in accent color when active; size read live (size sliders)
+	auto MakeBarButton = [this](TFunction<FText()> Label, TFunction<FLinearColor()> TextColor, TFunction<bool()> IsActive, TFunction<void()> OnClick) -> TSharedRef<SWidget>
 	{
 		return SNew(SButton)
 			.ButtonStyle(&FlatButton())
@@ -306,8 +362,8 @@ void SPTFlyBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add)
 					.VAlign(VAlign_Center)
 					[
 						SNew(SBox)
-						.WidthOverride(Size.X)
-						.HeightOverride(Size.Y)
+						.WidthOverride_Lambda([this]() { return FOptionalSize(FlyButtonSize().X); })
+						.HeightOverride_Lambda([this]() { return FOptionalSize(FlyButtonSize().Y); })
 						.HAlign(HAlign_Center)
 						.VAlign(VAlign_Center)
 						[
@@ -356,6 +412,8 @@ void SPTTeleportBar::Construct(const FArguments& InArgs)
 	B.Visible = &FPTSettings::bTpBarVisible;
 	B.Locked = &FPTSettings::bTpBarLocked;
 	B.Vertical = &FPTSettings::bTpBarVertical;
+	B.Width = &FPTSettings::TpBarWidth;
+	B.Height = &FPTSettings::TpBarHeight;
 	ConstructBar(InArgs._Subsystem, B);
 }
 
@@ -373,7 +431,7 @@ bool SPTTeleportBar::NeedsRebuild() const
 
 float SPTTeleportBar::GripLength() const
 {
-	return IsVertical() ? TpVerticalWidth + 2.f : TpVerticalHeight + 2.f;
+	return IsVertical() ? TpVerticalWidth * WidthScale() + 2.f : TpVerticalHeight * HeightScale() + 2.f;
 }
 
 void SPTTeleportBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add)
@@ -382,7 +440,7 @@ void SPTTeleportBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)>
 	if (!S) return;
 	BuiltRevision = S->GetTeleportRevision();
 	const bool bVertical = IsVertical();
-
+	// size read live (size sliders)
 	auto MakeTextButton = [this, bVertical](TFunction<FText()> Label, TFunction<FLinearColor()> TextColor, TFunction<void()> OnClick) -> TSharedRef<SWidget>
 	{
 		return SNew(SButton)
@@ -403,9 +461,9 @@ void SPTTeleportBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)>
 					.VAlign(VAlign_Center)
 					[
 						SNew(SBox)
-						.MinDesiredWidth(bVertical ? TpVerticalWidth - 20.f : 60.f)
-						.MaxDesiredWidth(bVertical ? TpVerticalWidth - 20.f : 220.f)
-						.HeightOverride(TpVerticalHeight)
+						.MinDesiredWidth_Lambda([this, bVertical]() { return FOptionalSize(bVertical ? TpVerticalWidth * WidthScale() - 20.f : 60.f * WidthScale()); })
+						.MaxDesiredWidth_Lambda([this, bVertical]() { return FOptionalSize(bVertical ? TpVerticalWidth * WidthScale() - 20.f : 220.f * WidthScale()); })
+						.HeightOverride_Lambda([this]() { return FOptionalSize(TpVerticalHeight * HeightScale()); })
 						.HAlign(bVertical ? HAlign_Left : HAlign_Center)
 						.VAlign(VAlign_Center)
 						[

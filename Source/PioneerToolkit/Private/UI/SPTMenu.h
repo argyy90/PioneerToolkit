@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Widgets/SCompoundWidget.h"
+#include "PTSettings.h"
 
 class APTSubsystem;
 class SWidgetSwitcher;
@@ -23,6 +24,12 @@ public:
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+
+	/** The menu is built once and kept: called when it is put on screen / taken off */
+	void OnMenuShown();
+	void OnMenuHidden();
+	/** true when the item or research list changed size since the menu was built (e.g. built before the game was ready) */
+	bool IsStale() const;
 
 private:
 	// building blocks
@@ -62,6 +69,8 @@ private:
 	TSharedRef<SWidget> MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip = FText::GetEmpty());
 	TSharedRef<SWidget> MakeButton(const FText& Label, TFunction<void()> OnClick);
 	TSharedRef<SWidget> MakeLabeledButton(const FText& Label, const FText& ButtonText, TFunction<void()> OnClick);
+	/** "Button width" / "Button height" sliders of an on-screen bar (50 - 200 %) */
+	TSharedRef<SWidget> MakeBarSizeSliders(float FPTSettings::* Width, float FPTSettings::* Height);
 	TSharedRef<SWidget> MakeSlider(const FText& Label, float Min, float Max, TFunction<float()> Getter, TFunction<void(float)> Setter, TFunction<FText(float)> Format);
 	TSharedRef<SWidget> MakeInfo(const FText& Text);
 	/** Button that needs two clicks ("Sure?") before it runs Action; result goes to Status */
@@ -131,8 +140,15 @@ private:
 	FText ItemStatus;
 	FText ResearchStatus;
 	TArray<TSharedPtr<FSlateBrush>> ItemBrushes;
+	/** one tile per item list entry, made once; a favorite change only puts them in a new order */
+	TArray<TSharedPtr<SWidget>> ItemTiles;
+	TSharedRef<SWidget> MakeItemTile(int32 Index);
 	TSharedPtr<class SWrapBox> ItemGrid;
 	bool bItemGridDirty = false;
+	int32 ItemGridFavoritesRevision = -1;
+	/** list sizes when the menu was built (see IsStale) */
+	int32 BuiltItemCount = -1;
+	int32 BuiltSchematicCount = -1;
 	/** Fills the item grid: favorites first (in the order they were marked), then the rest */
 	void RebuildItemGrid();
 

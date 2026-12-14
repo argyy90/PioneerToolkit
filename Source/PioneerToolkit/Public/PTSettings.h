@@ -128,16 +128,23 @@ struct FPTSettings
 	bool bFavBarLocked = false;
 	bool bFavBarVertical = false;
 	FVector2D FavBarPos = FVector2D(40.f, 220.f);
+	/** button size of the bar (1 = default) */
+	float FavBarWidth = 1.f;
+	float FavBarHeight = 1.f;
 	/** On-screen fly bar */
 	bool bFlyBarVisible = false;
 	bool bFlyBarLocked = false;
 	bool bFlyBarVertical = false;
 	FVector2D FlyBarPos = FVector2D(40.f, 300.f);
+	float FlyBarWidth = 1.f;
+	float FlyBarHeight = 1.f;
 	/** On-screen teleport bar */
 	bool bTpBarVisible = false;
 	bool bTpBarLocked = false;
 	bool bTpBarVertical = false;
 	FVector2D TpBarPos = FVector2D(40.f, 380.f);
+	float TpBarWidth = 1.f;
+	float TpBarHeight = 1.f;
 	int32 GiveAmount = 100;
 	FVector2D WindowOffset = FVector2D::ZeroVector; // session only, menu opens centered after a restart
 

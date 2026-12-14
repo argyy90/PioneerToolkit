@@ -25,6 +25,8 @@ protected:
 		bool FPTSettings::* Visible = nullptr;
 		bool FPTSettings::* Locked = nullptr;
 		bool FPTSettings::* Vertical = nullptr;
+		float FPTSettings::* Width = nullptr;
+		float FPTSettings::* Height = nullptr;
 	};
 
 	void ConstructBar(APTSubsystem* InSubsystem, const FBarSettings& InBar);
@@ -40,6 +42,9 @@ protected:
 	FPTSettings* GetSet() const;
 	FLinearColor GetAccent() const;
 	bool IsVertical() const;
+	/** button size factors from the settings (1 = default) */
+	float WidthScale() const;
+	float HeightScale() const;
 	void ShowResult(const FText& Text);
 
 	TWeakObjectPtr<APTSubsystem> Subsystem;
@@ -75,7 +80,13 @@ protected:
 	virtual bool HasContent() const override;
 
 private:
-	TArray<TSharedPtr<FSlateBrush>> Brushes;
+	/** one button per favorite, kept while it stays a favorite (adding / removing one builds nothing else) */
+	struct FEntry
+	{
+		TSharedPtr<FSlateBrush> Brush;
+		TSharedPtr<SWidget> Button;
+	};
+	TMap<FString, FEntry> Entries;
 	int32 BuiltRevision = -1;
 	int32 BuiltCount = -1;
 };
@@ -94,7 +105,10 @@ protected:
 	virtual void BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add) override;
 	virtual bool NeedsRebuild() const override;
 
+	virtual float GripLength() const override;
+
 private:
+	FVector2D FlyButtonSize() const;
 	int32 BuiltPresetCount = -1;
 };
 

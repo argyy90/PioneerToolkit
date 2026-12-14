@@ -62,6 +62,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	Pages->AddSlot()[MakeSettingsPage()];
 	Pages->AddSlot()[MakeTeleportPage()]; // index 7, shown second in the sidebar
 	Pages->AddSlot()[MakeDisplayPage()]; // index 8, after World
+	if (APTSubsystem* S = Sub())
+	{
+		BuiltItemCount = S->GetItemList().Num();
+		BuiltSchematicCount = S->GetSchematicList().Num();
+	}
 
 	// thin multicolor line on top of the window
 	TSharedRef<SWidget> TopLine = MakeTopLine();
@@ -582,6 +587,21 @@ TSharedRef<SWidget> SPTMenu::MakeLabeledButton(const FText& Label, const FText& 
 		];
 }
 
+TSharedRef<SWidget> SPTMenu::MakeBarSizeSliders(float FPTSettings::* Width, float FPTSettings::* Height)
+{
+	auto SizeSlider = [this](const FText& Label, float FPTSettings::* Member)
+	{
+		return MakeSlider(Label, 50.f, 200.f,
+			[this, Member]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().*Member * 100.f : 100.f; },
+			[this, Member](float V) { if (APTSubsystem* S = Sub()) { S->GetSettings().*Member = FMath::RoundToFloat(V / 5.f) * 5.f / 100.f; S->SaveSettings(); } },
+			[](float V) { return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(V / 5.f) * 5)); });
+	};
+	// side by side: one row instead of two, the cards stay as short as before
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.f)[SizeSlider(LOCTEXT("BarBtnWidth", "Width"), Width)]
+		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(4.f, 0.f, 0.f, 0.f)[SizeSlider(LOCTEXT("BarBtnHeight", "Height"), Height)];
+}
+
 TSharedRef<SWidget> SPTMenu::MakeSlider(const FText& Label, float Min, float Max, TFunction<float()> Getter, TFunction<void(float)> Setter, TFunction<FText(float)> Format)
 {
 	const float Range = FMath::Max(Max - Min, KINDA_SMALL_NUMBER);
@@ -705,6 +725,29 @@ TSharedRef<SWidget> SPTMenu::MakeInfoBody(const FText& Body)
 		Box->AddSlot().AutoHeight().Padding(0.f, i > 0 ? 5.f : 0.f, 0.f, 0.f)[Row.ToSharedRef()];
 	}
 	return Box;
+}
+
+bool SPTMenu::IsStale() const
+{
+	APTSubsystem* S = Subsystem.Get();
+	return S && (S->GetItemList().Num() != BuiltItemCount || S->GetSchematicList().Num() != BuiltSchematicCount);
+}
+
+void SPTMenu::OnMenuShown()
+{
+	// lists that can change while the menu is closed: the teleport list follows its revision in Tick,
+	// the item grid shows favorites first
+	if (const APTSubsystem* S = Sub())
+	{
+		if (S->GetFavoritesRevision() != ItemGridFavoritesRevision) bItemGridDirty = true;
+	}
+}
+
+void SPTMenu::OnMenuHidden()
+{
+	CloseInfoPopup();
+	CapturingBinding = -1; // a key capture must not survive closing
+	bDragging = false;
 }
 
 void SPTMenu::CloseInfoPopup()
@@ -954,6 +997,7 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarLock", "Lock"), &FPTSettings::bFlyBarLocked)]
 			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarVertical", "Vertical"), &FPTSettings::bFlyBarVertical)]
 		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::FlyBarWidth, &FPTSettings::FlyBarHeight)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyBarInfo", "Fly bar: fly on/off and speed buttons on screen.\nMove: drag it by the colored strip."))]);
 
 	TSharedRef<SWidget> Player = MakeGroup(LOCTEXT("GrpPlayer", "Player"),
@@ -1214,6 +1258,7 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeTpBarToggle(LOCTEXT("TpBarLock", "Lock"), &FPTSettings::bTpBarLocked)]
 			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeTpBarToggle(LOCTEXT("TpBarVertical", "Vertical"), &FPTSettings::bTpBarVertical)]
 		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::TpBarWidth, &FPTSettings::TpBarHeight)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("TpBarInfo", "Teleport bar: starred locations and Back on screen.\nMove: drag it by the colored strip."))]);
 
 	return SNew(SVerticalBox)
@@ -1543,11 +1588,12 @@ void SPTMenu::RebuildItemGrid()
 {
 	APTSubsystem* S = Sub();
 	if (!S || !ItemGrid.IsValid()) return;
-	ItemGrid->ClearChildren();
+	ItemGridFavoritesRevision = S->GetFavoritesRevision();
 
 	const TArray<FPTItemEntry>& List = S->GetItemList();
-	if (ItemBrushes.Num() != List.Num())
+	if (ItemBrushes.Num() != List.Num() || ItemTiles.Num() != List.Num())
 	{
+		// item list changed (or first build): make brushes and tiles once
 		ItemBrushes.Reset();
 		for (const FPTItemEntry& Entry : List)
 		{
@@ -1556,6 +1602,8 @@ void SPTMenu::RebuildItemGrid()
 			Brush->ImageSize = FVector2D(44.f, 44.f);
 			ItemBrushes.Add(Brush);
 		}
+		ItemTiles.Reset();
+		for (int32 i = 0; i < List.Num(); ++i) ItemTiles.Add(MakeItemTile(i));
 	}
 
 	// favorites first, in the order they were marked, then everything else in the normal order
@@ -1570,72 +1618,76 @@ void SPTMenu::RebuildItemGrid()
 		if (!S->IsFavoriteItem(List[i].ClassName)) Order.Add(i);
 	}
 
-	for (const int32 Index : Order)
-	{
-		const FPTItemEntry& Entry = List[Index];
-		const TSharedPtr<FSlateBrush> Brush = ItemBrushes[Index];
-		const TSubclassOf<UFGItemDescriptor> ItemClass = Entry.Class;
-		const FString SearchName = Entry.SearchName;
-		const FString ClassName = Entry.ClassName;
-		const bool bFavorite = S->IsFavoriteItem(ClassName);
+	// only the order changes: the existing tiles go back in (nothing is built, so nothing flickers)
+	ItemGrid->ClearChildren();
+	for (const int32 Index : Order) ItemGrid->AddSlot()[ItemTiles[Index].ToSharedRef()];
+}
 
-		// the star asks its tile whether the mouse is over it; the tile only exists after SAssignNew, so it is filled in below
-		TSharedRef<TWeakPtr<SOverlay>> TileRef = MakeShared<TWeakPtr<SOverlay>>();
-		TSharedPtr<SOverlay> Tile;
-		ItemGrid->AddSlot()
+TSharedRef<SWidget> SPTMenu::MakeItemTile(int32 Index)
+{
+	APTSubsystem* S = Sub();
+	const FPTItemEntry& Entry = S->GetItemList()[Index];
+	const TSharedPtr<FSlateBrush> Brush = ItemBrushes[Index];
+	const TSubclassOf<UFGItemDescriptor> ItemClass = Entry.Class;
+	const FString SearchName = Entry.SearchName;
+	const FString ClassName = Entry.ClassName;
+	// favorite state is read live, so the tile never has to be rebuilt for it
+	auto IsFavorite = [this, ClassName]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsFavoriteItem(ClassName); };
+
+	// the star asks its tile whether the mouse is over it; the tile only exists after SAssignNew, so it is filled in below
+	TSharedRef<TWeakPtr<SOverlay>> TileRef = MakeShared<TWeakPtr<SOverlay>>();
+	TSharedPtr<SOverlay> Tile;
+	SAssignNew(Tile, SOverlay)
+	.Visibility_Lambda([this, SearchName]() { return ItemFilter.IsEmpty() || SearchName.Contains(ItemFilter) ? EVisibility::Visible : EVisibility::Collapsed; })
+	+ SOverlay::Slot()
+	[
+		SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ToolTipText(Entry.Name)
+		.OnClicked_Lambda([this, ItemClass]()
+		{
+			if (APTSubsystem* Sx = Sub()) ItemStatus = Sx->GiveItem(ItemClass, Sx->GetSettings().GiveAmount);
+			return FReply::Handled();
+		})
 		[
-			SAssignNew(Tile, SOverlay)
-			.Visibility_Lambda([this, SearchName]() { return ItemFilter.IsEmpty() || SearchName.Contains(ItemFilter) ? EVisibility::Visible : EVisibility::Collapsed; })
-			+ SOverlay::Slot()
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(4.f)
 			[
-				SNew(SButton)
-				.ButtonStyle(&FlatButton())
-				.ToolTipText(Entry.Name)
-				.OnClicked_Lambda([this, ItemClass]()
-				{
-					if (APTSubsystem* Sx = Sub()) ItemStatus = Sx->GiveItem(ItemClass, Sx->GetSettings().GiveAmount);
-					return FReply::Handled();
-				})
-				[
-					SNew(SBorder)
-					.BorderImage(White())
-					.BorderBackgroundColor(FSlateColor(ControlBg))
-					.Padding(4.f)
-					[
-						SNew(SImage).Image(Brush.Get()).DesiredSizeOverride(FVector2D(44.f, 44.f))
-					]
-				]
+				SNew(SImage).Image(Brush.Get()).DesiredSizeOverride(FVector2D(44.f, 44.f))
 			]
-			+ SOverlay::Slot()
-			.HAlign(HAlign_Right)
-			.VAlign(VAlign_Top)
-			[
-				SNew(SButton)
-				.ButtonStyle(&FlatButton())
-				.ContentPadding(FMargin(1.f))
-				.ToolTipText(bFavorite ? LOCTEXT("Unfavorite", "Remove from favorites") : LOCTEXT("Favorite", "Add to favorites"))
-				.Visibility_Lambda([bFavorite, TileRef]()
-				{
-					// favorites always show their star, the others only while the mouse is over the item
-					const TSharedPtr<SOverlay> T = TileRef->Pin();
-					return bFavorite || (T.IsValid() && T->IsHovered()) ? EVisibility::Visible : EVisibility::Collapsed;
-				})
-				.OnClicked_Lambda([this, ClassName]()
-				{
-					if (APTSubsystem* Sx = Sub()) Sx->ToggleFavoriteItem(ClassName);
-					bItemGridDirty = true; // rebuild next frame, not inside this click
-					return FReply::Handled();
-				})
-				[
-					SNew(SImage)
-					.Image(Icon(bFavorite ? TEXT("star") : TEXT("star_outline")))
-					.DesiredSizeOverride(FVector2D(15.f, 15.f))
-					.ColorAndOpacity(FSlateColor(bFavorite ? FLinearColor(1.f, 0.78f, 0.15f) : FLinearColor(1.f, 1.f, 1.f, 0.85f)))
-				]
-			]
-		];
-		*TileRef = Tile;
-	}
+		]
+	]
+	+ SOverlay::Slot()
+	.HAlign(HAlign_Right)
+	.VAlign(VAlign_Top)
+	[
+		SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ContentPadding(FMargin(1.f))
+		.ToolTipText_Lambda([IsFavorite]() { return IsFavorite() ? LOCTEXT("Unfavorite", "Remove from favorites") : LOCTEXT("Favorite", "Add to favorites"); })
+		.Visibility_Lambda([IsFavorite, TileRef]()
+		{
+			// favorites always show their star, the others only while the mouse is over the item
+			const TSharedPtr<SOverlay> T = TileRef->Pin();
+			return IsFavorite() || (T.IsValid() && T->IsHovered()) ? EVisibility::Visible : EVisibility::Collapsed;
+		})
+		.OnClicked_Lambda([this, ClassName]()
+		{
+			if (APTSubsystem* Sx = Sub()) Sx->ToggleFavoriteItem(ClassName);
+			bItemGridDirty = true; // new order next frame, not inside this click
+			return FReply::Handled();
+		})
+		[
+			SNew(SImage)
+			.Image_Lambda([IsFavorite]() { return Icon(IsFavorite() ? TEXT("star") : TEXT("star_outline")); })
+			.DesiredSizeOverride(FVector2D(15.f, 15.f))
+			.ColorAndOpacity_Lambda([IsFavorite]() { return FSlateColor(IsFavorite() ? FLinearColor(1.f, 0.78f, 0.15f) : FLinearColor(1.f, 1.f, 1.f, 0.85f)); })
+		]
+	];
+	*TileRef = Tile;
+	return Tile.ToSharedRef();
 }
 
 TSharedRef<SWidget> SPTMenu::MakeItemsPage()
@@ -1722,6 +1774,7 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeBarToggle(LOCTEXT("FavBarLock", "Lock"), &FPTSettings::bFavBarLocked)]
 			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeBarToggle(LOCTEXT("FavBarVertical", "Vertical"), &FPTSettings::bFavBarVertical)]
 		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::FavBarWidth, &FPTSettings::FavBarHeight)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FavBarInfo", "Click: gives you the set amount.\nMove: drag it by the colored strip."))]);
 
 	return SNew(SVerticalBox)

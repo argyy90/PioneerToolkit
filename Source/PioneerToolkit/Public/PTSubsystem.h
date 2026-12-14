@@ -128,6 +128,8 @@ public:
 	// Menu
 	void ToggleMenu();
 	void OpenMenu();
+	/** builds the menu once without showing it (after loading), so opening it is only showing it */
+	void PrewarmMenu();
 	/** bForPopup: a game popup took over, leave cursor and focus to it */
 	void CloseMenu(bool bForPopup = false);
 	/** Close on the next tick (safe to call from inside the menu's own events) */

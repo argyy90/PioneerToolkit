@@ -115,11 +115,14 @@ void APTSubsystem::BeginPlay()
 		if (World == GetWorld()) EnforceGameChatHidden();
 	});
 	CreateHud();
+	PrewarmMenu(); // during loading nobody sees the ~80 ms it takes to build
 }
 
 void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (bMenuOpen) CloseMenu();
+	Menu.Reset(); // the kept menu belongs to this world
+	MenuContainer.Reset();
 	CloseChat();
 	SaveChatLog();
 	SaveInf();
@@ -380,12 +383,29 @@ void APTSubsystem::OpenMenu()
 	if (!Viewport || !PC) return;
 
 	bCursorWasVisible = PC->ShouldShowMouseCursor(); // e.g. a game window like the MAM is open
-	SAssignNew(Menu, SPTMenu).Subsystem(this);
-	MenuContainer = SNew(SWeakWidget).PossiblyNullContent(Menu.ToSharedRef());
+	// the menu is built once and kept; built again only when it was built before the item / research lists were ready
+	if (Menu.IsValid() && Menu->IsStale())
+	{
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Menu: item / research list changed since it was built, building it again"));
+		Menu.Reset();
+		MenuContainer.Reset();
+	}
+	if (!Menu.IsValid()) PrewarmMenu();
+	if (!Menu.IsValid() || !MenuContainer.IsValid()) return;
 	Viewport->AddViewportWidgetContent(MenuContainer.ToSharedRef(), 1000);
+	Menu->OnMenuShown();
 
 	ApplyMenuInputMode(PC);
 	bMenuOpen = true;
+}
+
+void APTSubsystem::PrewarmMenu()
+{
+	if (Menu.IsValid()) return;
+	const double Start = FPlatformTime::Seconds();
+	SAssignNew(Menu, SPTMenu).Subsystem(this);
+	MenuContainer = SNew(SWeakWidget).PossiblyNullContent(Menu.ToSharedRef());
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Menu built in %.1f ms (%s)"), (FPlatformTime::Seconds() - Start) * 1000.0, bMenuOpen ? TEXT("open") : TEXT("ahead, while loading"));
 }
 
 void APTSubsystem::ApplyMenuInputMode(APlayerController* PC)
@@ -413,8 +433,8 @@ void APTSubsystem::CloseMenu(bool bForPopup)
 	{
 		if (MenuContainer.IsValid()) Viewport->RemoveViewportWidgetContent(MenuContainer.ToSharedRef());
 	}
-	MenuContainer.Reset();
-	Menu.Reset();
+	// kept for the next open (only taken off the screen)
+	if (Menu.IsValid()) Menu->OnMenuHidden();
 
 	APlayerController* PC = GetLocalPC();
 	if (!PC) return;

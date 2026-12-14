@@ -110,14 +110,17 @@ void FPTSettings::SetDefaults()
 	bFavBarLocked = false;
 	bFavBarVertical = false;
 	FavBarPos = FVector2D(40.f, 220.f);
+	FavBarWidth = FavBarHeight = 1.f;
 	bFlyBarVisible = false;
 	bFlyBarLocked = false;
 	bFlyBarVertical = false;
 	FlyBarPos = FVector2D(40.f, 300.f);
+	FlyBarWidth = FlyBarHeight = 1.f;
 	bTpBarVisible = false;
 	bTpBarLocked = false;
 	bTpBarVertical = false;
 	TpBarPos = FVector2D(40.f, 380.f);
+	TpBarWidth = TpBarHeight = 1.f;
 	GiveAmount = 100;
 	WindowOffset = FVector2D::ZeroVector;
 }
@@ -293,6 +296,18 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("tpBarVisible"), bTpBarVisible);
 	Root->TryGetBoolField(TEXT("tpBarLocked"), bTpBarLocked);
 	Root->TryGetBoolField(TEXT("tpBarVertical"), bTpBarVertical);
+	{
+		// button size of the on-screen bars
+		const TPair<const TCHAR*, float*> BarSizes[] = {
+			{ TEXT("favBarWidth"), &FavBarWidth }, { TEXT("favBarHeight"), &FavBarHeight },
+			{ TEXT("flyBarWidth"), &FlyBarWidth }, { TEXT("flyBarHeight"), &FlyBarHeight },
+			{ TEXT("tpBarWidth"), &TpBarWidth }, { TEXT("tpBarHeight"), &TpBarHeight } };
+		for (const TPair<const TCHAR*, float*>& Size : BarSizes)
+		{
+			double Value = 1.0;
+			if (Root->TryGetNumberField(Size.Key, Value)) *Size.Value = FMath::Clamp((float)Value, 0.5f, 2.f);
+		}
+	}
 	double TpX = TpBarPos.X, TpY = TpBarPos.Y;
 	if (Root->TryGetNumberField(TEXT("tpBarX"), TpX) && Root->TryGetNumberField(TEXT("tpBarY"), TpY)) TpBarPos = FVector2D(TpX, TpY);
 	const TArray<TSharedPtr<FJsonValue>>* Favorites = nullptr;
@@ -423,6 +438,12 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("tpBarVisible"), bTpBarVisible);
 	Root->SetBoolField(TEXT("tpBarLocked"), bTpBarLocked);
 	Root->SetBoolField(TEXT("tpBarVertical"), bTpBarVertical);
+	Root->SetNumberField(TEXT("favBarWidth"), FavBarWidth);
+	Root->SetNumberField(TEXT("favBarHeight"), FavBarHeight);
+	Root->SetNumberField(TEXT("flyBarWidth"), FlyBarWidth);
+	Root->SetNumberField(TEXT("flyBarHeight"), FlyBarHeight);
+	Root->SetNumberField(TEXT("tpBarWidth"), TpBarWidth);
+	Root->SetNumberField(TEXT("tpBarHeight"), TpBarHeight);
 	Root->SetNumberField(TEXT("tpBarX"), TpBarPos.X);
 	Root->SetNumberField(TEXT("tpBarY"), TpBarPos.Y);
 	Root->SetNumberField(TEXT("giveAmount"), GiveAmount);
