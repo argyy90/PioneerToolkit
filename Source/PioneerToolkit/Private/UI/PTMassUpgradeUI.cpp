@@ -390,12 +390,7 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::BuildWindow()
 	auto AccentNow = [Self]() { return Self.IsValid() ? Self->Accent() : Hex(0, 210, 225); };
 	SAssignNew(BodyHolder, SBox);
 
-	TSharedRef<SHorizontalBox> TopLine = SNew(SHorizontalBox);
-	const FLinearColor LineColors[] = { Hex(55, 177, 218), Hex(140, 110, 210), Hex(204, 90, 167), Hex(215, 160, 90), Hex(204, 227, 53) };
-	for (const FLinearColor& C : LineColors)
-	{
-		TopLine->AddSlot().FillWidth(1.f)[SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(C)).Padding(0.f)[SNew(SBox).HeightOverride(2.f)]];
-	}
+	TSharedRef<SWidget> TopLine = MakeTopLine();
 
 	auto Button = [](const FText& Label, TFunction<FLinearColor()> Color, TFunction<void()> OnClick, TAttribute<bool> bOn)
 	{

@@ -64,18 +64,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	Pages->AddSlot()[MakeDisplayPage()]; // index 8, after World
 
 	// thin multicolor line on top of the window
-	TSharedRef<SHorizontalBox> TopLine = SNew(SHorizontalBox);
-	const FLinearColor LineColors[] = { Hex(55, 177, 218), Hex(140, 110, 210), Hex(204, 90, 167), Hex(215, 160, 90), Hex(204, 227, 53) };
-	for (const FLinearColor& C : LineColors)
-	{
-		TopLine->AddSlot().FillWidth(1.f)
-		[
-			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(C)).Padding(0)
-			[
-				SNew(SBox).HeightOverride(2.f)
-			]
-		];
-	}
+	TSharedRef<SWidget> TopLine = MakeTopLine();
 
 	ChildSlot
 	[
@@ -208,11 +197,21 @@ void SPTMenu::Construct(const FArguments& InArgs)
 								.VAlign(VAlign_Top)
 								.Padding(0.f, 6.f, 0.f, 0.f)
 								[
-									SNew(STextBlock)
+									SNew(SHorizontalBox)
 									.Visibility(EVisibility::HitTestInvisible)
-									.Font(Font(11, true))
-									.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
-									.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? S->GetLocalPlayerName() : FString()); })
+									+ SHorizontalBox::Slot().AutoWidth()
+									[
+										// FICSIT orange
+										SNew(STextBlock).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(250, 149, 73)))
+										.Text(LOCTEXT("Welcome", "Welcome "))
+									]
+									+ SHorizontalBox::Slot().AutoWidth()
+									[
+										SNew(STextBlock)
+										.Font(Font(11, true))
+										.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
+										.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? S->GetLocalPlayerName() : FString()); })
+									]
 								]
 								+ SOverlay::Slot()
 								.HAlign(HAlign_Right)

@@ -83,18 +83,7 @@ void SPTChat::Construct(const FArguments& InArgs)
 	}));
 
 	// thin multicolor line like the menu
-	TSharedRef<SHorizontalBox> TopLine = SNew(SHorizontalBox);
-	const FLinearColor LineColors[] = { Hex(55, 177, 218), Hex(140, 110, 210), Hex(204, 90, 167), Hex(215, 160, 90), Hex(204, 227, 53) };
-	for (const FLinearColor& C : LineColors)
-	{
-		TopLine->AddSlot().FillWidth(1.f)
-		[
-			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(C)).Padding(0)
-			[
-				SNew(SBox).HeightOverride(2.f)
-			]
-		];
-	}
+	TSharedRef<SWidget> TopLine = MakeTopLine();
 
 	auto MakeFrameLine = [this](bool bHorizontal) -> TSharedRef<SWidget>
 	{

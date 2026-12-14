@@ -8,6 +8,8 @@
 #include "UI/PTIconData.h"
 #include "Misc/Paths.h"
 #include "Styling/CoreStyle.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Layout/SBox.h"
 
 namespace PTStyle
 {
@@ -102,6 +104,46 @@ namespace PTStyle
 		}
 		Textures.Add(Name, Texture);
 		return Texture;
+	}
+
+	TSharedRef<SWidget> MakeTopLine(float Height)
+	{
+		// a 256 x 1 texture with the colors blended into each other, stretched over the width (bilinear)
+		static TSharedPtr<FSlateBrush> Brush;
+		if (!Brush.IsValid())
+		{
+			Brush = MakeShared<FSlateBrush>();
+			Brush->DrawAs = ESlateBrushDrawType::Image;
+			const FColor Stops[] = { FColor(55, 177, 218), FColor(140, 110, 210), FColor(204, 90, 167), FColor(215, 160, 90), FColor(204, 227, 53) };
+			constexpr int32 Width = 256;
+			if (UTexture2D* Texture = UTexture2D::CreateTransient(Width, 1, PF_B8G8R8A8))
+			{
+				Texture->SRGB = true;
+				Texture->Filter = TF_Bilinear;
+				Texture->AddressX = TA_Clamp;
+				Texture->AddressY = TA_Clamp;
+				FColor* Pixels = static_cast<FColor*>(Texture->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
+				const int32 Last = UE_ARRAY_COUNT(Stops) - 1;
+				for (int32 X = 0; X < Width; ++X)
+				{
+					const float T = float(X) / float(Width - 1) * Last;
+					const int32 I = FMath::Min(FMath::FloorToInt(T), Last - 1);
+					const float A = T - I;
+					const FColor& C0 = Stops[I];
+					const FColor& C1 = Stops[I + 1];
+					Pixels[X] = FColor(
+						uint8(FMath::RoundToInt(FMath::Lerp(float(C0.R), float(C1.R), A))),
+						uint8(FMath::RoundToInt(FMath::Lerp(float(C0.G), float(C1.G), A))),
+						uint8(FMath::RoundToInt(FMath::Lerp(float(C0.B), float(C1.B), A))), 255);
+				}
+				Texture->GetPlatformData()->Mips[0].BulkData.Unlock();
+				Texture->UpdateResource();
+				Texture->AddToRoot(); // keep it alive for the whole session
+				Brush->SetResourceObject(Texture);
+				Brush->ImageSize = FVector2D(Width, 1.f);
+			}
+		}
+		return SNew(SBox).HeightOverride(Height)[SNew(SImage).Image(Brush.Get())];
 	}
 
 	const FSlateBrush* Icon(const FString& Name)

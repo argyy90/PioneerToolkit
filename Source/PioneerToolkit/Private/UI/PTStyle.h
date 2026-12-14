@@ -24,6 +24,9 @@ namespace PTStyle
 	extern const FLinearColor TextDim;
 	extern const FLinearColor TextTitle;
 
+	/** Thin multicolor line on top of the toolkit windows (smooth gradient, blue -> purple -> pink -> orange -> green) */
+	TSharedRef<class SWidget> MakeTopLine(float Height = 2.f);
+
 	/** Plain white brush; tint it with SBorder::BorderBackgroundColor or SImage::ColorAndOpacity. */
 	const FSlateBrush* White();
 	/** Flat button style (no background) */

@@ -348,12 +348,7 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 	SAssignNew(RefundList, SVerticalBox);
 
 	// thin multicolor line on top, like the toolkit menu
-	TSharedRef<SHorizontalBox> TopLine = SNew(SHorizontalBox);
-	const FLinearColor LineColors[] = { Hex(55, 177, 218), Hex(140, 110, 210), Hex(204, 90, 167), Hex(215, 160, 90), Hex(204, 227, 53) };
-	for (const FLinearColor& C : LineColors)
-	{
-		TopLine->AddSlot().FillWidth(1.f)[SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(C)).Padding(0.f)[SNew(SBox).HeightOverride(2.f)]];
-	}
+	TSharedRef<SWidget> TopLine = MakeTopLine();
 
 	auto VisibleIf = [](TFunction<bool()> F) { return TAttribute<EVisibility>::CreateLambda([F]() { return F() ? EVisibility::Visible : EVisibility::Collapsed; }); };
 
