@@ -40,12 +40,12 @@ FText APTSubsystem::GetCollectibleName(int32 Type)
 {
 	switch (Type)
 	{
-	case 0: return FText::FromString(TEXT("Somersloops"));
-	case 1: return FText::FromString(TEXT("Mercer Spheres"));
-	case 2: return FText::FromString(TEXT("Hard Drives"));
-	case 3: return FText::FromString(TEXT("Power Slugs (blue)"));
-	case 4: return FText::FromString(TEXT("Power Slugs (yellow)"));
-	case 5: return FText::FromString(TEXT("Power Slugs (purple)"));
+	case 0: return NSLOCTEXT("PioneerToolkit", "T_Somersloops", "Somersloops");
+	case 1: return NSLOCTEXT("PioneerToolkit", "T_Mercer_Spheres", "Mercer Spheres");
+	case 2: return NSLOCTEXT("PioneerToolkit", "T_Hard_Drives", "Hard Drives");
+	case 3: return NSLOCTEXT("PioneerToolkit", "T_Power_Slugs_blue", "Power Slugs (blue)");
+	case 4: return NSLOCTEXT("PioneerToolkit", "T_Power_Slugs_yellow", "Power Slugs (yellow)");
+	case 5: return NSLOCTEXT("PioneerToolkit", "T_Power_Slugs_purple", "Power Slugs (purple)");
 	default: return FText::GetEmpty();
 	}
 }

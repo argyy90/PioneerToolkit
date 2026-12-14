@@ -35,6 +35,8 @@
 #include "FGResearchTree.h"
 #include "FGResearchTreeNode.h"
 #include "PTLog.h"
+#include "PTLocalization.h"
+#include "Internationalization/Internationalization.h"
 #include "UI/FGGameUI.h"
 #include "Blueprint/GameViewportSubsystem.h"
 #include "Slate/SGameLayerManager.h"
@@ -119,6 +121,14 @@ void APTSubsystem::BeginPlay()
 		PTPerf::FScope PerfScope(PTPerf::PostTick);
 		if (World == GetWorld()) EnforceGameChatHidden();
 	});
+	// menu language: our texts in the chosen language (the game keeps its own)
+	PTLoc::Apply(Settings.Language);
+	// the game's language changed (options): Unreal reloads all texts, so ours go in again
+	CultureChangedHandle = FInternationalization::Get().OnCultureChanged().AddWeakLambda(this, [this]()
+	{
+		PTLoc::Apply(Settings.Language);
+		bMenuRebuildPending = true;
+	});
 	CreateHud();
 	PrewarmMenu(); // during loading nobody sees the ~80 ms it takes to build
 }
@@ -126,6 +136,7 @@ void APTSubsystem::BeginPlay()
 void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (bMenuOpen) CloseMenu();
+	FInternationalization::Get().OnCultureChanged().Remove(CultureChangedHandle);
 	Menu.Reset(); // the kept menu belongs to this world
 	MenuContainer.Reset();
 	CloseChat();
@@ -306,6 +317,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		PathSplitTimer -= 0.1f;
 		if (PathSplitTimer <= 0.f) { PathSplitTimer = 0.5f; if (Settings.bBeltLengthUnlimited) TickLongPathSplit(); }
 	}
+	if (bMenuRebuildPending) RebuildMenuNow(); // language changed
 	HoverRangeTimer -= RealDelta;
 	if (HoverRangeTimer <= 0.f)
 	{
@@ -462,6 +474,36 @@ void APTSubsystem::SetPauseMenuOpen(bool bOpen)
 	}
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Pause menu %s: %d toolkit widgets %s (game UI %s, our layer %d)"),
 		bOpen ? TEXT("open") : TEXT("closed"), Moved, bOpen ? TEXT("moved under the game UI") : TEXT("back on top"), *Front, PauseMenuLayer);
+}
+
+void APTSubsystem::SetLanguage(const FString& Setting)
+{
+	if (Setting == Settings.Language) return;
+	Settings.Language = Setting;
+	Settings.Save();
+	PTLoc::Apply(Setting);
+	// texts built into the menu (info popups, lists) need a new menu; not inside the click that asked for it
+	bOpenLanguagePanelOnBuild = true;
+	bMenuRebuildPending = true;
+}
+
+void APTSubsystem::RebuildMenuNow()
+{
+	bMenuRebuildPending = false;
+	if (!Menu.IsValid()) return;
+	UWorld* World = GetWorld();
+	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+	const bool bWasOpen = bMenuOpen;
+	if (bWasOpen && Viewport && MenuContainer.IsValid()) Viewport->RemoveViewportWidgetContent(MenuContainer.ToSharedRef());
+	Menu.Reset();
+	MenuContainer.Reset();
+	PrewarmMenu();
+	if (bWasOpen && Viewport && MenuContainer.IsValid())
+	{
+		Viewport->AddViewportWidgetContent(MenuContainer.ToSharedRef(), 1000);
+		Menu->OnMenuShown();
+		ApplyMenuInputMode(GetLocalPC());
+	}
 }
 
 void APTSubsystem::PrewarmMenu()
@@ -992,21 +1034,21 @@ FText APTSubsystem::CompleteCurrentMilestone()
 {
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
 	AFGCharacterPlayer* Player = GetPlayer();
-	if (!Manager || !Player) return FText::FromString(TEXT("Not available"));
+	if (!Manager || !Player) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 
 	const TSubclassOf<UFGSchematic> Active = Manager->GetActiveSchematic();
-	if (!Active) return FText::FromString(TEXT("No milestone selected in the HUB"));
-	if (Manager->IsSchematicPurchased(Active)) return FText::FromString(TEXT("Milestone already completed"));
+	if (!Active) return NSLOCTEXT("PioneerToolkit", "T_No_milestone_selected_in_the_HUB", "No milestone selected in the HUB");
+	if (Manager->IsSchematicPurchased(Active)) return NSLOCTEXT("PioneerToolkit", "T_Milestone_already_completed", "Milestone already completed");
 
 	Manager->GiveAccessToSchematic(Active, Player);
-	return FText::Format(FText::FromString(TEXT("Completed: {0}")), UFGSchematic::GetSchematicDisplayName(Active));
+	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Completed_N", "Completed: {0}"), UFGSchematic::GetSchematicDisplayName(Active));
 }
 
 FText APTSubsystem::UnlockSchematicsOfTypes(const TArray<uint8>& Types, const FText& What)
 {
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
 	AFGCharacterPlayer* Player = GetPlayer();
-	if (!Manager || !Player) return FText::FromString(TEXT("Not available"));
+	if (!Manager || !Player) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 
 	TArray<TSubclassOf<UFGSchematic>> ToGive;
 	for (const uint8 Type : Types)
@@ -1019,21 +1061,21 @@ FText APTSubsystem::UnlockSchematicsOfTypes(const TArray<uint8>& Types, const FT
 		}
 	}
 	if (ToGive.Num() > 0) Manager->GiveAccessToSchematics(ToGive, Player);
-	return FText::Format(FText::FromString(TEXT("{0}: {1} unlocked")), What, FText::AsNumber(ToGive.Num()));
+	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_N_N_unlocked", "{0}: {1} unlocked"), What, FText::AsNumber(ToGive.Num()));
 }
 
 FText APTSubsystem::UnlockAllMilestones()
 {
 	// tiers 3+ stay locked in the HUB until the Space Elevator reaches their phase: unlock the phases too
 	if (AFGGamePhaseManager* Phases = AFGGamePhaseManager::Get(GetWorld())) Phases->UnlockAllGamePhases();
-	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_Tutorial, (uint8)ESchematicType::EST_Milestone }, FText::FromString(TEXT("Milestones")));
+	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_Tutorial, (uint8)ESchematicType::EST_Milestone }, NSLOCTEXT("PioneerToolkit", "T_Milestones", "Milestones"));
 }
 
 FText APTSubsystem::UnlockBlueprintDesigners()
 {
 	// only the Blueprint Designer recipes (Mk.1 - Mk.3) and the blueprint feature, not the milestones they are in
 	AFGRecipeManager* Recipes = AFGRecipeManager::Get(GetWorld());
-	if (!Recipes) return FText::FromString(TEXT("Recipe manager not available"));
+	if (!Recipes) return NSLOCTEXT("PioneerToolkit", "T_Recipe_manager_not_available", "Recipe manager not available");
 	if (AFGUnlockSubsystem* Unlocks = AFGUnlockSubsystem::Get(GetWorld())) Unlocks->UnlockBlueprints();
 
 	TSet<UClass*> Done;
@@ -1067,25 +1109,25 @@ FText APTSubsystem::UnlockBlueprintDesigners()
 FText APTSubsystem::UnlockAllResearch()
 {
 	if (AFGResearchManager* Research = AFGResearchManager::Get(GetWorld())) Research->UnlockAllResearchTrees();
-	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_MAM }, FText::FromString(TEXT("MAM research")));
+	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_MAM }, NSLOCTEXT("PioneerToolkit", "T_MAM_research", "MAM research"));
 }
 
 FText APTSubsystem::UnlockAllAwesomeShop()
 {
-	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_ResourceSink }, FText::FromString(TEXT("AWESOME Shop items")));
+	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_ResourceSink }, NSLOCTEXT("PioneerToolkit", "T_AWESOME_Shop_items", "AWESOME Shop items"));
 }
 
 FText APTSubsystem::RevealMap()
 {
 	AFGMapManager* Map = AFGMapManager::Get(GetWorld());
-	if (!Map) return FText::FromString(TEXT("Map not available"));
+	if (!Map) return NSLOCTEXT("PioneerToolkit", "T_Map_not_available", "Map not available");
 	Map->ReplaceFogOfWarData(0xFF); // 0xFF = fully revealed
-	return FText::FromString(TEXT("Map revealed"));
+	return NSLOCTEXT("PioneerToolkit", "T_Map_revealed", "Map revealed");
 }
 
 FText APTSubsystem::UnlockAllAlternates()
 {
-	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_Alternate }, FText::FromString(TEXT("Alternate recipes")));
+	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_Alternate }, NSLOCTEXT("PioneerToolkit", "T_Alternate_recipes", "Alternate recipes"));
 }
 
 // ---------------------------------------------------------------- Items
@@ -1163,16 +1205,16 @@ FText APTSubsystem::GiveItem(TSubclassOf<UFGItemDescriptor> ItemClass, int32 Amo
 {
 	AFGCharacterPlayer* Player = GetPlayer();
 	UFGInventoryComponent* Inventory = Player ? Player->GetInventory() : nullptr;
-	if (!Inventory || !ItemClass || Amount <= 0) return FText::FromString(TEXT("Not available"));
+	if (!Inventory || !ItemClass || Amount <= 0) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 
 	const int32 Added = Inventory->AddStack(FInventoryStack(Amount, ItemClass), true);
 	const FText Name = UFGItemDescriptor::GetItemName(ItemClass);
 	if (Added < Amount)
 	{
-		return FText::Format(FText::FromString(TEXT("{0}x {1} added (inventory full, {2} did not fit)")),
+		return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Nx_N_added_inventory_full_N_did_not_fit", "{0}x {1} added (inventory full, {2} did not fit)"),
 			FText::AsNumber(Added), Name, FText::AsNumber(Amount - Added));
 	}
-	return FText::Format(FText::FromString(TEXT("{0}x {1} added")), FText::AsNumber(Added), Name);
+	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Nx_N_added", "{0}x {1} added"), FText::AsNumber(Added), Name);
 }
 
 FText APTSubsystem::GiveCoupons(int32 Amount)
@@ -1184,15 +1226,15 @@ FText APTSubsystem::GiveCoupons(int32 Amount)
 			return GiveItem(Entry.Class, Amount);
 		}
 	}
-	return FText::FromString(TEXT("Coupon item not found"));
+	return NSLOCTEXT("PioneerToolkit", "T_Coupon_item_not_found", "Coupon item not found");
 }
 
 FText APTSubsystem::AddInventorySlots(int32 Amount)
 {
 	AFGUnlockSubsystem* Unlocks = AFGUnlockSubsystem::Get(GetWorld());
-	if (!Unlocks || Amount <= 0) return FText::FromString(TEXT("Not available"));
+	if (!Unlocks || Amount <= 0) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 	Unlocks->UnlockInventorySlots(Amount);
-	return FText::Format(FText::FromString(TEXT("+{0} inventory slots")), FText::AsNumber(Amount));
+	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_N_inventory_slots", "+{0} inventory slots"), FText::AsNumber(Amount));
 }
 
 int32 APTSubsystem::GetInventorySlotCount() const
@@ -1756,9 +1798,9 @@ void APTSubsystem::SetMassUpgradeTool(bool bEnable)
 
 FText APTSubsystem::GiveUpgradeTool()
 {
-	if (!Settings.bMassUpgradeTool) return FText::FromString(TEXT("Turn on the mass upgrade tool first"));
+	if (!Settings.bMassUpgradeTool) return NSLOCTEXT("PioneerToolkit", "T_Turn_on_the_mass_upgrade_tool_first", "Turn on the mass upgrade tool first");
 	UPTUpgradeToolDescriptor::Setup(nullptr); // in case the game item was not loaded yet at start
-	if (!UPTUpgradeToolDescriptor::IsUsable()) return FText::FromString(TEXT("No game hand tool found to use, see the log"));
+	if (!UPTUpgradeToolDescriptor::IsUsable()) return NSLOCTEXT("PioneerToolkit", "T_No_game_hand_tool_found_to_use_see_the_log", "No game hand tool found to use, see the log");
 	return GiveItem(UPTUpgradeToolDescriptor::StaticClass(), 1);
 }
 
@@ -1781,9 +1823,9 @@ FText APTSubsystem::GetUpgradeToolHint() const
 	if (FPlatformTime::Seconds() - UpgradeToolMessageTime < 2.5) return UpgradeToolMessage;
 	if (const AFGBuildable* Target = Cast<AFGBuildable>(UpgradeToolTarget.Get()))
 	{
-		return FText::Format(FText::FromString(TEXT("Mass upgrade: {0}  -  left click")), PTMassUpgrade::PartName(Target));
+		return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Mass_upgrade_N_left_click", "Mass upgrade: {0}  -  left click"), PTMassUpgrade::PartName(Target));
 	}
-	return FText::FromString(TEXT("Mass upgrade: aim at a belt, lift, pipe, pump or power pole and left click"));
+	return NSLOCTEXT("PioneerToolkit", "T_Mass_upgrade_aim_at_a_belt_lift_pipe_pump_or_pow", "Mass upgrade: aim at a belt, lift, pipe, pump or power pole and left click");
 }
 
 void APTSubsystem::SetUpgradeToolTarget(AActor* Target)
@@ -1814,7 +1856,7 @@ void APTSubsystem::TickUpgradeTool()
 	AFGBuildable* Target = PTMassUpgrade::FindTarget(Player);
 	if (!Target)
 	{
-		UpgradeToolMessage = FText::FromString(TEXT("Nothing to upgrade here: aim at a belt, lift, pipe, pump or power pole"));
+		UpgradeToolMessage = NSLOCTEXT("PioneerToolkit", "T_Nothing_to_upgrade_here_aim_at_a_belt_lift_pipe_", "Nothing to upgrade here: aim at a belt, lift, pipe, pump or power pole");
 		UpgradeToolMessageTime = FPlatformTime::Seconds();
 		return;
 	}
@@ -2048,9 +2090,9 @@ static void PT_CollectRecipes(TSubclassOf<UFGSchematic> Schematic, TArray<TSubcl
 FText APTSubsystem::UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic)
 {
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
-	if (!Manager || !Schematic) return FText::FromString(TEXT("Not available"));
+	if (!Manager || !Schematic) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 	const FText Name = UFGSchematic::GetSchematicDisplayName(Schematic);
-	if (!Manager->IsSchematicPurchased(Schematic)) return FText::Format(FText::FromString(TEXT("Not unlocked: {0}")), Name);
+	if (!Manager->IsSchematicPurchased(Schematic)) return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Not_unlocked_N", "Not unlocked: {0}"), Name);
 
 	TArray<TSubclassOf<UFGRecipe>> ToRemove;
 	PT_CollectRecipes(Schematic, ToRemove);
@@ -2075,18 +2117,18 @@ FText APTSubsystem::UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic)
 	}
 
 	RefreshPurchasedCache();
-	return FText::Format(FText::FromString(TEXT("Unresearched: {0}")), Name);
+	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Unresearched_N", "Unresearched: {0}"), Name);
 }
 
 FText APTSubsystem::UnlockSchematic(TSubclassOf<UFGSchematic> Schematic)
 {
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
 	AFGCharacterPlayer* Player = GetPlayer();
-	if (!Manager || !Player || !Schematic) return FText::FromString(TEXT("Not available"));
+	if (!Manager || !Player || !Schematic) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 	const FText Name = UFGSchematic::GetSchematicDisplayName(Schematic);
-	if (Manager->IsSchematicPurchased(Schematic)) return FText::Format(FText::FromString(TEXT("Already unlocked: {0}")), Name);
+	if (Manager->IsSchematicPurchased(Schematic)) return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Already_unlocked_N", "Already unlocked: {0}"), Name);
 	Manager->GiveAccessToSchematic(Schematic, Player);
 	UnlockResearchTreeOf(Schematic);
 	RefreshPurchasedCache();
-	return FText::Format(FText::FromString(TEXT("Unlocked: {0}")), Name);
+	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Unlocked_N", "Unlocked: {0}"), Name);
 }

@@ -152,7 +152,7 @@ void SPTHud::Construct(const FArguments& InArgs)
 				.Text_Lambda([this]()
 				{
 					const APTSubsystem* S = Subsystem.Get();
-					return FText::FromString(FString::Printf(TEXT("Game speed %gx"), S ? S->GetGameSpeed() : 1.f));
+					return FText::Format(NSLOCTEXT("PioneerToolkit", "T_GameSpeedHud", "Game speed {0}x"), FText::FromString(FString::Printf(TEXT("%g"), S ? S->GetGameSpeed() : 1.f)));
 				})
 			]
 			+ SVerticalBox::Slot().AutoHeight()

@@ -48,6 +48,8 @@ struct FPTSettings
 	bool bFlyEnabled = false;
 	bool bNoClip = false; // session only, not saved
 	int32 LastTab = 0;
+	/** menu language: "auto" (the game's language when the toolkit has it) or a language code ("de", ...) */
+	FString Language = TEXT("auto");
 	bool bNoResearchTime = false;
 	/** Hard drive research time in seconds, < 0 = game default */
 	float HardDriveTime = -1.f;

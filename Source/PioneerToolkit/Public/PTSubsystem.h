@@ -128,6 +128,11 @@ public:
 	// Menu
 	void ToggleMenu();
 	void OpenMenu();
+	/** menu language ("auto" or a code); changing it rebuilds the menu next frame */
+	const FString& GetLanguageSetting() const { return Settings.Language; }
+	void SetLanguage(const FString& Setting);
+	/** the new menu opens its language panel (after a language change) */
+	bool bOpenLanguagePanelOnBuild = false;
 	/** game pause menu (Esc) opened / closed (UPTPauseMenuWatcher): our on-screen widgets move under the game UI while it is open */
 	void SetPauseMenuOpen(bool bOpen);
 	/** puts a toolkit widget on screen on its layer (behind the pause menu while that is open) */
@@ -606,6 +611,9 @@ private:
 	TArray<TObjectPtr<UCurveFloat>> VehicleCurveKeepAlive;
 	float SinkTimer = 0.f;
 	float HoverRangeTimer = 0.f;
+	bool bMenuRebuildPending = false;
+	void RebuildMenuNow();
+	FDelegateHandle CultureChangedHandle;
 	/** sets the power search radius of every hoverpack (500 m on, the class default off) */
 	void ApplyHoverpackRange();
 	TMap<FString, FPTCreatureType> CreatureTypes;

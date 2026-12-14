@@ -108,7 +108,7 @@ bool APTSubsystem::GetPlayerLocation(FVector& Out) const
 FText APTSubsystem::SaveCurrentLocation(const FString& InName)
 {
 	const AFGCharacterPlayer* Player = GetPlayer();
-	if (!Player) return FText::FromString(TEXT("No player"));
+	if (!Player) return NSLOCTEXT("PioneerToolkit", "T_No_player", "No player");
 
 	FPTTeleport T;
 	T.Id = NextTeleportId++;
@@ -120,7 +120,7 @@ FText APTSubsystem::SaveCurrentLocation(const FString& InName)
 	Teleports.Add(T);
 	++TeleportRevision;
 	SaveTeleports();
-	return FText::Format(FText::FromString(TEXT("Saved: {0}")), FText::FromString(T.Name));
+	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Saved_N", "Saved: {0}"), FText::FromString(T.Name));
 }
 
 void APTSubsystem::RenameTeleport(int32 Id, const FString& NewName)
@@ -151,7 +151,7 @@ void APTSubsystem::ToggleFavoriteTeleport(int32 Id)
 FText APTSubsystem::DoTeleport(const FVector& Location, float Yaw, const FString& What)
 {
 	AFGCharacterPlayer* Player = GetPlayer();
-	if (!Player) return FText::FromString(TEXT("No player"));
+	if (!Player) return NSLOCTEXT("PioneerToolkit", "T_No_player", "No player");
 
 	const FVector Before = Player->GetActorLocation();
 	APlayerController* PC = GetLocalPC();
@@ -160,7 +160,7 @@ FText APTSubsystem::DoTeleport(const FVector& Location, float Yaw, const FString
 	// no collision check: the spot was a valid standing spot when it was saved
 	if (!Player->TeleportTo(Location, FRotator(0.f, Yaw, 0.f), false, true))
 	{
-		return FText::Format(FText::FromString(TEXT("Teleport failed: {0}")), FText::FromString(What));
+		return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Teleport_failed_N", "Teleport failed: {0}"), FText::FromString(What));
 	}
 	if (UCharacterMovementComponent* Move = Player->GetCharacterMovement()) Move->StopMovementImmediately();
 	if (PC)
@@ -173,19 +173,19 @@ FText APTSubsystem::DoTeleport(const FVector& Location, float Yaw, const FString
 	TeleportBackLocation = Before;
 	TeleportBackYaw = BeforeYaw;
 	bHasTeleportBack = true;
-	return FText::Format(FText::FromString(TEXT("Teleported: {0}")), FText::FromString(What));
+	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Teleported_N", "Teleported: {0}"), FText::FromString(What));
 }
 
 FText APTSubsystem::TeleportToLocation(int32 Id)
 {
 	const FPTTeleport* T = Teleports.FindByPredicate([Id](const FPTTeleport& E) { return E.Id == Id; });
-	if (!T) return FText::FromString(TEXT("Location not found"));
+	if (!T) return NSLOCTEXT("PioneerToolkit", "T_Location_not_found", "Location not found");
 	const FPTTeleport Copy = *T;
 	return DoTeleport(Copy.Location, Copy.Yaw, Copy.Name);
 }
 
 FText APTSubsystem::TeleportBack()
 {
-	if (!bHasTeleportBack) return FText::FromString(TEXT("Nothing to go back to"));
+	if (!bHasTeleportBack) return NSLOCTEXT("PioneerToolkit", "T_Nothing_to_go_back_to", "Nothing to go back to");
 	return DoTeleport(TeleportBackLocation, TeleportBackYaw, TEXT("back"));
 }

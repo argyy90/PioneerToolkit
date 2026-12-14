@@ -59,6 +59,7 @@ void FPTSettings::SetDefaults()
 	bFlyEnabled = false;
 	bNoClip = false;
 	LastTab = 0;
+	Language = TEXT("auto");
 	bNoResearchTime = false;
 	HardDriveTime = -1.f;
 	bNoFog = false;
@@ -205,6 +206,7 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("showFlyHud"), bShowFlyHud);
 	Root->TryGetBoolField(TEXT("flyEnabled"), bFlyEnabled);
 	Root->TryGetNumberField(TEXT("lastTab"), LastTab);
+	Root->TryGetStringField(TEXT("language"), Language);
 	Root->TryGetBoolField(TEXT("noResearchTime"), bNoResearchTime);
 	double Hdd = HardDriveTime;
 	if (Root->TryGetNumberField(TEXT("hardDriveTime"), Hdd)) HardDriveTime = (float)Hdd;
@@ -361,6 +363,7 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("showFlyHud"), bShowFlyHud);
 	Root->SetBoolField(TEXT("flyEnabled"), bFlyEnabled);
 	Root->SetNumberField(TEXT("lastTab"), LastTab);
+	Root->SetStringField(TEXT("language"), Language);
 	Root->SetBoolField(TEXT("noResearchTime"), bNoResearchTime);
 	Root->SetNumberField(TEXT("hardDriveTime"), HardDriveTime);
 	Root->SetBoolField(TEXT("noFog"), bNoFog);

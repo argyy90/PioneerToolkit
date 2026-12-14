@@ -91,7 +91,7 @@ TSharedRef<SWidget> SPTFloatingBar::MakeGrip()
 		.BorderImage(White())
 		.Padding(0.f)
 		.Cursor(EMouseCursor::GrabHand)
-		.ToolTipText(FText::FromString(TEXT("Drag to move (lock it in the toolkit menu)")))
+		.ToolTipText(NSLOCTEXT("PioneerToolkit", "T_Drag_to_move_lock_it_in_the_toolkit_menu", "Drag to move (lock it in the toolkit menu)"))
 		.Visibility_Lambda([this]()
 		{
 			const FPTSettings* Set = GetSet();
@@ -379,7 +379,7 @@ void SPTFlyBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add)
 
 	// on / off
 	Add(MakeBarButton(
-		[]() { return FText::FromString(TEXT("Fly")); },
+		[]() { return NSLOCTEXT("PioneerToolkit", "T_Fly", "Fly"); },
 		[this]() { const APTSubsystem* S = Subsystem.Get(); return S && S->IsFlyEnabled() ? FLinearColor(0.2f, 0.9f, 0.3f) : FLinearColor(0.95f, 0.25f, 0.2f); },
 		[this]() { const APTSubsystem* S = Subsystem.Get(); return S && S->IsFlyEnabled(); },
 		[this]() { if (APTSubsystem* S = Subsystem.Get()) S->SetFly(!S->IsFlyEnabled()); }));
@@ -479,7 +479,7 @@ void SPTTeleportBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)>
 
 	// back to the spot before the last teleport
 	Add(MakeTextButton(
-		[]() { return FText::FromString(TEXT("Back")); },
+		[]() { return NSLOCTEXT("PioneerToolkit", "T_Back", "Back"); },
 		[this]() { const APTSubsystem* Sx = Subsystem.Get(); return Sx && Sx->CanTeleportBack() ? GetAccent() : TextDim; },
 		[this]() { if (APTSubsystem* Sx = Subsystem.Get()) ShowResult(Sx->TeleportBack()); }));
 

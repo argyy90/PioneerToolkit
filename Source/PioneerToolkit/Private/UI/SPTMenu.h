@@ -90,6 +90,13 @@ private:
 	TSharedRef<SWidget> MakeTeleportPage();
 	/** Resource filter: panel that opens to the right of the window (World page) */
 	TSharedRef<SWidget> MakeResourceFilterPanel();
+	/** Language: button next to the close button, panel to the right of the window (flags + Auto) */
+	TSharedRef<SWidget> MakeLanguageButton();
+	TSharedRef<SWidget> MakeLanguagePanel();
+	TSharedRef<SWidget> MakeLanguageRow(const FString& Setting, const FString& FlagIcon, TAttribute<FText> Name);
+	bool bLanguagePanelOpen = false;
+	/** side panels (language, filters, unresearch risk) share one place: opening one closes the others */
+	void CloseSidePanels();
 	TSharedRef<SWidget> MakePurityButton(int32 Purity, const FText& Label, const FLinearColor& Color);
 	void RebuildResourceFilter();
 	bool bResourceFilterOpen = false;

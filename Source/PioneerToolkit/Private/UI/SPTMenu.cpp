@@ -10,11 +10,13 @@
 
 #include "Widgets/Images/SImage.h"
 #include "Interfaces/IPluginManager.h"
+#include "PTLocalization.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SSpacer.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
@@ -48,6 +50,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	if (APTSubsystem* S = Sub())
 	{
 		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, 8);
+		if (S->bOpenLanguagePanelOnBuild) { bLanguagePanelOpen = true; S->bOpenLanguagePanelOnBuild = false; }
 		WindowOffset = S->GetSettings().WindowOffset;
 	}
 
@@ -74,6 +77,20 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	ChildSlot
 	[
 		SNew(SOverlay)
+		// language panel, right next to the window like the filter panels
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(270.f)
+			.HeightOverride(660.f)
+			.Visibility_Lambda([this]() { return bLanguagePanelOpen ? EVisibility::Visible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
+			[
+				MakeLanguagePanel()
+			]
+		]
 		// resource filter panel, right next to the window (moves with it)
 		+ SOverlay::Slot()
 		.HAlign(HAlign_Center)
@@ -221,6 +238,13 @@ void SPTMenu::Construct(const FArguments& InArgs)
 								+ SOverlay::Slot()
 								.HAlign(HAlign_Right)
 								.VAlign(VAlign_Top)
+								.Padding(0.f, 5.f, 38.f, 0.f)
+								[
+									MakeLanguageButton()
+								]
+								+ SOverlay::Slot()
+								.HAlign(HAlign_Right)
+								.VAlign(VAlign_Top)
 								.Padding(0.f, 3.f, 8.f, 0.f)
 								[
 									SNew(SButton)
@@ -304,6 +328,20 @@ FReply SPTMenu::OnPreviewKeyDown(const FGeometry& MyGeometry, const FKeyEvent& I
 	return FReply::Handled();
 }
 
+namespace
+{
+	// shrinks a label when a translation is wider than its slot (never enlarges)
+	TSharedRef<SWidget> FitText(TSharedRef<SWidget> Content, EHorizontalAlignment HAlign = HAlign_Center)
+	{
+		return SNew(SScaleBox)
+			.Stretch(EStretch::ScaleToFit)
+			.StretchDirection(EStretchDirection::DownOnly)
+			.HAlign(HAlign)
+			.VAlign(VAlign_Center)
+			[Content];
+	}
+}
+
 TSharedRef<SWidget> SPTMenu::MakeKeyRow(int32 Index, const FText& Label)
 {
 	return SNew(SBox)
@@ -315,7 +353,7 @@ TSharedRef<SWidget> SPTMenu::MakeKeyRow(int32 Index, const FText& Label)
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(21.f, 0.f, 8.f, 0.f)
 			[
-				SNew(STextBlock).Text(Label).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+				FitText(SNew(STextBlock).Text(Label).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal)), HAlign_Left)
 			]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
@@ -545,10 +583,10 @@ TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Ge
 				]
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
-					SNew(STextBlock)
+					FitText(SNew(STextBlock)
 					.Text(Label)
 					.Font(Font(10))
-					.ColorAndOpacity_Lambda([Getter]() { return FSlateColor(Getter() ? TextTitle : TextNormal); })
+					.ColorAndOpacity_Lambda([Getter]() { return FSlateColor(Getter() ? TextTitle : TextNormal); }), HAlign_Left)
 				]
 			]
 		];
@@ -563,7 +601,7 @@ TSharedRef<SWidget> SPTMenu::MakeButton(const FText& Label, TFunction<void()> On
 		.ContentPadding(FMargin(4.f, 0.f))
 		.OnClicked_Lambda([OnClick]() { OnClick(); return FReply::Handled(); })
 		[
-			SNew(STextBlock).Text(Label).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextNormal))
+			FitText(SNew(STextBlock).Text(Label).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextNormal)))
 		];
 }
 
@@ -575,7 +613,7 @@ TSharedRef<SWidget> SPTMenu::MakeLabeledButton(const FText& Label, const FText& 
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(21.f, 0.f, 8.f, 0.f)
 			[
-				SNew(STextBlock).Text(Label).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+				FitText(SNew(STextBlock).Text(Label).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal)), HAlign_Left)
 			]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
@@ -847,10 +885,10 @@ TSharedRef<SWidget> SPTMenu::MakeConfirmButton(const FText& Label, const FText& 
 						return FReply::Handled();
 					})
 					[
-						SNew(STextBlock)
+						FitText(SNew(STextBlock)
 						.Font(Font(10, true))
-						.Text_Lambda([bArmed, ButtonText]() { return *bArmed ? FText::FromString(TEXT("Sure?")) : ButtonText; })
-						.ColorAndOpacity_Lambda([bArmed]() { return FSlateColor(*bArmed ? Hex(255, 170, 60) : TextNormal); })
+						.Text_Lambda([bArmed, ButtonText]() { return *bArmed ? NSLOCTEXT("PioneerToolkit", "T_Sure", "Sure?") : ButtonText; })
+						.ColorAndOpacity_Lambda([bArmed]() { return FSlateColor(*bArmed ? Hex(255, 170, 60) : TextNormal); }))
 					]
 				]
 			]
@@ -1032,7 +1070,7 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 						.OnClicked_Lambda([this, Index, bPassive]()
 						{
 							const bool bOpen = !bCreatureFilterOpen[Index];
-							bCreatureFilterOpen[0] = bCreatureFilterOpen[1] = false;
+							CloseSidePanels();
 							bCreatureFilterOpen[Index] = bOpen;
 							if (bOpen) RebuildCreatureFilter(bPassive);
 							return FReply::Handled();
@@ -1305,7 +1343,7 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 				const APTSubsystem* S = Sub();
 				const int32 Fill = S ? S->GetInfCount(EPTInfMode::Fill) : 0;
 				const int32 Trash = S ? S->GetInfCount(EPTInfMode::Trash) : 0;
-				return FText::FromString(FString::Printf(TEXT("Active: %d filling, %d trashing"), Fill, Trash));
+				return FText::Format(LOCTEXT("InfActiveCount", "Active: {0} filling, {1} trashing"), FText::AsNumber(Fill), FText::AsNumber(Trash));
 			})
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LOCTEXT("InfStopAll", "Stop all"), [this]() { if (APTSubsystem* S = Sub()) S->ClearInfAll(); })]);
@@ -1402,10 +1440,10 @@ TSharedRef<SWidget> SPTMenu::MakeResearchPage()
 					return FReply::Handled();
 				})
 				[
-					SNew(STextBlock)
+					FitText(SNew(STextBlock)
 					.Font(Font(10, true))
-					.Text_Lambda([bArmed, Label]() { return *bArmed ? FText::FromString(TEXT("Sure? Click again")) : Label; })
-					.ColorAndOpacity_Lambda([bArmed]() { return FSlateColor(*bArmed ? Hex(255, 170, 60) : TextNormal); })
+					.Text_Lambda([bArmed, Label]() { return *bArmed ? NSLOCTEXT("PioneerToolkit", "T_Sure_Click_again", "Sure? Click again") : Label; })
+					.ColorAndOpacity_Lambda([bArmed]() { return FSlateColor(*bArmed ? Hex(255, 170, 60) : TextNormal); }))
 				]
 			];
 	};
@@ -1533,7 +1571,7 @@ TSharedRef<SWidget> SPTMenu::MakeResearchBrowser(bool bUnlockedList)
 	if (bUnlockedList)
 	{
 		RiskButton = MakeHeaderButton(LOCTEXT("RiskBtn", "Risk"), Hex(255, 110, 90), [this]() { return bUnresearchRiskOpen; },
-			[this]() { bUnresearchRiskOpen = !bUnresearchRiskOpen; }, LOCTEXT("RiskTip", "What can go wrong when unresearching"));
+			[this]() { const bool bOpen = !bUnresearchRiskOpen; CloseSidePanels(); bUnresearchRiskOpen = bOpen; }, LOCTEXT("RiskTip", "What can go wrong when unresearching"));
 	}
 
 	return MakeGroup(bUnlockedList ? LOCTEXT("GrpResearched", "Researched (click = unresearch)") : LOCTEXT("GrpBrowser", "Research browser"),
@@ -2235,6 +2273,144 @@ TSharedRef<SWidget> SPTMenu::MakeCollectibleFilterPanel()
 	];
 }
 
+void SPTMenu::CloseSidePanels()
+{
+	bLanguagePanelOpen = false;
+	bResourceFilterOpen = false;
+	bCollectibleFilterOpen = false;
+	bCreatureFilterOpen[0] = bCreatureFilterOpen[1] = false;
+	bUnresearchRiskOpen = false;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLanguageButton()
+{
+	// flag of the language shown now; click opens / closes the language panel
+	return SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ContentPadding(FMargin(2.f))
+		.ToolTipText(LOCTEXT("LanguageTip", "Language"))
+		.OnClicked_Lambda([this]()
+		{
+			const bool bOpen = !bLanguagePanelOpen;
+			CloseSidePanels();
+			bLanguagePanelOpen = bOpen;
+			CloseInfoPopup();
+			return FReply::Handled();
+		})
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.Padding(1.f)
+			.BorderBackgroundColor_Lambda([this]() { return FSlateColor(bLanguagePanelOpen ? GetAccent() : FLinearColor::Transparent); })
+			[
+				SNew(SImage)
+				.Image_Lambda([]() { const PTLoc::FLanguage* L = PTLoc::FindLanguage(PTLoc::GetActiveCode()); return Icon(L ? L->FlagIcon : FString(TEXT("flag_en"))); })
+				.DesiredSizeOverride(FVector2D(24.f, 16.f))
+			]
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLanguageRow(const FString& Setting, const FString& FlagIcon, TAttribute<FText> Name)
+{
+	auto IsChosen = [this, Setting]() { const APTSubsystem* S = Sub(); return S && S->GetLanguageSetting() == Setting; };
+	// Auto row: the flag of the game's language
+	TSharedRef<SImage> Flag = SNew(SImage).DesiredSizeOverride(FVector2D(30.f, 20.f));
+	if (FlagIcon.IsEmpty())
+	{
+		Flag->SetImage(TAttribute<const FSlateBrush*>::CreateLambda([]() { const PTLoc::FLanguage* L = PTLoc::FindLanguage(PTLoc::GetGameLanguageCode()); return Icon(L ? L->FlagIcon : FString(TEXT("flag_en"))); }));
+	}
+	else
+	{
+		Flag->SetImage(Icon(FlagIcon));
+	}
+	return SNew(SBox).HeightOverride(34.f)
+	[
+		SNew(SBorder)
+		.BorderImage(White())
+		.Padding(1.f)
+		.BorderBackgroundColor_Lambda([this, IsChosen]() { return FSlateColor(IsChosen() ? GetAccent() : ControlOutline); })
+		[
+			SNew(SButton)
+			.ButtonStyle(&DarkButton())
+			.ContentPadding(FMargin(8.f, 0.f))
+			.VAlign(VAlign_Center)
+			.OnClicked_Lambda([this, Setting]() { if (APTSubsystem* S = Sub()) S->SetLanguage(Setting); return FReply::Handled(); })
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+				[
+					SNew(SBox).WidthOverride(30.f).HeightOverride(20.f)
+					[
+						Flag
+					]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Text(Name).Font(Font(10, true))
+					.ColorAndOpacity_Lambda([this, IsChosen]() { return FSlateColor(IsChosen() ? GetAccent() : TextNormal); })
+				]
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLanguagePanel()
+{
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	// Auto: follows the game's language (English when the toolkit does not have it)
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 10.f)
+	[
+		// the flag in front shows which language the game runs in
+		MakeLanguageRow(TEXT("auto"), FString(), LOCTEXT("LanguageAuto", "Auto"))
+	];
+	for (const PTLoc::FLanguage& L : PTLoc::GetLanguages())
+	{
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)[MakeLanguageRow(L.Code, L.FlagIcon, L.NativeName)];
+	}
+
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 10.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[
+					SNew(STextBlock).Text(LOCTEXT("LanguageTitle", "Language")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					MakeInfoButton(LOCTEXT("LanguageTitleInfo", "Language"), LOCTEXT("LanguageInfo", "Auto: the toolkit uses the language the game runs in (English if the toolkit does not have it).\nFlag: the toolkit always uses this language, whatever the game uses."))
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f)
+				[
+					SNew(SSpacer)
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ToolTipText(LOCTEXT("LanguageClose", "Close"))
+					.OnClicked_Lambda([this]() { bLanguagePanelOpen = false; CloseInfoPopup(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+					]
+				]
+			]
+			+ SVerticalBox::Slot().FillHeight(1.f)
+			[
+				SNew(SScrollBox)
+				+ SScrollBox::Slot()
+				[
+					List
+				]
+			]
+		]
+	];
+}
+
 TSharedRef<SWidget> SPTMenu::MakeResourceFilterPanel()
 {
 	SAssignNew(ResourceFilterList, SVerticalBox);
@@ -2427,8 +2603,8 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 						.ContentPadding(0.f)
 						.OnClicked_Lambda([this]()
 						{
-							bResourceFilterOpen = !bResourceFilterOpen; CloseInfoPopup();
-							if (bResourceFilterOpen) { bCollectibleFilterOpen = false; RebuildResourceFilter(); } // types of the world right now
+							const bool bOpen = !bResourceFilterOpen; CloseSidePanels(); bResourceFilterOpen = bOpen; CloseInfoPopup();
+							if (bResourceFilterOpen) RebuildResourceFilter(); // types of the world right now
 							return FReply::Handled();
 						})
 						[
@@ -2462,8 +2638,8 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 						.ContentPadding(0.f)
 						.OnClicked_Lambda([this]()
 						{
-							bCollectibleFilterOpen = !bCollectibleFilterOpen; CloseInfoPopup();
-							if (bCollectibleFilterOpen) { bResourceFilterOpen = false; RebuildCollectibleFilter(); } // item icons are loaded by now
+							const bool bOpen = !bCollectibleFilterOpen; CloseSidePanels(); bCollectibleFilterOpen = bOpen; CloseInfoPopup();
+							if (bCollectibleFilterOpen) RebuildCollectibleFilter(); // item icons are loaded by now
 							return FReply::Handled();
 						})
 						[
@@ -2603,10 +2779,10 @@ TSharedRef<SWidget> SPTMenu::MakeChatPage()
 	};
 
 	// position presets, two rows of three
-	struct FPos { const TCHAR* Label; int32 Mode; };
-	static const FPos Positions[] = {
-		{ TEXT("Original"), 5 }, { TEXT("Bottom left"), 0 }, { TEXT("Middle left"), 1 },
-		{ TEXT("Free"), 4 }, { TEXT("Bottom right"), 2 }, { TEXT("Middle right"), 3 } };
+	struct FPos { FText Label; int32 Mode; };
+	const FPos Positions[] = {
+		{ LOCTEXT("ChatPosOriginal", "Original"), 5 }, { LOCTEXT("ChatPosBottomLeft", "Bottom left"), 0 }, { LOCTEXT("ChatPosMiddleLeft", "Middle left"), 1 },
+		{ LOCTEXT("ChatPosFree", "Free"), 4 }, { LOCTEXT("ChatPosBottomRight", "Bottom right"), 2 }, { LOCTEXT("ChatPosMiddleRight", "Middle right"), 3 } };
 	TSharedRef<SVerticalBox> PosGrid = SNew(SVerticalBox);
 	TSharedPtr<SHorizontalBox> PosRow;
 	for (int32 i = 0; i < UE_ARRAY_COUNT(Positions); ++i)
@@ -2641,8 +2817,8 @@ TSharedRef<SWidget> SPTMenu::MakeChatPage()
 						return FReply::Handled();
 					})
 					[
-						SNew(STextBlock).Text(FText::FromString(Positions[i].Label)).Font(Font(10, true))
-						.ColorAndOpacity_Lambda([this, Mode]() { APTSubsystem* S = Sub(); return FSlateColor(S && S->GetSettings().ChatPosMode == Mode ? GetAccent() : TextNormal); })
+						FitText(SNew(STextBlock).Text(Positions[i].Label).Font(Font(10, true))
+						.ColorAndOpacity_Lambda([this, Mode]() { APTSubsystem* S = Sub(); return FSlateColor(S && S->GetSettings().ChatPosMode == Mode ? GetAccent() : TextNormal); }))
 					]
 				]
 			]

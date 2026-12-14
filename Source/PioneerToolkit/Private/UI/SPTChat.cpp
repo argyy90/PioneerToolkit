@@ -162,7 +162,7 @@ void SPTChat::Construct(const FArguments& InArgs)
 								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 								[
 									SNew(STextBlock)
-									.Text(FText::FromString(TEXT("Enter send   ·   ↑ ↓ last inputs   ·   Esc close")))
+									.Text(NSLOCTEXT("PioneerToolkit", "T_Enter_send_last_inputs_Esc_close", "Enter send   ·   ↑ ↓ last inputs   ·   Esc close"))
 									.Font(Font(8)).ColorAndOpacity(FSlateColor(TextDim))
 								]
 							]
@@ -194,7 +194,7 @@ void SPTChat::Construct(const FArguments& InArgs)
 							[
 								SAssignNew(Input, SEditableTextBox)
 								.Font_Lambda([this]() { const FPTSettings* Set = GetSet(); return Font(Set ? Set->ChatFontSize : 11); })
-								.HintText(FText::FromString(TEXT("Message or command (e.g. !fly m)")))
+								.HintText(NSLOCTEXT("PioneerToolkit", "T_Message_or_command_e_g_fly_m", "Message or command (e.g. !fly m)"))
 								.BackgroundColor(FSlateColor(ControlBg))
 								.ForegroundColor(FSlateColor(TextTitle))
 								.ClearKeyboardFocusOnCommit(false)

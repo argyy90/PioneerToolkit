@@ -381,8 +381,8 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 			{
 				if (!Valid()) return FText::GetEmpty();
 				if (!CanUp()) return LOCTEXT("MaxPurity", "This node is already at maximum purity");
-				return FText::FromString(FString::Printf(TEXT("Extraction rate ×%s → ×%s"),
-					*NuNum(NuMultiplier(Self->Preview.Purity)), *NuNum(NuMultiplier(Self->Preview.UpPurity))));
+				return FText::Format(NSLOCTEXT("PioneerToolkit", "T_ExtractionRate", "Extraction rate ×{0} → ×{1}"),
+					FText::FromString(NuNum(NuMultiplier(Self->Preview.Purity))), FText::FromString(NuNum(NuMultiplier(Self->Preview.UpPurity))));
 			})
 		]);
 

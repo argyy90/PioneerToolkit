@@ -235,7 +235,7 @@ TSharedRef<SWidget> SPTInfButtons::MakePair(int32 Index)
 				[
 					SNew(SBox).WidthOverride(BtnW).HeightOverride(FillH)
 					.Visibility_Lambda([this, Index]() { return GetMode(Index) == 2 ? EVisibility::Hidden : EVisibility::Visible; })
-					.ToolTipText(FText::FromString(TEXT("Fill: keeps this full all the time")))
+					.ToolTipText(NSLOCTEXT("PioneerToolkit", "T_Fill_keeps_this_full_all_the_time", "Fill: keeps this full all the time"))
 					[
 						SNew(SBorder).BorderImage(White()).Padding(1.f)
 						.BorderBackgroundColor_Lambda([ButtonFrame]() { return ButtonFrame(1); })
@@ -275,7 +275,7 @@ TSharedRef<SWidget> SPTInfButtons::MakePair(int32 Index)
 				[
 					SNew(SBox).WidthOverride(PickW).HeightOverride(FillH)
 					.Visibility_Lambda([this, Index]() { return Targets[Index].bPicker ? EVisibility::Visible : EVisibility::Collapsed; })
-					.ToolTipText(FText::FromString(TEXT("Choose the item")))
+					.ToolTipText(NSLOCTEXT("PioneerToolkit", "T_Choose_the_item", "Choose the item"))
 					[
 						SNew(SBorder).BorderImage(White()).Padding(1.f)
 						.BorderBackgroundColor_Lambda([this, Index]()
@@ -307,7 +307,7 @@ TSharedRef<SWidget> SPTInfButtons::MakePair(int32 Index)
 				SNew(SBox).HeightOverride(TrashH)
 				.WidthOverride_Lambda([this, Index]() -> FOptionalSize { return Targets[Index].bPicker ? PairW : BtnW; })
 				.Visibility_Lambda([this, Index]() { return GetMode(Index) == 1 ? EVisibility::Hidden : EVisibility::Visible; })
-				.ToolTipText(FText::FromString(TEXT("Trash: deletes everything in here all the time")))
+				.ToolTipText(NSLOCTEXT("PioneerToolkit", "T_Trash_deletes_everything_in_here_all_the_time", "Trash: deletes everything in here all the time"))
 				[
 					SNew(SBorder).BorderImage(White()).Padding(1.f)
 					.BorderBackgroundColor_Lambda([ButtonFrame]() { return ButtonFrame(2); })
@@ -344,7 +344,7 @@ TSharedRef<SWidget> SPTInfButtons::MakePicker()
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 0.f, 0.f, 4.f)
 					[
-						SNew(STextBlock).Text(FText::FromString(TEXT("Fill with"))).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+						SNew(STextBlock).Text(NSLOCTEXT("PioneerToolkit", "T_Fill_with", "Fill with")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
 					]
 					+ SVerticalBox::Slot().FillHeight(1.f)
 					[
@@ -433,7 +433,7 @@ void SPTInfButtons::RebuildPicker()
 		];
 	};
 
-	AddRow(nullptr, FText::FromString(TEXT("Auto (what is in it)")), nullptr);
+	AddRow(nullptr, NSLOCTEXT("PioneerToolkit", "T_Auto_what_is_in_it", "Auto (what is in it)"), nullptr);
 	TArray<TSubclassOf<UFGItemDescriptor>> Candidates;
 	S->GetInfCandidates(Inventory, PickerSlot, Candidates);
 	for (const TSubclassOf<UFGItemDescriptor>& Item : Candidates)
