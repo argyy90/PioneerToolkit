@@ -59,6 +59,10 @@ You can also type `!menu` in the chat.
 **Keys**
 - Menu, Node Upgrade, chat, game speed, stopwatch, heal and fly can be bound
 
+**Languages**
+- English, Deutsch, Français, Español, Português (Brasil), Русский, Polski, Italiano, Українська, Türkçe, 日本語, 한국어, 简体中文, 繁體中文
+- Follows the game language automatically, or pick one with the flag button next to X
+
 ## Screenshots
 
 **Factory**

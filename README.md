@@ -19,6 +19,7 @@ Built with the Satisfactory Mod Loader (SML 3.12, Unreal Engine 5.6 CSS).
   time bar, FPS, stopwatch, performance graph with log
 - **Chat:** own chat window with history and commands (`!menu`, `!fly`, `!tp`, `!speed`, ...)
 - **Keys:** all main actions can be bound in Settings
+- **Languages:** 13 languages, follows the game language automatically or pick one with the flag next to X
 
 ## Screenshots
 
