@@ -3,9 +3,12 @@
 #include "PTSubsystem.h"
 #include "PTPerf.h"
 #include "PTGameAccess.h"
+#include "PTLog.h"
 
 #include "Curves/CurveFloat.h"
 #include "Equipment/FGAmmoType.h"
+#include "Equipment/FGHoverPack.h"
+#include "EngineUtils.h"
 #include "Equipment/FGWeapon.h"
 #include "FGCharacterPlayer.h"
 
@@ -75,5 +78,37 @@ void APTSubsystem::TickPlayerExtras()
 		{
 			FixEmptyReload(Cast<AFGWeapon>(Equipment), WasReloading);
 		}
+	}
+}
+
+// "Hoverpack range": the hoverpack connects to the nearest power connection / railway within
+// mPowerConnectionSearchRadius and falls when it is further away than that. The Mk2 hoverpack of
+// EquipmentMk2 is the same class with 100000 cm (1 km) there. We set it on the hoverpack actors.
+
+static constexpr float PTHoverpackRange = 50000.f; // 500 m
+
+void APTSubsystem::SetHoverpackRange(bool bEnable)
+{
+	Settings.bHoverpackRange = bEnable;
+	Settings.Save();
+	ApplyHoverpackRange();
+}
+
+void APTSubsystem::ApplyHoverpackRange()
+{
+	UWorld* World = GetWorld();
+	if (!World) return;
+	static const FFloatProperty* RadiusProp = FindFProperty<FFloatProperty>(AFGHoverPack::StaticClass(), TEXT("mPowerConnectionSearchRadius"));
+	if (!RadiusProp) return;
+	for (TActorIterator<AFGHoverPack> It(World); It; ++It)
+	{
+		AFGHoverPack* Pack = *It;
+		if (!IsValid(Pack)) continue;
+		const float Default = RadiusProp->GetPropertyValue_InContainer(Pack->GetClass()->GetDefaultObject());
+		const float Wanted = Settings.bHoverpackRange ? FMath::Max(Default, PTHoverpackRange) : Default;
+		const float Current = RadiusProp->GetPropertyValue_InContainer(Pack);
+		if (FMath::IsNearlyEqual(Current, Wanted)) continue;
+		RadiusProp->SetPropertyValue_InContainer(Pack, Wanted);
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Hoverpack range: %s %.0f -> %.0f cm"), *Pack->GetClass()->GetName(), Current, Wanted);
 	}
 }

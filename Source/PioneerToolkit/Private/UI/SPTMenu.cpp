@@ -9,6 +9,7 @@
 #include "UI/SPTFavBar.h"
 
 #include "Widgets/Images/SImage.h"
+#include "Interfaces/IPluginManager.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SSlider.h"
@@ -27,6 +28,17 @@
 #include "Rendering/SlateRenderer.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
+
+// "Pioneer Toolkit 1.0.0" with the version from the .uplugin
+static FText PT_TitleWithVersion()
+{
+	FString Version;
+	if (TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("PioneerToolkit")))
+	{
+		Version = Plugin->GetDescriptor().VersionName;
+	}
+	return FText::FromString(Version.IsEmpty() ? FString(TEXT("Pioneer Toolkit")) : FString::Printf(TEXT("Pioneer Toolkit %s"), *Version));
+}
 
 using namespace PTStyle;
 
@@ -172,6 +184,23 @@ void SPTMenu::Construct(const FArguments& InArgs)
 									SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(24.f, 30.f, 24.f, 20.f))
 									[
 										Pages.ToSharedRef()
+									]
+								]
+								+ SOverlay::Slot()
+								.HAlign(HAlign_Left)
+								.VAlign(VAlign_Top)
+								.Padding(10.f, 5.f, 0.f, 0.f)
+								[
+									SNew(SHorizontalBox)
+									.Visibility(EVisibility::HitTestInvisible)
+									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
+									[
+										SNew(SImage).Image(Icon(TEXT("logo"))).DesiredSizeOverride(FVector2D(20.f, 20.f))
+									]
+									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+									[
+										SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+										.Text(PT_TitleWithVersion())
 									]
 								]
 								+ SOverlay::Slot()
@@ -934,6 +963,7 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("Heal", "Heal me"), LOCTEXT("HealBtn", "Heal"), [this]() { if (APTSubsystem* S = Sub()) S->HealPlayer(); })]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoFallDamage", "No fall damage"), PT_SUB_CALL(S->GetNoFallDamage(), false), PT_SUB_SET(SetNoFallDamage), LOCTEXT("TipSetNoFallDamage", "Falling never hurts"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoRadiation", "No radiation"), PT_SUB_CALL(S->GetNoRadiation(), false), PT_SUB_SET(SetNoRadiation), LOCTEXT("TipSetNoRadiation", "Radiation does not damage you"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HoverpackRange", "Hoverpack range 500 m"), PT_SUB_CALL(S->GetHoverpackRange(), false), PT_SUB_SET(SetHoverpackRange), LOCTEXT("TipSetHoverpackRange", "The hoverpack keeps its power connection up to 500 m away"))]
 );
 
 	// toggle + "Filter" button, like "Show all resources on map"
@@ -2701,7 +2731,7 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 
 	TSharedRef<SWidget> Info = MakeGroup(LOCTEXT("GrpInfo", "Info"),
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("Version", "Pioneer Toolkit 1.0"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(PT_TitleWithVersion())]
 		+ SVerticalBox::Slot().AutoHeight()[MakeNote(FText::Format(LOCTEXT("SettingsFile", "Settings and fly speeds: {0}"), FText::FromString(PT_ShortPath(FPTSettings::GetFilePath()))))]);
 
 	TSharedRef<SWidget> Keys = MakeGroup(LOCTEXT("GrpKeys", "Key bindings"),

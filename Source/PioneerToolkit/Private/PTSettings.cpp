@@ -83,6 +83,7 @@ void FPTSettings::SetDefaults()
 	bMassUpgradeTool = false;
 	bTrashEverything = false;
 	bNoRadiation = false;
+	bHoverpackRange = false;
 	bOneHitKill = false;
 	bShowEnemyHealth = false;
 	bShowTimeBar = false;
@@ -224,6 +225,7 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("massUpgradeTool"), bMassUpgradeTool);
 	Root->TryGetBoolField(TEXT("trashEverything"), bTrashEverything);
 	Root->TryGetBoolField(TEXT("noRadiation"), bNoRadiation);
+	Root->TryGetBoolField(TEXT("hoverpackRange"), bHoverpackRange);
 	Root->TryGetBoolField(TEXT("oneHitKill"), bOneHitKill);
 	Root->TryGetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->TryGetBoolField(TEXT("showTimeBar"), bShowTimeBar);
@@ -366,6 +368,7 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("massUpgradeTool"), bMassUpgradeTool);
 	Root->SetBoolField(TEXT("trashEverything"), bTrashEverything);
 	Root->SetBoolField(TEXT("noRadiation"), bNoRadiation);
+	Root->SetBoolField(TEXT("hoverpackRange"), bHoverpackRange);
 	Root->SetBoolField(TEXT("oneHitKill"), bOneHitKill);
 	Root->SetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->SetBoolField(TEXT("showTimeBar"), bShowTimeBar);

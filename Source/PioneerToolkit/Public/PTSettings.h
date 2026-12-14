@@ -87,6 +87,8 @@ struct FPTSettings
 	bool bTrashEverything = false;
 	/** the player takes no radiation damage (like wearing the hazmat suit) */
 	bool bNoRadiation = false;
+	/** hoverpack finds and keeps a power connection up to 500 m away */
+	bool bHoverpackRange = false;
 	/** creatures die from any damage the player does */
 	bool bOneHitKill = false;
 	/** health bars above creatures */

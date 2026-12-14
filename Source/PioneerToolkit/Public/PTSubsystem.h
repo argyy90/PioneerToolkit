@@ -160,6 +160,8 @@ public:
 	bool GetTrashEverything() const { return Settings.bTrashEverything; }
 	bool GetNoRadiation() const { return Settings.bNoRadiation; }
 	void SetNoRadiation(bool bEnable) { Settings.bNoRadiation = bEnable; Settings.Save(); }
+	bool GetHoverpackRange() const { return Settings.bHoverpackRange; }
+	void SetHoverpackRange(bool bEnable);
 	bool GetBeltLengthUnlimited() const { return Settings.bBeltLengthUnlimited; }
 	void SetBeltLengthUnlimited(bool bEnable);
 	bool GetStubbyLifts() const { return Settings.bStubbyLifts; }
@@ -591,6 +593,9 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UCurveFloat>> VehicleCurveKeepAlive;
 	float SinkTimer = 0.f;
+	float HoverRangeTimer = 0.f;
+	/** sets the power search radius of every hoverpack (500 m on, the class default off) */
+	void ApplyHoverpackRange();
 	TMap<FString, FPTCreatureType> CreatureTypes;
 	/** creature class name -> name / icon from the game's creature descriptors */
 	TMap<FString, TPair<FText, class UTexture2D*>> CreatureDescriptorInfo;

@@ -298,6 +298,12 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		PathSplitTimer -= 0.1f;
 		if (PathSplitTimer <= 0.f) { PathSplitTimer = 0.5f; if (Settings.bBeltLengthUnlimited) TickLongPathSplit(); }
 	}
+	HoverRangeTimer -= RealDelta;
+	if (HoverRangeTimer <= 0.f)
+	{
+		HoverRangeTimer = 1.f;
+		if (Settings.bHoverpackRange) ApplyHoverpackRange(); // hoverpacks equipped since
+	}
 	SinkTimer -= RealDelta;
 	if (SinkTimer <= 0.f)
 	{
