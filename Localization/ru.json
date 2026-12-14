@@ -422,5 +422,6 @@
  "ChatPosMiddleLeft": "Слева",
  "ChatPosFree": "Свободно",
  "ChatPosBottomRight": "Внизу справа",
- "ChatPosMiddleRight": "Справа"
+ "ChatPosMiddleRight": "Справа",
+ "T_HostOnly": "В мультиплеере это может только хост"
 }

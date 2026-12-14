@@ -422,5 +422,6 @@
  "ChatPosMiddleLeft": "左中央",
  "ChatPosFree": "自由",
  "ChatPosBottomRight": "右下",
- "ChatPosMiddleRight": "右中央"
+ "ChatPosMiddleRight": "右中央",
+ "T_HostOnly": "マルチプレイではホストのみ実行できます"
 }

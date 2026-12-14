@@ -422,5 +422,6 @@
  "ChatPosMiddleLeft": "Sol orta",
  "ChatPosFree": "Serbest",
  "ChatPosBottomRight": "Sağ alt",
- "ChatPosMiddleRight": "Sağ orta"
+ "ChatPosMiddleRight": "Sağ orta",
+ "T_HostOnly": "Çok oyunculu modda bunu yalnızca sunucu sahibi yapabilir"
 }

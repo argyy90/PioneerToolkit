@@ -422,5 +422,6 @@
  "ChatPosMiddleLeft": "Centro izq.",
  "ChatPosFree": "Libre",
  "ChatPosBottomRight": "Abajo der.",
- "ChatPosMiddleRight": "Centro der."
+ "ChatPosMiddleRight": "Centro der.",
+ "T_HostOnly": "En multijugador solo el anfitrión puede hacer esto"
 }

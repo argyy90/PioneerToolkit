@@ -422,5 +422,6 @@
  "ChatPosMiddleLeft": "Milieu gauche",
  "ChatPosFree": "Libre",
  "ChatPosBottomRight": "Bas droite",
- "ChatPosMiddleRight": "Milieu droite"
+ "ChatPosMiddleRight": "Milieu droite",
+ "T_HostOnly": "En multijoueur, seul l'hôte peut faire cela"
 }

@@ -422,5 +422,6 @@
  "ChatPosMiddleLeft": "Meio esquerdo",
  "ChatPosFree": "Livre",
  "ChatPosBottomRight": "Inf. direito",
- "ChatPosMiddleRight": "Meio direito"
+ "ChatPosMiddleRight": "Meio direito",
+ "T_HostOnly": "No multijogador só o anfitrião pode fazer isso"
 }

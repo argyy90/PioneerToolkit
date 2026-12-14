@@ -151,6 +151,9 @@ public:
 	/** Fly switched on in the menu (double space re-starts flying after landing) */
 	bool IsFlyEnabled() const { return Settings.bFlyEnabled; }
 	void SetFly(bool bEnable);
+	// multiplayer: only the machine that owns the world (single player, host) may change it
+	bool IsJoinedClient() const;
+	static FText HostOnlyText();
 	/** Player is currently in the air in fly mode */
 	bool IsFlying() const;
 	bool IsNoClip() const { return Settings.bNoClip; }
@@ -411,6 +414,7 @@ public:
 	void SaveSettings() const { Settings.Save(); }
 
 private:
+	bool bDedicatedServer = false; // no screen and no local player: toolkit off, only the belt chain guard runs
 	void TickNodeHint(float RealDelta);
 	void TickUpgradeTool();
 	bool IsUpgradeToolInHands() const;

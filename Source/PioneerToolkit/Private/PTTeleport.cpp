@@ -150,6 +150,7 @@ void APTSubsystem::ToggleFavoriteTeleport(int32 Id)
 
 FText APTSubsystem::DoTeleport(const FVector& Location, float Yaw, const FString& What)
 {
+	if (IsJoinedClient()) return HostOnlyText(); // the server would pull the player back
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Player) return NSLOCTEXT("PioneerToolkit", "T_No_player", "No player");
 

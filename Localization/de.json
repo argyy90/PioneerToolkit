@@ -422,5 +422,6 @@
  "ChatPosMiddleLeft": "Mitte links",
  "ChatPosFree": "Frei",
  "ChatPosBottomRight": "Unten rechts",
- "ChatPosMiddleRight": "Mitte rechts"
+ "ChatPosMiddleRight": "Mitte rechts",
+ "T_HostOnly": "Im Mehrspieler kann das nur der Host"
 }

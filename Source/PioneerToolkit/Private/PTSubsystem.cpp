@@ -107,10 +107,20 @@ APTSubsystem::APTSubsystem()
 void APTSubsystem::BeginPlay()
 {
 	Super::BeginPlay();
+	bDedicatedServer = IsRunningDedicatedServer() || GetNetMode() == NM_DedicatedServer;
+	if (bDedicatedServer)
+	{
+		// no screen and no local player: no menu or widgets, no cheats; the server owns the belts, so the repair is safe
+		PTMassUpgrade::RepairConveyorChains(GetWorld());
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Dedicated server: toolkit off (single player mod), belt chain guard only"));
+		return;
+	}
 	Settings.Load();
 	UPTUpgradeToolDescriptor::Setup(PTStyle::IconTexture(TEXT("massupgrade")));
-	// a save can contain broken belt chains (old upgrade bug, other mods): rebuild them before the first factory tick
-	PTMassUpgrade::RepairConveyorChains(GetWorld());
+	// a save can contain broken belt chains (old upgrade bug, other mods): rebuild them before the first factory tick.
+	// Not on a joined client: its belts arrive from the server bit by bit and only the server may rebuild chains.
+	if (!IsJoinedClient()) PTMassUpgrade::RepairConveyorChains(GetWorld());
+	else UE_LOG(LogPioneerToolkit, Display, TEXT("Joined a multiplayer game: world-changing features are host only"));
 	LoadChatHistory();
 	LoadChatLog();
 	LoadTeleports();
@@ -135,6 +145,7 @@ void APTSubsystem::BeginPlay()
 
 void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (bDedicatedServer) { Super::EndPlay(EndPlayReason); return; }
 	if (bMenuOpen) CloseMenu();
 	FInternationalization::Get().OnCultureChanged().Remove(CultureChangedHandle);
 	Menu.Reset(); // the kept menu belongs to this world
@@ -165,6 +176,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	PTPerf::FScope PerfScope(PTPerf::SubTick);
 	Super::Tick(DeltaSeconds);
 	PTMassUpgrade::ProcessDeferredChainDestroys(GetWorld());
+	if (bDedicatedServer) return;
 
 	// FPS (real time, also while paused)
 	const float RealDelta = FApp::GetDeltaTime();
@@ -228,7 +240,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	{
 		SetFly(!IsFlyEnabled());
 	}
-	else if (PC && !bMenuOpen && Settings.bNodeUpgradeEnabled && Settings.NodeUpgradeKey.IsValid() && NodeKeyPressed(PC) && FSlateApplication::IsInitialized())
+	else if (PC && !bMenuOpen && Settings.bNodeUpgradeEnabled && !IsJoinedClient() && Settings.NodeUpgradeKey.IsValid() && NodeKeyPressed(PC) && FSlateApplication::IsInitialized())
 	{
 		// Node Upgrade window key, only while playing (not while typing in the chat or with another window open)
 		const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetKeyboardFocusedWidget();
@@ -369,6 +381,17 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	}
 
 	if (!HudContainer.IsValid()) CreateHud();
+}
+
+bool APTSubsystem::IsJoinedClient() const
+{
+	const UWorld* World = GetWorld();
+	return World && World->GetNetMode() == NM_Client;
+}
+
+FText APTSubsystem::HostOnlyText()
+{
+	return NSLOCTEXT("PioneerToolkit", "T_HostOnly", "Only the host can do this in multiplayer");
 }
 
 APlayerController* APTSubsystem::GetLocalPC() const
@@ -671,6 +694,7 @@ bool APTSubsystem::IsFlying() const
 
 void APTSubsystem::StartFlying()
 {
+	if (IsJoinedClient()) return; // the server refuses the fly cheat: the player would hang in the air
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Player) return;
 	Player->Server_CheatFly();
@@ -703,6 +727,7 @@ void APTSubsystem::SetNoClip(bool bEnable)
 
 void APTSubsystem::UpdateNoClip()
 {
+	if (IsJoinedClient()) return; // collision is checked by the server
 	PTPerf::FScope PerfScope(PTPerf::NoClip);
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Player) return;
@@ -729,6 +754,7 @@ void APTSubsystem::SetFlyPresetIndex(int32 Index)
 
 void APTSubsystem::ApplyFlySpeed()
 {
+	if (IsJoinedClient()) return; // the server moves the player with its own speeds
 	AFGCharacterPlayer* Player = GetPlayer();
 	const FPTFlyPreset* Preset = GetActiveFlyPreset();
 	if (!Player || !Preset) return;
@@ -1032,6 +1058,7 @@ void APTSubsystem::SetHardDriveTime(float Seconds)
 
 FText APTSubsystem::CompleteCurrentMilestone()
 {
+	if (IsJoinedClient()) return HostOnlyText();
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Manager || !Player) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
@@ -1046,6 +1073,7 @@ FText APTSubsystem::CompleteCurrentMilestone()
 
 FText APTSubsystem::UnlockSchematicsOfTypes(const TArray<uint8>& Types, const FText& What)
 {
+	if (IsJoinedClient()) return HostOnlyText();
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Manager || !Player) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
@@ -1066,6 +1094,7 @@ FText APTSubsystem::UnlockSchematicsOfTypes(const TArray<uint8>& Types, const FT
 
 FText APTSubsystem::UnlockAllMilestones()
 {
+	if (IsJoinedClient()) return HostOnlyText();
 	// tiers 3+ stay locked in the HUB until the Space Elevator reaches their phase: unlock the phases too
 	if (AFGGamePhaseManager* Phases = AFGGamePhaseManager::Get(GetWorld())) Phases->UnlockAllGamePhases();
 	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_Tutorial, (uint8)ESchematicType::EST_Milestone }, NSLOCTEXT("PioneerToolkit", "T_Milestones", "Milestones"));
@@ -1073,6 +1102,7 @@ FText APTSubsystem::UnlockAllMilestones()
 
 FText APTSubsystem::UnlockBlueprintDesigners()
 {
+	if (IsJoinedClient()) return HostOnlyText();
 	// only the Blueprint Designer recipes (Mk.1 - Mk.3) and the blueprint feature, not the milestones they are in
 	AFGRecipeManager* Recipes = AFGRecipeManager::Get(GetWorld());
 	if (!Recipes) return NSLOCTEXT("PioneerToolkit", "T_Recipe_manager_not_available", "Recipe manager not available");
@@ -1108,6 +1138,7 @@ FText APTSubsystem::UnlockBlueprintDesigners()
 
 FText APTSubsystem::UnlockAllResearch()
 {
+	if (IsJoinedClient()) return HostOnlyText();
 	if (AFGResearchManager* Research = AFGResearchManager::Get(GetWorld())) Research->UnlockAllResearchTrees();
 	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_MAM }, NSLOCTEXT("PioneerToolkit", "T_MAM_research", "MAM research"));
 }
@@ -1203,6 +1234,7 @@ const TArray<FPTItemEntry>& APTSubsystem::GetItemList()
 
 FText APTSubsystem::GiveItem(TSubclassOf<UFGItemDescriptor> ItemClass, int32 Amount)
 {
+	if (IsJoinedClient()) return HostOnlyText();
 	AFGCharacterPlayer* Player = GetPlayer();
 	UFGInventoryComponent* Inventory = Player ? Player->GetInventory() : nullptr;
 	if (!Inventory || !ItemClass || Amount <= 0) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
@@ -1231,6 +1263,7 @@ FText APTSubsystem::GiveCoupons(int32 Amount)
 
 FText APTSubsystem::AddInventorySlots(int32 Amount)
 {
+	if (IsJoinedClient()) return HostOnlyText();
 	AFGUnlockSubsystem* Unlocks = AFGUnlockSubsystem::Get(GetWorld());
 	if (!Unlocks || Amount <= 0) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 	Unlocks->UnlockInventorySlots(Amount);
@@ -1764,7 +1797,7 @@ void APTSubsystem::TickNodeHint(float RealDelta)
 	PTPerf::FScope PerfScope(PTPerf::NodeHint);
 	FText Key;
 	AFGCharacterPlayer* Player = GetPlayer();
-	if (Settings.bNodeUpgradeEnabled && Player && Settings.NodeUpgradeKey.IsValid())
+	if (Settings.bNodeUpgradeEnabled && Player && !IsJoinedClient() && Settings.NodeUpgradeKey.IsValid())
 	{
 		const AFGResourceNode* Node = APTNodeUpgradeSubsystem::ResolveNode(Player->GetBestUsableActor());
 		const APTNodeUpgradeSubsystem* NodeSub = APTNodeUpgradeSubsystem::Get(this);
@@ -1836,6 +1869,7 @@ void APTSubsystem::SetUpgradeToolTarget(AActor* Target)
 
 void APTSubsystem::TickUpgradeTool()
 {
+	if (IsJoinedClient()) return; // rebuilding belts / pipes is the server's job
 	APlayerController* PC = GetLocalPC();
 	const bool bActive = Settings.bMassUpgradeTool && !bMenuOpen && !UPTMassUpgradeWindow::IsAnyOpen()
 		&& PC && !PC->ShouldShowMouseCursor() && IsUpgradeToolInHands();
@@ -1888,6 +1922,7 @@ static FString PT_NodePurityFile()
 
 void APTSubsystem::ApplyNodePurity()
 {
+	if (IsJoinedClient()) return; // node purity lives on the server
 	PTPerf::FScope PerfScope(PTPerf::NodePurity);
 	UWorld* World = GetWorld();
 	AFGGameState* GS = PT_GetGameState(this);
@@ -2089,6 +2124,7 @@ static void PT_CollectRecipes(TSubclassOf<UFGSchematic> Schematic, TArray<TSubcl
 
 FText APTSubsystem::UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic)
 {
+	if (IsJoinedClient()) return HostOnlyText();
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
 	if (!Manager || !Schematic) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 	const FText Name = UFGSchematic::GetSchematicDisplayName(Schematic);
@@ -2122,6 +2158,7 @@ FText APTSubsystem::UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic)
 
 FText APTSubsystem::UnlockSchematic(TSubclassOf<UFGSchematic> Schematic)
 {
+	if (IsJoinedClient()) return HostOnlyText();
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Manager || !Player || !Schematic) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");

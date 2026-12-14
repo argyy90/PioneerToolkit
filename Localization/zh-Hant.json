@@ -422,5 +422,6 @@
  "ChatPosMiddleLeft": "左中",
  "ChatPosFree": "自由",
  "ChatPosBottomRight": "右下",
- "ChatPosMiddleRight": "右中"
+ "ChatPosMiddleRight": "右中",
+ "T_HostOnly": "多人遊戲中只有房主可以執行此操作"
 }

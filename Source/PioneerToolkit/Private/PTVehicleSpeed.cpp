@@ -108,6 +108,7 @@ bool APTSubsystem::GetVehicleSpeedOption(int32 Index) const
 
 void APTSubsystem::ApplyVehicleSpeed()
 {
+	if (IsJoinedClient()) return; // vehicles are driven by the server
 	const bool bAny = Settings.bVehicleCurveFullSpeed || Settings.bVehicleSlopeFullSpeed || Settings.bTrainCurveFullSpeed || Settings.bTrainSlopeFullSpeed;
 	if (!bAny && VehicleSpeedOriginal.Num() == 0) return;
 

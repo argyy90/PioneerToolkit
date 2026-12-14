@@ -422,5 +422,6 @@
  "ChatPosMiddleLeft": "Lewy środek",
  "ChatPosFree": "Dowolna",
  "ChatPosBottomRight": "Prawy dół",
- "ChatPosMiddleRight": "Prawy środek"
+ "ChatPosMiddleRight": "Prawy środek",
+ "T_HostOnly": "W trybie wieloosobowym może to zrobić tylko host"
 }

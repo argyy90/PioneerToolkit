@@ -422,5 +422,6 @@
  "ChatPosMiddleLeft": "왼쪽 가운데",
  "ChatPosFree": "자유",
  "ChatPosBottomRight": "오른쪽 아래",
- "ChatPosMiddleRight": "오른쪽 가운데"
+ "ChatPosMiddleRight": "오른쪽 가운데",
+ "T_HostOnly": "멀티플레이에서는 호스트만 할 수 있습니다"
 }
