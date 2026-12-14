@@ -118,7 +118,6 @@ void APTSubsystem::BeginPlay()
 		return;
 	}
 	Settings.Load();
-	UPTUpgradeToolDescriptor::Setup(PTStyle::IconTexture(TEXT("massupgrade")));
 	// a save can contain broken belt chains (old upgrade bug, other mods): rebuild them before the first factory tick.
 	// Not on a joined client: its belts arrive from the server bit by bit and only the server may rebuild chains.
 	if (!IsJoinedClient()) PTMassUpgrade::RepairConveyorChains(GetWorld());
@@ -141,8 +140,16 @@ void APTSubsystem::BeginPlay()
 		PTLoc::Apply(Settings.Language);
 		bMenuRebuildPending = true;
 	});
+	// widgets, menu (hundreds of item icons) and game classes are loaded in StartWhenLoaded, once the level is loaded
+}
+
+void APTSubsystem::StartWhenLoaded()
+{
+	bWorldStarted = true;
+	UE_LOG(LogPioneerToolkit, Display, TEXT("World loaded (waited %.1f s for background loading), toolkit starts"), StartWait);
+	UPTUpgradeToolDescriptor::Setup(PTStyle::IconTexture(TEXT("massupgrade")));
 	CreateHud();
-	PrewarmMenu(); // during loading nobody sees the ~80 ms it takes to build
+	PrewarmMenu(); // ~80 ms, right after the loading screen
 }
 
 void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -180,6 +187,14 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	PTMassUpgrade::ProcessDeferredChainDestroys(GetWorld());
 	if (bDedicatedServer) return;
+	if (!bWorldStarted)
+	{
+		// Loading things right away (icons, classes) while the engine still loads the level in the background is a
+		// suspect for the rare loading crash (AsyncLoadingThread, IsAsyncLoadingPackages): wait until it is done
+		StartWait += FApp::GetDeltaTime();
+		if (IsAsyncLoading() && StartWait < 15.f) return;
+		StartWhenLoaded();
+	}
 
 	// FPS (real time, also while paused)
 	const float RealDelta = FApp::GetDeltaTime();

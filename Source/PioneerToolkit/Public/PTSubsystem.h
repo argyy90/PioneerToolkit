@@ -417,6 +417,9 @@ public:
 	void SaveSettings() const { Settings.Save(); }
 
 private:
+	bool bWorldStarted = false; // StartWhenLoaded ran
+	float StartWait = 0.f;
+	void StartWhenLoaded();
 	bool bDedicatedServer = false; // no screen and no local player: toolkit off, only the belt chain guard runs
 	void TickNodeHint(float RealDelta);
 	void TickUpgradeTool();

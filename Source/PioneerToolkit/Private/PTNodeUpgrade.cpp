@@ -95,9 +95,17 @@ APTNodeUpgradeSubsystem* APTNodeUpgradeSubsystem::Get(const UObject* WorldContex
 void APTNodeUpgradeSubsystem::BeginPlay()
 {
 	Super::BeginPlay();
-	UE_LOG(LogPioneerToolkit, Display, TEXT("Node upgrade: %s"), *ReloadCosts());
-	// next frame, after every node and machine started: put the saved purities back
-	GetWorldTimerManager().SetTimerForNextTick(this, &APTNodeUpgradeSubsystem::RestoreAll);
+	// costs (looks through all item classes) and saved purities once the level is fully loaded: no work while the
+	// engine still loads in the background (suspect for the rare loading crash)
+	StartWait = 0.f;
+	GetWorldTimerManager().SetTimer(StartTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+	{
+		StartWait += 0.1f;
+		if (IsAsyncLoading() && StartWait < 15.f) return;
+		GetWorldTimerManager().ClearTimer(StartTimer);
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Node upgrade: %s"), *ReloadCosts());
+		RestoreAll();
+	}), 0.1f, true);
 }
 
 void APTNodeUpgradeSubsystem::PostLoadGame_Implementation(int32 SaveVersion, int32 GameVersion)

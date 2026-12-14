@@ -152,4 +152,6 @@ private:
 	TArray<FCost> Costs;
 	float RefundShare = 0.5f;
 	TMap<FName, TWeakObjectPtr<UClass>> ItemClassCache;
+	FTimerHandle StartTimer;
+	float StartWait = 0.f;
 };
