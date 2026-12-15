@@ -16,6 +16,7 @@
 #include "FGHealthComponent.h"
 #include "Hologram/FGConveyorLiftHologram.h"
 #include "Hologram/FGVehiclePathSegmentHologram.h"
+#include "FGConstructDisqualifier.h"
 #include "WheeledVehicles/FGVehiclePathPreset.h"
 #include "WheeledVehicles/FGVehiclePathValidation.h"
 #include "Components/SplineComponent.h"
@@ -303,78 +304,84 @@ void FPTGameAccess::InstallLongPathHologramHook()
 	// anyway, so a long hologram is checked the same way: piece by piece. A real problem in a piece stays red.
 	SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGVehiclePathSegmentHologram::CheckValidPlacement, GetMutableDefault<AFGVehiclePathSegmentHologram>(), [](AFGVehiclePathSegmentHologram* Self)
 	{
-		const float NormalMax = GPTLongPathNormalMax;
-		if (!Self || NormalMax <= 100.f) return;
-		FVehiclePathValidationInfo& Info = Self->mCurrentPathValidationInfo;
-		if (Info.Result == EVehiclePathValidationResult::Valid || Info.Result == EVehiclePathValidationResult::InvalidShape) return;
-		const USplineComponent* Spline = Self->mPathSplineComponent;
-		const UFGVehiclePathPreset* Preset = Self->mCurrentPathValidationVehicleClass;
-		if (!Spline || !Preset) return;
-		const float Length = Spline->GetSplineLength();
-		if (Length <= NormalMax + 50.f) return;
-
-		// same piece length as the split after building
-		const int32 Pieces = FMath::CeilToInt(Length / NormalMax);
-		const float Piece = Length / Pieces;
-		const FVector Start = Spline->GetLocationAtDistanceAlongSpline(0.f, ESplineCoordinateSpace::World);
-		const FVector End = Spline->GetLocationAtDistanceAlongSpline(Length, ESplineCoordinateSpace::World);
-
-		// the hologram is checked every frame: same shape as last time -> same answer
-		static FVector LastStart = FVector::ZeroVector, LastEnd = FVector::ZeroVector;
-		static float LastLength = -1.f;
-		static const UFGVehiclePathPreset* LastPreset = nullptr;
-		static bool bLastValid = false;
-		static float LastVirtual = 0.f;
-		bool bValid = true;
-		float Virtual = 0.f;
-		if (FMath::IsNearlyEqual(LastLength, Length, 1.f) && LastStart.Equals(Start, 1.f) && LastEnd.Equals(End, 1.f) && LastPreset == Preset)
-		{
-			bValid = bLastValid;
-			Virtual = LastVirtual;
-		}
-		else
-		{
-			// outer = the hologram: the check traces in its world (not registered, so local = world space)
-			USplineComponent* Part = NewObject<USplineComponent>(Self, NAME_None, RF_Transient);
-			for (int32 i = 0; i < Pieces && bValid; ++i)
-			{
-				// points every meter along this piece of the hologram's spline
-				TArray<FVector> Points;
-				const float From = i * Piece;
-				const float To = FMath::Min(Length, (i + 1) * Piece);
-				const int32 Steps = FMath::Max(1, FMath::CeilToInt((To - From) / 100.f));
-				for (int32 s = 0; s <= Steps; ++s)
-				{
-					Points.Add(Spline->GetLocationAtDistanceAlongSpline(FMath::Lerp(From, To, (float)s / Steps), ESplineCoordinateSpace::World));
-				}
-				Part->SetSplinePoints(Points, ESplineCoordinateSpace::World, true);
-				const FVehiclePathValidationInfo PartInfo = UFGVehiclePathValidation::ValidateVehiclePathSegment(Part, Preset->mPathValidationConfig, 0.f);
-				if (PartInfo.Result != EVehiclePathValidationResult::Valid) bValid = false;
-				Virtual += PartInfo.VirtualPathLength;
-			}
-			Part->MarkAsGarbage();
-			LastStart = Start; LastEnd = End; LastLength = Length; LastPreset = Preset; bLastValid = bValid; LastVirtual = Virtual;
-		}
-		if (!bValid) return; // a real problem in one of the pieces: stays red
-
-		// every piece is fine: no vehicle check complaint (other disqualifiers, e.g. "too long", stay)
-		Info.Result = EVehiclePathValidationResult::Valid;
-		Info.SplineValidationFailDistance = 0.f;
-		Info.VirtualPathLength = Virtual;
-		TArray<TSubclassOf<UFGConstructDisqualifier>> Keep;
-		for (const TSubclassOf<UFGConstructDisqualifier>& D : Self->mConstructDisqualifiers)
-		{
-			bool bFromCheck = false;
-			for (const TPair<EVehiclePathValidationResult, TSubclassOf<UFGConstructDisqualifier>>& Pair : Self->mPathValidationResultToDisqualifier)
-			{
-				if (Pair.Value == D && Pair.Key != EVehiclePathValidationResult::InvalidShape) { bFromCheck = true; break; }
-			}
-			if (!bFromCheck) Keep.Add(D);
-		}
-		Self->ResetConstructDisqualifiers();
-		for (const TSubclassOf<UFGConstructDisqualifier>& D : Keep) Self->AddConstructDisqualifier(D);
-		Self->UpdateHologramVisualState();
-		Self->UpdatePathVisualizationHandle();
+		FPTGameAccess::CheckLongPathHologram(Self);
 	});
 #endif
+}
+
+void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
+{
+	const float NormalMax = GPTLongPathNormalMax;
+	if (!Self || NormalMax <= 100.f) return;
+	FVehiclePathValidationInfo& Info = Self->mCurrentPathValidationInfo;
+	if (Info.Result == EVehiclePathValidationResult::Valid || Info.Result == EVehiclePathValidationResult::InvalidShape) return;
+	const USplineComponent* Spline = Self->mPathSplineComponent;
+	const UFGVehiclePathPreset* Preset = Self->mCurrentPathValidationVehicleClass;
+	if (!Spline || !Preset) return;
+	const float Length = Spline->GetSplineLength();
+	if (Length <= NormalMax + 50.f) return;
+
+	// same piece length as the split after building
+	const int32 Pieces = FMath::CeilToInt(Length / NormalMax);
+	const float Piece = Length / Pieces;
+	const FVector Start = Spline->GetLocationAtDistanceAlongSpline(0.f, ESplineCoordinateSpace::World);
+	const FVector End = Spline->GetLocationAtDistanceAlongSpline(Length, ESplineCoordinateSpace::World);
+
+	// the hologram is checked every frame: same shape as last time -> same answer
+	static FVector LastStart = FVector::ZeroVector;
+	static FVector LastEnd = FVector::ZeroVector;
+	static float LastLength = -1.f;
+	static const UFGVehiclePathPreset* LastPreset = nullptr;
+	static bool bLastValid = false;
+	static float LastVirtual = 0.f;
+	bool bValid = true;
+	float Virtual = 0.f;
+	if (FMath::IsNearlyEqual(LastLength, Length, 1.f) && LastStart.Equals(Start, 1.f) && LastEnd.Equals(End, 1.f) && LastPreset == Preset)
+	{
+		bValid = bLastValid;
+		Virtual = LastVirtual;
+	}
+	else
+	{
+		// outer = the hologram: the check traces in its world (not registered, so local = world space)
+		USplineComponent* Part = NewObject<USplineComponent>(Self, NAME_None, RF_Transient);
+		for (int32 i = 0; i < Pieces && bValid; ++i)
+		{
+			// points every meter along this piece of the hologram's spline
+			TArray<FVector> Points;
+			const float From = i * Piece;
+			const float To = FMath::Min(Length, (i + 1) * Piece);
+			const int32 Steps = FMath::Max(1, FMath::CeilToInt((To - From) / 100.f));
+			for (int32 s = 0; s <= Steps; ++s)
+			{
+				Points.Add(Spline->GetLocationAtDistanceAlongSpline(FMath::Lerp(From, To, (float)s / Steps), ESplineCoordinateSpace::World));
+			}
+			Part->SetSplinePoints(Points, ESplineCoordinateSpace::World, true);
+			const FVehiclePathValidationInfo PartInfo = UFGVehiclePathValidation::ValidateVehiclePathSegment(Part, Preset->mPathValidationConfig, 0.f);
+			if (PartInfo.Result != EVehiclePathValidationResult::Valid) bValid = false;
+			Virtual += PartInfo.VirtualPathLength;
+		}
+		Part->MarkAsGarbage();
+		LastStart = Start; LastEnd = End; LastLength = Length; LastPreset = Preset; bLastValid = bValid; LastVirtual = Virtual;
+	}
+	if (!bValid) return; // a real problem in one of the pieces: stays red
+
+	// every piece is fine: no vehicle check complaint (other disqualifiers, e.g. "too long", stay)
+	Info.Result = EVehiclePathValidationResult::Valid;
+	Info.SplineValidationFailDistance = 0.f;
+	Info.VirtualPathLength = Virtual;
+	TArray<TSubclassOf<UFGConstructDisqualifier>> Keep;
+	for (const TSubclassOf<UFGConstructDisqualifier>& D : Self->mConstructDisqualifiers)
+	{
+		bool bFromCheck = false;
+		for (const TPair<EVehiclePathValidationResult, TSubclassOf<UFGConstructDisqualifier>>& Pair : Self->mPathValidationResultToDisqualifier)
+		{
+			if (Pair.Value == D && Pair.Key != EVehiclePathValidationResult::InvalidShape) { bFromCheck = true; break; }
+		}
+		if (!bFromCheck) Keep.Add(D);
+	}
+	Self->ResetConstructDisqualifiers();
+	for (const TSubclassOf<UFGConstructDisqualifier>& D : Keep) Self->AddConstructDisqualifier(D);
+	Self->UpdateHologramVisualState();
+	Self->UpdatePathVisualizationHandle();
 }

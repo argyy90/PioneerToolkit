@@ -57,4 +57,6 @@ public:
 	static void InstallLiftHologramMeshHook();
 	/** long vehicle path holograms: checked in pieces of the normal length (the pieces it is split into) */
 	static void InstallLongPathHologramHook();
+	/** the check itself (outside the hook macro: commas in a lambda break the macro) */
+	static void CheckLongPathHologram(class AFGVehiclePathSegmentHologram* Self);
 };
