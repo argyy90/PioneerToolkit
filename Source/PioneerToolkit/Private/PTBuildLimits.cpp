@@ -32,6 +32,7 @@ void APTSubsystem::SetBeltLengthUnlimited(bool bEnable)
 	Settings.bBeltLengthUnlimited = bEnable;
 	Settings.Save();
 	ApplyBeltLength();
+	if (bEnable) MarkCheck(PathSplitCheckFrame); // long vehicle paths that are already there
 }
 
 void APTSubsystem::ApplyBeltLength()
@@ -178,10 +179,10 @@ void APTSubsystem::TickStubbyLifts()
 // Long vehicle paths: the game's path drawing only works for segments up to its normal length (100 m), longer ones
 // are drawn red although they are valid and driven fine. So a longer segment that was just built is split by the
 // game's own Split into equal pieces of at most that length: same path, normal colors, normal pathfinding.
-void APTSubsystem::TickLongPathSplit()
+bool APTSubsystem::TickLongPathSplit()
 {
 	UWorld* World = GetWorld();
-	if (!World || !HasAuthority()) return;
+	if (!World || !HasAuthority()) return false;
 	// normal maximum of the game (the value before we raised it), 100 m if unknown
 	float MaxLen = 10000.f;
 	for (const TPair<TWeakObjectPtr<UObject>, float>& Pair : BeltLengthOriginal)
@@ -192,13 +193,14 @@ void APTSubsystem::TickLongPathSplit()
 	static const FBoolProperty* LegacyProp = FindFProperty<FBoolProperty>(AFGVehiclePathSegment::StaticClass(), TEXT("mIsLegacyPath"));
 
 	TArray<AFGVehiclePathSegment*> TooLong;
+	bool bWaiting = false;
 	for (TActorIterator<AFGVehiclePathSegment> It(World); It; ++It)
 	{
 		AFGVehiclePathSegment* Segment = *It;
 		const USplineComponent* Spline = IsValid(Segment) ? Segment->GetSplineComponent() : nullptr;
 		if (!Spline || Spline->GetSplineLength() <= MaxLen + 50.f) continue;
 		if (LegacyProp && LegacyProp->GetPropertyValue_InContainer(Segment)) continue; // converted old routes: leave them
-		if (Segment->GetVehicles().Num() > 0) continue; // a vehicle is on it right now: later
+		if (Segment->GetVehicles().Num() > 0) { bWaiting = true; continue; } // a vehicle is on it right now: later
 		TooLong.Add(Segment);
 	}
 	for (AFGVehiclePathSegment* Segment : TooLong)
@@ -221,4 +223,5 @@ void APTSubsystem::TickLongPathSplit()
 		}
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Long vehicle path: %.0f m split into %d pieces of %.0f m"), Length / 100.f, Done + 1, Piece / 100.f);
 	}
+	return bWaiting;
 }

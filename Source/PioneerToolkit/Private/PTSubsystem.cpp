@@ -93,6 +93,10 @@ void PT_CreateChat(APTSubsystem* Self, UGameViewportClient* Viewport, TSharedPtr
 #include "Resources/FGResourceNodeFrackingCore.h"
 #include "Resources/FGResourceDescriptorGeyser.h"
 #include "UI/SPTHud.h"
+#include "Hologram/FGHologram.h"
+#include "Equipment/FGHoverPack.h"
+#include "FGVehicle.h"
+#include "WheeledVehicles/FGVehiclePathSegment.h"
 #include "UI/SPTMenu.h"
 
 extern bool GPTOwnChatActive; // PTGameAccess.cpp
@@ -132,6 +136,23 @@ void APTSubsystem::BeginPlay()
 		PTPerf::FScope PerfScope(PTPerf::PostTick);
 		if (World == GetWorld()) EnforceGameChatHidden();
 	});
+	// event checks (instead of timers): new hoverpacks, holograms, vehicle paths, vehicles and resource nodes.
+	// Only a mark is set here (no work while the world is still loading); the check itself runs in Tick.
+	if (UWorld* World = GetWorld())
+	{
+		ActorSpawnedHandle = World->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* Actor) { OnWorldActorSpawned(Actor); }));
+	}
+	// resource nodes are level actors: they come with their part of the map when it is streamed in, without a spawn
+	LevelAddedHandle = FWorldDelegates::LevelAddedToWorld.AddWeakLambda(this, [this](ULevel*, UWorld* World)
+	{
+		if (World == GetWorld()) MarkCheck(ResourceRevealCheckFrame);
+	});
+	// everything once after the start (saved toggles, things loaded with the save)
+	MarkCheck(HoverpackCheckFrame);
+	MarkCheck(HologramCheckFrame);
+	MarkCheck(PathSplitCheckFrame);
+	MarkCheck(VehicleSpeedCheckFrame);
+	MarkCheck(ResourceRevealCheckFrame);
 	// menu language: our texts in the chosen language (the game keeps its own)
 	PTLoc::Apply(Settings.Language);
 	// the game's language changed (options): Unreal reloads all texts, so ours go in again
@@ -176,6 +197,8 @@ void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	if (bGameSpeedActive) { bGameSpeedActive = false; ApplyGameSpeed(); }
 	FWorldDelegates::OnWorldPostActorTick.Remove(PostActorTickHandle);
+	FWorldDelegates::LevelAddedToWorld.Remove(LevelAddedHandle);
+	if (UWorld* World = GetWorld()) World->RemoveOnActorSpawnedHandler(ActorSpawnedHandle);
 	RemoveHud();
 	Super::EndPlay(EndPlayReason);
 }
@@ -317,12 +340,6 @@ void APTSubsystem::Tick(float DeltaSeconds)
 
 	UpdateNoClip();
 	TickPlayerExtras();
-	ResourceRevealTimer -= RealDelta;
-	if (ResourceRevealTimer <= 0.f)
-	{
-		ResourceRevealTimer = 5.f;
-		if (Settings.bShowResourcesOnMap) ApplyResourceReveal(); // nodes that were loaded in since
-	}
 	WeatherTimer -= RealDelta;
 	if (WeatherTimer <= 0.f)
 	{
@@ -338,22 +355,10 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	TickInf();
 	TickNodeHint(RealDelta);
 	TickUpgradeTool();
-	LengthHologramTimer -= RealDelta;
-	if (LengthHologramTimer <= 0.f)
-	{
-		LengthHologramTimer = 0.1f;
-		if (Settings.bBeltLengthUnlimited) TickLengthHolograms(); // a lift hologram gets its limit when it is made
-		if (Settings.bStubbyLifts) TickStubbyLifts();
-		PathSplitTimer -= 0.1f;
-		if (PathSplitTimer <= 0.f) { PathSplitTimer = 0.5f; if (Settings.bBeltLengthUnlimited) TickLongPathSplit(); }
-	}
+	RunEventChecks(RealDelta);
 	if (bMenuRebuildPending) RebuildMenuNow(); // language changed
-	HoverRangeTimer -= RealDelta;
-	if (HoverRangeTimer <= 0.f)
-	{
-		HoverRangeTimer = 1.f;
-		if (Settings.bHoverpackRange) ApplyHoverpackRange(); // hoverpacks equipped since
-	}
+	// kept as a timer: these look at classes and tables of the game, and there is no safe event for "a class was
+	// loaded" or "the sink built its table" (reacting inside the engine's loading is what the rare loading crash is about)
 	SinkTimer -= RealDelta;
 	if (SinkTimer <= 0.f)
 	{
@@ -361,7 +366,6 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		if (Settings.bSinkEverything) ApplySinkEverything(); // the table is built a bit after loading
 		if (Settings.bSinkEverything || Settings.bTrashEverything) ApplyDiscardOverride(); // items loaded since
 		if (Settings.bBeltLengthUnlimited) ApplyBeltLength(); // hologram classes loaded since
-		ApplyVehicleSpeed(); // vehicles built or loaded since (nothing to do when all options are off)
 	}
 	TickCollectibles(RealDelta);
 	ProcessChat();
@@ -399,6 +403,53 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	}
 
 	if (!HudContainer.IsValid()) CreateHud();
+}
+
+// ---------------------------------------------------------------- event checks
+
+void APTSubsystem::MarkCheck(uint64& MarkFrame)
+{
+	MarkFrame = FMath::Max<uint64>(GFrameCounter, 1);
+}
+
+bool APTSubsystem::IsCheckDue(uint64& MarkFrame)
+{
+	if (MarkFrame == 0 || GFrameCounter <= MarkFrame) return false;
+	MarkFrame = 0;
+	return true;
+}
+
+void APTSubsystem::OnWorldActorSpawned(AActor* Actor)
+{
+	// only marks (cheap: this runs for every actor that is spawned, also thousands while a save loads)
+	if (!Actor) return;
+	if (Actor->IsA<AFGHologram>()) MarkCheck(HologramCheckFrame); // a lift hologram gets its limits when it is made
+	else if (Actor->IsA<AFGHoverPack>()) MarkCheck(HoverpackCheckFrame); // hoverpack equipped
+	else if (Actor->IsA<AFGVehiclePathSegment>()) MarkCheck(PathSplitCheckFrame); // vehicle path built
+	else if (Actor->IsA<AFGVehicle>()) MarkCheck(VehicleSpeedCheckFrame); // vehicle / train built or loaded
+	else if (Actor->IsA<AFGResourceNodeBase>()) MarkCheck(ResourceRevealCheckFrame);
+}
+
+void APTSubsystem::RunEventChecks(float RealDelta)
+{
+	if (IsCheckDue(HologramCheckFrame))
+	{
+		if (Settings.bBeltLengthUnlimited) TickLengthHolograms();
+		if (Settings.bStubbyLifts) TickStubbyLifts();
+	}
+	if (IsCheckDue(HoverpackCheckFrame) && Settings.bHoverpackRange) ApplyHoverpackRange();
+	if (IsCheckDue(VehicleSpeedCheckFrame)) ApplyVehicleSpeed(); // nothing to do when all options are off
+	if (IsCheckDue(ResourceRevealCheckFrame) && Settings.bShowResourcesOnMap) ApplyResourceReveal();
+	// long vehicle paths: a segment with a vehicle on it is split later, so this one is tried again every 0.5 s until done
+	if (PathSplitCheckFrame != 0)
+	{
+		PathSplitTimer -= RealDelta;
+		if (PathSplitTimer <= 0.f && IsCheckDue(PathSplitCheckFrame))
+		{
+			PathSplitTimer = 0.5f;
+			if (Settings.bBeltLengthUnlimited && TickLongPathSplit()) MarkCheck(PathSplitCheckFrame);
+		}
+	}
 }
 
 bool APTSubsystem::IsJoinedClient() const

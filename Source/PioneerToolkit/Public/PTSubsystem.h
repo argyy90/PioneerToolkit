@@ -198,7 +198,6 @@ public:
 	/** belt hologram length limit (PTBuildLimits.cpp) */
 	void ApplyBeltLength();
 	void TickLengthHolograms();
-	float LengthHologramTimer = 0.f;
 	void SetTrashEverything(bool bEnable);
 	/** every item discardable while "sink everything" or "trash everything" is on */
 	void ApplyDiscardOverride();
@@ -533,7 +532,6 @@ private:
 	TSet<TWeakObjectPtr<class AFGResourceNodeBase>> RevealedNodes;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UTexture2D>> ResourceIcons;
-	float ResourceRevealTimer = 0.f;
 
 	/** by actor guid, from the game's scannable subsystem */
 	TMap<FString, FPTCollectible> Collectibles;
@@ -598,8 +596,8 @@ private:
 	TMap<TWeakObjectPtr<UObject>, float> BeltLengthOriginal;
 	/** power wire class defaults: original max length / max power tower length */
 	TMap<TWeakObjectPtr<UClass>, FVector2f> WireLengthOriginal;
-	/** long vehicle paths: split into pieces of the game's normal length (drawn correctly) */
-	void TickLongPathSplit();
+	/** long vehicle paths: split into pieces of the game's normal length (drawn correctly); true = one has a vehicle on it, try again later */
+	bool TickLongPathSplit();
 	float PathSplitTimer = 0.f;
 	/** stubby lifts: lift holograms that got the short minimum, with their original minimum */
 	TMap<TWeakObjectPtr<class AFGConveyorLiftHologram>, float> StubbyLiftOriginal;
@@ -620,7 +618,21 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UCurveFloat>> VehicleCurveKeepAlive;
 	float SinkTimer = 0.f;
-	float HoverRangeTimer = 0.f;
+	// Event checks instead of timers: when an actor of interest appears (spawned, or its level streamed in), the matching
+	// check is marked with the frame number and runs once in a later frame (the new actor is fully set up by then).
+	// 0 = nothing to do.
+	FDelegateHandle ActorSpawnedHandle;
+	FDelegateHandle LevelAddedHandle;
+	void OnWorldActorSpawned(AActor* Actor);
+	uint64 HoverpackCheckFrame = 0;
+	uint64 HologramCheckFrame = 0;
+	uint64 PathSplitCheckFrame = 0;
+	uint64 VehicleSpeedCheckFrame = 0;
+	uint64 ResourceRevealCheckFrame = 0;
+	/** true once (and resets the mark) when the marked frame is over */
+	static bool IsCheckDue(uint64& MarkFrame);
+	static void MarkCheck(uint64& MarkFrame);
+	void RunEventChecks(float RealDelta);
 	bool bMenuRebuildPending = false;
 	void RebuildMenuNow();
 	FDelegateHandle CultureChangedHandle;
