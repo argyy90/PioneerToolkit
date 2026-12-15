@@ -436,8 +436,7 @@ void SPTDoggo::PlayHello()
 	if (UWorld* World = TargetWorld.Get())
 		if (APlayerController* PC = World->GetFirstPlayerController())
 			On = PC->GetPawn() ? static_cast<const AActor*>(PC->GetPawn()) : static_cast<const AActor*>(PC);
-	const int32 Id = On ? HelloSound->PostOnActor(On, FOnAkPostEventCallback(), 0, false) : 0;
-	UE_LOG(LogPioneerToolkit, Display, TEXT("Easter egg: doggo sound on %s, playing id %d"), On ? *On->GetName() : TEXT("nothing"), Id);
+	if (On) HelloSound->PostOnActor(On, FOnAkPostEventCallback(), 0, false);
 }
 
 void SPTDoggo::StartPlaying()
