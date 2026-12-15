@@ -13,6 +13,7 @@ class USkeletalMeshComponent;
 class USceneCaptureComponent2D;
 class UTextureRenderTarget2D;
 class UAnimSequenceBase;
+class UAkAudioEvent;
 
 /** Easter egg: a Lizard Doggo walks in along the bottom edge of the menu, stops, looks at the player and walks out on the right.
     On the first play the game's own 3D model and animations (Walk, Idle_attention) are rendered once into small pictures
@@ -89,6 +90,11 @@ private:
 	int32 NumWalk = 0, NumTurn = 0, NumLook = 0;
 	float WalkFps = 20.f;
 	FVector2f FrameSize = FVector2f(1.f, 1.f);
+
+	// the doggo's friendly sound, played once when it looks at the player (not positional)
+	TStrongObjectPtr<UAkAudioEvent> HelloSound;
+	bool bHelloPlayed = false;
+	void PlayHello();
 
 	// icon fallback
 	TStrongObjectPtr<UTexture2D> IconTexture;

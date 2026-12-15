@@ -2,6 +2,8 @@
 
 #include "PTLog.h"
 #include "Animation/AnimSequenceBase.h"
+#include "AkAudioEvent.h"
+#include "AkGameplayStatics.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
@@ -27,6 +29,7 @@ namespace
 	const TCHAR* DoggoMeshPath = TEXT("/Game/FactoryGame/Character/Creature/Wildlife/SpaceRabbit/Mesh/SpaceRabbit.SpaceRabbit");
 	const TCHAR* DoggoWalkPath = TEXT("/Game/FactoryGame/Character/Creature/Wildlife/SpaceRabbit/Animation/Walk.Walk");
 	const TCHAR* DoggoLookPath = TEXT("/Game/FactoryGame/Character/Creature/Wildlife/SpaceRabbit/Animation/Idle_attention.Idle_attention");
+	const TCHAR* DoggoHelloPath = TEXT("/Game/WwiseAudio/Events/Character/Wildlife/SpaceBunny/Play_E_SpaceBunny_VO_Friendly.Play_E_SpaceBunny_VO_Friendly");
 
 	// icon fallback: which way the doggo looks in the icon (true = to the left)
 	constexpr bool bDoggoIconLooksLeft = true;
@@ -83,6 +86,7 @@ void SPTDoggo::Play(UWorld* World)
 	Paths.Add(FSoftObjectPath(DoggoWalkPath));
 	Paths.Add(FSoftObjectPath(DoggoLookPath));
 	Paths.Add(FSoftObjectPath(DoggoIconPath));
+	Paths.Add(FSoftObjectPath(DoggoHelloPath));
 	UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths, FStreamableDelegate::CreateSP(this, &SPTDoggo::OnAssetsLoaded));
 }
 
@@ -95,6 +99,8 @@ void SPTDoggo::OnAssetsLoaded()
 		IconBrush.ImageSize = FVector2D(DoggoIconSize, DoggoIconSize);
 		IconBrush.DrawAs = ESlateBrushDrawType::Image;
 	}
+	HelloSound.Reset(Cast<UAkAudioEvent>(FSoftObjectPath(DoggoHelloPath).ResolveObject()));
+	if (!HelloSound.IsValid()) UE_LOG(LogPioneerToolkit, Warning, TEXT("Easter egg: Lizard Doggo sound not found: %s"), DoggoHelloPath);
 	MeshAsset.Reset(Cast<USkeletalMesh>(FSoftObjectPath(DoggoMeshPath).ResolveObject()));
 	WalkAnim.Reset(Cast<UAnimSequenceBase>(FSoftObjectPath(DoggoWalkPath).ResolveObject()));
 	LookAnim.Reset(Cast<UAnimSequenceBase>(FSoftObjectPath(DoggoLookPath).ResolveObject()));
@@ -421,9 +427,17 @@ void SPTDoggo::StartIconFallback()
 	StartPlaying();
 }
 
+void SPTDoggo::PlayHello()
+{
+	bHelloPlayed = true;
+	// no actor: Wwise plays it as an ambient sound, the same from both sides (like a UI sound)
+	if (HelloSound.IsValid()) UAkGameplayStatics::PostEvent(HelloSound.Get(), nullptr, 0, FOnAkPostEventCallback());
+}
+
 void SPTDoggo::StartPlaying()
 {
 	Stage = EStage::Playing;
+	bHelloPlayed = false;
 	StartTime = FSlateApplication::Get().GetCurrentTime();
 	EnsureTimer();
 	Invalidate(EInvalidateWidgetReason::Paint);
@@ -461,6 +475,9 @@ EActiveTimerReturnType SPTDoggo::OnTimer(double InCurrentTime, float InDeltaTime
 	else if (Stage == EStage::Playing)
 	{
 		const double PlayLength = Mode == EMode::Model ? DoggoModelTotal : DoggoIconTotal;
+		// sound once, when it turns to the player
+		const double HelloAt = Mode == EMode::Model ? DoggoModelIn + DoggoModelTurn * 0.5 : DoggoIconIn;
+		if (!bHelloPlayed && Now - StartTime >= HelloAt) PlayHello();
 		if (Now - StartTime >= PlayLength) Stage = EStage::Idle;
 		Invalidate(EInvalidateWidgetReason::Paint); // the last call clears the final picture
 	}

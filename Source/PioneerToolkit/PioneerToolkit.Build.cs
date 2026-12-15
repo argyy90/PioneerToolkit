@@ -27,7 +27,8 @@ public class PioneerToolkit : ModuleRules
 			"EnhancedInput",
 			"NetCore",
 			"GameplayTags",
-			"Json", "JsonUtilities"
+			"Json", "JsonUtilities",
+			"AkAudio" // Wwise: game sounds (easter egg)
 		});
 
 		PublicDependencyModuleNames.AddRange(new string[] { "DummyHeaders" });
