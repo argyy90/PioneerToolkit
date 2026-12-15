@@ -15,6 +15,9 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Unlimited length now also covers railways: drag out up to 1 km at once, the track is split into normal pieces right after building so trains, pathfinding and power work as usual
 - Unlimited length: a Types button opens a side panel to turn belts, pipes, lifts, power wires, vehicle paths and railways on or off one by one; at least one always stays on
 
+**Improvements**
+- Unlimited length: shorter switch name and short, clear descriptions in its Types panel and info text
+
 **Bug fixes**
 - Vehicle paths longer than 100 m (Unlimited length): the hologram no longer turns red just because of its length; real problems (too sharp curves, no floor, obstacles) still show red
 - Stubby lifts: the shortest lift built downward now shows its full hologram (before, the lower half was missing)
