@@ -603,10 +603,23 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 
 TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip)
 {
-	return SNew(SButton)
+	// no per-frame bindings: the colors are set once here and changed by RefreshToggles (click, menu shown, 4x per second while open)
+	const int32 Index = ToggleVisuals.AddDefaulted();
+	FToggleVisual& Visual = ToggleVisuals[Index];
+	Visual.Getter = Getter;
+	Visual.bShown = Getter();
+	TSharedPtr<SBorder> Box;
+	TSharedPtr<STextBlock> Text;
+
+	TSharedRef<SWidget> Result = SNew(SButton)
 		.ButtonStyle(&FlatButton())
 		.ToolTipText(Tooltip.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Tooltip))
-		.OnClicked_Lambda([Getter, Setter]() { Setter(!Getter()); return FReply::Handled(); })
+		.OnClicked_Lambda([this, Index, Getter, Setter]()
+		{
+			Setter(!Getter());
+			RefreshToggle(Index, true);
+			return FReply::Handled();
+		})
 		[
 			SNew(SBox)
 			.Padding(FMargin(0.f, 4.f))
@@ -616,10 +629,10 @@ TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Ge
 				[
 					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
 					[
-						SNew(SBorder)
+						SAssignNew(Box, SBorder)
 						.BorderImage(White())
 						.Padding(0.f)
-						.BorderBackgroundColor_Lambda([this, Getter]() { return FSlateColor(Getter() ? GetAccent() : ControlBg); })
+						.BorderBackgroundColor(FSlateColor(Visual.bShown ? GetAccent() : ControlBg))
 						[
 							SNew(SBox).WidthOverride(9.f).HeightOverride(9.f)
 						]
@@ -627,13 +640,35 @@ TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Ge
 				]
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
-					FitText(SNew(STextBlock)
+					FitText(SAssignNew(Text, STextBlock)
 					.Text(Label)
 					.Font(Font(10))
-					.ColorAndOpacity_Lambda([Getter]() { return FSlateColor(Getter() ? TextTitle : TextNormal); }), HAlign_Left)
+					.ColorAndOpacity(FSlateColor(Visual.bShown ? TextTitle : TextNormal)), HAlign_Left)
 				]
 			]
 		];
+	Visual.Box = Box;
+	Visual.Text = Text;
+	Visual.Accent = GetAccent();
+	return Result;
+}
+
+void SPTMenu::RefreshToggle(int32 Index, bool bForce)
+{
+	if (!ToggleVisuals.IsValidIndex(Index)) return;
+	FToggleVisual& Visual = ToggleVisuals[Index];
+	const bool bOn = Visual.Getter ? Visual.Getter() : false;
+	const FLinearColor Accent = GetAccent();
+	if (!bForce && bOn == Visual.bShown && Accent.Equals(Visual.Accent)) return;
+	Visual.bShown = bOn;
+	Visual.Accent = Accent;
+	if (TSharedPtr<SBorder> Box = Visual.Box.Pin()) Box->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
+	if (TSharedPtr<STextBlock> Text = Visual.Text.Pin()) Text->SetColorAndOpacity(FSlateColor(bOn ? TextTitle : TextNormal));
+}
+
+void SPTMenu::RefreshToggles()
+{
+	for (int32 i = 0; i < ToggleVisuals.Num(); ++i) RefreshToggle(i, false);
 }
 
 TSharedRef<SWidget> SPTMenu::MakeButton(const FText& Label, TFunction<void()> OnClick)
@@ -817,6 +852,8 @@ bool SPTMenu::IsStale() const
 
 void SPTMenu::OnMenuShown()
 {
+	RefreshToggles(); // switches can change while the menu is closed (keys, favorites bar)
+	NextToggleRefresh = FPlatformTime::Seconds() + 0.25;
 	// lists that can change while the menu is closed: the teleport list follows its revision in Tick,
 	// the item grid shows favorites first
 	if (const APTSubsystem* S = Sub())
@@ -1815,6 +1852,12 @@ void SPTMenu::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime
 		if (S->GetTeleportRevision() != TeleportBuiltRevision) RebuildTeleportList();
 	}
 	if (PendingDeleteTeleport != -1 && FPlatformTime::Seconds() - PendingDeleteTime > 3.0) PendingDeleteTeleport = -1;
+	// switches changed from outside the menu (keys, favorites bar, the game) while it is open
+	if (FPlatformTime::Seconds() >= NextToggleRefresh)
+	{
+		NextToggleRefresh = FPlatformTime::Seconds() + 0.25;
+		RefreshToggles();
+	}
 }
 
 void SPTMenu::RebuildItemGrid()

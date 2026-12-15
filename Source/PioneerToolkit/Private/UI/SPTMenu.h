@@ -69,6 +69,19 @@ private:
 	double MassUpgradeResultTime = -100.0;
 	void ShowMassUpgradeResult(const FText& Text) { MassUpgradeResult = Text; MassUpgradeResultTime = FPlatformTime::Seconds(); }
 	TSharedRef<SWidget> MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip = FText::GetEmpty());
+	/** switch colors: set when the state changes instead of asked every frame */
+	struct FToggleVisual
+	{
+		TFunction<bool()> Getter;
+		TWeakPtr<class SBorder> Box;
+		TWeakPtr<class STextBlock> Text;
+		FLinearColor Accent = FLinearColor::Black;
+		bool bShown = false;
+	};
+	TArray<FToggleVisual> ToggleVisuals;
+	double NextToggleRefresh = 0.0;
+	void RefreshToggle(int32 Index, bool bForce);
+	void RefreshToggles();
 	TSharedRef<SWidget> MakeButton(const FText& Label, TFunction<void()> OnClick);
 	TSharedRef<SWidget> MakeLabeledButton(const FText& Label, const FText& ButtonText, TFunction<void()> OnClick);
 	/** "Button width" / "Button height" sliders of an on-screen bar (50 - 200 %) */
