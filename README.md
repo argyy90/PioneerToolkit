@@ -2,38 +2,124 @@
 
 # Pioneer Toolkit
 
-All-in-one cheat and utility menu for **Satisfactory** (single player only).
-Open the menu in game with **Insert** (or type `!menu` in the chat).
+All-in-one cheat and utility menu for **Satisfactory**. Everything is switched on and off in one in-game menu – nothing is active until you turn it on.
 Built with the Satisfactory Mod Loader (SML 3.12, Unreal Engine 5.6 CSS).
 
-## Features (overview)
+**Install:** with the [Satisfactory Mod Manager](https://smm.ficsit.app/) from [ficsit.app](https://ficsit.app/), or download the zip from [Releases](https://github.com/argyy90/PioneerToolkit/releases).
 
-- **Movement:** fly (double-tap Space), no clip, fly speed presets (editable), on-screen fly bar, hoverpack range 500 m
-- **Player:** invincible, heal me, no fall damage, no radiation, no ammo, one hit kill, health bars for creatures
-- **Factory:** no cost / no power / no fuel, unlimited belt / pipe / lift / wire / vehicle path length, stubby lifts,
-  fill and trash buttons in machine windows, all nodes pure, node upgrade, mass upgrade tool
-- **Vehicles:** full speed in curves and uphill for self-driving vehicles and trains
-- **Research:** no research time, unlock / unresearch from a browser
-- **Items:** give items, favorites bar (sortable)
-- **World / Display:** teleports (sortable), game speed, time of day, weather, no fog, resources and collectibles on the map,
-  time bar, FPS, stopwatch, performance graph with log
-- **Chat:** own chat window with history and commands (`!menu`, `!fly`, `!tp`, `!speed`, ...)
-- **Keys:** all main actions can be bound in Settings
-- **Languages:** 13 languages, follows the game language automatically or pick one with the flag next to X
+**Getting started:** press **Insert** in game to open the menu (the key can be changed under *Settings → Keys*). You can also type `!menu` in the chat.
 
-## Screenshots
+What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 
-<img src="docs/screenshots/factory.png" width="420" alt="Factory">
-<img src="docs/screenshots/movement.png" width="420" alt="Movement and player">
-<img src="docs/screenshots/teleports.png" width="420" alt="Teleports">
-<img src="docs/screenshots/research.png" width="420" alt="Research">
-<img src="docs/screenshots/items.png" width="420" alt="Items">
-<img src="docs/screenshots/world.png" width="420" alt="World">
-<img src="docs/screenshots/display.png" width="420" alt="Display and map">
-<img src="docs/screenshots/resources.png" width="420" alt="Resources on the map">
-<img src="docs/screenshots/onscreen.png" width="420" alt="On-screen bars">
-<img src="docs/screenshots/chat.png" width="420" alt="Chat">
-<img src="docs/screenshots/settings.png" width="420" alt="Keys and settings">
+## Highlights
+
+- **Fly and no clip** – double-tap Space, fly speed presets you can edit (up to 1000 m/s)
+- **Teleports** – save locations, star favorites, sort them by drag & drop, *Back* to where you came from
+- **No cost, no power, no fuel** – plus unlimited length for belts, pipes, lifts, wires and vehicle paths
+- **Node Upgrade** – look at a node and press Y to change its purity
+- **Mass upgrade tool** – upgrade whole belt, pipe and power networks with one click, cost and refund shown first
+- **Give any item** – with a favorites bar on screen, sortable by drag & drop
+- **Research browser** – unlock or unresearch milestones and MAM research, no research time
+- **14 languages** – follows the game language, or pick one with the flag button
+
+<details>
+<summary><b>All features</b></summary>
+
+**Movement**
+- Fly (double-tap Space after landing), no clip, fly speed presets (speeds editable in the menu, up to 1000 m/s), on-screen fly bar
+- Hoverpack range 500 m
+- Teleports: save locations, star favorites, sort them by drag & drop, `!tp <name>`, *Back* to where you came from
+
+**Player**
+- Invincible, heal me, no fall damage, no radiation, no ammo, one hit kill
+- Health bars above creatures (enemies and passive ones, with filter)
+
+**Factory**
+- No cost, no power, no fuel (with No cost the jetpack uses the fuel you pick, even without it in the inventory)
+- Unlimited length for belts, pipes, lifts, power wires and vehicle paths (long paths are split into normal pieces automatically)
+- Stubby lifts: short lifts everywhere, not only between stacked splitters
+- Fill / trash buttons in machine, generator, container and vehicle windows
+- All nodes pure, **Node Upgrade** (look at a node and press Y: upgrade or downgrade its purity)
+- **Mass upgrade tool**: upgrade (or downgrade) whole belt, pipe and power networks with one click, cost and refund shown first
+- AWESOME Sink takes everything, trash everything
+
+**Vehicles**
+- Full speed in curves and uphill for self-driving trucks, tractors and explorers, and for trains
+
+**Research**
+- No research time, hard drive time slider, unlock or unresearch milestones and MAM research from a browser
+
+**Items**
+- Give any item, favorites bar on screen (sort it by drag & drop in the Favorites panel)
+
+**World & display**
+- Game speed (with key), time of day and pause, forced weather, no fog
+- Resources and collectibles (slugs, somersloops, mercer spheres, hard drives) on the map, with filters
+- Resource overview per type: nodes in use / all nodes, and mined now / world maximum per minute (filter by resource and purity)
+- Time bar, FPS, stopwatch, performance graph with spike log
+- On-screen bars: adjustable button width and height; they stay behind the pause menu
+
+**Chat**
+- Optional own chat window with history, copyable text and commands (`!menu`, `!fly`, `!tp`, `!speed`, `!day`, ...)
+
+**Keys**
+- Menu, Node Upgrade, chat, game speed, stopwatch, heal and fly can be bound
+
+**Languages**
+- English, Deutsch, Français, Español, Português (Brasil), Русский, Polski, Italiano, Українська, Türkçe, 日本語, 한국어, 简体中文, 繁體中文
+- Follows the game language automatically, or pick one with the flag button next to X
+
+</details>
+
+<details>
+<summary><b>More screenshots</b></summary>
+
+**Teleports**
+
+![Teleports](docs/screenshots/teleports.png)
+
+**Research**
+
+![Research](docs/screenshots/research.png)
+
+**World**
+
+![World](docs/screenshots/world.png)
+
+**Display and map**
+
+![Display and map](docs/screenshots/display.png)
+
+**Resources on the map**
+
+![Resources on the map](docs/screenshots/resources.png)
+
+**On-screen bars**
+
+![On-screen bars](docs/screenshots/onscreen.png)
+
+**Chat**
+
+![Chat](docs/screenshots/chat.png)
+
+**Keys and settings**
+
+![Keys and settings](docs/screenshots/settings.png)
+
+</details>
+
+![Factory](docs/screenshots/factory.png)
+
+![Movement and player](docs/screenshots/movement.png)
+
+![Items](docs/screenshots/items.png)
+
+## Good to know
+
+- **Made for single player.** In multiplayer the host can use everything (global switches apply to all players); joined players can't use world-changing features (items, unlocks, teleport, fly, mass and node upgrade). On a dedicated server the toolkit stays off.
+- Settings are stored in `Saved/PioneerToolkit*.json` (game saves are not changed by the settings).
+- Two small fixes are always active: a guard against a known game crash when a broken conveyor chain is rebuilt on a worker thread, and a repair of broken conveyor chains when a save is loaded.
+- Turning an option off restores the game's own values.
 
 ## Building
 
@@ -45,14 +131,20 @@ Built with the Satisfactory Mod Loader (SML 3.12, Unreal Engine 5.6 CSS).
 
 ## Made with AI assistance
 
-The source code, the menu icons, the logo and the texts were created with generative AI (Claude by Anthropic),
+The source code, the menu icons, the logo, the texts and the translations were created with generative AI (Claude by Anthropic),
 directed, tested and reviewed by the author. Details: see the *AI Usage Transparency* section in `SMR_DESCRIPTION.md`.
+
+## Bugs, ideas
+
+Please open an [Issue](https://github.com/argyy90/PioneerToolkit/issues), or write on Discord: `.argyy`.
+When reporting a crash, attach the crash report and `FactoryGame.log`.
 
 ## Credits
 
 - Node upgrade prices are taken from the *NodeUpgrade* mod (MIT license, see `LICENSE-NodeUpgrade.txt`).
   The node upgrade code itself is written from scratch.
 - The mass upgrade tool is inspired by the *MassUpgrade* mod; no code was copied.
+- Thanks to the Satisfactory Modding team for SML and the documentation.
 
 ## License
 
