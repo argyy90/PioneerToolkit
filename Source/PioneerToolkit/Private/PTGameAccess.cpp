@@ -20,6 +20,7 @@
 #include "WheeledVehicles/FGVehiclePathPreset.h"
 #include "WheeledVehicles/FGVehiclePathValidation.h"
 #include "Components/SplineComponent.h"
+#include "Components/SplineMeshComponent.h"
 #include "Buildables/FGBuildablePassthrough.h"
 #include "FGFactoryConnectionComponent.h"
 #include "Hologram/FGConveyorBeltHologram.h"
@@ -316,7 +317,7 @@ void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
 	static FString DiagLast;
 	auto Diag = [](const FString& Line)
 	{
-		if (DiagLines >= 80 || Line == DiagLast) return;
+		if (DiagLines >= 150 || Line == DiagLast) return;
 		DiagLast = Line;
 		++DiagLines;
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Path check: %s"), *Line);
@@ -328,9 +329,23 @@ void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
 		const float L = S->GetSplineLength();
 		FString Zs;
 		for (float D = 0.f; D <= L; D += 2000.f) Zs += FString::Printf(TEXT("%.0f "), S->GetLocationAtDistanceAlongSpline(D, ESplineCoordinateSpace::World).Z);
-		Diag(FString::Printf(TEXT("%.0f m, normal max %.0f m, result %d at %.0f m, preset %s, %d spline points, height every 20 m: %s"),
+		TArray<TSubclassOf<UFGConstructDisqualifier>> Disq;
+		Self->GetConstructDisqualifiers(Disq);
+		FString DisqNames;
+		for (const TSubclassOf<UFGConstructDisqualifier>& D : Disq) DisqNames += GetNameSafe(D.Get()) + TEXT(" ");
+		// the path meshes of the hologram: how many, and the material of the first / middle / last one
+		const int32 NumMeshes = Self->mSplineMeshComponents.Num();
+		auto MeshMaterial = [Self](int32 Index) -> FString
+		{
+			if (!Self->mSplineMeshComponents.IsValidIndex(Index) || !Self->mSplineMeshComponents[Index]) return TEXT("-");
+			const USplineMeshComponent* M = Self->mSplineMeshComponents[Index];
+			return FString::Printf(TEXT("%s/%s"), *GetNameSafe(M->GetMaterial(0)), *GetNameSafe(M->GetStaticMesh()));
+		};
+		Diag(FString::Printf(TEXT("%.0f m, normal max %.0f m, result %d at %.0f m, preset %s, %d spline points, heights: %s| can build %d, state %d, disqualifiers: %s| meshes %d: first %s, middle %s, last %s"),
 			L / 100.f, NormalMax / 100.f, (int32)Self->mCurrentPathValidationInfo.Result, Self->mCurrentPathValidationInfo.SplineValidationFailDistance / 100.f,
-			*GetNameSafe(Self->mCurrentPathValidationVehicleClass), S->GetNumberOfSplinePoints(), *Zs));
+			*GetNameSafe(Self->mCurrentPathValidationVehicleClass), S->GetNumberOfSplinePoints(), *Zs,
+			Self->CanConstruct() ? 1 : 0, (int32)Self->GetHologramMaterialState(), DisqNames.IsEmpty() ? TEXT("none ") : *DisqNames,
+			NumMeshes, *MeshMaterial(0), *MeshMaterial(NumMeshes / 2), *MeshMaterial(NumMeshes - 1)));
 	}
 	if (!Self || NormalMax <= 100.f) return;
 	FVehiclePathValidationInfo& Info = Self->mCurrentPathValidationInfo;
