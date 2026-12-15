@@ -16,6 +16,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Unlimited length: a Types button opens a side panel to turn belts, pipes, lifts, power wires, vehicle paths and railways on or off one by one; at least one always stays on
 - Fill / trash: a List button opens a side panel that shows which machine, container or vehicle is kept full or emptied, with which item; a dropdown shows only one machine type, X stops a single job, Stop all stops every job of the chosen type (updated only when a job starts or stops)
 - Own menu colors: a + button next to the six menu colors opens a color picker side panel with hue, saturation and brightness bars (like the game's color picker) and a color code field (#RRGGBB) to paste a code; save up to 12 own colors, they also show in the Menu card
+- A small easter egg hidden in the menu
 
 **Improvements**
 - Unlimited length: shorter switch name and short, clear descriptions in its Types panel and info text

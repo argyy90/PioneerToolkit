@@ -43,6 +43,12 @@ public:
 	FDelegateHandle PreTickHandle;
 
 private:
+	/** easter egg: 5 quick clicks on the logo let a Lizard Doggo walk along the bottom edge of the window */
+	TSharedPtr<class SPTDoggo> Doggo;
+	int32 LogoClicks = 0;
+	double LastLogoClick = 0.0;
+	FReply OnLogoClicked();
+
 	// building blocks
 	TSharedRef<SWidget> MakeSidebar();
 	TSharedRef<SWidget> MakeTabButton(int32 Index, const FString& IconName, const FText& Tooltip);

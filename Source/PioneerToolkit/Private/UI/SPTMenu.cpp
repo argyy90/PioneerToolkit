@@ -10,6 +10,7 @@
 #include "UI/PTStyle.h"
 #include "UI/SPTFavBar.h"
 #include "UI/SPTColorBar.h"
+#include "UI/SPTDoggo.h"
 
 #include "Widgets/Images/SImage.h"
 #include "Interfaces/IPluginManager.h"
@@ -319,6 +320,9 @@ void SPTMenu::Construct(const FArguments& InArgs)
 				[
 					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowBg)).Padding(0.f)
 					[
+						SNew(SOverlay)
+						+ SOverlay::Slot()
+						[
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()
 						[
@@ -347,14 +351,19 @@ void SPTMenu::Construct(const FArguments& InArgs)
 								.Padding(10.f, 5.f, 0.f, 0.f)
 								[
 									SNew(SHorizontalBox)
-									.Visibility(EVisibility::HitTestInvisible)
+									.Visibility(EVisibility::SelfHitTestInvisible) // only the logo takes clicks (easter egg)
 									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
 									[
-										SNew(SImage).Image(Icon(TEXT("logo"))).DesiredSizeOverride(FVector2D(20.f, 20.f))
+										SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBorder")).Padding(0.f)
+										.OnMouseButtonDown_Lambda([this](const FGeometry&, const FPointerEvent& E)
+											{ return E.GetEffectingButton() == EKeys::LeftMouseButton ? OnLogoClicked() : FReply::Unhandled(); })
+										[
+											SNew(SImage).Image(Icon(TEXT("logo"))).DesiredSizeOverride(FVector2D(20.f, 20.f))
+										]
 									]
 									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 									[
-										SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+										SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
 										.Text(PT_TitleWithVersion())
 									]
 								]
@@ -407,6 +416,12 @@ void SPTMenu::Construct(const FArguments& InArgs)
 								]
 							]
 						]
+						]
+						// easter egg: walks along the bottom edge, clicks go through
+						+ SOverlay::Slot().VAlign(VAlign_Bottom)
+						[
+							SAssignNew(Doggo, SPTDoggo)
+						]
 					]
 				]
 			]
@@ -441,6 +456,20 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		]
 	];	Took(TEXT("window and side panels"));
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Menu parts (ms): %s"), *Timing);
+}
+
+FReply SPTMenu::OnLogoClicked()
+{
+	// 5 clicks, each within 1 s of the one before
+	const double Now = FPlatformTime::Seconds();
+	LogoClicks = Now - LastLogoClick <= 1.0 ? LogoClicks + 1 : 1;
+	LastLogoClick = Now;
+	if (LogoClicks >= 5)
+	{
+		LogoClicks = 0;
+		if (Doggo.IsValid()) Doggo->Play();
+	}
+	return FReply::Unhandled(); // the window still gets the click (focus, drag) like before
 }
 
 FReply SPTMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
