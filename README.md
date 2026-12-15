@@ -131,7 +131,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 ## Made with AI assistance
 
 The source code, the menu icons, the logo, the texts and the translations were created with generative AI (Claude by Anthropic),
-directed, tested and reviewed by the author. Details: see the *AI Usage Transparency* section in `SMR_DESCRIPTION.md`.
+directed, tested and reviewed by the author. The picture of the menu easter egg was generated with Adobe Firefly. Details: see the *AI Usage Transparency* section in `SMR_DESCRIPTION.md`.
 
 ## Bugs, ideas
 

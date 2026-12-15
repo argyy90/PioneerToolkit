@@ -149,6 +149,7 @@ Generative AI (Claude by Anthropic) was used for the following parts of this mod
   reported bugs and decided on all changes; the AI wrote and changed the code.
 - **Mod art assets:** all menu icons (sidebar icons, fill/trash icons, mass upgrade tool icon) were created with AI.
 - **Mod page assets:** the mod logo was created with AI.
+- **Easter egg art:** the picture used by the menu easter egg was generated with Adobe Firefly and edited with AI-written scripts.
 - **Text:** the mod page description, the README and the patch notes were written with AI assistance and reviewed by me.
   The in-game menu texts and tooltips were also written by AI.
 - **Translations:** the menu texts in all 13 languages besides English were translated by AI.
