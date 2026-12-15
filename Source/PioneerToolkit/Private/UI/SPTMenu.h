@@ -147,6 +147,14 @@ private:
 	TSharedRef<SWidget> MakeLengthPanel();
 	TSharedRef<SWidget> MakeLengthTypeRow(int32 Type, const FText& Name, const FText& Desc);
 	bool bLengthPanelOpen = false;
+	/** fill / trash list (Factory page), display only. Rows are built when the panel opens and when the subsystem's list
+	    changes (revision, checked in OnSlatePreTick only while it is open), never per frame. */
+	TSharedRef<SWidget> MakeInfListPanel();
+	void RebuildInfList();
+	bool bInfListPanelOpen = false;
+	TSharedPtr<class SVerticalBox> InfList;
+	TArray<TSharedPtr<FSlateBrush>> InfListBrushes;
+	int32 InfListRevision = -1;
 	bool bTimeBarPanelOpen = false;
 	/** creature filter (health bars): enemies or passive creatures */
 	TSharedRef<SWidget> MakeCreatureFilterPanel(bool bPassive);

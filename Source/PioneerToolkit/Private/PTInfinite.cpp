@@ -17,6 +17,7 @@
 #include "Buildables/FGBuildableStorage.h"
 #include "Dom/JsonObject.h"
 #include "FGGameState.h"
+#include "FGVehicle.h"
 #include "FGInventoryComponent.h"
 #include "FGRecipe.h"
 #include "Misc/App.h"
@@ -351,13 +352,27 @@ void APTSubsystem::ClearInfAll()
 	SaveInf();
 }
 
+FText APTSubsystem::GetInfBuildingName(const AActor* Building) const
+{
+	if (!Building) return FText::GetEmpty();
+	TSubclassOf<UFGItemDescriptor> Descriptor;
+	if (const AFGBuildable* Buildable = Cast<AFGBuildable>(Building)) Descriptor = Buildable->GetBuiltWithDescriptor();
+	else if (const AFGVehicle* Vehicle = Cast<AFGVehicle>(Building)) Descriptor = Vehicle->GetBuiltWithDescriptor();
+	if (Descriptor)
+	{
+		const FText Name = UFGItemDescriptor::GetItemName(Descriptor);
+		if (!Name.IsEmpty()) return Name;
+	}
+	return FText::AsCultureInvariant(Building->GetClass()->GetName()); // no descriptor: class name as a last resort
+}
+
 void APTSubsystem::FillInf(FPTInfEntry& Entry)
 {
 	UFGInventoryComponent* Inventory = Entry.Inventory.Get();
 	if (!Inventory) return;
 	if (TSubclassOf<UFGItemDescriptor> Item = GetInfItem(Inventory, Entry.Slot))
 	{
-		if (Item != Entry.Item) { Entry.Item = Item; Entry.ItemPath.Reset(); }
+		if (Item != Entry.Item) { Entry.Item = Item; Entry.ItemPath.Reset(); ++InfRevision; }
 	}
 	if (!Entry.Item) return;
 
@@ -420,6 +435,7 @@ void APTSubsystem::TickInf()
 					break;
 				}
 				InfPending.RemoveAt(i);
+				++InfRevision;
 			}
 			if (InfResolveTries > 120 && InfPending.Num() > 0)
 			{
@@ -490,6 +506,7 @@ void APTSubsystem::LoadInf()
 {
 	InfPending.Reset();
 	InfResolveTries = 0;
+	++InfRevision;
 	FString Text;
 	if (!FFileHelper::LoadFileToString(Text, *InfFile())) return;
 	TSharedPtr<FJsonObject> Root;
@@ -514,6 +531,7 @@ void APTSubsystem::LoadInf()
 
 void APTSubsystem::SaveInf()
 {
+	++InfRevision; // called after every change of the list (fill / trash panel follows it)
 	if (InfSession.IsEmpty()) return;
 	TSharedPtr<FJsonObject> Root;
 	FString Text;

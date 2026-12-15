@@ -64,6 +64,8 @@ void SPTMenu::OnSlatePreTick(float DeltaTime)
 		if (S->GetTeleportRevision() != TeleportBuiltRevision) SyncTeleportList(true);
 		// favorites panel: rows for new / removed favorites (only while it is open; opened = filled before it is drawn)
 		if (bFavoritesPanelOpen && S->GetFavoritesRevision() != FavoriteListRevision) SyncFavoriteList();
+		// fill / trash list: rebuilt only when a job was added, removed or got another item
+		if (bInfListPanelOpen && S->GetInfRevision() != InfListRevision) RebuildInfList();
 	}
 }
 
@@ -235,6 +237,20 @@ void SPTMenu::Construct(const FArguments& InArgs)
 			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
 			[
 				MakeLengthPanel()
+			]
+		]
+		// fill / trash list (Factory page), same place
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(270.f)
+			.HeightOverride(660.f)
+			.Visibility_Lambda([this]() { return bInfListPanelOpen && ActiveTab == 1 ? EVisibility::Visible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
+			[
+				MakeInfListPanel()
 			]
 		]
 		// time bar values (Display page), same place
@@ -1469,6 +1485,142 @@ TSharedRef<SWidget> SPTMenu::MakeDragGrip(const FText& Tooltip, TFunction<void()
 		];
 }
 
+TSharedRef<SWidget> SPTMenu::MakeInfListPanel()
+{
+	SAssignNew(InfList, SVerticalBox);
+
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[
+					SNew(STextBlock).Text(LOCTEXT("GrpFillTrash", "Fill / trash")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					MakeInfoButton(LOCTEXT("GrpFillTrash", "Fill / trash"), LOCTEXT("InfListInfo", "Shows every machine, container and vehicle that is kept full or emptied.\nStop: with the buttons on its window, or all at once with Stop all."))
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f)
+				[
+					SNew(SSpacer)
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ToolTipText(LOCTEXT("ResFilterClose", "Close"))
+					.OnClicked_Lambda([this]() { bInfListPanelOpen = false; CloseInfoPopup(); RefreshStateVisuals(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+					]
+				]
+			]
+			+ SVerticalBox::Slot().FillHeight(1.f)
+			[
+				SNew(SScrollBox)
+				+ SScrollBox::Slot()
+				[
+					InfList.ToSharedRef()
+				]
+			]
+		]
+	];
+}
+
+void SPTMenu::RebuildInfList()
+{
+	APTSubsystem* S = Sub();
+	if (!S || !InfList.IsValid()) return;
+	InfListRevision = S->GetInfRevision();
+	InfList->ClearChildren();
+	InfListBrushes.Reset();
+
+	// filling first, then trashing; jobs of dismantled buildings are dropped by the subsystem (new revision)
+	const TArray<FPTItemEntry>& Items = S->GetItemList();
+	int32 Shown = 0;
+	for (const EPTInfMode Mode : { EPTInfMode::Fill, EPTInfMode::Trash })
+	{
+		for (const FPTInfEntry& Entry : S->GetInfEntries())
+		{
+			if (Entry.Mode != Mode || !Entry.Building.IsValid()) continue;
+			const bool bFill = Mode == EPTInfMode::Fill;
+			const UClass* Item = Entry.Item.Get();
+			FText ItemName;
+			const FSlateBrush* Brush = nullptr;
+			if (Item)
+			{
+				ItemName = UFGItemDescriptor::GetItemName(Entry.Item);
+				const FPTItemEntry* Known = Items.FindByPredicate([Item](const FPTItemEntry& E) { return E.Class.Get() == Item; });
+				if (Known && Known->Icon)
+				{
+					TSharedPtr<FSlateBrush> NewBrush = MakeShared<FSlateBrush>();
+					NewBrush->SetResourceObject(Known->Icon);
+					NewBrush->ImageSize = FVector2D(30.f, 30.f);
+					InfListBrushes.Add(NewBrush);
+					Brush = NewBrush.Get();
+				}
+			}
+			else
+			{
+				ItemName = Entry.Slot < 0 ? LOCTEXT("InfListEverything", "Everything") : LOCTEXT("InfListNoItem", "Item not known yet");
+			}
+			const FText Building = S->GetInfBuildingName(Entry.Building.Get());
+
+			InfList->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 3.f)
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.BorderBackgroundColor(FSlateColor(ControlBg))
+				.Padding(FMargin(4.f, 2.f))
+				.ToolTipText(FText::Format(LOCTEXT("InfListRowTip", "{0}: {1}"), Building, ItemName))
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SBox).WidthOverride(30.f).HeightOverride(30.f)
+						[
+							Brush ? StaticCastSharedRef<SWidget>(SNew(SImage).Image(Brush).DesiredSizeOverride(FVector2D(30.f, 30.f))) : SNullWidget::NullWidget
+						]
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 4.f, 0.f)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							FitText(SNew(STextBlock).Text(Building).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle)), HAlign_Left)
+						]
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							FitText(SNew(STextBlock).Text(ItemName).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)), HAlign_Left)
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Text(bFill ? LOCTEXT("InfListFilling", "Filling") : LOCTEXT("InfListTrashing", "Trashing"))
+						.Font(Font(9, true))
+						.ColorAndOpacity(FSlateColor(bFill ? Hex(120, 200, 120) : Hex(230, 110, 90)))
+					]
+				]
+			];
+			++Shown;
+		}
+	}
+	if (Shown == 0 && S->GetInfPendingNum() == 0)
+	{
+		InfList->AddSlot().AutoHeight()[MakeNote(LOCTEXT("InfListEmpty", "Nothing is filled or trashed right now.\nUse the buttons on a machine or container window."))];
+	}
+	if (const int32 Pending = S->GetInfPendingNum())
+	{
+		InfList->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeNote(FText::Format(LOCTEXT("InfListPending", "{0} more: buildings still loading"), FText::AsNumber(Pending)))];
+	}
+}
+
 TSharedRef<SWidget> SPTMenu::MakeFavoritesPanel()
 {
 	SAssignNew(FavoriteList, SVerticalBox);
@@ -2052,6 +2204,8 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 {
 	TSharedPtr<SBorder> LengthTypesBox;
 	TSharedPtr<STextBlock> LengthTypesText;
+	TSharedPtr<SBorder> InfListBox;
+	TSharedPtr<STextBlock> InfListText;
 	TSharedRef<SWidget> Building = MakeGroup(LOCTEXT("GrpBuilding", "Building"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoCost", "No cost"), PT_SUB_CALL(S->GetNoCost(), false), PT_SUB_SET(SetNoCost), LOCTEXT("TipSetNoCost", "Build and craft without materials"))]
@@ -2120,16 +2274,49 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("InfButtonsInfo", "Infinity: keeps a slot or container full.\nTrash: deletes its content.\nSaved: per save game."))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 4.f, 0.f, 6.f)
 		[
-			SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
-			.Text_Lambda([this]()
-			{
-				const APTSubsystem* S = Sub();
-				const int32 Fill = S ? S->GetInfCount(EPTInfMode::Fill) : 0;
-				const int32 Trash = S ? S->GetInfCount(EPTInfMode::Trash) : 0;
-				return FText::Format(LOCTEXT("InfActiveCount", "Active: {0} filling, {1} trashing"), FText::AsNumber(Fill), FText::AsNumber(Trash));
-			})
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+				.Text_Lambda([this]()
+				{
+					const APTSubsystem* S = Sub();
+					const int32 Fill = S ? S->GetInfCount(EPTInfMode::Fill) : 0;
+					const int32 Trash = S ? S->GetInfCount(EPTInfMode::Trash) : 0;
+					return FText::Format(LOCTEXT("InfActiveCount", "Active: {0} filling, {1} trashing"), FText::AsNumber(Fill), FText::AsNumber(Trash));
+				})
+			]
+			// opens the list of the jobs (side panel)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				[
+					SAssignNew(InfListBox, SBorder)
+					.BorderImage(White())
+					.Padding(1.f)
+					[
+						SNew(SButton)
+						.ButtonStyle(&DarkButton())
+						.HAlign(HAlign_Center)
+						.VAlign(VAlign_Center)
+						.ContentPadding(0.f)
+						.ToolTipText(LOCTEXT("TipInfList", "Show what is filled or trashed"))
+						.OnClicked_Lambda([this]()
+						{
+							const bool bOpen = !bInfListPanelOpen; CloseSidePanels(); bInfListPanelOpen = bOpen; CloseInfoPopup();
+							RefreshStateVisuals();
+							return FReply::Handled();
+						})
+						[
+							SAssignNew(InfListText, STextBlock).Text(LOCTEXT("InfList", "List")).Font(Font(10, true))
+						]
+					]
+				]
+			]
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeButton(LOCTEXT("InfStopAll", "Stop all"), [this]() { if (APTSubsystem* S = Sub()) S->ClearInfAll(); })]);
+
+	AddAccentOnOff(InfListBox, InfListText, [this]() { return bInfListPanelOpen; });
 
 	TSharedRef<SWidget> MassUpgrade = MakeGroup(LOCTEXT("GrpMassUpgrade", "Mass upgrade"),
 		SNew(SVerticalBox)
@@ -3334,6 +3521,7 @@ void SPTMenu::CloseSidePanels()
 	bFavoritesPanelOpen = false;
 	bTimeBarPanelOpen = false;
 	bLengthPanelOpen = false;
+	bInfListPanelOpen = false;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeLanguageButton()

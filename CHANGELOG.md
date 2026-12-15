@@ -14,6 +14,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Time bar: a Values button next to Show time bar opens a side panel to choose which times are shown (session, in-game, local); at least one always stays on
 - Unlimited length now also covers railways: drag out up to 1 km at once, the track is split into normal pieces right after building so trains, pathfinding and power work as usual
 - Unlimited length: a Types button opens a side panel to turn belts, pipes, lifts, power wires, vehicle paths and railways on or off one by one; at least one always stays on
+- Fill / trash: a List button opens a side panel that shows which machine, container or vehicle is kept full or emptied, with which item (display only, updated only when a job starts or stops)
 
 **Improvements**
 - Unlimited length: shorter switch name and short, clear descriptions in its Types panel and info text

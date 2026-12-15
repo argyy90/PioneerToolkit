@@ -397,6 +397,13 @@ public:
 	/** item shown on the fill button: what is in the slot, what it is meant for, or what was in it before */
 	TSubclassOf<class UFGItemDescriptor> GetInfItem(class UFGInventoryComponent* Inventory, int32 Slot) const;
 	int32 GetInfCount(EPTInfMode Mode) const;
+	/** fill / trash list (side panel on the Factory page): the jobs as they are kept anyway, nothing is searched.
+	    The revision changes when a job is added, removed or gets another item: the panel is only rebuilt then. */
+	const TArray<FPTInfEntry>& GetInfEntries() const { return InfEntries; }
+	int32 GetInfPendingNum() const { return InfPending.Num(); }
+	int32 GetInfRevision() const { return InfRevision; }
+	/** name of a machine, container or vehicle as the game shows it ("Constructor") */
+	FText GetInfBuildingName(const AActor* Building) const;
 	void ClearInfAll();
 	/** items the slot accepts (fuel list of generators and vehicles), sorted by name */
 	void GetInfCandidates(class UFGInventoryComponent* Inventory, int32 Slot, TArray<TSubclassOf<class UFGItemDescriptor>>& Out);
@@ -707,6 +714,7 @@ private:
 	float InfResolveTimer = 0.f;
 	int32 InfResolveTries = 0;
 	FString InfSession;
+	int32 InfRevision = 0;
 	void TickInf();
 	void LoadInf();
 	void SaveInf();
