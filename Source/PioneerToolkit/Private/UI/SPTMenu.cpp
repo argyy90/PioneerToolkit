@@ -347,9 +347,18 @@ void SPTMenu::Construct(const FArguments& InArgs)
 								SNew(SOverlay)
 								+ SOverlay::Slot()
 								[
-									SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(24.f, 30.f, 24.f, 20.f))
+									SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(0.f)
 									[
-										Pages.ToSharedRef()
+										SNew(SOverlay)
+										// easter egg: the found rose, faint behind the cards (static, clicks go through)
+										+ SOverlay::Slot()
+										[
+											SAssignNew(RoseBack, SPTRose).SizeFactor(1.08f).BackdropAlpha(0.22f)
+										]
+										+ SOverlay::Slot().Padding(FMargin(24.f, 30.f, 24.f, 20.f))
+										[
+											Pages.ToSharedRef()
+										]
 									]
 								]
 								+ SOverlay::Slot()
@@ -427,7 +436,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 							]
 						]
 						]
-						// easter egg: the rose, faint over the window once found (clicks go through)
+						// easter egg: the rose blooms in front of the window, then fades out (clicks go through)
 						+ SOverlay::Slot()
 						[
 							SAssignNew(Rose, SPTRose)
@@ -470,7 +479,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 			]
 		]
 	];	Took(TEXT("window and side panels"));
-	if (GRoseFound && Rose.IsValid()) Rose->ShowAsBackdrop(); // menu built again after the rose was found
+	if (GRoseFound && RoseBack.IsValid()) RoseBack->ShowAsBackdrop(); // menu built again after the rose was found
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Menu parts (ms): %s"), *Timing);
 }
 
@@ -483,14 +492,19 @@ FReply SPTMenu::OnLogoClicked()
 	if (LogoClicks >= 5)
 	{
 		LogoClicks = 0;
-		// TEMP for testing, remove before release: Shift held on the 5th click forces the rose
+		// TEMP for testing, remove before release: Shift held on the 5th click plays the rose again, every time
 		const bool bForceRose = FSlateApplication::Get().GetModifierKeys().IsShiftDown();
 		// 20 % rose, 80 % doggo; once the rose was found (until the game is closed) always the doggo
-		if (!GRoseFound && Rose.IsValid() && (bForceRose || FMath::FRand() < 0.2f))
+		if (Rose.IsValid() && (bForceRose || (!GRoseFound && FMath::FRand() < 0.2f)))
 		{
 			GRoseFound = true;
 			TWeakPtr<SImage> WeakLogo = LogoImage;
-			Rose->Bloom([WeakLogo]() { if (TSharedPtr<SImage> L = WeakLogo.Pin()) L->SetImage(Icon(TEXT("rose_logo"))); });
+			TWeakPtr<SPTRose> WeakBack = RoseBack;
+			Rose->Bloom([WeakLogo, WeakBack]()
+			{
+				if (TSharedPtr<SPTRose> B = WeakBack.Pin()) B->ShowAsBackdrop();
+				if (TSharedPtr<SImage> L = WeakLogo.Pin()) L->SetImage(Icon(TEXT("rose_logo")));
+			});
 		}
 		else if (Doggo.IsValid() && !(Rose.IsValid() && Rose->IsBlooming())) Doggo->Play(Sub() ? Sub()->GetWorld() : nullptr);
 	}

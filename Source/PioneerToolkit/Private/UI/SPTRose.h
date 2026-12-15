@@ -3,19 +3,24 @@
 #include "CoreMinimal.h"
 #include "Widgets/SLeafWidget.h"
 
-/** Easter egg: a blue rose (own artwork, embedded) blooms in front of the menu, layer by layer, then fades and stays
-    as a faint static picture over the window until the game is closed. Clicks go through.
-    The active timer runs only during the bloom; afterwards it is a plain static paint. */
+/** Easter egg: a blue rose (own artwork, embedded, tools/rose.py), used twice in the menu:
+    - in front of the window: blooms layer by layer, then fades out (Bloom)
+    - behind the cards: the finished rose, faint and static, until the game is closed (ShowAsBackdrop)
+    Clicks go through. The active timer runs only during the bloom; the backdrop is a plain static paint. */
 class SPTRose : public SLeafWidget
 {
 public:
-	SLATE_BEGIN_ARGS(SPTRose) {}
+	SLATE_BEGIN_ARGS(SPTRose) : _SizeFactor(0.86f), _BackdropAlpha(0.2f) {}
+		/** rose size compared to the smaller side of the widget */
+		SLATE_ARGUMENT(float, SizeFactor)
+		/** opacity as static background */
+		SLATE_ARGUMENT(float, BackdropAlpha)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
 
-	/** start the bloom; OnDone runs when it has become the background */
-	void Bloom(TFunction<void()> InOnDone);
+	/** start (or restart) the bloom; OnSettle runs once when it starts to fade out (time to show the backdrop) */
+	void Bloom(TFunction<void()> InOnSettle);
 	/** show it as background at once (menu built again after the rose was found) */
 	void ShowAsBackdrop();
 	bool IsBlooming() const { return Stage == EStage::Blooming; }
@@ -30,5 +35,8 @@ private:
 
 	EStage Stage = EStage::Hidden;
 	double StartTime = 0.0;
-	TFunction<void()> OnDone;
+	TFunction<void()> OnSettle;
+	float SizeFactor = 0.86f;
+	float BackdropAlpha = 0.2f;
+	bool bTimerActive = false;
 };
