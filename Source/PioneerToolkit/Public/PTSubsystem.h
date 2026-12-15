@@ -235,8 +235,11 @@ public:
 	void SetTimeOfDayHours(float Hours);
 
 	// Resource nodes
-	bool GetAllNodesPure() const { return Settings.bAllNodesPure; }
-	void SetAllNodesPure(bool bEnable);
+	/** all nodes impure / normal / pure: 0 impure, 1 normal, 2 pure, -1 off (only one at a time) */
+	int32 GetAllNodesPurity() const { return Settings.AllNodesPurity; }
+	bool IsAllNodesPurity(int32 Purity) const { return Settings.AllNodesPurity == Purity; }
+	/** on: this purity replaces any other one that was on; off: only if this one is on (originals come back) */
+	void SetAllNodesPurity(int32 Purity, bool bEnable);
 	bool GetNodeUpgradeEnabled() const { return Settings.bNodeUpgradeEnabled; }
 	void SetNodeUpgradeEnabled(bool bEnable);
 

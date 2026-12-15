@@ -83,7 +83,7 @@ void FPTSettings::SetDefaults()
 	bNoFuel = false;
 	bGod = false;
 	bTimeOfDayPaused = false;
-	bAllNodesPure = false;
+	AllNodesPurity = -1;
 	bNodeUpgradeEnabled = true;
 	bNoFallDamage = false;
 	bNoAmmo = false;
@@ -229,7 +229,14 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("noFuel"), bNoFuel);
 	Root->TryGetBoolField(TEXT("invincible"), bGod);
 	Root->TryGetBoolField(TEXT("pauseTimeOfDay"), bTimeOfDayPaused);
-	Root->TryGetBoolField(TEXT("allNodesPure"), bAllNodesPure);
+	{
+		// all nodes impure / normal / pure: one number; older files only have the "allNodesPure" switch
+		double Purity = -1.0;
+		bool bOldPure = false;
+		if (Root->TryGetNumberField(TEXT("allNodesPurity"), Purity)) AllNodesPurity = (int32)Purity;
+		else AllNodesPurity = Root->TryGetBoolField(TEXT("allNodesPure"), bOldPure) && bOldPure ? 2 : -1;
+		if (AllNodesPurity < 0 || AllNodesPurity > 2) AllNodesPurity = -1; // broken value: off
+	}
 	Root->TryGetBoolField(TEXT("nodeUpgradeEnabled"), bNodeUpgradeEnabled);
 	Root->TryGetBoolField(TEXT("noFallDamage"), bNoFallDamage);
 	Root->TryGetBoolField(TEXT("noAmmo"), bNoAmmo);
@@ -385,7 +392,8 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("noFuel"), bNoFuel);
 	Root->SetBoolField(TEXT("invincible"), bGod);
 	Root->SetBoolField(TEXT("pauseTimeOfDay"), bTimeOfDayPaused);
-	Root->SetBoolField(TEXT("allNodesPure"), bAllNodesPure);
+	Root->SetNumberField(TEXT("allNodesPurity"), AllNodesPurity);
+	Root->SetBoolField(TEXT("allNodesPure"), AllNodesPurity == 2); // for older versions of the toolkit
 	Root->SetBoolField(TEXT("nodeUpgradeEnabled"), bNodeUpgradeEnabled);
 	Root->SetBoolField(TEXT("noFallDamage"), bNoFallDamage);
 	Root->SetBoolField(TEXT("noAmmo"), bNoAmmo);

@@ -19,7 +19,8 @@ enum class EPTNodeResult : uint8
 	AlreadyPure,
 	AtOriginal,   // already impure, nothing lower
 	MissingItems,
-	NoSpace       // refund does not fit in the inventory
+	NoSpace,      // refund does not fit in the inventory
+	Locked        // all nodes impure / normal / pure is on: single nodes are not changed
 };
 
 USTRUCT()
@@ -64,6 +65,9 @@ struct PIONEERTOOLKIT_API FPTUpgradedNode
 struct FPTNodePreview
 {
 	bool bValid = false;
+	/** all nodes impure / normal / pure is on: nothing can be changed (LockedPurity = that purity) */
+	bool bLocked = false;
+	EResourcePurity LockedPurity = RP_MAX;
 	bool bHasCost = false;
 	EResourcePurity Purity = RP_MAX;
 	EResourcePurity Original = RP_MAX;

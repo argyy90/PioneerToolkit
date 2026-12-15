@@ -395,7 +395,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	if (!bNodePurityApplied && GetPlayer())
 	{
 		bNodePurityApplied = true;
-		if (Settings.bAllNodesPure) ApplyNodePurity();
+		if (Settings.AllNodesPurity >= 0) ApplyNodePurity();
 	}
 
 	// keep our fly speeds applied (the game may reset them, e.g. after loading)
@@ -1397,7 +1397,7 @@ void APTSubsystem::ApplyFog()
 	CVar->Set(Settings.bNoFog ? 0 : 1, ECVF_SetByCode);
 }
 
-// ---------------------------------------------------------------- All Nodes Pure
+// ---------------------------------------------------------------- Key bindings
 
 FKey APTSubsystem::GetBinding(int32 Index) const
 {
@@ -1919,7 +1919,7 @@ void APTSubsystem::TickNodeHint(float RealDelta)
 	PTPerf::FScope PerfScope(PTPerf::NodeHint);
 	FText Key;
 	AFGCharacterPlayer* Player = GetPlayer();
-	if (Settings.bNodeUpgradeEnabled && Player && !IsJoinedClient() && Settings.NodeUpgradeKey.IsValid())
+	if (Settings.bNodeUpgradeEnabled && Settings.AllNodesPurity < 0 && Player && !IsJoinedClient() && Settings.NodeUpgradeKey.IsValid())
 	{
 		const AFGResourceNode* Node = APTNodeUpgradeSubsystem::ResolveNode(Player->GetBestUsableActor());
 		const APTNodeUpgradeSubsystem* NodeSub = APTNodeUpgradeSubsystem::Get(this);
@@ -2028,15 +2028,28 @@ void APTSubsystem::SetNodeUpgradeEnabled(bool bEnable)
 	if (!bEnable) UPTNodeUpgradeWindow::CloseAny();
 }
 
-void APTSubsystem::SetAllNodesPure(bool bEnable)
+// ---------------------------------------------------------------- All nodes impure / normal / pure
+
+void APTSubsystem::SetAllNodesPurity(int32 Purity, bool bEnable)
 {
-	Settings.bAllNodesPure = bEnable;
+	if (Purity < 0 || Purity > 2) return;
+	// safeguard: a single setting, so switching one on switches the others off; switching off one that is
+	// not on (e.g. a second click on a stale menu) changes nothing
+	int32 New = Settings.AllNodesPurity;
+	if (bEnable) New = Purity;
+	else if (Settings.AllNodesPurity == Purity) New = -1;
+	if (New == Settings.AllNodesPurity) return;
+	Settings.AllNodesPurity = New;
 	Settings.Save();
+	// Node Upgrade is paused while one is on (see APTNodeUpgradeSubsystem): close its window, update the hint
+	UPTNodeUpgradeWindow::CloseAny();
+	NodeHintTimer = 0.f;
 	ApplyNodePurity();
 }
 
-// The original purity overrides are kept in Saved/PioneerToolkit_NodePurity.json per save session while
-// All Nodes Pure is on, because the override itself is saved with the game.
+// The original purity overrides are kept in Saved/PioneerToolkit_NodePurity.json per save session while one of
+// all nodes impure / normal / pure is on, because the override itself is saved with the game. They are recorded
+// once, when the first mode goes on; switching directly to another mode keeps them, only "off" restores them.
 static FString PT_NodePurityFile()
 {
 	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("PioneerToolkit_NodePurity.json"));
@@ -2069,6 +2082,7 @@ void APTSubsystem::ApplyNodePurity()
 		else Originals = MakeShared<FJsonObject>();
 	}
 
+	const int32 Mode = Settings.AllNodesPurity; // -1 off, else the purity every node gets
 	bool bChanged = false;
 	for (TActorIterator<AFGResourceNode> It(World); It; ++It)
 	{
@@ -2077,12 +2091,13 @@ void APTSubsystem::ApplyNodePurity()
 		const FString Key = Node->GetName();
 		const uint8 Current = FPTGameAccess::GetPurityOverride(Node);
 
-		if (Settings.bAllNodesPure)
+		if (Mode >= 0)
 		{
+			// only the first time: a node already forced by another mode keeps its real original
 			if (!Originals->HasField(Key)) Originals->SetNumberField(Key, Current);
-			if (Current != (uint8)RP_Pure)
+			if (Current != (uint8)Mode)
 			{
-				Node->SetResourcePurityOverride(RP_Pure);
+				Node->SetResourcePurityOverride((EResourcePurity)Mode);
 				bChanged = true;
 			}
 		}
@@ -2101,7 +2116,7 @@ void APTSubsystem::ApplyNodePurity()
 	}
 
 	// while on: keep the originals; when switched off they are restored and forgotten
-	if (Settings.bAllNodesPure) Root->SetObjectField(Session, Originals);
+	if (Mode >= 0) Root->SetObjectField(Session, Originals);
 	else Root->RemoveField(Session);
 
 	FString Out;

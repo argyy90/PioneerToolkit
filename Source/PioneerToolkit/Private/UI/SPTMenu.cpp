@@ -2038,9 +2038,11 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 
 	TSharedRef<SWidget> Nodes = MakeGroup(LOCTEXT("GrpNodes", "Resource nodes"),
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("AllNodesPure", "All nodes pure"), PT_SUB_CALL(S->GetAllNodesPure(), false), PT_SUB_SET(SetAllNodesPure), LOCTEXT("TipSetAllNodesPure", "Every resource node becomes pure"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("AllNodesImpure", "All nodes impure"), PT_SUB_CALL(S->IsAllNodesPurity(0), false), [this](bool b) { if (APTSubsystem* S = Sub()) S->SetAllNodesPurity(0, b); }, LOCTEXT("TipSetAllNodesImpure", "Every resource node becomes impure (turns off the other two)"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("AllNodesNormal", "All nodes normal"), PT_SUB_CALL(S->IsAllNodesPurity(1), false), [this](bool b) { if (APTSubsystem* S = Sub()) S->SetAllNodesPurity(1, b); }, LOCTEXT("TipSetAllNodesNormal", "Every resource node becomes normal (turns off the other two)"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("AllNodesPure", "All nodes pure"), PT_SUB_CALL(S->IsAllNodesPurity(2), false), [this](bool b) { if (APTSubsystem* S = Sub()) S->SetAllNodesPurity(2, b); }, LOCTEXT("TipSetAllNodesPure2", "Every resource node becomes pure (turns off the other two)"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NodeUpgradeToggle", "Node Upgrade"), PT_SUB_CALL(S->GetNodeUpgradeEnabled(), true), PT_SUB_SET(SetNodeUpgradeEnabled), LOCTEXT("TipSetNodeUpgradeEnabled", "Upgrade node purity with the Node Upgrade key"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("NodesInfo", "All nodes pure: every node incl. oil, wells and geysers; turning it off restores the original purity.\nNode Upgrade: look at a node or a machine on it and press its key (default Y, see Settings).\nPrices: Saved/PioneerToolkit_NodeCosts.json, 50 % back on downgrade. No cost makes it free."))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("NodesInfo2", "All nodes impure / normal / pure: every node incl. oil, wells and geysers; only one at a time. Turning it off restores the original purity, also after switching between them. Node Upgrade is paused while one is on.\nNode Upgrade: look at a node or a machine on it and press its key (default Y, see Settings).\nPrices: Saved/PioneerToolkit_NodeCosts.json, 50 % back on downgrade. No cost makes it free."))]);
 
 	TSharedRef<SWidget> FillTrash = MakeGroup(LOCTEXT("GrpFillTrash", "Fill / trash"),
 		SNew(SVerticalBox)

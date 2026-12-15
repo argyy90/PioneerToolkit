@@ -267,7 +267,9 @@ FString SPTPerfBar::FeatureList() const
 	Check(Set->bSinkEverything, TEXT("sink everything"));
 	Check(Set->bTrashEverything, TEXT("trash everything"));
 	Check(Set->bBeltLengthUnlimited, TEXT("unlimited length"));
-	Check(Set->bAllNodesPure, TEXT("all nodes pure"));
+	Check(Set->AllNodesPurity == 0, TEXT("all nodes impure"));
+	Check(Set->AllNodesPurity == 1, TEXT("all nodes normal"));
+	Check(Set->AllNodesPurity == 2, TEXT("all nodes pure"));
 	Check(Set->bInfButtons, TEXT("fill/trash buttons"));
 	Check(Set->bNoResearchTime, TEXT("no research time"));
 	Check(Set->bShowResourcesOnMap, TEXT("resources on map"));

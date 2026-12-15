@@ -9,6 +9,9 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 ## 1.1.4 – in preparation
 
+**New features**
+- All nodes impure and All nodes normal, next to All nodes pure: only one can be on, turning it off restores the original purities (also after switching between them); Node Upgrade pauses while one is on
+
 **Bug fixes**
 - Stubby lifts: the shortest lift built downward now shows its full hologram (before, the lower half was missing)
 

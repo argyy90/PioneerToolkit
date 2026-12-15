@@ -228,6 +228,12 @@ void UPTNodeUpgradeWindow::Refresh()
 	APTNodeUpgradeSubsystem* Sub = APTNodeUpgradeSubsystem::Get(this);
 	AFGResourceNode* N = Node.Get();
 	Preview = Sub && N ? Sub->MakePreview(N, Character.Get()) : FPTNodePreview();
+	if (Preview.bLocked)
+	{
+		// all nodes impure / normal / pure is on: say why nothing can be changed
+		Status = APTNodeUpgradeSubsystem::ResultText(EPTNodeResult::Locked, true, Preview.LockedPurity);
+		bStatusError = true;
+	}
 
 	Textures.Reset();
 	LineBrushes.Reset();
@@ -379,7 +385,7 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 			SNew(STextBlock).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
 			.Text_Lambda([Self, Valid, CanUp]()
 			{
-				if (!Valid()) return FText::GetEmpty();
+				if (!Valid() || Self->Preview.bLocked) return FText::GetEmpty();
 				if (!CanUp()) return LOCTEXT("MaxPurity", "This node is already at maximum purity");
 				return FText::Format(NSLOCTEXT("PioneerToolkit", "T_ExtractionRate", "Extraction rate ×{0} → ×{1}"),
 					FText::FromString(NuNum(NuMultiplier(Self->Preview.Purity))), FText::FromString(NuNum(NuMultiplier(Self->Preview.UpPurity))));

@@ -63,6 +63,13 @@ namespace
 	bool NuIsPurity(uint8 P) { return P == RP_Inpure || P == RP_Normal || P == RP_Pure; }
 	EResourcePurity NuUp(EResourcePurity P) { return P == RP_Inpure ? RP_Normal : RP_Pure; }
 	EResourcePurity NuDown(EResourcePurity P) { return P == RP_Pure ? RP_Normal : RP_Inpure; }
+	/** purity forced by all nodes impure / normal / pure, -1 = off. While on, single nodes are not changed: the
+	    originals the toolkit restores later would no longer match, and paid upgrades would be overwritten. */
+	int32 NuLockedPurity(const UObject* Context)
+	{
+		const APTSubsystem* S = APTSubsystem::Get(Context);
+		return S ? S->GetAllNodesPurity() : -1;
+	}
 	/** step 0 = impure -> normal, step 1 = normal -> pure */
 	int32 NuStepUpFrom(EResourcePurity P) { return P == RP_Inpure ? 0 : P == RP_Normal ? 1 : INDEX_NONE; }
 	int32 NuStepDownFrom(EResourcePurity P) { return P == RP_Pure ? 1 : P == RP_Normal ? 0 : INDEX_NONE; }
@@ -126,6 +133,9 @@ void APTNodeUpgradeSubsystem::PostLoadGame_Implementation(int32 SaveVersion, int
 
 void APTNodeUpgradeSubsystem::RestoreAll()
 {
+	// all nodes impure / normal / pure is on: every node keeps that purity; the upgraded purities are part of the
+	// originals it restores when it is turned off
+	if (NuLockedPurity(this) >= 0) return;
 	TSet<AFGResourceNode*> Changed;
 	for (const FPTUpgradedNode& E : Upgraded)
 	{
@@ -345,6 +355,15 @@ FPTNodePreview APTNodeUpgradeSubsystem::MakePreview(AFGResourceNode* Node, AFGCh
 	UFGInventoryComponent* Inv = IsValid(Character) ? Character->GetInventory() : nullptr;
 	if (!CanChange(Node) || !Inv) return P;
 	P.bValid = true;
+	const int32 Locked = NuLockedPurity(this);
+	if (Locked >= 0)
+	{
+		P.bLocked = true;
+		P.LockedPurity = (EResourcePurity)Locked;
+		P.Purity = Node->GetResourcePurity();
+		P.Original = P.Purity;
+		return P;
+	}
 	P.bHasCost = HasCost(Node);
 	P.Purity = Node->GetResourcePurity();
 	FPTUpgradedNode* Entry = Find(Node);
@@ -395,6 +414,7 @@ EPTNodeResult APTNodeUpgradeSubsystem::Upgrade(AFGResourceNode* Node, AFGCharact
 {
 	UFGInventoryComponent* Inv = IsValid(Character) ? Character->GetInventory() : nullptr;
 	if (!CanChange(Node) || !Inv) return EPTNodeResult::NoNode;
+	if (NuLockedPurity(this) >= 0) return EPTNodeResult::Locked;
 	const EResourcePurity Now = Node->GetResourcePurity();
 	const int32 Step = NuStepUpFrom(Now);
 	if (Step == INDEX_NONE) return EPTNodeResult::AlreadyPure;
@@ -432,6 +452,7 @@ EPTNodeResult APTNodeUpgradeSubsystem::Downgrade(AFGResourceNode* Node, AFGChara
 {
 	UFGInventoryComponent* Inv = IsValid(Character) ? Character->GetInventory() : nullptr;
 	if (!CanChange(Node) || !Inv) return EPTNodeResult::NoNode;
+	if (NuLockedPurity(this) >= 0) return EPTNodeResult::Locked;
 	const EResourcePurity Now = Node->GetResourcePurity();
 	const int32 Step = NuStepDownFrom(Now);
 	if (Step == INDEX_NONE) return EPTNodeResult::AtOriginal; // already impure
@@ -483,6 +504,8 @@ FText APTNodeUpgradeSubsystem::ResultText(EPTNodeResult Result, bool bUp, EResou
 	case EPTNodeResult::AtOriginal: return LOCTEXT("AtOriginal", "This node is already impure");
 	case EPTNodeResult::MissingItems: return LOCTEXT("MissingItems", "Not enough items");
 	case EPTNodeResult::NoSpace: return LOCTEXT("NoSpace", "Not enough inventory space for the refund");
+	case EPTNodeResult::Locked:
+		return FText::Format(LOCTEXT("NodesLocked", "Paused: all nodes are set to {0} (menu, Factory page). Turn that off to change single nodes."), PurityName(NewPurity));
 	default: return LOCTEXT("NoNode", "Look at a resource node (or a machine on it)");
 	}
 }
