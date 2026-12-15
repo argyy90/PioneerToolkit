@@ -206,6 +206,8 @@ public:
 	/** belt hologram length limit (PTBuildLimits.cpp) */
 	void ApplyBeltLength();
 	void TickLengthHolograms();
+	/** tells the vehicle path hologram hook the normal segment length (0 = long paths off) */
+	void UpdateLongPathNormalMax();
 	void SetTrashEverything(bool bEnable);
 	/** every item discardable while "sink everything" or "trash everything" is on */
 	void ApplyDiscardOverride();

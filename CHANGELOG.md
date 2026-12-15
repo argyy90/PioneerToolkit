@@ -16,6 +16,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Unlimited length: a Types button opens a side panel to turn belts, pipes, lifts, power wires, vehicle paths and railways on or off one by one; at least one always stays on
 
 **Bug fixes**
+- Vehicle paths longer than 100 m (Unlimited length): the hologram is checked piece by piece like the path is split after building, so a long straight path no longer turns red without a reason
 - Stubby lifts: the shortest lift built downward now shows its full hologram (before, the lower half was missing)
 
 ## 1.1.3 – live (2026-12-15)

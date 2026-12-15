@@ -24,6 +24,8 @@
 #include "PTGameAccess.h"
 #include "UObject/UObjectIterator.h"
 
+extern float GPTLongPathNormalMax; // PTGameAccess.cpp
+
 namespace
 {
 	constexpr float UnlimitedLength = 10000000.f; // 100 km
@@ -112,7 +114,7 @@ void APTSubsystem::ApplyBeltLength()
 		else if (const FFloatProperty* Prop = PropFor(Object)) Prop->SetPropertyValue_InContainer(Object, It->Value);
 		It.RemoveCurrent();
 	}
-	if (!Settings.bBeltLengthUnlimited) return;
+	if (!Settings.bBeltLengthUnlimited) { UpdateLongPathNormalMax(); return; }
 
 	auto Raise = [this, &PropFor](UObject* Object)
 	{
@@ -153,6 +155,21 @@ void APTSubsystem::ApplyBeltLength()
 	TickLengthHolograms();
 }
 
+void APTSubsystem::UpdateLongPathNormalMax()
+{
+	// normal vehicle path segment length (value before we raised it) for the long path hologram check, 0 = off
+	float NormalMax = 0.f;
+	if (IsLengthTypeOn(4))
+	{
+		for (const TPair<TWeakObjectPtr<UObject>, float>& Pair : BeltLengthOriginal)
+		{
+			const UObject* Object = Pair.Key.Get();
+			if (Object && Object->IsA<AFGVehiclePathSegmentHologram>() && Pair.Value > 100.f) { NormalMax = Pair.Value; break; }
+		}
+	}
+	GPTLongPathNormalMax = NormalMax;
+}
+
 void APTSubsystem::TickLengthHolograms()
 {
 	PTPerf::FScope PerfScope(PTPerf::LiftHolograms);
@@ -185,6 +202,7 @@ void APTSubsystem::TickLengthHolograms()
 	}
 	// holograms that are gone
 	for (auto It = BeltLengthOriginal.CreateIterator(); It; ++It) if (!It->Key.IsValid()) It.RemoveCurrent();
+	UpdateLongPathNormalMax();
 }
 
 // "Stubby lifts": the game lets a lift be very short only between two stacked splitters / mergers
