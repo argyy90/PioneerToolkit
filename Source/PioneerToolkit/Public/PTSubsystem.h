@@ -349,6 +349,18 @@ public:
 	bool GetShowFps() const { return Settings.bShowFps; }
 	bool GetShowTimeBar() const { return Settings.bShowTimeBar; }
 	void SetShowTimeBar(bool bShow) { Settings.bShowTimeBar = bShow; Settings.Save(); }
+	/** values of the time bar: 0 = session, 1 = in-game, 2 = local time */
+	bool IsTimeBarPartShown(int32 Part) const { return Settings.bTimeBarPart[FMath::Clamp(Part, 0, 2)]; }
+	int32 GetTimeBarPartCount() const { return (Settings.bTimeBarPart[0] ? 1 : 0) + (Settings.bTimeBarPart[1] ? 1 : 0) + (Settings.bTimeBarPart[2] ? 1 : 0); }
+	/** the only value still shown can not be hidden (the bar would be empty); returns false then */
+	bool SetTimeBarPartShown(int32 Part, bool bShown)
+	{
+		Part = FMath::Clamp(Part, 0, 2);
+		if (!bShown && Settings.bTimeBarPart[Part] && GetTimeBarPartCount() <= 1) return false;
+		Settings.bTimeBarPart[Part] = bShown;
+		Settings.Save();
+		return true;
+	}
 	void SetShowFps(bool bShow);
 	bool GetShowFlyHud() const { return Settings.bShowFlyHud; }
 	void SetShowFlyHud(bool bShow);

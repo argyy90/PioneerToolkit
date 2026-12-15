@@ -11,6 +11,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 - All nodes impure and All nodes normal, next to All nodes pure: only one can be on, turning it off restores the original purities (also after switching between them); Node Upgrade pauses while one is on
+- Time bar: a Values button next to Show time bar opens a side panel to choose which times are shown (session, in-game, local); at least one always stays on
 
 **Bug fixes**
 - Stubby lifts: the shortest lift built downward now shows its full hologram (before, the lower half was missing)

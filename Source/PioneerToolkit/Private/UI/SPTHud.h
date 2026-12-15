@@ -17,6 +17,8 @@ public:
 
 private:
 	TSharedRef<SWidget> MakeTimeItem(const FText& Label, TFunction<FText()> Value);
+	/** wraps one value of the time bar (0 session, 1 in-game, 2 local): shown only when turned on */
+	TSharedRef<SWidget> MakeTimePart(int32 Part, TSharedRef<SWidget> Item);
 public:
 
 private:

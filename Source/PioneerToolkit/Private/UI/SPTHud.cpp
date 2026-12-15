@@ -79,6 +79,27 @@ namespace
 	};
 }
 
+TSharedRef<SWidget> SPTHud::MakeTimePart(int32 Part, TSharedRef<SWidget> Item)
+{
+	// one value of the time bar: hidden when turned off in the menu, gap only after a shown value
+	return SNew(SBox)
+		.Visibility_Lambda([this, Part]()
+		{
+			const APTSubsystem* S = Subsystem.Get();
+			return !S || S->IsTimeBarPartShown(Part) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+		})
+		.Padding_Lambda([this, Part]()
+		{
+			const APTSubsystem* S = Subsystem.Get();
+			bool bBefore = false;
+			for (int32 i = 0; i < Part; ++i) bBefore |= !S || S->IsTimeBarPartShown(i);
+			return FMargin(bBefore ? 18.f : 0.f, 0.f, 0.f, 0.f);
+		})
+		[
+			Item
+		];
+}
+
 void SPTHud::Construct(const FArguments& InArgs)
 {
 	Subsystem = InArgs._Subsystem;
@@ -113,22 +134,22 @@ void SPTHud::Construct(const FArguments& InArgs)
 			.Padding(FMargin(12.f, 3.f))
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth()[MakeTimeItem(LOCTEXT("HudSession", "SESSION"), []()
+				+ SHorizontalBox::Slot().AutoWidth()[MakeTimePart(0, MakeTimeItem(LOCTEXT("HudSession", "SESSION"), []()
 				{
 					// since the game was started
 					const int32 Total = FMath::FloorToInt(FPlatformTime::Seconds() - GStartTime);
 					return FText::FromString(FString::Printf(TEXT("%d:%02d:%02d"), Total / 3600, (Total / 60) % 60, Total % 60));
-				})]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(18.f, 0.f, 0.f, 0.f)[MakeTimeItem(LOCTEXT("HudIngame", "IN-GAME"), [this]()
+				}))]
+				+ SHorizontalBox::Slot().AutoWidth()[MakeTimePart(1, MakeTimeItem(LOCTEXT("HudIngame", "IN-GAME"), [this]()
 				{
 					const APTSubsystem* S = Subsystem.Get();
 					const int32 Minutes = S ? FMath::FloorToInt(S->GetTimeOfDayHours() * 60.f) : 0;
 					return FText::FromString(FString::Printf(TEXT("%02d:%02d"), (Minutes / 60) % 24, Minutes % 60));
-				})]
-				+ SHorizontalBox::Slot().AutoWidth().Padding(18.f, 0.f, 0.f, 0.f)[MakeTimeItem(LOCTEXT("HudLocal", "LOCAL"), []()
+				}))]
+				+ SHorizontalBox::Slot().AutoWidth()[MakeTimePart(2, MakeTimeItem(LOCTEXT("HudLocal", "LOCAL"), []()
 				{
 					return FText::FromString(FDateTime::Now().ToString(TEXT("%H:%M:%S")));
-				})]
+				}))]
 			]
 		]
 

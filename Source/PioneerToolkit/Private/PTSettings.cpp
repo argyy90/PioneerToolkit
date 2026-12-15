@@ -98,6 +98,7 @@ void FPTSettings::SetDefaults()
 	bOneHitKill = false;
 	bShowEnemyHealth = false;
 	bShowTimeBar = false;
+	bTimeBarPart[0] = bTimeBarPart[1] = bTimeBarPart[2] = true;
 	bShowFriendlyHealth = false;
 	HiddenCreatures.Reset();
 	bCreatureNames[0] = bCreatureNames[1] = true;
@@ -254,6 +255,9 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("oneHitKill"), bOneHitKill);
 	Root->TryGetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->TryGetBoolField(TEXT("showTimeBar"), bShowTimeBar);
+	for (int32 i = 0; i < 3; ++i) Root->TryGetBoolField(FString::Printf(TEXT("timeBarPart%d"), i), bTimeBarPart[i]);
+	// never an empty time bar (e.g. all three turned off by hand in the file): show all again
+	if (!bTimeBarPart[0] && !bTimeBarPart[1] && !bTimeBarPart[2]) bTimeBarPart[0] = bTimeBarPart[1] = bTimeBarPart[2] = true;
 	Root->TryGetBoolField(TEXT("showFriendlyHealth"), bShowFriendlyHealth);
 	for (int32 i = 0; i < 2; ++i)
 	{
@@ -411,6 +415,7 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("oneHitKill"), bOneHitKill);
 	Root->SetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->SetBoolField(TEXT("showTimeBar"), bShowTimeBar);
+	for (int32 i = 0; i < 3; ++i) Root->SetBoolField(FString::Printf(TEXT("timeBarPart%d"), i), bTimeBarPart[i]);
 	Root->SetBoolField(TEXT("showFriendlyHealth"), bShowFriendlyHealth);
 	for (int32 i = 0; i < 2; ++i)
 	{

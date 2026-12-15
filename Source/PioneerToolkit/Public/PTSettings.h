@@ -104,6 +104,8 @@ struct FPTSettings
 	bool bShowEnemyHealth = false;
 	/** session / in-game / local time at the top of the screen */
 	bool bShowTimeBar = false;
+	/** values of the time bar: [0] session, [1] in-game, [2] local time; at least one stays on */
+	bool bTimeBarPart[3] = { true, true, true };
 	/** health bars above passive creatures (they never attack) */
 	bool bShowFriendlyHealth = false;
 	/** creature classes without a health bar, name / numbers over the bar */

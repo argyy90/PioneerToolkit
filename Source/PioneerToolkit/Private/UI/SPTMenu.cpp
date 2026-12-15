@@ -223,6 +223,20 @@ void SPTMenu::Construct(const FArguments& InArgs)
 				MakeFavoritesPanel()
 			]
 		]
+		// time bar values (Display page), same place
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(270.f)
+			.HeightOverride(660.f)
+			.Visibility_Lambda([this]() { return bTimeBarPanelOpen && ActiveTab == 8 ? EVisibility::Visible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
+			[
+				MakeTimeBarPanel()
+			]
+		]
 		// collectibles filter panel, same place
 		+ SOverlay::Slot()
 		.HAlign(HAlign_Center)
@@ -3067,6 +3081,133 @@ TSharedRef<SWidget> SPTMenu::MakeCollectibleFilterPanel()
 	];
 }
 
+TSharedRef<SWidget> SPTMenu::MakeTimeBarPartRow(int32 Part, const FText& Name, const FText& Desc)
+{
+	// check box row like the collectible filter; colors only change through RefreshStateVisuals
+	TSharedPtr<SBorder> Box;
+	TSharedPtr<STextBlock> NameText, LockedText;
+	TSharedRef<SWidget> Row = SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ContentPadding(0.f)
+		.OnClicked_Lambda([this, Part]()
+		{
+			// the last value still shown stays on: SetTimeBarPartShown refuses to hide it
+			if (APTSubsystem* Sx = Sub()) Sx->SetTimeBarPartShown(Part, !Sx->IsTimeBarPartShown(Part));
+			RefreshStateVisuals();
+			return FReply::Handled();
+		})
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(FMargin(8.f, 5.f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+				[
+					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+					[
+						SAssignNew(Box, SBorder)
+						.BorderImage(White())
+						[
+							SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
+						]
+					]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						FitText(SAssignNew(NameText, STextBlock).Text(Name).Font(Font(10)), HAlign_Left)
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						FitText(SNew(STextBlock).Text(Desc).Font(Font(8)).ColorAndOpacity(FSlateColor(TextDim)), HAlign_Left)
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
+				[
+					SAssignNew(LockedText, STextBlock)
+					.Text(LOCTEXT("TimeBarLocked", "last one"))
+					.ToolTipText(LOCTEXT("TipTimeBarLocked", "At least one value stays shown"))
+					.Font(Font(8))
+					.ColorAndOpacity(FSlateColor(TextDim))
+				]
+			]
+		];
+
+	TWeakPtr<SBorder> WeakBox = Box;
+	TWeakPtr<STextBlock> WeakName = NameText;
+	TWeakPtr<STextBlock> WeakLocked = LockedText;
+	AddStateVisual([this, Part]() { const APTSubsystem* Sx = Sub(); return !Sx || Sx->IsTimeBarPartShown(Part); },
+		[WeakBox, WeakName](bool bOn, const FLinearColor& Accent)
+		{
+			if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
+			if (TSharedPtr<STextBlock> T = WeakName.Pin()) T->SetColorAndOpacity(FSlateColor(bOn ? TextTitle : TextDim));
+		});
+	// "last one": this is the only value left, it can not be unchecked (Hidden keeps the row layout as it is)
+	AddStateVisual([this, Part]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsTimeBarPartShown(Part) && Sx->GetTimeBarPartCount() <= 1; },
+		[WeakLocked](bool bOn, const FLinearColor&)
+		{
+			if (TSharedPtr<STextBlock> T = WeakLocked.Pin()) T->SetVisibility(bOn ? EVisibility::Visible : EVisibility::Hidden);
+		});
+	return Row;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeTimeBarPanel()
+{
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[
+					SNew(STextBlock).Text(LOCTEXT("TimeBarPanelTitle", "Time bar")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					MakeInfoButton(LOCTEXT("TimeBarPanelTitle", "Time bar"), LOCTEXT("TimeBarPanelInfo", "Shown: only checked values are in the time bar at the top of the screen while \"Show time bar\" is on.\nAt least one value always stays checked, so the bar is never empty."))
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f)
+				[
+					SNew(SSpacer)
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ToolTipText(LOCTEXT("ResFilterClose", "Close"))
+					.OnClicked_Lambda([this]() { bTimeBarPanelOpen = false; CloseInfoPopup(); RefreshStateVisuals(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+					]
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)
+			[
+				MakeTimeBarPartRow(0, LOCTEXT("TimeBarSession", "Session"), LOCTEXT("TimeBarSessionDesc", "Time since the game was started"))
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)
+			[
+				MakeTimeBarPartRow(1, LOCTEXT("TimeBarIngame", "In-game time"), LOCTEXT("TimeBarIngameDesc", "Time of day in your world"))
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)
+			[
+				MakeTimeBarPartRow(2, LOCTEXT("TimeBarLocal", "Local time"), LOCTEXT("TimeBarLocalDesc", "Clock of your PC"))
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+			[
+				MakeNote(LOCTEXT("TimeBarNote", "At least one value always stays shown, so the time bar is never empty."))
+			]
+		]
+	];
+}
+
 void SPTMenu::CloseSidePanels()
 {
 	bLanguagePanelOpen = false;
@@ -3076,6 +3217,7 @@ void SPTMenu::CloseSidePanels()
 	bUnresearchRiskOpen = false;
 	bFlySpeedPanelOpen = false;
 	bFavoritesPanelOpen = false;
+	bTimeBarPanelOpen = false;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeLanguageButton()
@@ -3359,10 +3501,45 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("GameSpeedInfo", "Game speed: factories, day and night and creatures all run faster.\nKey: switches between 1x and this speed.\nStart: every game starts at 1x."))]);
 
 	// "Display" tab (built here, shown by MakeDisplayPage): on screen, map
+	TSharedPtr<SBorder> TimeBarPartsBox;
+	TSharedPtr<STextBlock> TimeBarPartsText;
 	DisplayScreenCard = MakeGroup(LOCTEXT("GrpScreen", "On screen"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ShowFps", "Show FPS"), PT_SUB_CALL(S->GetShowFps(), false), PT_SUB_SET(SetShowFps), LOCTEXT("TipSetShowFps", "Frames per second at the top right"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ShowTimeBar", "Show time bar"), PT_SUB_CALL(S->GetShowTimeBar(), false), PT_SUB_SET(SetShowTimeBar), LOCTEXT("TipSetShowTimeBar", "Session, in-game and local time at the top"))]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				MakeToggle(LOCTEXT("ShowTimeBar", "Show time bar"), PT_SUB_CALL(S->GetShowTimeBar(), false), PT_SUB_SET(SetShowTimeBar), LOCTEXT("TipSetShowTimeBar", "Session, in-game and local time at the top"))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				[
+					SAssignNew(TimeBarPartsBox, SBorder)
+					.BorderImage(White())
+					.Padding(1.f)
+					[
+						SNew(SButton)
+						.ButtonStyle(&DarkButton())
+						.HAlign(HAlign_Center)
+						.VAlign(VAlign_Center)
+						.ContentPadding(0.f)
+						.ToolTipText(LOCTEXT("TipTimeBarValues", "Choose which times the bar shows"))
+						.OnClicked_Lambda([this]()
+						{
+							const bool bOpen = !bTimeBarPanelOpen; CloseSidePanels(); bTimeBarPanelOpen = bOpen; CloseInfoPopup();
+							RefreshStateVisuals();
+							return FReply::Handled();
+						})
+						[
+							SAssignNew(TimeBarPartsText, STextBlock).Text(LOCTEXT("TimeBarValues", "Values")).Font(Font(10, true))
+						]
+					]
+				]
+			]
+		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			MakeSlider(LOCTEXT("TimeBarBg", "Time bar background"), 0.f, 100.f,
@@ -3446,6 +3623,7 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("MapInfo", "Reveal: no more fog of war on the map (click twice).\nFilter: which resources / collectibles are drawn."))]);
 
+	AddAccentOnOff(TimeBarPartsBox, TimeBarPartsText, [this]() { return bTimeBarPanelOpen; });
 	AddAccentOnOff(ResFilterBox, ResFilterText, [this]() { return bResourceFilterOpen; });
 	AddAccentOnOff(ColFilterBox, ColFilterText, [this]() { return bCollectibleFilterOpen; });
 

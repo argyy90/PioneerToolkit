@@ -137,6 +137,11 @@ private:
 	TSharedPtr<class SVerticalBox> CollectibleFilterList;
 	TArray<TSharedPtr<FSlateBrush>> CollectibleBrushes;
 	TSharedRef<SWidget> MakeRiskPanel();
+	/** time bar values (Display page): which of session / in-game / local time the bar shows, at least one stays on.
+	    Built once; check boxes follow the settings through RefreshStateVisuals (no rebuild). */
+	TSharedRef<SWidget> MakeTimeBarPanel();
+	TSharedRef<SWidget> MakeTimeBarPartRow(int32 Part, const FText& Name, const FText& Desc);
+	bool bTimeBarPanelOpen = false;
 	/** creature filter (health bars): enemies or passive creatures */
 	TSharedRef<SWidget> MakeCreatureFilterPanel(bool bPassive);
 	void RebuildCreatureFilter(bool bPassive);
