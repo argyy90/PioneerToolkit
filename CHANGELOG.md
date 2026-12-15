@@ -7,7 +7,11 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 ---
 
-## 1.1.3 – in preparation
+## 1.1.4 – in preparation
+
+- (nothing yet)
+
+## 1.1.3 – live (2026-12-15)
 
 **New features**
 - Sort teleports by drag & drop; starred teleports stay on top in favorites bar order
