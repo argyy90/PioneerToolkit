@@ -113,7 +113,15 @@ FText APTSubsystem::SaveCurrentLocation(const FString& InName)
 	FPTTeleport T;
 	T.Id = NextTeleportId++;
 	T.Name = InName.TrimStartAndEnd();
-	if (T.Name.IsEmpty()) T.Name = FString::Printf(TEXT("Location %d"), T.Id);
+	if (T.Name.IsEmpty())
+	{
+		// number = how many there are + 1 (not the internal id); skip numbers already used, so no name exists twice.
+		// One pass over the list per try, only when saving: cheap.
+		int32 Number = Teleports.Num() + 1;
+		auto NameUsed = [this](const FString& Candidate) { return Teleports.ContainsByPredicate([&Candidate](const FPTTeleport& E) { return E.Name == Candidate; }); };
+		while (NameUsed(FString::Printf(TEXT("Location %d"), Number))) ++Number;
+		T.Name = FString::Printf(TEXT("Location %d"), Number);
+	}
 	T.Location = Player->GetActorLocation();
 	const APlayerController* PC = GetLocalPC();
 	T.Yaw = PC ? PC->GetControlRotation().Yaw : Player->GetActorRotation().Yaw;
