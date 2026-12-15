@@ -6,7 +6,7 @@
 
 namespace
 {
-	constexpr int32 RoseLayers = 4;           // outer petals, middle petals, outer spiral, inner spiral
+	constexpr int32 RoseLayers = 4;           // glow, whole bloom, middle of the bloom, inner spiral (each on top of the one before)
 	constexpr double RoseLayerStart = 0.3;    // each layer starts this much after the one before
 	constexpr double RoseLayerGrow = 1.2;     // how long one layer takes to open
 	constexpr double RoseHoldEnd = 3.4;       // full bloom shown until here
@@ -17,6 +17,10 @@ namespace
 		static const TCHAR* Names[RoseLayers] = { TEXT("rose_l0"), TEXT("rose_l1"), TEXT("rose_l2"), TEXT("rose_l3") };
 		return Names[i];
 	}
+
+	// layers turn around the spiral of the rose, not the middle of the picture
+	const FVector2f RosePivot(0.49f, 0.423f);
+	const float RoseTurnDeg[RoseLayers] = { 0.f, -18.f, 28.f, 45.f };
 
 	float RoseEaseOutBack(float A)
 	{
@@ -85,14 +89,14 @@ int32 SPTRose::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry
 
 	if (Stage == EStage::Backdrop)
 	{
-		// static: the finished rose, faint, all layers in place
-		for (int32 i = 0; i < RoseLayers; ++i)
+		// static: the finished rose, faint (glow + whole bloom; the upper layers only repeat parts of it)
+		for (int32 i = 0; i < 2; ++i)
 		{
 			FSlateDrawElement::MakeBox(OutDrawElements, LayerId + 1 + i,
 				AllottedGeometry.ToPaintGeometry(FVector2f(RoseSize, RoseSize), FSlateLayoutTransform(Pos)),
 				PTStyle::Icon(RoseLayerName(i)), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, BackdropAlpha * Tint));
 		}
-		return LayerId + RoseLayers;
+		return LayerId + 2;
 	}
 
 	// bloom exactly on top of the backdrop rose (same size, place and clipping)
@@ -130,13 +134,13 @@ int32 SPTRose::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry
 		const float A = FMath::Clamp(float((T - RoseLayerStart * i) / RoseLayerGrow), 0.f, 1.f);
 		if (A <= 0.f) continue;
 		const float Scale = FMath::Max(0.01f, (0.25f + 0.75f * RoseEaseOutBack(A)) * Whole);
-		// outer petals turn one way, the spiral the other way while opening
-		const float TurnDeg = (1.f - A) * (1.f - A) * (i < 2 ? -50.f : 70.f);
+		// the bloom turns one way, the spiral the other way while opening
+		const float TurnDeg = (1.f - A) * (1.f - A) * RoseTurnDeg[i];
 		const float LayerAlpha = FMath::Min(1.f, A * 2.5f) * Alpha * Tint;
 		const float Rad = FMath::DegreesToRadians(TurnDeg);
 		const float C = FMath::Cos(Rad) * Scale, S = FMath::Sin(Rad) * Scale;
 		const FSlateRenderTransform Render(TMatrix2x2<float>(C, S, -S, C));
-		const FGeometry Child = AllottedGeometry.MakeChild(FVector2f(BloomSize, BloomSize), FSlateLayoutTransform(BloomPos), Render, FVector2f(0.5f, 0.5f));
+		const FGeometry Child = AllottedGeometry.MakeChild(FVector2f(BloomSize, BloomSize), FSlateLayoutTransform(BloomPos), Render, i == 0 ? FVector2f(0.5f, 0.5f) : RosePivot);
 		FSlateDrawElement::MakeBox(OutDrawElements, LayerId + 1 + i, Child.ToPaintGeometry(),
 			PTStyle::Icon(RoseLayerName(i)), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, LayerAlpha));
 	}
