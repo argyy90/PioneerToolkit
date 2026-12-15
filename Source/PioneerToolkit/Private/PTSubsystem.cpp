@@ -97,6 +97,7 @@ void PT_CreateChat(APTSubsystem* Self, UGameViewportClient* Viewport, TSharedPtr
 #include "Equipment/FGHoverPack.h"
 #include "FGVehicle.h"
 #include "WheeledVehicles/FGVehiclePathSegment.h"
+#include "Buildables/FGBuildableRailroadTrack.h"
 #include "UI/SPTMenu.h"
 
 extern bool GPTOwnChatActive; // PTGameAccess.cpp
@@ -151,6 +152,7 @@ void APTSubsystem::BeginPlay()
 	MarkCheck(HoverpackCheckFrame);
 	MarkCheck(HologramCheckFrame);
 	MarkCheck(PathSplitCheckFrame);
+	MarkCheck(TrackSplitCheckFrame);
 	MarkCheck(VehicleSpeedCheckFrame);
 	MarkCheck(ResourceRevealCheckFrame);
 	// menu language: our texts in the chosen language (the game keeps its own)
@@ -430,6 +432,7 @@ void APTSubsystem::OnWorldActorSpawned(AActor* Actor)
 	if (Actor->IsA<AFGHologram>()) MarkCheck(HologramCheckFrame); // a lift hologram gets its limits when it is made
 	else if (Actor->IsA<AFGHoverPack>()) MarkCheck(HoverpackCheckFrame); // hoverpack equipped
 	else if (Actor->IsA<AFGVehiclePathSegment>()) MarkCheck(PathSplitCheckFrame); // vehicle path built
+	else if (Actor->IsA<AFGBuildableRailroadTrack>()) MarkCheck(TrackSplitCheckFrame); // railway track built
 	else if (Actor->IsA<AFGVehicle>()) MarkCheck(VehicleSpeedCheckFrame); // vehicle / train built or loaded
 	else if (Actor->IsA<AFGResourceNodeBase>()) MarkCheck(ResourceRevealCheckFrame);
 }
@@ -452,6 +455,16 @@ void APTSubsystem::RunEventChecks(float RealDelta)
 		{
 			PathSplitTimer = 0.5f;
 			if (IsLengthTypeOn(4) && TickLongPathSplit()) MarkCheck(PathSplitCheckFrame);
+		}
+	}
+	// long railway tracks: same, a piece with a train on it is tried again every 0.5 s
+	if (TrackSplitCheckFrame != 0)
+	{
+		TrackSplitTimer -= RealDelta;
+		if (TrackSplitTimer <= 0.f && IsCheckDue(TrackSplitCheckFrame))
+		{
+			TrackSplitTimer = 0.5f;
+			if (IsLengthTypeOn(5) && TickLongTrackSplit()) MarkCheck(TrackSplitCheckFrame);
 		}
 	}
 }

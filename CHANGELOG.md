@@ -12,7 +12,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 **New features**
 - All nodes impure and All nodes normal, next to All nodes pure: only one can be on, turning it off restores the original purities (also after switching between them); Node Upgrade pauses while one is on
 - Time bar: a Values button next to Show time bar opens a side panel to choose which times are shown (session, in-game, local); at least one always stays on
-- Unlimited length now also covers railways (track pieces up to 1 km)
+- Unlimited length now also covers railways: drag out up to 1 km at once, the track is split into normal pieces right after building so trains, pathfinding and power work as usual
 - Unlimited length: a Types button opens a side panel to turn belts, pipes, lifts, power wires, vehicle paths and railways on or off one by one; at least one always stays on
 
 **Bug fixes**

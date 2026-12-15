@@ -2090,7 +2090,7 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 			]
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("StubbyLifts", "Stubby lifts"), PT_SUB_CALL(S->GetStubbyLifts(), false), PT_SUB_SET(SetStubbyLifts), LOCTEXT("TipSetStubbyLifts", "Conveyor lifts can be as short as between two stacked splitters, everywhere"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("BuildingInfo", "No cost: build without materials.\nUnlimited length: belts and pipes longer than 56 m, lifts higher than 48 m, power wires without their length limit (poles and power towers), vehicle path segments up to 1 km instead of 100 m, railway pieces up to 1 km.\nTypes: choose which of them.\nStubby lifts: lifts as short as the game allows between two stacked splitters, everywhere."))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("BuildingInfo", "No cost: build without materials.\nUnlimited length: belts and pipes longer than 56 m, lifts higher than 48 m, power wires without their length limit (poles and power towers), vehicle path segments up to 1 km instead of 100 m, railways up to 1 km in one drag.\nTypes: choose which of them.\nStubby lifts: lifts as short as the game allows between two stacked splitters, everywhere."))]);
 
 	AddAccentOnOff(LengthTypesBox, LengthTypesText, [this]() { return bLengthPanelOpen; });
 
@@ -3261,7 +3261,7 @@ TSharedRef<SWidget> SPTMenu::MakeLengthPanel()
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)[MakeLengthTypeRow(2, LOCTEXT("LengthLifts", "Conveyor lifts"), LOCTEXT("LengthLiftsDesc", "Higher than 48 m"))]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)[MakeLengthTypeRow(3, LOCTEXT("LengthWires", "Power wires"), LOCTEXT("LengthWiresDesc", "No length limit (poles and power towers)"))]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)[MakeLengthTypeRow(4, LOCTEXT("LengthPaths", "Vehicle paths"), LOCTEXT("LengthPathsDesc", "Segments up to 1 km instead of 100 m"))]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)[MakeLengthTypeRow(5, LOCTEXT("LengthRails", "Railways"), LOCTEXT("LengthRailsDesc", "Track pieces up to 1 km"))]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)[MakeLengthTypeRow(5, LOCTEXT("LengthRails", "Railways"), LOCTEXT("LengthRailsDesc", "Up to 1 km in one drag"))]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
 			[
 				MakeNote(LOCTEXT("LengthNote", "At least one always stays checked, so \"Unlimited length\" always does something."))

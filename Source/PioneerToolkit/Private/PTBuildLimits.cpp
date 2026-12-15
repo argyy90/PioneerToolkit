@@ -11,6 +11,7 @@
 #include "Hologram/FGPipelineHologram.h"
 #include "Hologram/FGVehiclePathSegmentHologram.h"
 #include "Hologram/FGRailroadTrackHologram.h"
+#include "Buildables/FGBuildableRailroadTrack.h"
 #include "WheeledVehicles/FGVehiclePathSegment.h"
 #include "WheeledVehicles/FGVehiclePathNode.h"
 #include "WheeledVehicles/FGVehiclePathPreset.h"
@@ -27,8 +28,10 @@ namespace
 	// vehicle path segments: 100 m in the game, raised to 1 km (not unlimited: every segment is traced onto the
 	// ground along its whole length, and the autopilot works per segment)
 	constexpr float PathSegmentLength = 100000.f;
-	// railway tracks: raised to 1 km per piece, not unlimited (a track is one actor with a mesh every few meters and
-	// its own collision, a 100 km piece would be very heavy to drag out and to place)
+	// railway tracks: dragged out up to 1 km, not unlimited (a track is one actor with a mesh every few meters and
+	// its own collision, a 100 km piece would be very heavy to drag out and to place). Tested 15.12.2026: a piece far
+	// over the game's length breaks the train network (station "unreachable", no power over the rails), so every
+	// longer piece is split into normal pieces right after it is built (TickLongTrackSplit), like vehicle paths.
 	constexpr float RailSegmentLength = 100000.f;
 }
 
@@ -38,6 +41,7 @@ void APTSubsystem::SetBeltLengthUnlimited(bool bEnable)
 	Settings.Save();
 	ApplyBeltLength();
 	if (bEnable && IsLengthTypeOn(4)) MarkCheck(PathSplitCheckFrame); // long vehicle paths that are already there
+	if (bEnable && IsLengthTypeOn(5)) MarkCheck(TrackSplitCheckFrame); // long railway pieces that are already there
 }
 
 bool APTSubsystem::SetLengthTypeShown(int32 Type, bool bShown)
@@ -48,6 +52,7 @@ bool APTSubsystem::SetLengthTypeShown(int32 Type, bool bShown)
 	Settings.Save();
 	ApplyBeltLength(); // gives the turned off kind its normal limit back, raises the turned on one
 	if (bShown && Type == 4 && Settings.bBeltLengthUnlimited) MarkCheck(PathSplitCheckFrame);
+	if (bShown && Type == 5 && Settings.bBeltLengthUnlimited) MarkCheck(TrackSplitCheckFrame);
 	return true;
 }
 
@@ -116,6 +121,7 @@ void APTSubsystem::ApplyBeltLength()
 		if (Current >= Target) return;
 		BeltLengthOriginal.Add(Object, Current);
 		Prop->SetPropertyValue_InContainer(Object, Target);
+		if (Prop == RailProp) MarkCheck(TrackSplitCheckFrame); // normal track length known now: long pieces already built
 	};
 	// class defaults: every new belt / pipe hologram; power wires (the wire hologram takes its limits from the
 	// wire buildable's defaults: normal poles and power towers)
@@ -266,6 +272,55 @@ bool APTSubsystem::TickLongPathSplit()
 			}
 		}
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Long vehicle path: %.0f m split into %d pieces of %.0f m"), Length / 100.f, Done + 1, Piece / 100.f);
+	}
+	return bWaiting;
+}
+
+// Long railway tracks: a track piece longer than the game allows breaks the train network (pathfinding says the station
+// is unreachable, the third rail gives no power). So a longer piece that was just built is split by the game's own
+// Split into equal pieces of at most the normal length: same track, normal network, normal power.
+bool APTSubsystem::TickLongTrackSplit()
+{
+	UWorld* World = GetWorld();
+	if (!World || !HasAuthority()) return false;
+	// normal maximum of the game (the value before we raised it); nothing to do without it
+	// (the blueprint hologram of the game has the real value, the C++ base class only a default)
+	float MaxLen = 0.f;
+	for (const TPair<TWeakObjectPtr<UObject>, float>& Pair : BeltLengthOriginal)
+	{
+		const UObject* Object = Pair.Key.Get();
+		if (!Object || !Object->IsA<AFGRailroadTrackHologram>() || Pair.Value <= 100.f) continue;
+		const bool bBlueprint = !Object->GetClass()->HasAnyClassFlags(CLASS_Native);
+		if (bBlueprint) { MaxLen = Pair.Value; break; }
+		if (MaxLen <= 0.f) MaxLen = Pair.Value;
+	}
+	if (MaxLen <= 0.f) return false; // track hologram not loaded yet: ApplyBeltLength marks this check again once it is
+
+	TArray<AFGBuildableRailroadTrack*> TooLong;
+	bool bWaiting = false;
+	for (TActorIterator<AFGBuildableRailroadTrack> It(World); It; ++It)
+	{
+		AFGBuildableRailroadTrack* Track = *It;
+		if (!IsValid(Track) || Track->GetIsOwnedByPlatform() || Track->GetLength() <= MaxLen + 50.f) continue;
+		if (Track->IsOccupied()) { bWaiting = true; continue; } // a train is on it right now: later
+		TooLong.Add(Track);
+	}
+	for (AFGBuildableRailroadTrack* Track : TooLong)
+	{
+		const float Length = Track->GetLength();
+		const int32 Pieces = FMath::CeilToInt(Length / MaxLen);
+		const float Piece = Length / Pieces;
+		AFGBuildableRailroadTrack* Rest = Track;
+		int32 Done = 0;
+		for (int32 i = 1; i < Pieces && IsValid(Rest); ++i)
+		{
+			// destroys Rest, returns the first part and the rest (connected to each other and to the network)
+			const TArray<AFGBuildableRailroadTrack*> Parts = AFGBuildableRailroadTrack::Split(Rest, Piece, true);
+			if (Parts.Num() < 2 || !IsValid(Parts[1])) break;
+			++Done;
+			Rest = Parts[1];
+		}
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: %.0f m split into %d pieces of %.0f m (game maximum %.0f m)"), Length / 100.f, Done + 1, Piece / 100.f, MaxLen / 100.f);
 	}
 	return bWaiting;
 }

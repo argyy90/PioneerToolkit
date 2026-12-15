@@ -633,6 +633,8 @@ private:
 	TMap<TWeakObjectPtr<UClass>, FVector2f> WireLengthOriginal;
 	/** long vehicle paths: split into pieces of the game's normal length (drawn correctly); true = one has a vehicle on it, try again later */
 	bool TickLongPathSplit();
+	/** railway pieces longer than the game's normal length are split into normal pieces (PTBuildLimits.cpp) */
+	bool TickLongTrackSplit();
 	float PathSplitTimer = 0.f;
 	/** stubby lifts: lift holograms that got the short minimum, with their original minimum */
 	TMap<TWeakObjectPtr<class AFGConveyorLiftHologram>, float> StubbyLiftOriginal;
@@ -662,6 +664,8 @@ private:
 	uint64 HoverpackCheckFrame = 0;
 	uint64 HologramCheckFrame = 0;
 	uint64 PathSplitCheckFrame = 0;
+	uint64 TrackSplitCheckFrame = 0;
+	float TrackSplitTimer = 0.f;
 	uint64 VehicleSpeedCheckFrame = 0;
 	uint64 ResourceRevealCheckFrame = 0;
 	/** true once (and resets the mark) when the marked frame is over */
