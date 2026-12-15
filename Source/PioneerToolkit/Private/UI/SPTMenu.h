@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Widgets/Views/STileView.h"
+#include "Widgets/Views/SListView.h"
 #include "Widgets/SCompoundWidget.h"
 #include "PTSettings.h"
 
@@ -170,4 +171,16 @@ private:
 	TArray<TSharedPtr<FSlateBrush>> SchematicBrushes;
 	/** bUnlockedList: right list (already researched, click = unresearch), else left list (click = unlock) */
 	TSharedRef<SWidget> MakeResearchBrowser(bool bUnlockedList);
+	/** research lists: list views only make the rows that are on screen (not ~2 x 400 rows at once) */
+	TSharedRef<ITableRow> MakeSchematicRow(int32 Index, bool bUnlockedList, const TSharedRef<STableViewBase>& Owner);
+	/** one entry per schematic, kept so the list views can reuse their rows; [0] left list, [1] researched list */
+	TArray<TSharedPtr<int32>> SchematicIndexPool;
+	TArray<TSharedPtr<int32>> SchematicRows[2];
+	TSharedPtr<SListView<TSharedPtr<int32>>> SchematicView[2];
+	/** filters and researched state the rows were made with */
+	FString SchematicRowsFilter[2];
+	int32 SchematicRowsRevision = -1;
+	bool bSchematicRowsDirty = true;
+	/** sorts the schematics into the two lists (search and researched state); only when something changed */
+	void UpdateSchematicRows();
 };

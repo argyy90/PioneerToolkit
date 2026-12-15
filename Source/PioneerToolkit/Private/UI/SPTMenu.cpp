@@ -1,5 +1,6 @@
 #include "UI/SPTMenu.h"
 
+#include "PTLog.h"
 #include "PTSubsystem.h"
 #include "PTPerf.h"
 #include "Engine/Texture2D.h"
@@ -58,15 +59,41 @@ void SPTMenu::Construct(const FArguments& InArgs)
 
 	SAssignNew(Pages, SWidgetSwitcher)
 		.WidgetIndex_Lambda([this]() { return ActiveTab; });
+	// time of every part, written to the log once per build (to see where "Menu built in .. ms" goes)
+	FString Timing;
+	double PartStart = FPlatformTime::Seconds();
+	auto Took = [&Timing, &PartStart](const TCHAR* Name)
+	{
+		const double Now = FPlatformTime::Seconds();
+		Timing += FString::Printf(TEXT("%s%s %.1f"), Timing.IsEmpty() ? TEXT("") : TEXT(", "), Name, (Now - PartStart) * 1000.0);
+		PartStart = Now;
+	};
+	if (APTSubsystem* S = Sub())
+	{
+		// the game data behind the lists (made once per world, kept in the subsystem)
+		S->GetItemList();
+		Took(TEXT("item list"));
+		S->GetSchematicList();
+		Took(TEXT("research list"));
+	}
 	Pages->AddSlot()[MakeMovementPage()];
+	Took(TEXT("movement"));
 	Pages->AddSlot()[MakeFactoryPage()];
+	Took(TEXT("factory"));
 	Pages->AddSlot()[MakeResearchPage()];
+	Took(TEXT("research"));
 	Pages->AddSlot()[MakeItemsPage()];
+	Took(TEXT("items"));
 	Pages->AddSlot()[MakeWorldPage()];
+	Took(TEXT("world"));
 	Pages->AddSlot()[MakeChatPage()];
+	Took(TEXT("chat"));
 	Pages->AddSlot()[MakeSettingsPage()];
+	Took(TEXT("settings"));
 	Pages->AddSlot()[MakeTeleportPage()]; // index 7, shown second in the sidebar
+	Took(TEXT("teleport"));
 	Pages->AddSlot()[MakeDisplayPage()]; // index 8, after World
+	Took(TEXT("display"));
 	if (APTSubsystem* S = Sub())
 	{
 		BuiltItemCount = S->GetItemList().Num();
@@ -311,7 +338,8 @@ void SPTMenu::Construct(const FArguments& InArgs)
 				]
 			]
 		]
-	];
+	];	Took(TEXT("window and side panels"));
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Menu parts (ms): %s"), *Timing);
 }
 
 FReply SPTMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
@@ -1606,79 +1634,139 @@ TSharedRef<SWidget> SPTMenu::MakeResearchPage()
 		];
 }
 
-TSharedRef<SWidget> SPTMenu::MakeResearchBrowser(bool bUnlockedList)
+// rows without hover / selection look: the row draws itself (item grid, research lists)
+static const FTableRowStyle& PT_PlainRowStyle()
 {
-	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
-	FString* Filter = bUnlockedList ? &UnresearchFilter : &SchematicFilter;
-
-	if (APTSubsystem* S = Sub())
+	static FTableRowStyle PlainRow = []()
 	{
-		for (const FPTSchematicEntry& Entry : S->GetSchematicList())
+		FTableRowStyle Style = FCoreStyle::Get().GetWidgetStyle<FTableRowStyle>("TableView.Row");
+		const FSlateNoResource None;
+		Style.SetEvenRowBackgroundBrush(None).SetOddRowBackgroundBrush(None)
+			.SetEvenRowBackgroundHoveredBrush(None).SetOddRowBackgroundHoveredBrush(None)
+			.SetActiveBrush(None).SetActiveHoveredBrush(None).SetInactiveBrush(None).SetInactiveHoveredBrush(None)
+			.SetSelectorFocusedBrush(None);
+		return Style;
+	}();
+	return PlainRow;
+}
+
+void SPTMenu::UpdateSchematicRows()
+{
+	APTSubsystem* S = Sub();
+	if (!S) return;
+	const TArray<FPTSchematicEntry>& All = S->GetSchematicList();
+	if (SchematicIndexPool.Num() != All.Num())
+	{
+		// list changed (or first time): one brush and one row entry per schematic, made once
+		SchematicIndexPool.Reset(All.Num());
+		SchematicBrushes.Reset(All.Num());
+		for (int32 i = 0; i < All.Num(); ++i)
 		{
+			SchematicIndexPool.Add(MakeShared<int32>(i));
 			TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
-			Brush->SetResourceObject(Entry.Icon);
+			Brush->SetResourceObject(All[i].Icon);
 			Brush->ImageSize = FVector2D(32.f, 32.f);
 			SchematicBrushes.Add(Brush);
+		}
+		bSchematicRowsDirty = true;
+	}
+	const int32 Revision = S->GetPurchasedRevision();
+	if (!bSchematicRowsDirty && Revision == SchematicRowsRevision && SchematicRowsFilter[0] == SchematicFilter && SchematicRowsFilter[1] == UnresearchFilter) return;
+	bSchematicRowsDirty = false;
+	SchematicRowsRevision = Revision;
+	SchematicRowsFilter[0] = SchematicFilter;
+	SchematicRowsFilter[1] = UnresearchFilter;
+	SchematicRows[0].Reset();
+	SchematicRows[1].Reset();
+	for (int32 i = 0; i < All.Num(); ++i)
+	{
+		const bool bUnlocked = S->IsSchematicUnlocked(All[i].Class);
+		const FString& Filter = bUnlocked ? UnresearchFilter : SchematicFilter;
+		if (!Filter.IsEmpty() && !All[i].SearchText.Contains(Filter)) continue;
+		SchematicRows[bUnlocked ? 1 : 0].Add(SchematicIndexPool[i]);
+	}
+	for (const TSharedPtr<SListView<TSharedPtr<int32>>>& View : SchematicView)
+	{
+		if (View.IsValid()) View->RequestListRefresh();
+	}
+}
 
-			const TSubclassOf<UFGSchematic> Schematic = Entry.Class;
-			const FString SearchText = Entry.SearchText;
-			auto IsUnlocked = [this, Schematic]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsSchematicUnlocked(Schematic); };
-			auto OnClick = [this, Schematic, bUnlockedList]()
-			{
-				if (APTSubsystem* Sx = Sub())
-				{
-					ResearchStatus = bUnlockedList ? Sx->UnresearchSchematic(Schematic) : Sx->UnlockSchematic(Schematic);
-				}
-				return FReply::Handled();
-			};
-			const FLinearColor OutlineColor = bUnlockedList ? FLinearColor(0.75f, 0.12f, 0.1f) : ControlOutline;
+TSharedRef<ITableRow> SPTMenu::MakeSchematicRow(int32 Index, bool bUnlockedList, const TSharedRef<STableViewBase>& Owner)
+{
+	APTSubsystem* S = Sub();
+	if (!S || !S->GetSchematicList().IsValidIndex(Index) || !SchematicBrushes.IsValidIndex(Index))
+	{
+		return SNew(STableRow<TSharedPtr<int32>>, Owner).Style(&PT_PlainRowStyle()).ShowSelection(false)[SNullWidget::NullWidget];
+	}
+	const FPTSchematicEntry& Entry = S->GetSchematicList()[Index];
+	const TSharedPtr<FSlateBrush> Brush = SchematicBrushes[Index];
+	const TSubclassOf<UFGSchematic> Schematic = Entry.Class;
+	auto OnClick = [this, Schematic, bUnlockedList]()
+	{
+		if (APTSubsystem* Sx = Sub())
+		{
+			ResearchStatus = bUnlockedList ? Sx->UnresearchSchematic(Schematic) : Sx->UnlockSchematic(Schematic);
+		}
+		return FReply::Handled();
+	};
+	const FLinearColor OutlineColor = bUnlockedList ? FLinearColor(0.75f, 0.12f, 0.1f) : ControlOutline;
 
-			List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
+	return SNew(STableRow<TSharedPtr<int32>>, Owner)
+		.Style(&PT_PlainRowStyle())
+		.ShowSelection(false)
+		.Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(FMargin(4.f, 3.f))
 			[
-				SNew(SBorder)
-				.BorderImage(White())
-				.BorderBackgroundColor(FSlateColor(ControlBg))
-				.Padding(FMargin(4.f, 3.f))
-				.Visibility_Lambda([Filter, SearchText, IsUnlocked, bUnlockedList]()
-				{
-					if (IsUnlocked() != bUnlockedList) return EVisibility::Collapsed;
-					if (!Filter->IsEmpty() && !SearchText.Contains(*Filter)) return EVisibility::Collapsed;
-					return EVisibility::Visible;
-				})
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ToolTipText(bUnlockedList ? LOCTEXT("ClickToUnresearch", "Click to unresearch") : LOCTEXT("ClickToUnlock", "Click to unlock"))
+					.OnClicked_Lambda(OnClick)
 					[
-						SNew(SButton)
-						.ButtonStyle(&FlatButton())
-						.ToolTipText(bUnlockedList ? LOCTEXT("ClickToUnresearch", "Click to unresearch") : LOCTEXT("ClickToUnlock", "Click to unlock"))
-						.OnClicked_Lambda(OnClick)
+						SNew(SBorder)
+						.BorderImage(White())
+						.Padding(1.f)
+						.BorderBackgroundColor(FSlateColor(OutlineColor))
 						[
-							SNew(SBorder)
-							.BorderImage(White())
-							.Padding(1.f)
-							.BorderBackgroundColor(FSlateColor(OutlineColor))
-							[
-								SNew(SImage).Image(Brush.Get()).DesiredSizeOverride(FVector2D(32.f, 32.f))
-							]
-						]
-					]
-					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-					[
-						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight()
-						[
-							SNew(STextBlock).Text(Entry.Name).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
-						]
-						+ SVerticalBox::Slot().AutoHeight()
-						[
-							SNew(STextBlock).Text(Entry.Info).Font(Font(8)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+							SNew(SImage).Image(Brush.Get()).DesiredSizeOverride(FVector2D(32.f, 32.f))
 						]
 					]
 				]
-			];
-		}
-	}
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(STextBlock).Text(Entry.Name).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SNew(STextBlock).Text(Entry.Info).Font(Font(8)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+					]
+				]
+			]
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeResearchBrowser(bool bUnlockedList)
+{
+	FString* Filter = bUnlockedList ? &UnresearchFilter : &SchematicFilter;
+	const int32 Side = bUnlockedList ? 1 : 0;
+	SAssignNew(SchematicView[Side], SListView<TSharedPtr<int32>>)
+	.ListItemsSource(&SchematicRows[Side])
+	.SelectionMode(ESelectionMode::None)
+	.OnGenerateRow_Lambda([this, bUnlockedList](TSharedPtr<int32> Row, const TSharedRef<STableViewBase>& Owner)
+	{
+		return MakeSchematicRow(Row.IsValid() ? *Row : INDEX_NONE, bUnlockedList, Owner);
+	});
+	UpdateSchematicRows();
+	TSharedRef<SWidget> List = SchematicView[Side].ToSharedRef();
 
 	// "Risk" button in the title line of the researched list
 	TSharedPtr<SWidget> RiskButton;
@@ -1697,21 +1785,13 @@ TSharedRef<SWidget> SPTMenu::MakeResearchBrowser(bool bUnlockedList)
 			.Font(Font(10))
 			.BackgroundColor(FSlateColor(ControlBg))
 			.ForegroundColor(FSlateColor(TextTitle))
-			.OnTextChanged_Lambda([Filter](const FText& T) { *Filter = T.ToString().TrimStartAndEnd().ToLower(); })
+			.OnTextChanged_Lambda([Filter](const FText& T) { *Filter = T.ToString().TrimStartAndEnd().ToLower(); }) // lists follow in Tick
 		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SBox).HeightOverride(322.f)
 			[
-				SNew(SOverlay)
-				+ SOverlay::Slot()
-				[
-					SNew(SScrollBox)
-					+ SScrollBox::Slot()
-					[
-						List
-					]
-				]
+				List // scrolls by itself
 			]
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(bUnlockedList
@@ -1729,6 +1809,7 @@ void SPTMenu::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime
 		bItemGridDirty = false;
 		RebuildItemGrid();
 	}
+	if (ActiveTab == 2) UpdateSchematicRows(); // research page: search typed, or something researched / unresearched
 	if (const APTSubsystem* S = Sub())
 	{
 		if (S->GetTeleportRevision() != TeleportBuiltRevision) RebuildTeleportList();
@@ -1842,17 +1923,6 @@ TSharedRef<SWidget> SPTMenu::MakeItemTile(int32 Index)
 
 TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 {
-	// rows without hover / selection look: the tile draws itself
-	static FTableRowStyle PlainRow = []()
-	{
-		FTableRowStyle Style = FCoreStyle::Get().GetWidgetStyle<FTableRowStyle>("TableView.Row");
-		const FSlateNoResource None;
-		Style.SetEvenRowBackgroundBrush(None).SetOddRowBackgroundBrush(None)
-			.SetEvenRowBackgroundHoveredBrush(None).SetOddRowBackgroundHoveredBrush(None)
-			.SetActiveBrush(None).SetActiveHoveredBrush(None).SetInactiveBrush(None).SetInactiveHoveredBrush(None)
-			.SetSelectorFocusedBrush(None);
-		return Style;
-	}();
 	SAssignNew(ItemGrid, STileView<TSharedPtr<int32>>)
 	.ListItemsSource(&ItemRows)
 	.SelectionMode(ESelectionMode::None)
@@ -1865,7 +1935,7 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 		const APTSubsystem* S = Sub();
 		const bool bValid = S && ItemBrushes.IsValidIndex(Index) && const_cast<APTSubsystem*>(S)->GetItemList().IsValidIndex(Index);
 		return SNew(STableRow<TSharedPtr<int32>>, Owner)
-			.Style(&PlainRow)
+			.Style(&PT_PlainRowStyle())
 			.ShowSelection(false)
 			.Padding(FMargin(0.f, 0.f, 5.f, 5.f))
 			[

@@ -2190,15 +2190,19 @@ bool APTSubsystem::IsSchematicUnlocked(TSubclassOf<UFGSchematic> Schematic) cons
 void APTSubsystem::RefreshPurchasedCache()
 {
 	PTPerf::FScope PerfScope(PTPerf::PurchasedCache);
-	PurchasedCache.Reset();
-	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
-	if (!Manager) return;
-	TArray<TSubclassOf<UFGSchematic>> Purchased;
-	Manager->GetAllPurchasedSchematics(Purchased);
-	for (const TSubclassOf<UFGSchematic>& Class : Purchased)
+	TSet<const UClass*> Now;
+	if (AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld()))
 	{
-		if (Class) PurchasedCache.Add(Class.Get());
+		TArray<TSubclassOf<UFGSchematic>> Purchased;
+		Manager->GetAllPurchasedSchematics(Purchased);
+		for (const TSubclassOf<UFGSchematic>& Class : Purchased)
+		{
+			if (Class) Now.Add(Class.Get());
+		}
 	}
+	if (Now.Num() == PurchasedCache.Num() && Now.Includes(PurchasedCache)) return; // nothing changed
+	PurchasedCache = MoveTemp(Now);
+	++PurchasedRevision;
 }
 
 static void PT_CollectRecipes(TSubclassOf<UFGSchematic> Schematic, TArray<TSubclassOf<UFGRecipe>>& Out)

@@ -290,6 +290,8 @@ public:
 	/** only the Blueprint Designers (all Mk) and blueprints, nothing else of their milestones */
 	FText UnlockBlueprintDesigners();
 	bool IsSchematicUnlocked(TSubclassOf<UFGSchematic> Schematic) const;
+	/** changes whenever the set of researched schematics changes (the research lists sort themselves again) */
+	int32 GetPurchasedRevision() const { return PurchasedRevision; }
 	FText UnlockSchematic(TSubclassOf<UFGSchematic> Schematic);
 	/** Takes a schematic back (also removes the recipes it gave, unless another unlocked schematic gives them too) */
 	FText UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic);
@@ -678,6 +680,7 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UClass> GameChatWindowClass;
 	TSet<const UClass*> PurchasedCache;
+	int32 PurchasedRevision = 0;
 	float PurchasedCacheTimer = 0.f;
 	float GameUITimer = 0.f;
 	bool bGameUIClassesLoaded = false;
