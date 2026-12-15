@@ -14,8 +14,8 @@ Built with the Satisfactory Mod Loader (SML 3.12, Unreal Engine 5.6 CSS).
   fill and trash buttons in machine windows, all nodes pure, node upgrade, mass upgrade tool
 - **Vehicles:** full speed in curves and uphill for self-driving vehicles and trains
 - **Research:** no research time, unlock / unresearch from a browser
-- **Items:** give items, favorites bar
-- **World / Display:** teleports, game speed, time of day, weather, no fog, resources and collectibles on the map,
+- **Items:** give items, favorites bar (sortable)
+- **World / Display:** teleports (sortable), game speed, time of day, weather, no fog, resources and collectibles on the map,
   time bar, FPS, stopwatch, performance graph with log
 - **Chat:** own chat window with history and commands (`!menu`, `!fly`, `!tp`, `!speed`, ...)
 - **Keys:** all main actions can be bound in Settings

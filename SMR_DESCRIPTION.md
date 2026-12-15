@@ -23,7 +23,7 @@ You can also type `!menu` in the chat.
 **Movement**
 - Fly (double-tap Space after landing), no clip, fly speed presets (speeds editable in the menu, up to 1000 m/s), on-screen fly bar
 - Hoverpack range 500 m
-- Teleports: save locations, star favorites, `!tp <name>`, *Back* to where you came from
+- Teleports: save locations, star favorites, sort them by drag & drop, `!tp <name>`, *Back* to where you came from
 
 **Player**
 - Invincible, heal me, no fall damage, no radiation, no ammo, one hit kill
@@ -45,7 +45,7 @@ You can also type `!menu` in the chat.
 - No research time, hard drive time slider, unlock or unresearch milestones and MAM research from a browser
 
 **Items**
-- Give any item, favorites bar on screen
+- Give any item, favorites bar on screen (sort it by drag & drop in the Favorites panel)
 
 **World & display**
 - Game speed (with key), time of day and pause, forced weather, no fog
