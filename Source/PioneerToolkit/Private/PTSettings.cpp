@@ -28,6 +28,45 @@ static FString PT_ColorToHex(const FLinearColor& C)
 	return C.ToFColor(true).ToHex();
 }
 
+bool PTColor::ParseHex(const FString& Text, FLinearColor& Out)
+{
+	FString Code = Text.TrimStartAndEnd();
+	Code.RemoveFromStart(TEXT("#"));
+	if (Code.Len() == 3) Code = FString::Printf(TEXT("%c%c%c%c%c%c"), Code[0], Code[0], Code[1], Code[1], Code[2], Code[2]);
+	else if (Code.Len() == 8) Code.LeftInline(6);
+	if (Code.Len() != 6) return false;
+	for (const TCHAR Ch : Code)
+	{
+		if (!FChar::IsHexDigit(Ch)) return false;
+	}
+	FColor C = FColor::FromHex(Code);
+	C.A = 255;
+	Out = FLinearColor::FromSRGBColor(C);
+	return true;
+}
+
+FString PTColor::ToHex(const FLinearColor& Color)
+{
+	const FColor C = Color.ToFColor(true);
+	return FString::Printf(TEXT("#%02X%02X%02X"), C.R, C.G, C.B);
+}
+
+FVector3f PTColor::ToHsv(const FLinearColor& Color)
+{
+	const FColor C = Color.ToFColor(true);
+	const FLinearColor Hsv = FLinearColor(C.R / 255.f, C.G / 255.f, C.B / 255.f).LinearRGBToHSV();
+	return FVector3f(FMath::Clamp(Hsv.R / 360.f, 0.f, 1.f), FMath::Clamp(Hsv.G, 0.f, 1.f), FMath::Clamp(Hsv.B, 0.f, 1.f));
+}
+
+FLinearColor PTColor::FromHsv(const FVector3f& Hsv)
+{
+	float Hue = FMath::Clamp(Hsv.X, 0.f, 1.f);
+	if (Hue >= 1.f) Hue = 0.f; // 360 degrees = 0 degrees
+	const FLinearColor Rgb = FLinearColor(Hue * 360.f, FMath::Clamp(Hsv.Y, 0.f, 1.f), FMath::Clamp(Hsv.Z, 0.f, 1.f)).HSVToLinearRGB();
+	auto To8 = [](float V) { return uint8(FMath::Clamp(FMath::RoundToInt(V * 255.f), 0, 255)); };
+	return FLinearColor::FromSRGBColor(FColor(To8(Rgb.R), To8(Rgb.G), To8(Rgb.B), 255));
+}
+
 FString FPTSettings::GetFilePath()
 {
 	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("PioneerToolkit.json"));
@@ -64,6 +103,7 @@ void FPTSettings::SetDefaults()
 	bPerfBarLocked = false;
 	PerfBarPos = FVector2D(40.f, 300.f);
 	Accent = FLinearColor::FromSRGBColor(FColor(0, 210, 225));
+	CustomColors.Reset();
 	bShowFps = false;
 	bShowFlyHud = true;
 	bFlyEnabled = false;
@@ -214,7 +254,26 @@ void FPTSettings::Load()
 	FString AccentHex;
 	if (Root->TryGetStringField(TEXT("accent"), AccentHex))
 	{
-		Accent = PT_ColorFromHex(AccentHex, Accent);
+		// only a real color code: anything else keeps the default menu color
+		FLinearColor Parsed;
+		if (PTColor::ParseHex(AccentHex, Parsed)) Accent = Parsed;
+	}
+	const TArray<TSharedPtr<FJsonValue>>* SavedColors = nullptr;
+	if (Root->TryGetArrayField(TEXT("customColors"), SavedColors) && SavedColors)
+	{
+		// saved colors from the file: only valid codes, no doubles, at most MaxCustomColors
+		CustomColors.Reset();
+		TSet<FString> Seen;
+		for (const TSharedPtr<FJsonValue>& V : *SavedColors)
+		{
+			if (CustomColors.Num() >= MaxCustomColors) break;
+			FString Code;
+			FLinearColor Parsed;
+			if (!V.IsValid() || !V->TryGetString(Code) || !PTColor::ParseHex(Code, Parsed)) continue;
+			bool bAlready = false;
+			Seen.Add(PTColor::ToHex(Parsed), &bAlready);
+			if (!bAlready) CustomColors.Add(Parsed);
+		}
 	}
 
 	Root->TryGetBoolField(TEXT("showFps"), bShowFps);
@@ -389,6 +448,9 @@ void FPTSettings::Save() const
 	Root->SetNumberField(TEXT("perfBarX"), PerfBarPos.X);
 	Root->SetNumberField(TEXT("perfBarY"), PerfBarPos.Y);
 	Root->SetStringField(TEXT("accent"), PT_ColorToHex(Accent));
+	TArray<TSharedPtr<FJsonValue>> SavedColors;
+	for (const FLinearColor& C : CustomColors) SavedColors.Add(MakeShared<FJsonValueString>(PTColor::ToHex(C)));
+	Root->SetArrayField(TEXT("customColors"), SavedColors);
 	Root->SetBoolField(TEXT("showFps"), bShowFps);
 	Root->SetBoolField(TEXT("showFlyHud"), bShowFlyHud);
 	Root->SetBoolField(TEXT("flyEnabled"), bFlyEnabled);

@@ -18,6 +18,19 @@ struct FPTFlyPreset
 	FText GetDisplayLabel() const;
 };
 
+/** Colors as the player sees them (sRGB, 8 bit per channel, like the game's color picker) */
+namespace PTColor
+{
+	/** "#RRGGBB", "RRGGBB", "#RGB" or "RRGGBBAA" (alpha ignored), spaces around are fine; false for anything else */
+	bool ParseHex(const FString& Text, FLinearColor& Out);
+	/** "#RRGGBB" */
+	FString ToHex(const FLinearColor& Color);
+	/** hue, saturation, brightness, each 0..1 */
+	FVector3f ToHsv(const FLinearColor& Color);
+	/** opaque color, rounded to 8 bit per channel (so it matches its hex code) */
+	FLinearColor FromHsv(const FVector3f& Hsv);
+}
+
 /** Toolkit settings, stored as JSON in Saved/PioneerToolkit.json */
 struct FPTSettings
 {
@@ -48,6 +61,9 @@ struct FPTSettings
 	bool bPerfBarVertical = false; // unused, the panel has one layout
 	FVector2D PerfBarPos = FVector2D(40.f, 300.f);
 	FLinearColor Accent = FLinearColor(0.f, 0.80f, 0.88f, 1.f);
+	/** menu colors the player saved with the color picker (newest last, no doubles) */
+	TArray<FLinearColor> CustomColors;
+	static constexpr int32 MaxCustomColors = 12;
 	bool bShowFps = false;
 	bool bShowFlyHud = true;
 	bool bFlyEnabled = false;

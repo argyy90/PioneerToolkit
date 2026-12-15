@@ -124,6 +124,42 @@ private:
 	/** Language: button next to the close button, panel to the right of the window (flags + Auto) */
 	TSharedRef<SWidget> MakeLanguageButton();
 	TSharedRef<SWidget> MakeLanguagePanel();
+	/** Menu color panel (Settings page, "+" next to the colors): hue / saturation / brightness bars like the game's
+	    color picker, a color code (hex) field and the player's saved colors. Built once; follows the menu color
+	    through a state visual, the bars only draw again (no rebuild). */
+	TSharedRef<SWidget> MakeColorPanel();
+	bool bColorPanelOpen = false;
+	/** color square with outline (Settings card and color panel); OutOutline / OutFill for later color changes */
+	TSharedRef<SWidget> MakeColorSwatch(const FLinearColor& Color, TFunction<void()> OnClick, const FText& Tooltip,
+		TSharedPtr<class SBorder>* OutOutline = nullptr, TSharedPtr<class SBorder>* OutFill = nullptr);
+	/** saved color i (or nothing): one swatch of a fixed pool, its color and visibility are set by SyncCustomSwatches */
+	TSharedRef<SWidget> MakeCustomSwatch(int32 Index);
+	struct FCustomSwatch
+	{
+		int32 Index = 0;
+		TWeakPtr<SWidget> Root;
+		TWeakPtr<class SBorder> Fill;
+	};
+	TArray<FCustomSwatch> CustomSwatches;
+	TSharedPtr<SWidget> CustomSwatchRow;      // saved colors in the Settings card (hidden while there are none)
+	TSharedPtr<SWidget> PickerSavedEmpty;     // "no saved colors" note in the panel
+	/** saved colors changed (save, remove, load): swatches get their colors, unused ones are hidden */
+	void SyncCustomSwatches();
+	/** picker color: hue kept even when saturation or brightness is 0 */
+	TSharedPtr<FVector3f> PickerHsv;
+	TArray<TSharedPtr<class SPTColorBar>> PickerBars;
+	TSharedPtr<class STextBlock> PickerNumbers[3];
+	TSharedPtr<class SBorder> PickerPreview;
+	TSharedPtr<class SEditableTextBox> PickerHexBox;
+	TSharedPtr<SWidget> PickerHexError;
+	/** a bar moved / a code was entered: that becomes the menu color (saved when bSave) */
+	void ApplyPickerColor(bool bSave);
+	/** bars, numbers, preview and code show the picker color */
+	void SyncPickerWidgets();
+	/** menu color changed: the other menu parts follow before the next frame is drawn (OnSlatePreTick) */
+	bool bAccentRefreshPending = false;
+	void SaveCurrentColor();
+	void RemoveCurrentColor();
 	TSharedRef<SWidget> MakeLanguageRow(const FString& Setting, const FString& FlagIcon, TAttribute<FText> Name);
 	bool bLanguagePanelOpen = false;
 	/** side panels (language, filters, unresearch risk) share one place: opening one closes the others */
