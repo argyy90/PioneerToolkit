@@ -154,4 +154,5 @@ private:
 	TMap<FName, TWeakObjectPtr<UClass>> ItemClassCache;
 	FTimerHandle StartTimer;
 	float StartWait = 0.f;
+	uint64 StartWaitFrame = 0;
 };

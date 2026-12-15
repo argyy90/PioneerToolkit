@@ -419,7 +419,9 @@ public:
 
 private:
 	bool bWorldStarted = false; // StartWhenLoaded ran
+	/** waiting for the background loading: real seconds, and the give-up counter (frames count at most 0.1 s each) */
 	float StartWait = 0.f;
+	float StartWaitCapped = 0.f;
 	void StartWhenLoaded();
 	bool bDedicatedServer = false; // no screen and no local player: toolkit off, only the belt chain guard runs
 	void TickNodeHint(float RealDelta);

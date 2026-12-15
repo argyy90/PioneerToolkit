@@ -1,4 +1,5 @@
 #include "PTNodeUpgrade.h"
+#include "Misc/App.h"
 
 #include "Buildables/FGBuildableGeneratorGeoThermal.h"
 #include "Buildables/FGBuildableResourceExtractorBase.h"
@@ -98,9 +99,14 @@ void APTNodeUpgradeSubsystem::BeginPlay()
 	// costs (looks through all item classes) and saved purities once the level is fully loaded: no work while the
 	// engine still loads in the background (suspect for the rare loading crash)
 	StartWait = 0.f;
+	StartWaitFrame = 0;
 	GetWorldTimerManager().SetTimer(StartTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
 	{
-		StartWait += 0.1f;
+		// a timer that missed several 0.1 s steps (one loading frame of several seconds) runs that many times in one
+		// frame: only the first call of a frame counts, and at most 0.1 s (see APTSubsystem::Tick)
+		if (GFrameCounter == StartWaitFrame) return;
+		StartWaitFrame = GFrameCounter;
+		StartWait += FMath::Min((float)FApp::GetDeltaTime(), 0.1f);
 		if (IsAsyncLoading() && StartWait < 15.f) return;
 		// clearing the timer frees this lambda (and its captured "this") while it still runs:
 		// keep the pointer on the stack first and touch nothing of the lambda afterwards

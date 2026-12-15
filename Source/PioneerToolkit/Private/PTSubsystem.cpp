@@ -214,8 +214,12 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	{
 		// Loading things right away (icons, classes) while the engine still loads the level in the background is a
 		// suspect for the rare loading crash (AsyncLoadingThread, IsAsyncLoadingPackages): wait until it is done
+		// The give-up time only counts running frames: a loading frame can take several seconds (logs show 10 s in
+		// one frame), and counting it fully made the 15 s run out while the engine was still loading on slow loads.
 		StartWait += FApp::GetDeltaTime();
-		if (IsAsyncLoading() && StartWait < 15.f) return;
+		StartWaitCapped += FMath::Min((float)FApp::GetDeltaTime(), 0.1f);
+		if (IsAsyncLoading() && StartWaitCapped < 15.f) return;
+		if (IsAsyncLoading()) UE_LOG(LogPioneerToolkit, Warning, TEXT("Background loading still running after a long wait, toolkit starts anyway"));
 		StartWhenLoaded();
 	}
 
