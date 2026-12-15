@@ -1,7 +1,7 @@
 from PIL import Image, ImageFilter
 import numpy as np
 bloom=Image.open('bloom_full.png').convert('RGBA'); glow=Image.open('glow_full.png').convert('RGBA')
-CX,CY,SIDE=698,275,780
+CX,CY,SIDE=698,302,800
 box=(CX-SIDE//2,CY-SIDE//2,CX+SIDE//2,CY+SIDE//2)
 def crop(im):
     c=Image.new('RGBA',(SIDE,SIDE),(0,0,0,0)); c.paste(im.crop((max(box[0],0),max(box[1],0),min(box[2],im.width),min(box[3],im.height))),(max(-box[0],0),max(-box[1],0))); return c

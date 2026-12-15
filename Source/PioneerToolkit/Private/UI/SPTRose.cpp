@@ -19,7 +19,7 @@ namespace
 	}
 
 	// layers turn around the spiral of the rose, not the middle of the picture
-	const FVector2f RosePivot(0.49f, 0.423f);
+	const FVector2f RosePivot(0.49f, 0.391f);
 	const float RoseTurnDeg[RoseLayers] = { 0.f, -18.f, 28.f, 45.f };
 
 	float RoseEaseOutBack(float A)
