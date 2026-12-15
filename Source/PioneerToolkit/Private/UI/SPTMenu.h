@@ -82,6 +82,10 @@ private:
 	double NextToggleRefresh = 0.0;
 	void AddStateVisual(TFunction<bool()> IsOn, TFunction<void(bool, const FLinearColor&)> Apply);
 	void RefreshStateVisuals();
+	/** outline + text in the accent color while IsOn (panel buttons, choice buttons) */
+	void AddAccentOnOff(const TSharedPtr<class SBorder>& Box, const TSharedPtr<class STextBlock>& Text, TFunction<bool()> IsOn);
+	/** text block whose color is the accent color (set again only when the menu color changes) */
+	TSharedRef<class STextBlock> TrackAccent(TSharedRef<class STextBlock> Text);
 	TSharedRef<SWidget> MakeButton(const FText& Label, TFunction<void()> OnClick);
 	TSharedRef<SWidget> MakeLabeledButton(const FText& Label, const FText& ButtonText, TFunction<void()> OnClick);
 	/** "Button width" / "Button height" sliders of an on-screen bar (50 - 200 %) */

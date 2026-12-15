@@ -668,6 +668,29 @@ void SPTMenu::AddStateVisual(TFunction<bool()> IsOn, TFunction<void(bool, const 
 	Visual.Apply(Visual.bShown, Visual.Accent);
 }
 
+void SPTMenu::AddAccentOnOff(const TSharedPtr<SBorder>& Box, const TSharedPtr<STextBlock>& Text, TFunction<bool()> IsOn)
+{
+	// panel / choice button: outline and text in the accent color while on
+	TWeakPtr<SBorder> WeakBox = Box;
+	TWeakPtr<STextBlock> WeakText = Text;
+	AddStateVisual(MoveTemp(IsOn), [WeakBox, WeakText](bool bOn, const FLinearColor& Accent)
+	{
+		if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlOutline));
+		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(bOn ? Accent : TextNormal));
+	});
+}
+
+TSharedRef<STextBlock> SPTMenu::TrackAccent(TSharedRef<STextBlock> Text)
+{
+	// text in the accent color: only changes when the menu color is changed
+	TWeakPtr<STextBlock> WeakText = Text;
+	AddStateVisual([]() { return false; }, [WeakText](bool, const FLinearColor& Accent)
+	{
+		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(Accent));
+	});
+	return Text;
+}
+
 void SPTMenu::RefreshStateVisuals()
 {
 	const FLinearColor Accent = GetAccent();
@@ -1179,6 +1202,8 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 	};
 
 	// everything about flying in one card
+	TSharedPtr<SBorder> FlyEditBox;
+	TSharedPtr<STextBlock> FlyEditText;
 	TSharedRef<SWidget> Fly = MakeGroup(LOCTEXT("GrpFly", "Fly"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("Fly", "Fly"), PT_SUB_CALL(S->IsFlyEnabled(), false), PT_SUB_SET(SetFly), LOCTEXT("TipSetFly", "Fly freely (double-tap Space after landing)"))]
@@ -1193,10 +1218,9 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 			[
 				SNew(SBox).WidthOverride(64.f).HeightOverride(22.f)
 				[
-					SNew(SBorder)
+					SAssignNew(FlyEditBox, SBorder)
 					.BorderImage(White())
 					.Padding(1.f)
-					.BorderBackgroundColor_Lambda([this]() { return FSlateColor(bFlySpeedPanelOpen ? GetAccent() : ControlOutline); })
 					[
 						SNew(SButton)
 						.ButtonStyle(&DarkButton())
@@ -1206,8 +1230,7 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 						.ToolTipText(LOCTEXT("FlySpeedEditTip", "Change the speed of each preset"))
 						.OnClicked_Lambda([this]() { const bool bOpen = !bFlySpeedPanelOpen; CloseSidePanels(); bFlySpeedPanelOpen = bOpen; CloseInfoPopup(); return FReply::Handled(); })
 						[
-							FitText(SNew(STextBlock).Text(LOCTEXT("FlySpeedEdit", "Edit")).Font(Font(10, true))
-							.ColorAndOpacity_Lambda([this]() { return FSlateColor(bFlySpeedPanelOpen ? GetAccent() : TextNormal); }))
+							FitText(SAssignNew(FlyEditText, STextBlock).Text(LOCTEXT("FlySpeedEdit", "Edit")).Font(Font(10, true)))
 						]
 					]
 				]
@@ -1243,6 +1266,8 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::FlyBarWidth, &FPTSettings::FlyBarHeight)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyBarInfo", "Fly bar: fly on/off and speed buttons on screen.\nMove: drag it by the colored strip."))]);
 
+	AddAccentOnOff(FlyEditBox, FlyEditText, [this]() { return bFlySpeedPanelOpen; });
+
 	TSharedRef<SWidget> Player = MakeGroup(LOCTEXT("GrpPlayer", "Player"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("Invincible", "Invincible"), PT_SUB_CALL(S->IsGod(), false), PT_SUB_SET(SetGod), LOCTEXT("TipSetGod", "You take no damage at all"))]
@@ -1256,16 +1281,17 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 	auto CreatureRow = [this](bool bPassive, TSharedRef<SWidget> Toggle) -> TSharedRef<SWidget>
 	{
 		const int32 Index = bPassive ? 1 : 0;
-		return SNew(SHorizontalBox)
+		TSharedPtr<SBorder> FilterBox;
+		TSharedPtr<STextBlock> FilterText;
+		TSharedRef<SWidget> Row = SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Toggle]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
 				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
 				[
-					SNew(SBorder)
+					SAssignNew(FilterBox, SBorder)
 					.BorderImage(White())
 					.Padding(1.f)
-					.BorderBackgroundColor_Lambda([this, Index]() { return FSlateColor(bCreatureFilterOpen[Index] ? GetAccent() : ControlOutline); })
 					[
 						SNew(SButton)
 						.ButtonStyle(&DarkButton())
@@ -1278,15 +1304,17 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 							CloseSidePanels();
 							bCreatureFilterOpen[Index] = bOpen;
 							if (bOpen) RebuildCreatureFilter(bPassive);
+							RefreshStateVisuals();
 							return FReply::Handled();
 						})
 						[
-							SNew(STextBlock).Text(LOCTEXT("CreatureFilter", "Filter")).Font(Font(10, true))
-							.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(bCreatureFilterOpen[Index] ? GetAccent() : TextNormal); })
+							SAssignNew(FilterText, STextBlock).Text(LOCTEXT("CreatureFilter", "Filter")).Font(Font(10, true))
 						]
 					]
 				]
 			];
+		AddAccentOnOff(FilterBox, FilterText, [this, Index]() { return bCreatureFilterOpen[Index]; });
+		return Row;
 	};
 
 	TSharedRef<SWidget> Combat = MakeGroup(LOCTEXT("GrpCombat", "Combat"),
@@ -1463,8 +1491,8 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 6.f, 0.f, 0.f)
 		[
-			SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
-			.Text_Lambda([this]() { return TeleportStatus.IsEmpty() ? LOCTEXT("TpHelp", "Star = show on the teleport bar. Click a name to rename it.") : TeleportStatus; })
+			TrackAccent(SNew(STextBlock).Font(Font(10, true))
+			.Text_Lambda([this]() { return TeleportStatus.IsEmpty() ? LOCTEXT("TpHelp", "Star = show on the teleport bar. Click a name to rename it.") : TeleportStatus; }))
 		]);
 
 	TSharedRef<SWidget> Position = MakeGroup(LOCTEXT("GrpPosition", "Position"),
@@ -1681,8 +1709,8 @@ TSharedRef<SWidget> SPTMenu::MakeResearchPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 6.f, 0.f, 0.f)
 		[
-			SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
-			.Text_Lambda([this]() { return ResearchStatus.IsEmpty() ? LOCTEXT("UnlockInfo", "Click twice to confirm.") : ResearchStatus; })
+			TrackAccent(SNew(STextBlock).Font(Font(10, true))
+			.Text_Lambda([this]() { return ResearchStatus.IsEmpty() ? LOCTEXT("UnlockInfo", "Click twice to confirm.") : ResearchStatus; }))
 		]);
 
 	// top: settings and unlock buttons, below: both lists side by side at the same height
@@ -2049,8 +2077,8 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 8.f, 0.f, 0.f)
 		[
-			SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
-			.Text_Lambda([this]() { return ItemStatus.IsEmpty() ? LOCTEXT("ClickItem", "Click an item to get the selected amount.") : ItemStatus; })
+			TrackAccent(SNew(STextBlock).Font(Font(10, true))
+			.Text_Lambda([this]() { return ItemStatus.IsEmpty() ? LOCTEXT("ClickItem", "Click an item to get the selected amount.") : ItemStatus; }))
 		]);
 
 	TSharedRef<SWidget> Slots = MakeGroup(LOCTEXT("GrpSlots", "Inventory"),
@@ -2853,6 +2881,8 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ScreenInfo", "Time bar: session (since the game started), in-game time and the time of your PC, at the top of the screen.\nBackground: how dark the box behind the time bar is (0 % = text only)."))]);
 
+	TSharedPtr<SBorder> ResFilterBox, ColFilterBox;
+	TSharedPtr<STextBlock> ResFilterText, ColFilterText;
 	DisplayMapCard = MakeGroup(LOCTEXT("GrpMap", "Map"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeConfirmButton(LOCTEXT("RevealMap", "Reveal the whole map"), LOCTEXT("RevealBtn", "Reveal"),
@@ -2868,10 +2898,9 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 			[
 				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
 				[
-					SNew(SBorder)
+					SAssignNew(ResFilterBox, SBorder)
 					.BorderImage(White())
 					.Padding(1.f)
-					.BorderBackgroundColor_Lambda([this]() { return FSlateColor(bResourceFilterOpen ? GetAccent() : ControlOutline); })
 					[
 						SNew(SButton)
 						.ButtonStyle(&DarkButton())
@@ -2885,8 +2914,7 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 							return FReply::Handled();
 						})
 						[
-							SNew(STextBlock).Text(LOCTEXT("ResFilter", "Filter")).Font(Font(10, true))
-							.ColorAndOpacity_Lambda([this]() { return FSlateColor(bResourceFilterOpen ? GetAccent() : TextNormal); })
+							SAssignNew(ResFilterText, STextBlock).Text(LOCTEXT("ResFilter", "Filter")).Font(Font(10, true))
 						]
 					]
 				]
@@ -2903,10 +2931,9 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 			[
 				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
 				[
-					SNew(SBorder)
+					SAssignNew(ColFilterBox, SBorder)
 					.BorderImage(White())
 					.Padding(1.f)
-					.BorderBackgroundColor_Lambda([this]() { return FSlateColor(bCollectibleFilterOpen ? GetAccent() : ControlOutline); })
 					[
 						SNew(SButton)
 						.ButtonStyle(&DarkButton())
@@ -2920,8 +2947,7 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 							return FReply::Handled();
 						})
 						[
-							SNew(STextBlock).Text(LOCTEXT("ColFilter", "Filter")).Font(Font(10, true))
-							.ColorAndOpacity_Lambda([this]() { return FSlateColor(bCollectibleFilterOpen ? GetAccent() : TextNormal); })
+							SAssignNew(ColFilterText, STextBlock).Text(LOCTEXT("ColFilter", "Filter")).Font(Font(10, true))
 						]
 					]
 				]
@@ -2929,35 +2955,46 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("MapInfo", "Reveal: no more fog of war on the map (click twice).\nFilter: which resources / collectibles are drawn."))]);
 
+	AddAccentOnOff(ResFilterBox, ResFilterText, [this]() { return bResourceFilterOpen; });
+	AddAccentOnOff(ColFilterBox, ColFilterText, [this]() { return bCollectibleFilterOpen; });
+
 	TSharedRef<SWrapBox> WeatherButtons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 6.f));
 	for (int32 i = 0; i < APTSubsystem::GetWeatherCount(); ++i)
 	{
+		TSharedPtr<SBorder> WeatherBox;
+		TSharedPtr<SImage> WeatherImage;
 		WeatherButtons->AddSlot()
 		[
 			SNew(SButton)
 			.ButtonStyle(&FlatButton())
 			.ContentPadding(0.f)
 			.ToolTipText(FText::FromString(APTSubsystem::GetWeatherName(i)))
-			.OnClicked_Lambda([this, i]() { if (APTSubsystem* S = Sub()) S->SetForcedWeather(i); return FReply::Handled(); })
+			.OnClicked_Lambda([this, i]() { if (APTSubsystem* S = Sub()) S->SetForcedWeather(i); RefreshStateVisuals(); return FReply::Handled(); })
 			[
-				SNew(SBorder)
+				SAssignNew(WeatherBox, SBorder)
 				.BorderImage(White())
 				.Padding(1.f)
-				.BorderBackgroundColor_Lambda([this, i]() { const APTSubsystem* S = Sub(); return FSlateColor(S && S->GetForcedWeather() == i ? GetAccent() : ControlOutline); })
 				[
 					SNew(SBorder)
 					.BorderImage(White())
 					.BorderBackgroundColor(FSlateColor(ControlBg))
 					.Padding(6.f)
 					[
-						SNew(SImage)
+						SAssignNew(WeatherImage, SImage)
 						.Image(Icon(APTSubsystem::GetWeatherIcon(i)))
 						.DesiredSizeOverride(FVector2D(34.f, 34.f))
-						.ColorAndOpacity_Lambda([this, i]() { const APTSubsystem* S = Sub(); return FSlateColor(S && S->GetForcedWeather() == i ? GetAccent() : FLinearColor(0.85f, 0.85f, 0.85f)); })
 					]
 				]
 			]
 		];
+		TWeakPtr<SBorder> WeakBox = WeatherBox;
+		TWeakPtr<SImage> WeakImage = WeatherImage;
+		AddStateVisual([this, i]() { const APTSubsystem* S = Sub(); return S && S->GetForcedWeather() == i; },
+			[WeakBox, WeakImage](bool bOn, const FLinearColor& Accent)
+			{
+				if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlOutline));
+				if (TSharedPtr<SImage> I = WeakImage.Pin()) I->SetColorAndOpacity(FSlateColor(bOn ? Accent : FLinearColor(0.85f, 0.85f, 0.85f)));
+			});
 	}
 
 	TSharedRef<SWidget> Weather = MakeGroup(LOCTEXT("GrpWeather", "Weather"),
@@ -2966,8 +3003,8 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		+ SVerticalBox::Slot().AutoHeight()[WeatherButtons]
 		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 8.f, 0.f, 0.f)
 		[
-			SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
-			.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? APTSubsystem::GetWeatherName(S->GetForcedWeather()) : FString()); })
+			TrackAccent(SNew(STextBlock).Font(Font(10, true))
+			.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? APTSubsystem::GetWeatherName(S->GetForcedWeather()) : FString()); }))
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("WeatherInfo", "Weather: kept until you pick Game default.\nChange: fades in within a few seconds."))]);
 
@@ -3070,14 +3107,15 @@ TSharedRef<SWidget> SPTMenu::MakeChatPage()
 			PosGrid->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)[PosRow.ToSharedRef()];
 		}
 		const int32 Mode = Positions[i].Mode;
+		TSharedPtr<SBorder> PosBox;
+		TSharedPtr<STextBlock> PosText;
 		PosRow->AddSlot().FillWidth(1.f).Padding(2.f, 0.f)
 		[
 			SNew(SBox).HeightOverride(28.f)
 			[
-				SNew(SBorder)
+				SAssignNew(PosBox, SBorder)
 				.BorderImage(White())
 				.Padding(1.f)
-				.BorderBackgroundColor_Lambda([this, Mode]() { APTSubsystem* S = Sub(); return FSlateColor(S && S->GetSettings().ChatPosMode == Mode ? GetAccent() : ControlOutline); })
 				[
 					SNew(SButton)
 					.ButtonStyle(&DarkButton())
@@ -3091,25 +3129,27 @@ TSharedRef<SWidget> SPTMenu::MakeChatPage()
 							S->GetSettings().ChatPosMode = Mode;
 							S->SaveSettings();
 						}
+						RefreshStateVisuals();
 						return FReply::Handled();
 					})
 					[
-						FitText(SNew(STextBlock).Text(Positions[i].Label).Font(Font(10, true))
-						.ColorAndOpacity_Lambda([this, Mode]() { APTSubsystem* S = Sub(); return FSlateColor(S && S->GetSettings().ChatPosMode == Mode ? GetAccent() : TextNormal); }))
+						FitText(SAssignNew(PosText, STextBlock).Text(Positions[i].Label).Font(Font(10, true)))
 					]
 				]
 			]
 		];
+		AddAccentOnOff(PosBox, PosText, [this, Mode]() { APTSubsystem* S = Sub(); return S && S->GetSettings().ChatPosMode == Mode; });
 	}
 
 	// live preview of the closed chat while the menu is open
+	TSharedPtr<SBorder> PreviewBox;
+	TSharedPtr<STextBlock> PreviewText;
 	TSharedRef<SWidget> PreviewButton =
 		SNew(SBox).HeightOverride(28.f)
 		[
-			SNew(SBorder)
+			SAssignNew(PreviewBox, SBorder)
 			.BorderImage(White())
 			.Padding(1.f)
-			.BorderBackgroundColor_Lambda([this]() { APTSubsystem* S = Sub(); return FSlateColor(S && S->IsChatPreview() ? GetAccent() : ControlOutline); })
 			[
 				SNew(SButton)
 				.ButtonStyle(&DarkButton())
@@ -3120,15 +3160,28 @@ TSharedRef<SWidget> SPTMenu::MakeChatPage()
 				.OnClicked_Lambda([this]()
 				{
 					if (APTSubsystem* S = Sub()) S->SetChatPreview(!S->IsChatPreview());
+					RefreshStateVisuals();
 					return FReply::Handled();
 				})
 				[
-					SNew(STextBlock).Font(Font(10, true))
-					.Text_Lambda([this]() { APTSubsystem* S = Sub(); return S && S->IsChatPreview() ? LOCTEXT("ChatPreviewOff", "Hide chat preview") : LOCTEXT("ChatPreviewOn", "Show chat preview"); })
-					.ColorAndOpacity_Lambda([this]() { APTSubsystem* S = Sub(); return FSlateColor(S && S->IsChatPreview() ? GetAccent() : TextNormal); })
+					SAssignNew(PreviewText, STextBlock).Font(Font(10, true))
 				]
 			]
 		];
+	{
+		TWeakPtr<SBorder> WeakBox = PreviewBox;
+		TWeakPtr<STextBlock> WeakText = PreviewText;
+		AddStateVisual([this]() { APTSubsystem* S = Sub(); return S && S->IsChatPreview(); },
+			[WeakBox, WeakText](bool bOn, const FLinearColor& Accent)
+			{
+				if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlOutline));
+				if (TSharedPtr<STextBlock> T = WeakText.Pin())
+				{
+					T->SetText(bOn ? LOCTEXT("ChatPreviewOff", "Hide chat preview") : LOCTEXT("ChatPreviewOn", "Show chat preview"));
+					T->SetColorAndOpacity(FSlateColor(bOn ? Accent : TextNormal));
+				}
+			});
+	}
 
 	TSharedRef<SWidget> ChatWindowCard = MakeGroup(LOCTEXT("GrpChatWindow", "Chat window"),
 		SNew(SVerticalBox)
@@ -3199,6 +3252,7 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 	const FLinearColor Colors[] = { Hex(0, 210, 225), Hex(149, 184, 6), Hex(255, 140, 26), Hex(230, 60, 70), Hex(166, 77, 255), Hex(240, 240, 240) };
 	for (const FLinearColor& C : Colors)
 	{
+		TSharedPtr<SBorder> SwatchBox;
 		Swatches->AddSlot()
 		[
 			SNew(SButton)
@@ -3206,13 +3260,13 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 			.OnClicked_Lambda([this, C]()
 			{
 				if (APTSubsystem* S = Sub()) { S->GetSettings().Accent = C; S->SaveSettings(); }
+				RefreshStateVisuals();
 				return FReply::Handled();
 			})
 			[
-				SNew(SBorder)
+				SAssignNew(SwatchBox, SBorder)
 				.BorderImage(White())
 				.Padding(2.f)
-				.BorderBackgroundColor_Lambda([this, C]() { return FSlateColor(GetAccent().Equals(C, 0.01f) ? FLinearColor::White : ControlOutline); })
 				[
 					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(C)).Padding(0.f)
 					[
@@ -3221,6 +3275,11 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 				]
 			]
 		];
+		TWeakPtr<SBorder> WeakSwatch = SwatchBox;
+		AddStateVisual([this, C]() { return GetAccent().Equals(C, 0.01f); }, [WeakSwatch](bool bOn, const FLinearColor&)
+		{
+			if (TSharedPtr<SBorder> B = WeakSwatch.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? FLinearColor::White : ControlOutline));
+		});
 	}
 
 	TSharedRef<SWidget> MenuGroup = MakeGroup(LOCTEXT("GrpMenu", "Menu"),
