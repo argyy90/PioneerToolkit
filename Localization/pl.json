@@ -86,6 +86,7 @@
  "PioneerToolkit|BlueprintDesigner": "Projektanci schematów",
  "PioneerToolkit|BrowserInfo": "Odblokuj: kliknij ikonę, od razu i za darmo.",
  "PioneerToolkit|BuildingInfo": "No cost: budowanie bez materiałów.\nNieograniczona długość: brak limitu długości dla przenośników, rur, wind, przewodów, tras pojazdów i torów.\nTypy: wybierz, których to dotyczy.\nKrótkie windy: windy tak krótkie, jak gra pozwala między dwoma ułożonymi rozdzielaczami, wszędzie.",
+ "PioneerToolkit|CardSeeThroughTip": "Przezroczystość kart",
  "PioneerToolkit|ChatAlways": "Zawsze",
  "PioneerToolkit|ChatBg": "Tło (zamknięty czat)",
  "PioneerToolkit|ChatBgNone": "Tylko tekst",

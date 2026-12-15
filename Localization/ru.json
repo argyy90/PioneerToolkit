@@ -86,6 +86,7 @@
  "PioneerToolkit|BlueprintDesigner": "Конструкторы",
  "PioneerToolkit|BrowserInfo": "Открыть: кликни по значку, сразу и бесплатно.",
  "PioneerToolkit|BuildingInfo": "No cost: строить без материалов.\nБез ограничения длины: без ограничения длины для конвейеров, труб, подъёмников, проводов, маршрутов транспорта и железных дорог.\nТипы: выберите, к чему это относится.\nКороткие подъёмники: подъёмники такие короткие, как игра позволяет между двумя разделителями друг на друге, везде.",
+ "PioneerToolkit|CardSeeThroughTip": "Прозрачность карточек",
  "PioneerToolkit|ChatAlways": "Всегда",
  "PioneerToolkit|ChatBg": "Фон (закрытый чат)",
  "PioneerToolkit|ChatBgNone": "Только текст",

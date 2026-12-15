@@ -86,6 +86,7 @@
  "PioneerToolkit|BlueprintDesigner": "設計図デザイナー",
  "PioneerToolkit|BrowserInfo": "解放：アイコンをクリック、即時かつ無料。",
  "PioneerToolkit|BuildingInfo": "No cost：素材なしで建設。\n長さ無制限：ベルト、パイプ、リフト、電線、車両経路、線路の長さ制限なし。\n種類：どれに適用するかを選びます。\n短いリフト：どこでも、2 つ重ねた分配器の間でゲームが許す長さまでリフトを短くできます。",
+ "PioneerToolkit|CardSeeThroughTip": "カードの透明度",
  "PioneerToolkit|ChatAlways": "常時",
  "PioneerToolkit|ChatBg": "背景（チャットを閉じているとき）",
  "PioneerToolkit|ChatBgNone": "テキストのみ",

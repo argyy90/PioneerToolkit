@@ -510,7 +510,7 @@ FReply SPTMenu::OnLogoClicked()
 	if (LogoClicks >= 5)
 	{
 		LogoClicks = 0;
-		// TEMP for testing, remove before release: Shift held on the 5th click plays the rose again, every time
+		// hidden extra: Shift held on the 5th click always brings the rose (on purpose, not mentioned anywhere)
 		const bool bForceRose = FSlateApplication::Get().GetModifierKeys().IsShiftDown();
 		// 20 % rose, 80 % doggo; once the rose was found (until the game is closed) always the doggo
 		if (Rose.IsValid() && (bForceRose || (!GRoseFound && FMath::FRand() < 0.2f)))

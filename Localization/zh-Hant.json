@@ -86,6 +86,7 @@
  "PioneerToolkit|BlueprintDesigner": "藍圖設計器",
  "PioneerToolkit|BrowserInfo": "解鎖：點擊圖示，立即且免費。",
  "PioneerToolkit|BuildingInfo": "No cost：不需材料即可建造。\n長度無限制：輸送帶、管道、升降機、電線、車輛路徑和鐵軌沒有長度限制。\n類型：選擇要套用到哪些。\n短升降機：任何地方的升降機都能短到遊戲在兩個疊放的分流器之間允許的長度。",
+ "PioneerToolkit|CardSeeThroughTip": "卡片透明度",
  "PioneerToolkit|ChatAlways": "永遠",
  "PioneerToolkit|ChatBg": "背景（聊天關閉時）",
  "PioneerToolkit|ChatBgNone": "僅文字",

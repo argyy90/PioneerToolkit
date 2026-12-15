@@ -86,6 +86,7 @@
  "PioneerToolkit|BlueprintDesigner": "Blueprint-Designer",
  "PioneerToolkit|BrowserInfo": "Freischalten: auf das Icon klicken, sofort und kostenlos.",
  "PioneerToolkit|BuildingInfo": "No cost: ohne Material bauen.\nUnbegrenzte Länge: kein Längenlimit für Bänder, Rohre, Lifte, Stromkabel, Fahrzeugpfade und Bahnschienen.\nTypen: wähle, was davon gilt.\nKurze Lifte: Lifte so kurz, wie das Spiel es zwischen zwei gestapelten Teilern erlaubt, überall.",
+ "PioneerToolkit|CardSeeThroughTip": "Wie durchsichtig die Karten sind",
  "PioneerToolkit|ChatAlways": "Immer",
  "PioneerToolkit|ChatBg": "Hintergrund (geschlossener Chat)",
  "PioneerToolkit|ChatBgNone": "Nur Text",

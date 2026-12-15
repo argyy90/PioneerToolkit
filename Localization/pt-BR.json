@@ -86,6 +86,7 @@
  "PioneerToolkit|BlueprintDesigner": "Projetistas de planta",
  "PioneerToolkit|BrowserInfo": "Desbloquear: clique no ícone, na hora e de graça.",
  "PioneerToolkit|BuildingInfo": "No cost: construir sem materiais.\nComprimento ilimitado: sem limite de comprimento para esteiras, canos, elevadores, cabos de energia, rotas de veículos e trilhos.\nTipos: escolha quais.\nElevadores curtos: elevadores tão curtos quanto o jogo permite entre dois divisores empilhados, em qualquer lugar.",
+ "PioneerToolkit|CardSeeThroughTip": "Transparência dos cartões",
  "PioneerToolkit|ChatAlways": "Sempre",
  "PioneerToolkit|ChatBg": "Fundo (chat fechado)",
  "PioneerToolkit|ChatBgNone": "Só texto",

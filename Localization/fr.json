@@ -86,6 +86,7 @@
  "PioneerToolkit|BlueprintDesigner": "Concepteurs de plans",
  "PioneerToolkit|BrowserInfo": "Débloquer : clique sur l'icône, instantané et gratuit.",
  "PioneerToolkit|BuildingInfo": "No cost : construire sans matériaux.\nLongueur illimitée : aucune limite de longueur pour convoyeurs, tuyaux, ascenseurs, câbles électriques, chemins de véhicules et voies ferrées.\nTypes : choisir lesquels.\nAscenseurs courts : ascenseurs aussi courts que le jeu le permet entre deux répartiteurs empilés, partout.",
+ "PioneerToolkit|CardSeeThroughTip": "Transparence des cartes",
  "PioneerToolkit|ChatAlways": "Toujours",
  "PioneerToolkit|ChatBg": "Fond (chat fermé)",
  "PioneerToolkit|ChatBgNone": "Texte seul",

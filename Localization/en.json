@@ -86,6 +86,7 @@
  "PioneerToolkit|BlueprintDesigner": "Blueprint Designers",
  "PioneerToolkit|BrowserInfo": "Unlock: click the icon, instantly and free.",
  "PioneerToolkit|BuildingInfo": "No cost: build without materials.\nUnlimited length: no length limit for belts, pipes, lifts, power wires, vehicle paths and railways.\nTypes: choose which of them.\nStubby lifts: lifts as short as the game allows between two stacked splitters, everywhere.",
+ "PioneerToolkit|CardSeeThroughTip": "How see-through the cards are",
  "PioneerToolkit|ChatAlways": "Always",
  "PioneerToolkit|ChatBg": "Background (closed chat)",
  "PioneerToolkit|ChatBgNone": "Text only",
