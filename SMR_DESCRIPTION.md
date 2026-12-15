@@ -66,6 +66,7 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 **World & display**
 - Game speed (with key), time of day and pause, forced weather, no fog
 - Resources and collectibles (slugs, somersloops, mercer spheres, hard drives) on the map, with filters
+- Resource overview per type: nodes in use / all nodes, and mined now / world maximum per minute (filter by resource and purity)
 - Time bar, FPS, stopwatch, performance graph with spike log
 - On-screen bars: adjustable button width and height; they stay behind the pause menu
 
