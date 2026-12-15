@@ -14,6 +14,8 @@ struct FPTFlyPreset
 	float Speed = 40.f;    // m/s
 	float SprintMultiplier = 3.f;
 	FLinearColor Color = FLinearColor::White;
+	/** Label for the screen: the default names (slow, medium, fast, insane) in the menu language, own names as written */
+	FText GetDisplayLabel() const;
 };
 
 /** Toolkit settings, stored as JSON in Saved/PioneerToolkit.json */

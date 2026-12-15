@@ -182,7 +182,7 @@ void SPTHud::Construct(const FArguments& InArgs)
 				{
 					const APTSubsystem* S = Subsystem.Get();
 					const FPTFlyPreset* P = S ? S->GetActiveFlyPreset() : nullptr;
-					return P ? FText::FromString(P->Label) : FText::GetEmpty();
+					return P ? P->GetDisplayLabel() : FText::GetEmpty();
 				})
 				.ColorAndOpacity_Lambda([this]()
 				{

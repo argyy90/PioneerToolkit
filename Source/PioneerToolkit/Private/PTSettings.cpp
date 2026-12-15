@@ -13,6 +13,16 @@ static FLinearColor PT_ColorFromHex(const FString& Hex, const FLinearColor& Fall
 	return FLinearColor::FromSRGBColor(FColor::FromHex(Hex));
 }
 
+FText FPTFlyPreset::GetDisplayLabel() const
+{
+	// the label comes from the config file: only the names the toolkit gives by default are translated
+	if (Label.Equals(TEXT("slow"), ESearchCase::IgnoreCase)) return NSLOCTEXT("PioneerToolkit", "FlyPresetSlow", "slow");
+	if (Label.Equals(TEXT("medium"), ESearchCase::IgnoreCase)) return NSLOCTEXT("PioneerToolkit", "FlyPresetMedium", "medium");
+	if (Label.Equals(TEXT("fast"), ESearchCase::IgnoreCase)) return NSLOCTEXT("PioneerToolkit", "FlyPresetFast", "fast");
+	if (Label.Equals(TEXT("insane"), ESearchCase::IgnoreCase)) return NSLOCTEXT("PioneerToolkit", "FlyPresetInsane", "insane");
+	return FText::AsCultureInvariant(Label);
+}
+
 static FString PT_ColorToHex(const FLinearColor& C)
 {
 	return C.ToFColor(true).ToHex();

@@ -992,7 +992,7 @@ TSharedRef<SWidget> SPTMenu::MakeFlyPresetRow()
 					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(10.f, 4.f))
 					[
 						SNew(STextBlock)
-						.Text(FText::FromString(P.Label))
+						.Text(P.GetDisplayLabel())
 						.Font(Font(10, true))
 						.ColorAndOpacity(FSlateColor(P.Color))
 					]
@@ -1027,7 +1027,7 @@ TSharedRef<SWidget> SPTMenu::MakeFlySpeedPanel()
 			[
 				SNew(SBox).Padding(FMargin(-21.f, 0.f, 0.f, 0.f)) // the slider indents like in a card, the panel does not
 				[
-					MakeSlider(FText::FromString(P.Label), 0.f, 1.f,
+					MakeSlider(P.GetDisplayLabel(), 0.f, 1.f,
 						[GetSpeed, ToPos]() { return ToPos(GetSpeed()); },
 						[this, i, ToSpeed](float T) { if (APTSubsystem* Sx = Sub()) Sx->SetFlyPresetSpeed(i, ToSpeed(T)); },
 						[GetSpeed, P](float) { return FText::Format(LOCTEXT("FlySpeedValue", "{0} m/s  ·  sprint {1} m/s"),
