@@ -635,6 +635,16 @@ private:
 	bool TickLongPathSplit();
 	/** railway pieces longer than the game's normal length are split into normal pieces (PTBuildLimits.cpp) */
 	bool TickLongTrackSplit();
+	/** end connections of split tracks, checked right after the split and one frame later (PTBuildLimits.cpp) */
+	struct FPTTrackRelink
+	{
+		TWeakObjectPtr<class UFGRailroadTrackConnectionComponent> Other;
+		TWeakObjectPtr<class UFGRailroadTrackConnectionComponent> Piece;
+		TArray<TWeakObjectPtr<class UFGRailroadTrackConnectionComponent>> Keep;
+		int32 End = 0;
+	};
+	TArray<FPTTrackRelink> PendingTrackRelinks;
+	void RepairTrackRelinks(bool bFinal);
 	float PathSplitTimer = 0.f;
 	/** stubby lifts: lift holograms that got the short minimum, with their original minimum */
 	TMap<TWeakObjectPtr<class AFGConveyorLiftHologram>, float> StubbyLiftOriginal;
@@ -665,6 +675,7 @@ private:
 	uint64 HologramCheckFrame = 0;
 	uint64 PathSplitCheckFrame = 0;
 	uint64 TrackSplitCheckFrame = 0;
+	uint64 TrackRelinkCheckFrame = 0;
 	float TrackSplitTimer = 0.f;
 	uint64 VehicleSpeedCheckFrame = 0;
 	uint64 ResourceRevealCheckFrame = 0;

@@ -467,6 +467,7 @@ void APTSubsystem::RunEventChecks(float RealDelta)
 			if (IsLengthTypeOn(5) && TickLongTrackSplit()) MarkCheck(TrackSplitCheckFrame);
 		}
 	}
+	if (IsCheckDue(TrackRelinkCheckFrame)) RepairTrackRelinks(true); // one frame after a railway split
 }
 
 bool APTSubsystem::IsJoinedClient() const

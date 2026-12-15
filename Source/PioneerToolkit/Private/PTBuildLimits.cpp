@@ -313,15 +313,26 @@ bool APTSubsystem::TickLongTrackSplit()
 		const int32 Pieces = FMath::CeilToInt(Length / MaxLen);
 		const float Piece = Length / Pieces;
 
-		// what both ends are connected to (stations, other tracks, switches): Split does not always carry these over
-		// (tested 15.12.2026: the station end looked connected, but trains derailed there), so they are set again below
+		// what both ends are connected to (stations, other tracks, switches). Tested 15.12.2026: after Split the
+		// connection at the start end only looked connected and trains derailed there. So the outer connections are
+		// noted here and checked again right after the split and one frame later, when the old track is really gone
+		// (a connection that still points to the old track counts as a second branch = a switch to nowhere).
 		FVector EndLocation[2];
-		TArray<TWeakObjectPtr<UFGRailroadTrackConnectionComponent>> EndLinks[2];
+		struct FEndLink { TWeakObjectPtr<UFGRailroadTrackConnectionComponent> Other; TArray<TWeakObjectPtr<UFGRailroadTrackConnectionComponent>> Keep; };
+		TArray<FEndLink> EndLinks[2];
 		for (int32 End = 0; End < 2; ++End)
 		{
 			UFGRailroadTrackConnectionComponent* Connection = Track->GetConnection(End);
 			EndLocation[End] = Connection ? Connection->GetConnectorLocation() : Track->GetActorLocation();
-			if (Connection) for (UFGRailroadTrackConnectionComponent* Other : Connection->GetConnections()) if (IsValid(Other)) EndLinks[End].Add(Other);
+			if (!Connection) continue;
+			for (UFGRailroadTrackConnectionComponent* Other : Connection->GetConnections())
+			{
+				if (!IsValid(Other)) continue;
+				FEndLink& Link = EndLinks[End].AddDefaulted_GetRef();
+				Link.Other = Other;
+				// what the other side had besides our track (e.g. the other branches of a switch): stays as it is
+				for (UFGRailroadTrackConnectionComponent* Kept : Other->GetConnections()) if (Kept && Kept != Connection) Link.Keep.Add(Kept);
+			}
 		}
 
 		TArray<AFGBuildableRailroadTrack*> Parts;
@@ -336,8 +347,7 @@ bool APTSubsystem::TickLongTrackSplit()
 		}
 		if (IsValid(Rest)) Parts.Add(Rest);
 
-		// the old outer connections again, on the piece end that sits where the old end was
-		int32 Relinked = 0;
+		// the new piece end that sits where the old end was
 		for (int32 End = 0; End < 2; ++End)
 		{
 			UFGRailroadTrackConnectionComponent* Best = nullptr;
@@ -353,29 +363,83 @@ bool APTSubsystem::TickLongTrackSplit()
 				}
 			}
 			if (!Best) continue;
-			for (const TWeakObjectPtr<UFGRailroadTrackConnectionComponent>& Weak : EndLinks[End])
+			for (const FEndLink& Link : EndLinks[End])
 			{
-				UFGRailroadTrackConnectionComponent* Other = Weak.Get();
-				if (!IsValid(Other) || Best->GetConnections().Contains(Other)) continue;
-				Best->AddConnection(Other); // sets both sides
-				++Relinked;
+				FPTTrackRelink& Relink = PendingTrackRelinks.AddDefaulted_GetRef();
+				Relink.Other = Link.Other;
+				Relink.Piece = Best;
+				Relink.Keep = Link.Keep;
+				Relink.End = End;
 			}
-			// nothing recorded but something lies right there (e.g. a station platform): connect like building does
-			if (Best->GetConnections().Num() == 0)
+			// nothing was connected but something lies right there (e.g. a station platform): connect like building does
+			if (EndLinks[End].Num() == 0 && Best->GetConnections().Num() == 0)
 			{
 				TSet<UFGRailroadTrackConnectionComponent*> Own;
 				for (AFGBuildableRailroadTrack* Part : Parts) { Own.Add(Part->GetConnection(0)); Own.Add(Part->GetConnection(1)); }
 				UFGRailroadTrackConnectionComponent* Found = UFGRailroadTrackConnectionComponent::FindClosestOverlappingConnection(Best, Best->GetConnectorLocation(), 20.f, Own);
-				if (Found && Best->CanConnectTo(Found)) { Best->AddConnection(Found); ++Relinked; }
+				if (Found && Best->CanConnectTo(Found))
+				{
+					FPTTrackRelink& Relink = PendingTrackRelinks.AddDefaulted_GetRef();
+					Relink.Other = Found;
+					Relink.Piece = Best;
+					Relink.End = End;
+					for (UFGRailroadTrackConnectionComponent* Kept : Found->GetConnections()) if (Kept) Relink.Keep.Add(Kept);
+				}
 			}
 		}
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: %.0f m split into %d pieces of %.0f m (game maximum %.0f m), %d end connections set again"),
-			Length / 100.f, Parts.Num(), Piece / 100.f, MaxLen / 100.f, Relinked);
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: %.0f m split into %d pieces of %.0f m (game maximum %.0f m), ends: %d + %d connections"),
+			Length / 100.f, Parts.Num(), Piece / 100.f, MaxLen / 100.f, EndLinks[0].Num(), EndLinks[1].Num());
 	}
-	// the train network (pathfinding, signal blocks, power over the rails) is built again from the connections
-	if (TooLong.Num() > 0)
+	if (PendingTrackRelinks.Num() > 0)
 	{
-		if (AFGRailroadSubsystem* Railroad = AFGRailroadSubsystem::Get(World)) Railroad->Debug_MarkAllGraphsForFullRebuild();
+		RepairTrackRelinks(false); // right away
+		MarkCheck(TrackRelinkCheckFrame); // and once more next frame, when the old tracks are destroyed
 	}
 	return bWaiting;
+}
+
+void APTSubsystem::RepairTrackRelinks(bool bFinal)
+{
+	// end connections of split railway tracks: the outer side must point to the new end piece and to nothing of the
+	// old track (a leftover counts as a second branch, the train takes it and derails)
+	int32 Fixed = 0;
+	for (const FPTTrackRelink& Relink : PendingTrackRelinks)
+	{
+		UFGRailroadTrackConnectionComponent* Other = Relink.Other.Get();
+		UFGRailroadTrackConnectionComponent* Piece = Relink.Piece.Get();
+		if (!IsValid(Other) || !IsValid(Piece)) continue;
+		for (UFGRailroadTrackConnectionComponent* Side : { Other, Piece })
+		{
+			UFGRailroadTrackConnectionComponent* Wanted = Side == Other ? Piece : Other;
+			for (UFGRailroadTrackConnectionComponent* C : Side->GetConnections())
+			{
+				if (C == Wanted) continue;
+				const AFGBuildableRailroadTrack* CTrack = IsValid(C) ? C->GetTrack() : nullptr;
+				const bool bGone = !IsValid(C) || !IsValid(CTrack) || CTrack->IsActorBeingDestroyed();
+				// outer side: what it had besides the old track; new piece: every outer link of this end (old switch branches)
+				const bool bKept = Side == Other
+					? Relink.Keep.ContainsByPredicate([C](const TWeakObjectPtr<UFGRailroadTrackConnectionComponent>& K) { return K.Get() == C; })
+					: PendingTrackRelinks.ContainsByPredicate([C, Piece](const FPTTrackRelink& R) { return R.Piece.Get() == Piece && R.Other.Get() == C; });
+				if (bGone || !bKept)
+				{
+					if (C) Side->RemoveConnection(C);
+					++Fixed;
+				}
+			}
+			Side->ClearInvalidConnections(); // entries the engine already cleared (null)
+		}
+		if (!Other->GetConnections().Contains(Piece)) { Other->AddConnection(Piece); ++Fixed; }
+		if (bFinal)
+		{
+			UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: end %d now %d / %d connections (outer / new piece)"),
+				Relink.End, Other->GetConnections().Num(), Piece->GetConnections().Num());
+		}
+	}
+	if (bFinal)
+	{
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: %d end connection fixes"), Fixed);
+		PendingTrackRelinks.Reset();
+	}
+	// the train network (pathfinding, signal blocks, power over the rails) is built again from the connections
+	if (AFGRailroadSubsystem* Railroad = AFGRailroadSubsystem::Get(GetWorld())) Railroad->Debug_MarkAllGraphsForFullRebuild();
 }
