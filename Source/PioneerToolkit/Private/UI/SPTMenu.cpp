@@ -1364,46 +1364,6 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::FlyBarWidth, &FPTSettings::FlyBarHeight)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyBarInfo", "Fly bar: fly on/off and speed buttons on screen.\nMove: drag it by the colored strip."))]);
 
-	// ---- TEMP PREVIEW (layout choice): variants B and C, look only. Remove this block and PreviewRow below when decided.
-	TSharedRef<SWidget> PreviewB = MakeGroup(FText::FromString(TEXT("Fly  (B: side panel)")),
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[FlyToggle()]
-		+ SVerticalBox::Slot().AutoHeight()[NoClipToggle()]
-		+ SVerticalBox::Slot().AutoHeight()[FlyHudToggle()]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-			[
-				MakeFlyBarToggle(FText::FromString(TEXT("Show fly bar")), &FPTSettings::bFlyBarVisible)
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[
-				PanelButton(FText::FromString(TEXT("Bar")), FText::FromString(TEXT("Preview only: would open Lock, Vertical, Width, Height")), []() {}, []() { return false; })
-			]
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[FlySpeedBlock()]);
-	auto SubTitle = [](const FText& Text)
-	{
-		return SNew(STextBlock).Text(Text).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle));
-	};
-	TSharedRef<SWidget> PreviewC = MakeGroup(FText::FromString(TEXT("Fly  (C: one card, tidied)")),
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[FlyToggle()]
-		+ SVerticalBox::Slot().AutoHeight()[NoClipToggle()]
-		+ SVerticalBox::Slot().AutoHeight()[FlyHudToggle()]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[FlySpeedBlock()]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 14.f, 0.f, 4.f)[SubTitle(LOCTEXT("GrpFlyBar", "Fly bar"))]
-		+ SVerticalBox::Slot().AutoHeight()[FlyBarToggles()]
-		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::FlyBarWidth, &FPTSettings::FlyBarHeight)]);
-	TSharedRef<SWidget> PreviewRow = SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 24.f, 0.f, 8.f)
-		[
-			SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextDim))
-			.Text(FText::FromString(TEXT("Layout preview (temporary): A = Fly + Fly bar above (working), B and C below")))
-		]
-		+ SVerticalBox::Slot().AutoHeight()[MakeTwoColumns(PreviewB, PreviewC)];
-	// ---- end TEMP PREVIEW
 
 	TSharedRef<SWidget> Player = MakeGroup(LOCTEXT("GrpPlayer", "Player"),
 		SNew(SVerticalBox)
@@ -1463,17 +1423,13 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("EnemyHealthInfo", "No ammo: rifle, rebar gun and nobelisk never run out.\nHealth bars: creatures within 120 m, pink = passive.\nFilter: which creatures, name and numbers."))]);
 
 
-	TSharedRef<SWidget> Columns = MakeTwoColumns(
+	return MakeTwoColumns(
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Fly]
 		+ SVerticalBox::Slot().AutoHeight()[FlyBar],
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Player]
 		+ SVerticalBox::Slot().AutoHeight()[Combat]);
-	// TEMP PREVIEW: scroll box only for the preview row; when it goes, return Columns directly again
-	return SNew(SScrollBox)
-		+ SScrollBox::Slot()[Columns]
-		+ SScrollBox::Slot()[PreviewRow];
 }
 
 namespace
