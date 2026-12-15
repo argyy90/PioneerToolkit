@@ -12,6 +12,8 @@
 #include "Hologram/FGVehiclePathSegmentHologram.h"
 #include "Hologram/FGRailroadTrackHologram.h"
 #include "Buildables/FGBuildableRailroadTrack.h"
+#include "FGRailroadTrackConnectionComponent.h"
+#include "FGRailroadSubsystem.h"
 #include "WheeledVehicles/FGVehiclePathSegment.h"
 #include "WheeledVehicles/FGVehiclePathNode.h"
 #include "WheeledVehicles/FGVehiclePathPreset.h"
@@ -310,17 +312,70 @@ bool APTSubsystem::TickLongTrackSplit()
 		const float Length = Track->GetLength();
 		const int32 Pieces = FMath::CeilToInt(Length / MaxLen);
 		const float Piece = Length / Pieces;
+
+		// what both ends are connected to (stations, other tracks, switches): Split does not always carry these over
+		// (tested 15.12.2026: the station end looked connected, but trains derailed there), so they are set again below
+		FVector EndLocation[2];
+		TArray<TWeakObjectPtr<UFGRailroadTrackConnectionComponent>> EndLinks[2];
+		for (int32 End = 0; End < 2; ++End)
+		{
+			UFGRailroadTrackConnectionComponent* Connection = Track->GetConnection(End);
+			EndLocation[End] = Connection ? Connection->GetConnectorLocation() : Track->GetActorLocation();
+			if (Connection) for (UFGRailroadTrackConnectionComponent* Other : Connection->GetConnections()) if (IsValid(Other)) EndLinks[End].Add(Other);
+		}
+
+		TArray<AFGBuildableRailroadTrack*> Parts;
 		AFGBuildableRailroadTrack* Rest = Track;
-		int32 Done = 0;
 		for (int32 i = 1; i < Pieces && IsValid(Rest); ++i)
 		{
-			// destroys Rest, returns the first part and the rest (connected to each other and to the network)
-			const TArray<AFGBuildableRailroadTrack*> Parts = AFGBuildableRailroadTrack::Split(Rest, Piece, true);
-			if (Parts.Num() < 2 || !IsValid(Parts[1])) break;
-			++Done;
-			Rest = Parts[1];
+			// destroys Rest, returns the first part and the rest (connected to each other)
+			const TArray<AFGBuildableRailroadTrack*> Split = AFGBuildableRailroadTrack::Split(Rest, Piece, true);
+			if (Split.Num() < 2 || !IsValid(Split[0]) || !IsValid(Split[1])) { Rest = nullptr; break; }
+			Parts.Add(Split[0]);
+			Rest = Split[1];
 		}
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: %.0f m split into %d pieces of %.0f m (game maximum %.0f m)"), Length / 100.f, Done + 1, Piece / 100.f, MaxLen / 100.f);
+		if (IsValid(Rest)) Parts.Add(Rest);
+
+		// the old outer connections again, on the piece end that sits where the old end was
+		int32 Relinked = 0;
+		for (int32 End = 0; End < 2; ++End)
+		{
+			UFGRailroadTrackConnectionComponent* Best = nullptr;
+			float BestDist = 50.f * 50.f; // within 50 cm
+			for (AFGBuildableRailroadTrack* Part : Parts)
+			{
+				for (int32 PartEnd = 0; PartEnd < 2; ++PartEnd)
+				{
+					UFGRailroadTrackConnectionComponent* Candidate = Part->GetConnection(PartEnd);
+					if (!Candidate) continue;
+					const float Dist = FVector::DistSquared(Candidate->GetConnectorLocation(), EndLocation[End]);
+					if (Dist < BestDist) { BestDist = Dist; Best = Candidate; }
+				}
+			}
+			if (!Best) continue;
+			for (const TWeakObjectPtr<UFGRailroadTrackConnectionComponent>& Weak : EndLinks[End])
+			{
+				UFGRailroadTrackConnectionComponent* Other = Weak.Get();
+				if (!IsValid(Other) || Best->GetConnections().Contains(Other)) continue;
+				Best->AddConnection(Other); // sets both sides
+				++Relinked;
+			}
+			// nothing recorded but something lies right there (e.g. a station platform): connect like building does
+			if (Best->GetConnections().Num() == 0)
+			{
+				TSet<UFGRailroadTrackConnectionComponent*> Own;
+				for (AFGBuildableRailroadTrack* Part : Parts) { Own.Add(Part->GetConnection(0)); Own.Add(Part->GetConnection(1)); }
+				UFGRailroadTrackConnectionComponent* Found = UFGRailroadTrackConnectionComponent::FindClosestOverlappingConnection(Best, Best->GetConnectorLocation(), 20.f, Own);
+				if (Found && Best->CanConnectTo(Found)) { Best->AddConnection(Found); ++Relinked; }
+			}
+		}
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: %.0f m split into %d pieces of %.0f m (game maximum %.0f m), %d end connections set again"),
+			Length / 100.f, Parts.Num(), Piece / 100.f, MaxLen / 100.f, Relinked);
+	}
+	// the train network (pathfinding, signal blocks, power over the rails) is built again from the connections
+	if (TooLong.Num() > 0)
+	{
+		if (AFGRailroadSubsystem* Railroad = AFGRailroadSubsystem::Get(World)) Railroad->Debug_MarkAllGraphsForFullRebuild();
 	}
 	return bWaiting;
 }
