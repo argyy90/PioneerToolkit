@@ -27,12 +27,6 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 - **Research browser** – unlock or unresearch milestones and MAM research, no research time
 - **14 languages** – follows the game language, or pick one with the flag button
 
-![Factory](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/factory.png)
-
-![Movement and player](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/movement.png)
-
-![Items](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/items.png)
-
 <details>
 <summary><b>All features</b></summary>
 
@@ -118,6 +112,12 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 ![Keys and settings](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/settings.png)
 
 </details>
+
+![Factory](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/factory.png)
+
+![Movement and player](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/movement.png)
+
+![Items](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/items.png)
 
 ## Good to know
 
