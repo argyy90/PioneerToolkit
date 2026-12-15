@@ -135,6 +135,7 @@
  "PioneerToolkit|ColorHexTip": "カラーコード：#FF8800 のようなコードを貼り付けるか入力して Enter",
  "PioneerToolkit|ColorHue": "色相",
  "PioneerToolkit|ColorHueRange": "色相：0 - 360",
+ "PioneerToolkit|ColorNote": "保存できる色は最大 12 色。メニューカードにも表示されます。",
  "PioneerToolkit|ColorPanelInfo": "バーをドラッグまたはクリック：色相・彩度・明度。ゲームのカラーピッカーと同じです。メニューにすぐ反映されます。\nカラーコード：#FF8800 のようなコードを貼り付けて Enter。\n色を保存すると保存した色に追加されます（最大 12 色、メニューカードにも表示）。削除で選んだ保存色を外します。",
  "PioneerToolkit|ColorRemove": "削除",
  "PioneerToolkit|ColorRemoveTip": "選んだ色を保存した色から外す",

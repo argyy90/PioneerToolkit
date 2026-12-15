@@ -135,6 +135,7 @@
  "PioneerToolkit|ColorHexTip": "Color code: paste or type a code like #FF8800 and press Enter",
  "PioneerToolkit|ColorHue": "Hue",
  "PioneerToolkit|ColorHueRange": "Hue: 0 - 360",
+ "PioneerToolkit|ColorNote": "Up to 12 saved colors. They are also shown in the Menu card.",
  "PioneerToolkit|ColorPanelInfo": "Drag the bars or click on them: hue, saturation and brightness, like the game's color picker. The menu shows the color right away.\nColor code: paste a code like #FF8800 and press Enter.\nSave color keeps the color under Saved colors (up to 12, also shown in the Menu card). Remove takes the chosen saved color out again.",
  "PioneerToolkit|ColorRemove": "Remove",
  "PioneerToolkit|ColorRemoveTip": "Take the chosen color out of Saved colors",

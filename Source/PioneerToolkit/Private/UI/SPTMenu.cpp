@@ -158,6 +158,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		[
 			SNew(SBox)
 			.WidthOverride(270.f)
+			.HeightOverride(660.f)
 			.Visibility_Lambda([this]() { return bColorPanelOpen && ActiveTab == 6 ? EVisibility::Visible : EVisibility::Collapsed; })
 			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
 			[
@@ -4543,20 +4544,32 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 	PickerHsv = MakeShared<FVector3f>(PTColor::ToHsv(GetAccent()));
 	PickerBars.Reset();
 
+	// one row per bar, same look as the rows of the other side panels: name left, value right, bar below
 	auto MakeBarRow = [this](SPTColorBar::EKind Kind, int32 Axis, const FText& Name, const FText& Range)
 	{
 		TSharedPtr<SPTColorBar> Bar;
-		TSharedRef<SWidget> Row = SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 3.f)
+		TSharedRef<SWidget> Row = SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(FMargin(8.f, 5.f, 8.f, 7.f))
+			.ToolTipText(Range)
 			[
-				SNew(STextBlock).Text(Name).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim))
-			]
-			+ SVerticalBox::Slot().AutoHeight()
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 6.f, 0.f)
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 				[
-					SNew(SBox).HeightOverride(24.f).ToolTipText(Range)
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						FitText(SNew(STextBlock).Text(Name).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal)), HAlign_Left)
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SAssignNew(PickerNumbers[Axis], STextBlock).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+					]
+				]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(SBox).HeightOverride(16.f)
 					[
 						SAssignNew(Bar, SPTColorBar)
 						.Kind(Kind)
@@ -4567,16 +4580,6 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 							(*PickerHsv)[Axis] = Value;
 							ApplyPickerColor(bFinished);
 						})
-					]
-				]
-				+ SHorizontalBox::Slot().AutoWidth()
-				[
-					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(6.f, 0.f)).VAlign(VAlign_Center)
-					[
-						SNew(SBox).WidthOverride(30.f).HeightOverride(24.f).VAlign(VAlign_Center)
-						[
-							SAssignNew(PickerNumbers[Axis], STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(TextTitle)).Justification(ETextJustify::Right)
-						]
 					]
 				]
 			];
@@ -4615,7 +4618,7 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 		[
 			SNew(SVerticalBox)
 			// title
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 10.f)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
@@ -4634,7 +4637,7 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 				[
 					SNew(SButton)
 					.ButtonStyle(&FlatButton())
-					.ToolTipText(LOCTEXT("LanguageClose", "Close"))
+					.ToolTipText(LOCTEXT("ResFilterClose", "Close"))
 					.OnClicked_Lambda([this]() { bColorPanelOpen = false; CloseInfoPopup(); RefreshStateVisuals(); return FReply::Handled(); })
 					[
 						SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
@@ -4642,63 +4645,69 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 				]
 			]
 			// the three bars
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)
 			[
 				MakeBarRow(SPTColorBar::EKind::Hue, 0, LOCTEXT("ColorHue", "Hue"), LOCTEXT("ColorHueRange", "Hue: 0 - 360"))
 			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)
 			[
 				MakeBarRow(SPTColorBar::EKind::Saturation, 1, LOCTEXT("ColorSaturation", "Saturation"), LOCTEXT("ColorSaturationRange", "Saturation: 0 - 100"))
 			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)
 			[
 				MakeBarRow(SPTColorBar::EKind::Brightness, 2, LOCTEXT("ColorBrightness", "Brightness"), LOCTEXT("ColorBrightnessRange", "Brightness: 0 - 100"))
 			]
-			// preview + color code
+			// preview + color code, same row look
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				SNew(SBorder)
+				.BorderImage(White())
+				.BorderBackgroundColor(FSlateColor(ControlBg))
+				.Padding(FMargin(8.f, 5.f))
 				[
-					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlOutline)).Padding(2.f)
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 					[
-						SAssignNew(PickerPreview, SBorder).BorderImage(White()).Padding(0.f)
+						SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlOutline)).Padding(1.f)
 						[
-							SNew(SBox).WidthOverride(40.f).HeightOverride(24.f)
+							SAssignNew(PickerPreview, SBorder).BorderImage(White()).Padding(0.f)
+							[
+								SNew(SBox).WidthOverride(34.f).HeightOverride(22.f)
+							]
 						]
 					]
-				]
-				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
-				[
-					SAssignNew(PickerHexBox, SEditableTextBox)
-					.Font(Font(10))
-					.BackgroundColor(FSlateColor(ControlBg))
-					.ForegroundColor(FSlateColor(TextTitle))
-					.HintText(LOCTEXT("ColorHexHint", "#RRGGBB"))
-					.ToolTipText(LOCTEXT("ColorHexTip", "Color code: paste or type a code like #FF8800 and press Enter"))
-					.SelectAllTextWhenFocused(true)
-					.OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type Type)
-					{
-						if (Type == ETextCommit::OnCleared) { SyncPickerWidgets(); return; } // Esc: show the current code again
-						FLinearColor Parsed;
-						if (PTColor::ParseHex(Text.ToString(), Parsed))
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SAssignNew(PickerHexBox, SEditableTextBox)
+						.Font(Font(10))
+						.BackgroundColor(FSlateColor(ContentBg))
+						.ForegroundColor(FSlateColor(TextTitle))
+						.HintText(LOCTEXT("ColorHexHint", "#RRGGBB"))
+						.ToolTipText(LOCTEXT("ColorHexTip", "Color code: paste or type a code like #FF8800 and press Enter"))
+						.SelectAllTextWhenFocused(true)
+						.OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type Type)
 						{
-							*PickerHsv = PTColor::ToHsv(Parsed);
-							ApplyPickerColor(true);
-							if (PickerHexBox.IsValid()) PickerHexBox->SetText(FText::AsCultureInvariant(PTColor::ToHex(Parsed)));
-						}
-						else if (!Text.IsEmptyOrWhitespace() && PickerHexError.IsValid())
-						{
-							PickerHexError->SetVisibility(EVisibility::Visible);
-						}
-						else
-						{
-							SyncPickerWidgets();
-						}
-					})
+							if (Type == ETextCommit::OnCleared) { SyncPickerWidgets(); return; } // Esc: show the current code again
+							FLinearColor Parsed;
+							if (PTColor::ParseHex(Text.ToString(), Parsed))
+							{
+								*PickerHsv = PTColor::ToHsv(Parsed);
+								ApplyPickerColor(true);
+								if (PickerHexBox.IsValid()) PickerHexBox->SetText(FText::AsCultureInvariant(PTColor::ToHex(Parsed)));
+							}
+							else if (!Text.IsEmptyOrWhitespace() && PickerHexError.IsValid())
+							{
+								PickerHexError->SetVisibility(EVisibility::Visible);
+							}
+							else
+							{
+								SyncPickerWidgets();
+							}
+						})
+					]
 				]
 			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(48.f, 4.f, 0.f, 0.f)
+			+ SVerticalBox::Slot().AutoHeight()
 			[
 				SAssignNew(PickerHexError, SBox)
 				.Visibility(EVisibility::Collapsed)
@@ -4706,23 +4715,33 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 					SNew(STextBlock).Text(LOCTEXT("ColorHexInvalid", "Not a color code. Example: #FF8800")).Font(Font(9)).ColorAndOpacity(FSlateColor(Hex(255, 110, 90))).AutoWrapText(true)
 				]
 			]
-			// saved colors
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 14.f, 0.f, 6.f)
+			// saved colors: sub title like the other panels, swatches in a row box
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 12.f, 0.f, 6.f)
 			[
 				SNew(STextBlock).Text(LOCTEXT("ColorSavedTitle", "Saved colors")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
 			]
-			+ SVerticalBox::Slot().AutoHeight()
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)
 			[
-				Saved
-			]
-			+ SVerticalBox::Slot().AutoHeight()
-			[
-				SAssignNew(PickerSavedEmpty, SBox)
+				SNew(SBorder)
+				.BorderImage(White())
+				.BorderBackgroundColor(FSlateColor(ControlBg))
+				.Padding(FMargin(8.f, 7.f))
 				[
-					SNew(STextBlock).Text(LOCTEXT("ColorSavedEmpty", "No saved colors yet.")).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						Saved
+					]
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						SAssignNew(PickerSavedEmpty, SBox)
+						[
+							SNew(STextBlock).Text(LOCTEXT("ColorSavedEmpty", "No saved colors yet.")).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+						]
+					]
 				]
 			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 6.f, 0.f)
@@ -4733,6 +4752,10 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 				[
 					SNew(SBox).HeightOverride(28.f)[RemoveButton]
 				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+			[
+				MakeNote(LOCTEXT("ColorNote", "Up to 12 saved colors. They are also shown in the Menu card."))
 			]
 		]
 	];

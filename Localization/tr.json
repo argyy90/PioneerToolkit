@@ -135,6 +135,7 @@
  "PioneerToolkit|ColorHexTip": "Renk kodu: #FF8800 gibi bir kod yapıştırın veya yazın ve Enter'a basın",
  "PioneerToolkit|ColorHue": "Ton",
  "PioneerToolkit|ColorHueRange": "Ton: 0 - 360",
+ "PioneerToolkit|ColorNote": "En fazla 12 kayıtlı renk. Menü kartında da görünürler.",
  "PioneerToolkit|ColorPanelInfo": "Çubukları sürükleyin veya üzerlerine tıklayın: ton, doygunluk ve parlaklık, oyunun renk seçicisindeki gibi. Menü rengi hemen gösterir.\nRenk kodu: #FF8800 gibi bir kod yapıştırıp Enter'a basın.\nRengi kaydet, rengi Kayıtlı renkler'e ekler (en fazla 12, Menü kartında da görünür). Kaldır, seçili kayıtlı rengi çıkarır.",
  "PioneerToolkit|ColorRemove": "Kaldır",
  "PioneerToolkit|ColorRemoveTip": "Seçili rengi kayıtlı renklerden çıkar",

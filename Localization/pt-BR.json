@@ -135,6 +135,7 @@
  "PioneerToolkit|ColorHexTip": "Código de cor: cole ou digite um código como #FF8800 e pressione Enter",
  "PioneerToolkit|ColorHue": "Matiz",
  "PioneerToolkit|ColorHueRange": "Matiz: 0 - 360",
+ "PioneerToolkit|ColorNote": "Até 12 cores salvas. Elas também aparecem no cartão Menu.",
  "PioneerToolkit|ColorPanelInfo": "Arraste as barras ou clique nelas: matiz, saturação e brilho, como no seletor de cores do jogo. O menu mostra a cor na hora.\nCódigo de cor: cole um código como #FF8800 e pressione Enter.\nSalvar cor guarda a cor em Cores salvas (até 12, também no cartão Menu). Remover tira a cor salva escolhida.",
  "PioneerToolkit|ColorRemove": "Remover",
  "PioneerToolkit|ColorRemoveTip": "Tirar a cor escolhida das cores salvas",

@@ -135,6 +135,7 @@
  "PioneerToolkit|ColorHexTip": "Kod koloru: wklej lub wpisz kod, np. #FF8800, i naciśnij Enter",
  "PioneerToolkit|ColorHue": "Odcień",
  "PioneerToolkit|ColorHueRange": "Odcień: 0 - 360",
+ "PioneerToolkit|ColorNote": "Do 12 zapisanych kolorów. Są też widoczne w karcie Menu.",
  "PioneerToolkit|ColorPanelInfo": "Przeciągaj paski lub klikaj na nie: odcień, nasycenie i jasność, jak w próbniku kolorów gry. Menu od razu pokazuje kolor.\nKod koloru: wklej kod, np. #FF8800, i naciśnij Enter.\nZapisz kolor dodaje go do Zapisanych kolorów (do 12, także w karcie Menu). Usuń usuwa wybrany zapisany kolor.",
  "PioneerToolkit|ColorRemove": "Usuń",
  "PioneerToolkit|ColorRemoveTip": "Usuń wybrany kolor z zapisanych kolorów",

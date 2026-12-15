@@ -135,6 +135,7 @@
  "PioneerToolkit|ColorHexTip": "Codice colore: incolla o scrivi un codice come #FF8800 e premi Invio",
  "PioneerToolkit|ColorHue": "Tonalità",
  "PioneerToolkit|ColorHueRange": "Tonalità: 0 - 360",
+ "PioneerToolkit|ColorNote": "Fino a 12 colori salvati. Compaiono anche nella scheda Menu.",
  "PioneerToolkit|ColorPanelInfo": "Trascina le barre o cliccaci sopra: tonalità, saturazione e luminosità, come nel selettore colori del gioco. Il menu mostra subito il colore.\nCodice colore: incolla un codice come #FF8800 e premi Invio.\nSalva colore lo mette in Colori salvati (fino a 12, anche nella scheda Menu). Rimuovi toglie il colore salvato scelto.",
  "PioneerToolkit|ColorRemove": "Rimuovi",
  "PioneerToolkit|ColorRemoveTip": "Togli il colore scelto dai colori salvati",

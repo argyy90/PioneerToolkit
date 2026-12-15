@@ -135,6 +135,7 @@
  "PioneerToolkit|ColorHexTip": "颜色代码：粘贴或输入如 #FF8800 的代码，然后按回车",
  "PioneerToolkit|ColorHue": "色相",
  "PioneerToolkit|ColorHueRange": "色相：0 - 360",
+ "PioneerToolkit|ColorNote": "最多 12 个已保存的颜色。它们也会显示在菜单卡片中。",
  "PioneerToolkit|ColorPanelInfo": "拖动或点击色条：色相、饱和度和亮度，与游戏的取色器相同。菜单会立即显示该颜色。\n颜色代码：粘贴如 #FF8800 的代码并按回车。\n保存颜色会将其放入已保存的颜色（最多 12 个，菜单卡片中也会显示）。移除会删除所选的已保存颜色。",
  "PioneerToolkit|ColorRemove": "移除",
  "PioneerToolkit|ColorRemoveTip": "从已保存的颜色中移除所选颜色",

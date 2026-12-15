@@ -135,6 +135,7 @@
  "PioneerToolkit|ColorHexTip": "색상 코드: #FF8800 같은 코드를 붙여넣거나 입력하고 Enter",
  "PioneerToolkit|ColorHue": "색조",
  "PioneerToolkit|ColorHueRange": "색조: 0 - 360",
+ "PioneerToolkit|ColorNote": "저장한 색상은 최대 12개입니다. 메뉴 카드에도 표시됩니다.",
  "PioneerToolkit|ColorPanelInfo": "막대를 드래그하거나 클릭하세요: 색조, 채도, 밝기 — 게임의 색상 선택기와 같습니다. 메뉴에 바로 적용됩니다.\n색상 코드: #FF8800 같은 코드를 붙여넣고 Enter를 누르세요.\n색상 저장은 저장한 색상에 추가합니다(최대 12개, 메뉴 카드에도 표시). 제거는 선택한 저장 색상을 뺍니다.",
  "PioneerToolkit|ColorRemove": "제거",
  "PioneerToolkit|ColorRemoveTip": "선택한 색상을 저장한 색상에서 빼기",

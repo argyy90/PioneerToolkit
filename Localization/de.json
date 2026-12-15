@@ -135,6 +135,7 @@
  "PioneerToolkit|ColorHexTip": "Farbcode: einen Code wie #FF8800 einfügen oder eintippen und Enter drücken",
  "PioneerToolkit|ColorHue": "Farbton",
  "PioneerToolkit|ColorHueRange": "Farbton: 0 - 360",
+ "PioneerToolkit|ColorNote": "Bis zu 12 gespeicherte Farben. Sie erscheinen auch in der Menü-Karte.",
  "PioneerToolkit|ColorPanelInfo": "Ziehe an den Balken oder klicke darauf: Farbton, Sättigung und Helligkeit, wie im Farbwähler des Spiels. Das Menü zeigt die Farbe sofort.\nFarbcode: einen Code wie #FF8800 einfügen und Enter drücken.\nFarbe speichern legt die Farbe unter Gespeicherte Farben ab (bis zu 12, auch in der Menü-Karte). Entfernen nimmt die gewählte gespeicherte Farbe wieder heraus.",
  "PioneerToolkit|ColorRemove": "Entfernen",
  "PioneerToolkit|ColorRemoveTip": "Die gewählte Farbe aus den gespeicherten Farben nehmen",
