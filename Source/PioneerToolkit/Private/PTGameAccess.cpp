@@ -15,6 +15,9 @@
 #include "FGCharacterPlayer.h"
 #include "FGHealthComponent.h"
 #include "Hologram/FGConveyorLiftHologram.h"
+#include "Hologram/FGVehiclePathSegmentHologram.h"
+#include "FGConstructDisqualifier.h"
+#include "Components/SplineComponent.h"
 #include "Buildables/FGBuildablePassthrough.h"
 #include "FGFactoryConnectionComponent.h"
 #include "Hologram/FGConveyorBeltHologram.h"
@@ -285,5 +288,33 @@ void FPTGameAccess::InstallLiftHologramMeshHook()
 		Self->UpdateClearance();
 	});
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Lift hologram mesh hook installed"));
+#endif
+}
+
+void FPTGameAccess::InstallPathHologramDiagHook()
+{
+#if !WITH_EDITOR
+	// Diagnosis 15.12.2026: vehicle path holograms dragged longer than the game's 100 m turn red, although the path is
+	// built and split fine. Changes nothing, only writes what the game's check says (when it changes, at most 60 lines)
+	SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGVehiclePathSegmentHologram::CheckValidPlacement, GetMutableDefault<AFGVehiclePathSegmentHologram>(), [](AFGVehiclePathSegmentHologram* Self)
+	{
+		static int32 Lines = 0;
+		static FString Last;
+		if (!Self || Lines >= 60) return;
+		const USplineComponent* Spline = Self->mPathSplineComponent;
+		const float Length = Spline ? Spline->GetSplineLength() : 0.f;
+		if (Length < 9000.f) return; // only around and above the normal 100 m
+		TArray<TSubclassOf<UFGConstructDisqualifier>> Disqualifiers;
+		Self->GetConstructDisqualifiers(Disqualifiers);
+		FString Names;
+		for (const TSubclassOf<UFGConstructDisqualifier>& D : Disqualifiers) Names += GetNameSafe(D.Get()) + TEXT(" ");
+		const FVehiclePathValidationInfo& Info = Self->mCurrentPathValidationInfo;
+		const FString State = FString::Printf(TEXT("result %d, fail at %.0f m, shape invalid %d, max %.0f m, disqualifiers: %s"),
+			(int32)Info.Result, Info.SplineValidationFailDistance / 100.f, Self->mIsPathSegmentShapeInvalid ? 1 : 0, Self->mMaxPathLength / 100.f, Names.IsEmpty() ? TEXT("none") : *Names);
+		if (State == Last) return;
+		Last = State;
+		++Lines;
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Path hologram %.0f m: %s"), Length / 100.f, *State);
+	});
 #endif
 }

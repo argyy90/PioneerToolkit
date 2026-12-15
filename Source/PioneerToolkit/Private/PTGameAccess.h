@@ -55,4 +55,6 @@ public:
 	static float GetLiftStepHeight(const class AFGConveyorLiftHologram* Hologram);
 	/** stubby lifts: a lift hologram built downward, at most one mesh long (2 m), showed only its upper half */
 	static void InstallLiftHologramMeshHook();
+	/** log only: what the game finds wrong with a vehicle path hologram longer than 100 m (to find why it is red) */
+	static void InstallPathHologramDiagHook();
 };
