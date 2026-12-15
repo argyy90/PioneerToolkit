@@ -532,28 +532,36 @@ TSharedRef<SWidget> SPTMenu::MakeSidebar()
 
 TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName, const FText& Tooltip)
 {
-	return SNew(SButton)
+	TSharedPtr<SBorder> Box;
+	TSharedPtr<SImage> Image;
+	TSharedRef<SWidget> Result = SNew(SButton)
 		.ButtonStyle(&FlatButton())
 		.ToolTipText(Tooltip)
 		.OnClicked_Lambda([this, Index]() { SetActiveTab(Index); return FReply::Handled(); })
 		[
-			SNew(SBorder)
+			SAssignNew(Box, SBorder)
 			.BorderImage(White())
 			.Padding(0.f)
-			.BorderBackgroundColor_Lambda([this, Index]() { return FSlateColor(ActiveTab == Index ? SidebarSelected : SidebarBg); })
 			[
 				SNew(SBox)
 				.HeightOverride(68.f)
 				.HAlign(HAlign_Center)
 				.VAlign(VAlign_Center)
 				[
-					SNew(SImage)
+					SAssignNew(Image, SImage)
 					.Image(Icon(IconName))
 					.DesiredSizeOverride(FVector2D(40.f, 40.f))
-					.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(ActiveTab == Index ? FLinearColor::White : Hex(90, 90, 90)); })
 				]
 			]
 		];
+	TWeakPtr<SBorder> WeakBox = Box;
+	TWeakPtr<SImage> WeakImage = Image;
+	AddStateVisual([this, Index]() { return ActiveTab == Index; }, [WeakBox, WeakImage](bool bOn, const FLinearColor&)
+	{
+		if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? SidebarSelected : SidebarBg));
+		if (TSharedPtr<SImage> I = WeakImage.Pin()) I->SetColorAndOpacity(FSlateColor(bOn ? FLinearColor::White : Hex(90, 90, 90)));
+	});
+	return Result;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> Content, TSharedPtr<SWidget> HeaderExtra)
@@ -603,21 +611,16 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 
 TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip)
 {
-	// no per-frame bindings: the colors are set once here and changed by RefreshToggles (click, menu shown, 4x per second while open)
-	const int32 Index = ToggleVisuals.AddDefaulted();
-	FToggleVisual& Visual = ToggleVisuals[Index];
-	Visual.Getter = Getter;
-	Visual.bShown = Getter();
+	// no per-frame bindings: the colors are set by RefreshStateVisuals (click, menu shown, 4x per second while open)
 	TSharedPtr<SBorder> Box;
 	TSharedPtr<STextBlock> Text;
-
 	TSharedRef<SWidget> Result = SNew(SButton)
 		.ButtonStyle(&FlatButton())
 		.ToolTipText(Tooltip.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Tooltip))
-		.OnClicked_Lambda([this, Index, Getter, Setter]()
+		.OnClicked_Lambda([this, Getter, Setter]()
 		{
 			Setter(!Getter());
-			RefreshToggle(Index, true);
+			RefreshStateVisuals();
 			return FReply::Handled();
 		})
 		[
@@ -632,7 +635,6 @@ TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Ge
 						SAssignNew(Box, SBorder)
 						.BorderImage(White())
 						.Padding(0.f)
-						.BorderBackgroundColor(FSlateColor(Visual.bShown ? GetAccent() : ControlBg))
 						[
 							SNew(SBox).WidthOverride(9.f).HeightOverride(9.f)
 						]
@@ -642,33 +644,41 @@ TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Ge
 				[
 					FitText(SAssignNew(Text, STextBlock)
 					.Text(Label)
-					.Font(Font(10))
-					.ColorAndOpacity(FSlateColor(Visual.bShown ? TextTitle : TextNormal)), HAlign_Left)
+					.Font(Font(10)), HAlign_Left)
 				]
 			]
 		];
-	Visual.Box = Box;
-	Visual.Text = Text;
-	Visual.Accent = GetAccent();
+	TWeakPtr<SBorder> WeakBox = Box;
+	TWeakPtr<STextBlock> WeakText = Text;
+	AddStateVisual(Getter, [WeakBox, WeakText](bool bOn, const FLinearColor& Accent)
+	{
+		if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
+		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(bOn ? TextTitle : TextNormal));
+	});
 	return Result;
 }
 
-void SPTMenu::RefreshToggle(int32 Index, bool bForce)
+void SPTMenu::AddStateVisual(TFunction<bool()> IsOn, TFunction<void(bool, const FLinearColor&)> Apply)
 {
-	if (!ToggleVisuals.IsValidIndex(Index)) return;
-	FToggleVisual& Visual = ToggleVisuals[Index];
-	const bool bOn = Visual.Getter ? Visual.Getter() : false;
-	const FLinearColor Accent = GetAccent();
-	if (!bForce && bOn == Visual.bShown && Accent.Equals(Visual.Accent)) return;
-	Visual.bShown = bOn;
-	Visual.Accent = Accent;
-	if (TSharedPtr<SBorder> Box = Visual.Box.Pin()) Box->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
-	if (TSharedPtr<STextBlock> Text = Visual.Text.Pin()) Text->SetColorAndOpacity(FSlateColor(bOn ? TextTitle : TextNormal));
+	FStateVisual& Visual = StateVisuals.AddDefaulted_GetRef();
+	Visual.IsOn = MoveTemp(IsOn);
+	Visual.Apply = MoveTemp(Apply);
+	Visual.bShown = Visual.IsOn ? Visual.IsOn() : false;
+	Visual.Accent = GetAccent();
+	Visual.Apply(Visual.bShown, Visual.Accent);
 }
 
-void SPTMenu::RefreshToggles()
+void SPTMenu::RefreshStateVisuals()
 {
-	for (int32 i = 0; i < ToggleVisuals.Num(); ++i) RefreshToggle(i, false);
+	const FLinearColor Accent = GetAccent();
+	for (FStateVisual& Visual : StateVisuals)
+	{
+		const bool bOn = Visual.IsOn ? Visual.IsOn() : false;
+		if (bOn == Visual.bShown && Accent.Equals(Visual.Accent)) continue;
+		Visual.bShown = bOn;
+		Visual.Accent = Accent;
+		Visual.Apply(bOn, Accent);
+	}
 }
 
 TSharedRef<SWidget> SPTMenu::MakeButton(const FText& Label, TFunction<void()> OnClick)
@@ -852,7 +862,7 @@ bool SPTMenu::IsStale() const
 
 void SPTMenu::OnMenuShown()
 {
-	RefreshToggles(); // switches can change while the menu is closed (keys, favorites bar)
+	RefreshStateVisuals(); // switches can change while the menu is closed (keys, favorites bar)
 	NextToggleRefresh = FPlatformTime::Seconds() + 0.25;
 	// lists that can change while the menu is closed: the teleport list follows its revision in Tick,
 	// the item grid shows favorites first
@@ -873,6 +883,7 @@ void SPTMenu::CloseInfoPopup()
 {
 	InfoOpenId = INDEX_NONE;
 	InfoAnchor.Reset();
+	RefreshStateVisuals(); // tabs, panel buttons and "i" buttons show the new state at once
 }
 
 FVector2D SPTMenu::GetInfoPopupPosition() const
@@ -918,10 +929,11 @@ TSharedRef<SWidget> SPTMenu::MakeHeaderButton(const FText& Label, const FLinearC
 {
 	// small button in a card title line ("i", "Risk"): same look everywhere
 	static const FButtonStyle TightStyle = FButtonStyle(DarkButton()).SetNormalPadding(FMargin(0.f)).SetPressedPadding(FMargin(0.f, 1.f, 0.f, 0.f));
-	return SNew(SBox).HeightOverride(22.f).MinDesiredWidth(22.f)
+	TSharedPtr<SBorder> Box;
+	TSharedPtr<STextBlock> Text;
+	TSharedRef<SWidget> Result = SNew(SBox).HeightOverride(22.f).MinDesiredWidth(22.f)
 		[
-			SNew(SBorder).BorderImage(White()).Padding(1.f)
-			.BorderBackgroundColor_Lambda([IsActive, Color]() { return FSlateColor(IsActive() ? Color : ControlOutline); })
+			SAssignNew(Box, SBorder).BorderImage(White()).Padding(1.f)
 			[
 				SNew(SButton)
 				.ButtonStyle(&TightStyle)
@@ -929,13 +941,20 @@ TSharedRef<SWidget> SPTMenu::MakeHeaderButton(const FText& Label, const FLinearC
 				.VAlign(VAlign_Center)
 				.ContentPadding(FMargin(7.f, 0.f))
 				.ToolTipText(Tooltip)
-				.OnClicked_Lambda([OnClick]() { OnClick(); return FReply::Handled(); })
+				.OnClicked_Lambda([this, OnClick]() { OnClick(); RefreshStateVisuals(); return FReply::Handled(); })
 				[
-					SNew(STextBlock).Text(Label).Font(Font(9, true))
-					.ColorAndOpacity_Lambda([IsActive, Color]() { return FSlateColor(IsActive() ? Color : TextNormal); })
+					SAssignNew(Text, STextBlock).Text(Label).Font(Font(9, true))
 				]
 			]
 		];
+	TWeakPtr<SBorder> WeakBox = Box;
+	TWeakPtr<STextBlock> WeakText = Text;
+	AddStateVisual(IsActive, [WeakBox, WeakText, Color](bool bOn, const FLinearColor&)
+	{
+		if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Color : ControlOutline));
+		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(bOn ? Color : TextNormal));
+	});
+	return Result;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeConfirmButton(const FText& Label, const FText& ButtonText, TFunction<FText()> Action, FText* Status)
@@ -981,28 +1000,35 @@ TSharedRef<SWidget> SPTMenu::MakeChoiceRow(const TArray<int32>& Values, TFunctio
 	TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 	for (const int32 Value : Values)
 	{
+		TSharedPtr<SBorder> Outer;
+		TSharedPtr<SBorder> Inner;
 		Row->AddSlot().FillWidth(1.f).Padding(3.f, 0.f)
 		[
 			SNew(SButton)
 			.ButtonStyle(&FlatButton())
-			.OnClicked_Lambda([Setter, Value]() { Setter(Value); return FReply::Handled(); })
+			.OnClicked_Lambda([this, Setter, Value]() { Setter(Value); RefreshStateVisuals(); return FReply::Handled(); })
 			[
-				SNew(SBorder)
+				SAssignNew(Outer, SBorder)
 				.BorderImage(White())
 				.Padding(1.f)
-				.BorderBackgroundColor_Lambda([this, Getter, Value]() { return FSlateColor(Getter() == Value ? GetAccent() : ControlOutline); })
 				[
-					SNew(SBorder)
+					SAssignNew(Inner, SBorder)
 					.BorderImage(White())
 					.Padding(FMargin(6.f, 5.f))
 					.HAlign(HAlign_Center)
-					.BorderBackgroundColor_Lambda([this, Getter, Value]() { return FSlateColor(Getter() == Value ? GetAccent() * 0.35f + ControlBg * 0.65f : ControlBg); })
 					[
 						SNew(STextBlock).Text(FText::FromString(Prefix + FString::FromInt(Value))).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
 					]
 				]
 			]
 		];
+		TWeakPtr<SBorder> WeakOuter = Outer;
+		TWeakPtr<SBorder> WeakInner = Inner;
+		AddStateVisual([Getter, Value]() { return Getter() == Value; }, [WeakOuter, WeakInner](bool bOn, const FLinearColor& Accent)
+		{
+			if (TSharedPtr<SBorder> B = WeakOuter.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlOutline));
+			if (TSharedPtr<SBorder> B = WeakInner.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent * 0.35f + ControlBg * 0.65f : ControlBg));
+		});
 	}
 	return Row;
 }
@@ -1856,7 +1882,7 @@ void SPTMenu::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime
 	if (FPlatformTime::Seconds() >= NextToggleRefresh)
 	{
 		NextToggleRefresh = FPlatformTime::Seconds() + 0.25;
-		RefreshToggles();
+		RefreshStateVisuals();
 	}
 }
 
