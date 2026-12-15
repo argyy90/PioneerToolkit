@@ -2,37 +2,59 @@
 
 One entry per version. Status: **in preparation** → **live (date)**.
 When a version goes live, mark it live and start a new entry for the next version right away.
+Changes are grouped, in this order (leave out empty groups): New features, Improvements, Performance,
+Crash prevention, Bug fixes, Localization. The block of a version can be copied 1:1 into the ficsit.app changelog.
 
 ---
 
 ## 1.1.3 – in preparation
 
-- New feature: fly speed names (slow, medium, fast, insane) in all menu languages
-- New feature: sort teleports by drag & drop; starred teleports stay on top in favorites bar order
-- New feature: Favorites panel in the Items page – sort the favorites bar by drag & drop
-- New feature: new teleports get the next free default name
-- Performance: checks run when something changes instead of on timers
-- Performance: much faster menu build (item grid and research lists only build visible rows) and no per-frame checks for switches, tabs and buttons
-- Crash prevention: the toolkit waits until the world has finished loading before it starts
-- Bug fix: possible crash when Node Upgrade restored nodes on load
-- Bug fix: no flicker when favorites or teleports change
+**New features**
+- Sort teleports by drag & drop; starred teleports stay on top in favorites bar order
+- Favorites panel in the Items page – sort the favorites bar by drag & drop
+
+**Improvements**
+- New teleports get the next free default name
+
+**Performance**
+- Checks run when something changes instead of on timers
+- Much faster menu build (item grid and research lists only build visible rows) and no per-frame checks for switches, tabs and buttons
+
+**Crash prevention**
+- The toolkit waits until the world has finished loading before it starts
+
+**Bug fixes**
+- Possible crash when Node Upgrade restored nodes on load
+- No flicker when favorites or teleports change
+
+**Localization**
+- Fly speed names (slow, medium, fast, insane) in all menu languages
 
 ## 1.1.2 – live (2026-12-14)
 
-- New feature: fly speed editor – set the speed of each preset (slow, medium, fast, insane) with sliders, up to 1000 m/s
-- Crash prevention (multiplayer): joining a game or running a dedicated server no longer risks a crash; world-changing features (items, unlocks, teleport, fly, mass and node upgrade) are host only
-- Bug fix: with the toolkit chat enabled, pressing Enter in a machine window could open the game's hidden chat in the background
+**New features**
+- Fly speed editor – set the speed of each preset (slow, medium, fast, insane) with sliders, up to 1000 m/s
+
+**Crash prevention**
+- Multiplayer: joining a game or running a dedicated server no longer risks a crash; world-changing features (items, unlocks, teleport, fly, mass and node upgrade) are host only
+
+**Bug fixes**
+- With the toolkit chat enabled, pressing Enter in a machine window could open the game's hidden chat in the background
 
 ## 1.1.1 – live (2026-12-14)
 
-- New feature: 13 menu languages; follows the game language automatically, or pick one with the flag button next to X
+**Localization**
+- 13 menu languages; follows the game language automatically, or pick one with the flag button next to X
 
 ## 1.1.0 – live (2026-12-14)
 
-- New feature: hoverpack range 500 m
-- New feature: with No cost the jetpack uses the fuel you pick, even without it in the inventory
-- New feature: adjustable width and height of the on-screen bars; they stay behind the pause menu
-- New feature: performance graph with spike log
+**New features**
+- Hoverpack range 500 m
+- With No cost the jetpack uses the fuel you pick, even without it in the inventory
+- Performance graph with spike log
+
+**Improvements**
+- Adjustable width and height of the on-screen bars; they stay behind the pause menu
 - Smooth color transitions in the line at the top of the menu
 
 ## 1.0.0 – live (2026-12-13)
