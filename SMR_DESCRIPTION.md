@@ -152,9 +152,8 @@ Generative AI (Claude by Anthropic) was used for the following parts of this mod
 - **Mod page assets:** the mod logo was created with AI.
 - **Text:** the mod page description, the README and the patch notes were written with AI assistance and reviewed by me.
   The in-game menu texts and tooltips were also written by AI.
+- **Translations:** the menu texts in all 13 languages besides English were translated by AI.
 
 Not used:
 
-- The mod does **not** give players access to generative AI at runtime.
-- There are no translations (English only).
 - Node upgrade prices come from the NodeUpgrade mod (MIT license), not from AI.
