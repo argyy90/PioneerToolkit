@@ -19,9 +19,8 @@ namespace
 	// timeline in seconds
 	constexpr double DoggoWalkIn = 2.4;   // walk in from the left edge to the middle
 	constexpr double DoggoLook = 2.2;     // stand still, small hop, look at the player
-	constexpr double DoggoTurn = 0.25;    // turn around
-	constexpr double DoggoWalkOut = 2.0;  // walk back out to the left
-	constexpr double DoggoTotal = DoggoWalkIn + DoggoLook + DoggoTurn + DoggoWalkOut;
+	constexpr double DoggoWalkOut = 2.4;  // walk on and out at the right edge
+	constexpr double DoggoTotal = DoggoWalkIn + DoggoLook + DoggoWalkOut;
 }
 
 void SPTDoggo::Construct(const FArguments& InArgs)
@@ -39,13 +38,11 @@ void SPTDoggo::Play()
 		// the walk starts as soon as it is there
 		if (bLoading) return;
 		bLoading = true;
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Easter egg: loading %s"), DoggoIconPath);
 		UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(DoggoIconPath),
 			FStreamableDelegate::CreateSP(this, &SPTDoggo::OnIconLoaded));
 		return;
 	}
 	bPlaying = true;
-	UE_LOG(LogPioneerToolkit, Display, TEXT("Easter egg: Lizard Doggo walks (area %.0f x %.0f)"), GetCachedGeometry().GetLocalSize().X, GetCachedGeometry().GetLocalSize().Y);
 	StartTime = FSlateApplication::Get().GetCurrentTime();
 	RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SPTDoggo::OnAnimTick));
 	Invalidate(EInvalidateWidgetReason::Paint);
@@ -84,6 +81,7 @@ int32 SPTDoggo::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometr
 	const FVector2f Area = AllottedGeometry.GetLocalSize();
 	const float Size = DoggoSize;
 	const float OffLeft = -Size - 4.f;              // fully outside the left edge
+	const float OffRight = Area.X + 4.f;            // fully outside the right edge
 	const float Middle = (Area.X - Size) * 0.5f;    // where it stops
 
 	float X = OffLeft, Hop = 0.f, Scale = 1.f, Tilt = 0.f;
@@ -108,19 +106,11 @@ int32 SPTDoggo::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometr
 		Scale = 1.f + 0.12f * FMath::Sin(FMath::Clamp((A - 0.15f) / 0.85f, 0.f, 1.f) * PI);
 		Tilt = 6.f * FMath::Sin(FMath::Clamp((A - 0.3f) / 0.5f, 0.f, 1.f) * 2.f * PI) * 0.5f; // curious head tilt
 	}
-	else if (T < DoggoWalkIn + DoggoLook + DoggoTurn)
-	{
-		const float A = float((T - DoggoWalkIn - DoggoLook) / DoggoTurn);
-		X = Middle;
-		Facing = FMath::Cos(A * PI); // 1 -> -1: squeezes through the middle like turning around
-		if (FMath::Abs(Facing) < 0.08f) Facing = Facing < 0.f ? -0.08f : 0.08f;
-	}
 	else
 	{
-		const double W = T - DoggoWalkIn - DoggoLook - DoggoTurn;
+		const double W = T - DoggoWalkIn - DoggoLook;
 		const float A = float(W / DoggoWalkOut);
-		X = FMath::Lerp(Middle, OffLeft, A * A); // speeds up as it leaves
-		Facing = -1.f;
+		X = FMath::Lerp(Middle, OffRight, A * A); // speeds up as it leaves
 		bWalking = true;
 		Walk = W;
 	}

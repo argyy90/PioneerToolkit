@@ -470,7 +470,6 @@ FReply SPTMenu::OnLogoClicked()
 	if (LogoClicks >= 5)
 	{
 		LogoClicks = 0;
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Easter egg: 5 logo clicks"));
 		if (Doggo.IsValid()) Doggo->Play();
 	}
 	return FReply::Unhandled(); // the window still gets the click (focus, drag) like before
