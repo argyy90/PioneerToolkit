@@ -72,12 +72,12 @@ SPTDoggo::~SPTDoggo()
 void SPTDoggo::Play(UWorld* World)
 {
 	if (Stage != EStage::Idle) return;
+	TargetWorld = World;
 	if ((Mode == EMode::Model && FrameBrushes.Num() > 0) || (Mode == EMode::Icon && IconTexture.IsValid()))
 	{
 		StartPlaying();
 		return;
 	}
-	TargetWorld = World;
 	Stage = EStage::Loading;
 	// load in the background (the world streams all the time, a blocking load could hitch or crash)
 	TArray<FSoftObjectPath> Paths;
@@ -429,8 +429,15 @@ void SPTDoggo::StartIconFallback()
 void SPTDoggo::PlayHello()
 {
 	bHelloPlayed = true;
-	// no actor: Wwise plays it as an ambient sound, the same from both sides (like a UI sound)
-	if (HelloSound.IsValid() && !IsRunningDedicatedServer()) HelloSound->PostOnActor(nullptr, FOnAkPostEventCallback(), 0, false);
+	if (!HelloSound.IsValid() || IsRunningDedicatedServer()) return;
+	// on the player (the listener sits there, so it sounds like a UI sound). An ambient post without an actor
+	// stays silent in this game: that Wwise object has no listener.
+	const AActor* On = nullptr;
+	if (UWorld* World = TargetWorld.Get())
+		if (APlayerController* PC = World->GetFirstPlayerController())
+			On = PC->GetPawn() ? static_cast<const AActor*>(PC->GetPawn()) : static_cast<const AActor*>(PC);
+	const int32 Id = On ? HelloSound->PostOnActor(On, FOnAkPostEventCallback(), 0, false) : 0;
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Easter egg: doggo sound on %s, playing id %d"), On ? *On->GetName() : TEXT("nothing"), Id);
 }
 
 void SPTDoggo::StartPlaying()
