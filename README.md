@@ -94,10 +94,6 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 
 ![Resources on the map](docs/screenshots/resources.png)
 
-**On-screen bars**
-
-![On-screen bars](docs/screenshots/onscreen.png)
-
 **Chat**
 
 ![Chat](docs/screenshots/chat.png)
@@ -109,6 +105,8 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 </details>
 
 ![Factory](docs/screenshots/factory.png)
+
+![On-screen bars](docs/screenshots/onscreen.png)
 
 ![Movement and player](docs/screenshots/movement.png)
 

@@ -99,10 +99,6 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 
 ![Resources on the map](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/resources.png)
 
-**On-screen bars**
-
-![On-screen bars](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/onscreen.png)
-
 **Chat**
 
 ![Chat](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/chat.png)
@@ -114,6 +110,8 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 </details>
 
 ![Factory](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/factory.png)
+
+![On-screen bars](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/onscreen.png)
 
 ![Movement and player](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/movement.png)
 
