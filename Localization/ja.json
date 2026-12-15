@@ -228,7 +228,7 @@
  "PioneerToolkit|InfListFilling": "補充",
  "PioneerToolkit|InfListInfo3": "満タンに保たれる、または空にされるすべての機械・コンテナ・乗り物を表示します。\nドロップダウン：1種類の機械だけを表示。\nX：これを停止。種類ごとに一括停止：ドロップダウンの下。",
  "PioneerToolkit|InfListNoItem": "アイテム未確認",
- "PioneerToolkit|InfListPending": "ほか {0} 件：建物を読み込み中",
+ "PioneerToolkit|InfListPending2": "保存済みの {0} 件がまだ見つかりません。建物がもう無い場合、読み込みから2分後に削除されます。",
  "PioneerToolkit|InfListRowTip": "{0}：{1}",
  "PioneerToolkit|InfListStopTip": "これを停止",
  "PioneerToolkit|InfListStopType": "すべて停止：{0}",

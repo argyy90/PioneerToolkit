@@ -1744,13 +1744,15 @@ void SPTMenu::RebuildInfList()
 			++Shown;
 		}
 	}
-	if (Shown == 0 && S->GetInfPendingNum() == 0)
+	if (Shown == 0 && (Filter || S->GetInfPendingNum() == 0))
 	{
 		InfList->AddSlot().AutoHeight()[MakeNote(LOCTEXT("InfListEmpty", "Nothing is filled or trashed right now.\nUse the buttons on a machine or container window."))];
 	}
-	if (const int32 Pending = S->GetInfPendingNum())
+	// saved jobs whose building was not found yet (type unknown, so only under All); the subsystem looks for them for
+	// 2 minutes after loading and then drops them (building gone, e.g. an older save of the same session)
+	if (const int32 Pending = Filter ? 0 : S->GetInfPendingNum())
 	{
-		InfList->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeNote(FText::Format(LOCTEXT("InfListPending", "{0} more: buildings still loading"), FText::AsNumber(Pending)))];
+		InfList->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[MakeNote(FText::Format(LOCTEXT("InfListPending2", "{0} saved jobs not found yet. If their building is gone, they are removed 2 minutes after loading."), FText::AsNumber(Pending)))];
 	}
 }
 

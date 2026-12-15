@@ -228,7 +228,7 @@
  "PioneerToolkit|InfListFilling": "Dolduruyor",
  "PioneerToolkit|InfListInfo3": "Dolu tutulan veya boşaltılan her makineyi, konteyneri ve aracı gösterir.\nAçılır liste: yalnızca tek bir makine türünü göster.\nX: bunu durdurur. Bir türün hepsini durdur: açılır listenin altında.",
  "PioneerToolkit|InfListNoItem": "Eşya henüz bilinmiyor",
- "PioneerToolkit|InfListPending": "{0} tane daha: binalar hâlâ yükleniyor",
+ "PioneerToolkit|InfListPending2": "{0} kayıtlı iş henüz bulunamadı. Binaları artık yoksa, yüklemeden 2 dakika sonra kaldırılırlar.",
  "PioneerToolkit|InfListRowTip": "{0}: {1}",
  "PioneerToolkit|InfListStopTip": "Bunu durdur",
  "PioneerToolkit|InfListStopType": "Hepsini durdur: {0}",

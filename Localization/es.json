@@ -228,7 +228,7 @@
  "PioneerToolkit|InfListFilling": "Llenando",
  "PioneerToolkit|InfListInfo3": "Muestra cada máquina, contenedor y vehículo que se mantiene lleno o se vacía.\nDesplegable: mostrar solo un tipo de máquina.\nX: para este. Parar todo de un tipo: debajo del desplegable.",
  "PioneerToolkit|InfListNoItem": "Objeto aún desconocido",
- "PioneerToolkit|InfListPending": "{0} más: edificios aún cargando",
+ "PioneerToolkit|InfListPending2": "{0} trabajos guardados aún no encontrados. Si su edificio ya no existe, se quitan 2 minutos después de cargar.",
  "PioneerToolkit|InfListRowTip": "{0}: {1}",
  "PioneerToolkit|InfListStopTip": "Parar este",
  "PioneerToolkit|InfListStopType": "Parar todo: {0}",

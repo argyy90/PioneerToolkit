@@ -228,7 +228,7 @@
  "PioneerToolkit|InfListFilling": "Enchendo",
  "PioneerToolkit|InfListInfo3": "Mostra cada máquina, contêiner e veículo mantido cheio ou esvaziado.\nLista suspensa: mostrar só um tipo de máquina.\nX: para este. Parar tudo de um tipo: abaixo da lista suspensa.",
  "PioneerToolkit|InfListNoItem": "Item ainda desconhecido",
- "PioneerToolkit|InfListPending": "Mais {0}: construções ainda carregando",
+ "PioneerToolkit|InfListPending2": "{0} tarefas salvas ainda não encontradas. Se a construção não existir mais, elas são removidas 2 minutos após carregar.",
  "PioneerToolkit|InfListRowTip": "{0}: {1}",
  "PioneerToolkit|InfListStopTip": "Parar este",
  "PioneerToolkit|InfListStopType": "Parar tudo: {0}",

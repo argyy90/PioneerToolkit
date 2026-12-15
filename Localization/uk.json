@@ -228,7 +228,7 @@
  "PioneerToolkit|InfListFilling": "Заповнює",
  "PioneerToolkit|InfListInfo3": "Показує всі машини, контейнери й транспорт, які тримаються повними або очищаються.\nСписок: показати лише один вид машин.\nX: зупинити цей. Зупинити всі одного типу: під списком.",
  "PioneerToolkit|InfListNoItem": "Предмет ще невідомий",
- "PioneerToolkit|InfListPending": "Ще {0}: будівлі ще завантажуються",
+ "PioneerToolkit|InfListPending2": "{0} збережених завдань ще не знайдено. Якщо їхньої будівлі більше немає, їх буде видалено через 2 хвилини після завантаження.",
  "PioneerToolkit|InfListRowTip": "{0}: {1}",
  "PioneerToolkit|InfListStopTip": "Зупинити цей",
  "PioneerToolkit|InfListStopType": "Зупинити всі: {0}",

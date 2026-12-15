@@ -228,7 +228,7 @@
  "PioneerToolkit|InfListFilling": "Riempie",
  "PioneerToolkit|InfListInfo3": "Mostra ogni macchina, contenitore e veicolo tenuto pieno o svuotato.\nMenu a tendina: mostra un solo tipo di macchina.\nX: ferma questo. Ferma tutti di un tipo: sotto il menu a tendina.",
  "PioneerToolkit|InfListNoItem": "Oggetto ancora sconosciuto",
- "PioneerToolkit|InfListPending": "Altri {0}: edifici ancora in caricamento",
+ "PioneerToolkit|InfListPending2": "{0} lavori salvati non ancora trovati. Se il loro edificio non esiste più, vengono rimossi 2 minuti dopo il caricamento.",
  "PioneerToolkit|InfListRowTip": "{0}: {1}",
  "PioneerToolkit|InfListStopTip": "Ferma questo",
  "PioneerToolkit|InfListStopType": "Ferma tutti: {0}",

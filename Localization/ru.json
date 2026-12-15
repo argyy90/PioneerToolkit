@@ -228,7 +228,7 @@
  "PioneerToolkit|InfListFilling": "Заполняет",
  "PioneerToolkit|InfListInfo3": "Показывает все машины, контейнеры и транспорт, которые держатся полными или очищаются.\nСписок: показать только один вид машин.\nX: остановить этот. Остановить все одного типа: под списком.",
  "PioneerToolkit|InfListNoItem": "Предмет пока неизвестен",
- "PioneerToolkit|InfListPending": "Ещё {0}: здания ещё загружаются",
+ "PioneerToolkit|InfListPending2": "{0} сохранённых заданий ещё не найдено. Если их здания больше нет, они удаляются через 2 минуты после загрузки.",
  "PioneerToolkit|InfListRowTip": "{0}: {1}",
  "PioneerToolkit|InfListStopTip": "Остановить этот",
  "PioneerToolkit|InfListStopType": "Остановить все: {0}",

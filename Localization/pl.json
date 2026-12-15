@@ -228,7 +228,7 @@
  "PioneerToolkit|InfListFilling": "Napełnia",
  "PioneerToolkit|InfListInfo3": "Pokazuje każdą maszynę, kontener i pojazd, który jest utrzymywany pełny lub opróżniany.\nLista rozwijana: pokaż tylko jeden rodzaj maszyn.\nX: zatrzymuje ten jeden. Zatrzymaj wszystkie danego typu: pod listą rozwijaną.",
  "PioneerToolkit|InfListNoItem": "Przedmiot jeszcze nieznany",
- "PioneerToolkit|InfListPending": "Jeszcze {0}: budynki wciąż się wczytują",
+ "PioneerToolkit|InfListPending2": "{0} zapisanych zadań jeszcze nie znaleziono. Jeśli ich budynku już nie ma, zostaną usunięte 2 minuty po wczytaniu.",
  "PioneerToolkit|InfListRowTip": "{0}: {1}",
  "PioneerToolkit|InfListStopTip": "Zatrzymaj ten",
  "PioneerToolkit|InfListStopType": "Zatrzymaj wszystkie: {0}",

@@ -228,7 +228,7 @@
  "PioneerToolkit|InfListFilling": "Remplit",
  "PioneerToolkit|InfListInfo3": "Affiche chaque machine, conteneur et véhicule maintenu plein ou vidé.\nListe déroulante : n'afficher qu'un seul type de machine.\nX : arrête celui-ci. Tout arrêter d'un type : sous la liste déroulante.",
  "PioneerToolkit|InfListNoItem": "Objet encore inconnu",
- "PioneerToolkit|InfListPending": "{0} de plus : bâtiments en cours de chargement",
+ "PioneerToolkit|InfListPending2": "{0} tâches enregistrées pas encore trouvées. Si leur bâtiment n'existe plus, elles sont supprimées 2 minutes après le chargement.",
  "PioneerToolkit|InfListRowTip": "{0} : {1}",
  "PioneerToolkit|InfListStopTip": "Arrêter celui-ci",
  "PioneerToolkit|InfListStopType": "Tout arrêter : {0}",

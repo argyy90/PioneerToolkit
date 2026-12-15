@@ -228,7 +228,7 @@
  "PioneerToolkit|InfListFilling": "Filling",
  "PioneerToolkit|InfListInfo3": "Shows every machine, container and vehicle that is kept full or emptied.\nDropdown: show only one kind of machine.\nX: stops this one. Stop all of a type: below the dropdown.",
  "PioneerToolkit|InfListNoItem": "Item not known yet",
- "PioneerToolkit|InfListPending": "{0} more: buildings still loading",
+ "PioneerToolkit|InfListPending2": "{0} saved jobs not found yet. If their building is gone, they are removed 2 minutes after loading.",
  "PioneerToolkit|InfListRowTip": "{0}: {1}",
  "PioneerToolkit|InfListStopTip": "Stop this one",
  "PioneerToolkit|InfListStopType": "Stop all: {0}",

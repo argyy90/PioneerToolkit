@@ -228,7 +228,7 @@
  "PioneerToolkit|InfListFilling": "填滿",
  "PioneerToolkit|InfListInfo3": "顯示所有保持填滿或被清空的機器、箱子和載具。\n下拉選單：只顯示一種機器。\nX：停止這一項。停止某類型的全部：在下拉選單下方。",
  "PioneerToolkit|InfListNoItem": "物品尚未知曉",
- "PioneerToolkit|InfListPending": "另有 {0} 個：建築仍在載入",
+ "PioneerToolkit|InfListPending2": "{0} 個已儲存的任務尚未找到。如果其建築已不存在，將在載入 2 分鐘後移除。",
  "PioneerToolkit|InfListRowTip": "{0}：{1}",
  "PioneerToolkit|InfListStopTip": "停止這一項",
  "PioneerToolkit|InfListStopType": "全部停止：{0}",
