@@ -15,7 +15,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 
 - **Fly and no clip** – double-tap Space, fly speed presets you can edit (up to 1000 m/s)
 - **Teleports** – save locations, star favorites, sort them by drag & drop, *Back* to where you came from
-- **No cost, no power, no fuel** – plus unlimited length for belts, pipes, lifts, wires and vehicle paths
+- **No cost, no power, no fuel** – plus unlimited length for belts, pipes, lifts, wires, vehicle paths and railways
 - **Node Upgrade** – look at a node and press Y to change its purity
 - **Mass upgrade tool** – upgrade whole belt, pipe and power networks with one click, cost and refund shown first
 - **Give any item** – with a favorites bar on screen, sortable by drag & drop
@@ -36,10 +36,10 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 
 **Factory**
 - No cost, no power, no fuel (with No cost the jetpack uses the fuel you pick, even without it in the inventory)
-- Unlimited length for belts, pipes, lifts, power wires and vehicle paths (long paths are split into normal pieces automatically)
+- Unlimited length for belts, pipes, lifts, power wires, vehicle paths and railways (each type on or off; long paths and tracks are split into normal pieces automatically)
 - Stubby lifts: short lifts everywhere, not only between stacked splitters
-- Fill / trash buttons in machine, generator, container and vehicle windows
-- All nodes pure, **Node Upgrade** (look at a node and press Y: upgrade or downgrade its purity)
+- Fill / trash buttons in machine, generator, container and vehicle windows, with a list of every running job
+- All nodes pure, impure or normal, **Node Upgrade** (look at a node and press Y: upgrade or downgrade its purity)
 - **Mass upgrade tool**: upgrade (or downgrade) whole belt, pipe and power networks with one click, cost and refund shown first
 - AWESOME Sink takes everything, trash everything
 
@@ -56,7 +56,8 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 - Game speed (with key), time of day and pause, forced weather, no fog
 - Resources and collectibles (slugs, somersloops, mercer spheres, hard drives) on the map, with filters
 - Resource overview per type: nodes in use / all nodes, and mined now / world maximum per minute (filter by resource and purity)
-- Time bar, FPS, stopwatch, performance graph with spike log
+- Time bar (session, in-game and local time), FPS, stopwatch, performance graph with spike log
+- Menu colors: six presets plus up to 12 own colors from a color picker
 - On-screen bars: adjustable button width and height; they stay behind the pause menu
 
 **Chat**
