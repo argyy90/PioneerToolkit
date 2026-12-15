@@ -58,9 +58,12 @@ void SPTMenu::OnSlatePreTick(float DeltaTime)
 	// which showed one frame with empty / squashed rows)
 	// a row is dragged by its grip: follow the cursor, move rows, save on release (all before layout and drawing)
 	if (TeleportDragId != INDEX_NONE) TickTeleportDrag(DeltaTime);
+	if (!FavoriteDragKey.IsEmpty()) TickFavoriteDrag(DeltaTime);
 	if (const APTSubsystem* S = Sub())
 	{
 		if (S->GetTeleportRevision() != TeleportBuiltRevision) SyncTeleportList(true);
+		// favorites panel: rows for new / removed favorites (only while it is open; opened = filled before it is drawn)
+		if (bFavoritesPanelOpen && S->GetFavoritesRevision() != FavoriteListRevision) SyncFavoriteList();
 	}
 }
 
@@ -204,6 +207,20 @@ void SPTMenu::Construct(const FArguments& InArgs)
 			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
 			[
 				MakeRiskPanel()
+			]
+		]
+		// item favorites (Items page), same place: drag to sort the favorites bar
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(270.f)
+			.HeightOverride(660.f)
+			.Visibility_Lambda([this]() { return bFavoritesPanelOpen && ActiveTab == 3 ? EVisibility::Visible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
+			[
+				MakeFavoritesPanel()
 			]
 		]
 		// collectibles filter panel, same place
@@ -1351,6 +1368,284 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[Combat]);
 }
 
+namespace
+{
+	// drag lists (teleports, favorites): number of rows whose middle is above the cursor (positions from the last drawn frame)
+	int32 CountRowsAbove(const TArray<TSharedPtr<SWidget>>& Rows, float CursorY)
+	{
+		int32 Above = 0;
+		for (const TSharedPtr<SWidget>& Row : Rows)
+		{
+			if (!Row.IsValid()) continue;
+			const FGeometry& G = Row->GetPaintSpaceGeometry();
+			if (G.GetAbsolutePosition().Y + G.GetAbsoluteSize().Y * 0.5f < CursorY) ++Above;
+		}
+		return Above;
+	}
+
+	// near the top / bottom edge of a list while dragging: scroll (faster the further out)
+	void DragAutoScroll(const TSharedPtr<SScrollBox>& Scroll, float CursorY, float DeltaTime)
+	{
+		if (!Scroll.IsValid()) return;
+		const FGeometry& Geo = Scroll->GetPaintSpaceGeometry();
+		const float Top = Geo.GetAbsolutePosition().Y;
+		const float Height = Geo.GetAbsoluteSize().Y;
+		const float Edge = 30.f * FMath::Max(Geo.Scale, 0.01f);
+		float Speed = 0.f;
+		if (CursorY < Top + Edge) Speed = -FMath::Min((Top + Edge - CursorY) / Edge, 2.f);
+		else if (CursorY > Top + Height - Edge) Speed = FMath::Min((CursorY - (Top + Height - Edge)) / Edge, 2.f);
+		if (Speed == 0.f || Height <= 1.f) return;
+		Scroll->SetScrollOffset(FMath::Clamp(Scroll->GetScrollOffset() + Speed * 400.f * DeltaTime, 0.f, Scroll->GetScrollOffsetOfEnd()));
+	}
+}
+
+TSharedRef<SWidget> SPTMenu::MakeDragGrip(const FText& Tooltip, TFunction<void()> OnGrab)
+{
+	// 3 x 3 dots; the whole (invisible) box can be grabbed
+	auto Dot = []() -> TSharedRef<SWidget>
+	{
+		return SNew(SBox).WidthOverride(3.f).HeightOverride(3.f)
+			[
+				SNew(SImage).Image(White()).ColorAndOpacity(FSlateColor(TextDim))
+			];
+	};
+	auto DotRow = [&Dot]() -> TSharedRef<SWidget>
+	{
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 3.f, 0.f)[Dot()]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 3.f, 0.f)[Dot()]
+			+ SHorizontalBox::Slot().AutoWidth()[Dot()];
+	};
+	return SNew(SBorder)
+		.BorderImage(White())
+		.BorderBackgroundColor(FSlateColor(FLinearColor::Transparent))
+		.Padding(FMargin(7.f, 0.f))
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		.Cursor(EMouseCursor::GrabHand)
+		.ToolTipText(Tooltip)
+		.OnMouseButtonDown_Lambda([OnGrab](const FGeometry&, const FPointerEvent& MouseEvent)
+		{
+			if (MouseEvent.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
+			OnGrab(); // no mouse capture (the menu's input mode would release it): followed in OnSlatePreTick
+			return FReply::Handled();
+		})
+		[
+			SNew(SBox).HeightOverride(28.f).VAlign(VAlign_Center)
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 3.f)[DotRow()]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 3.f)[DotRow()]
+				+ SVerticalBox::Slot().AutoHeight()[DotRow()]
+			]
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeFavoritesPanel()
+{
+	SAssignNew(FavoriteList, SVerticalBox);
+
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[
+					SNew(STextBlock).Text(LOCTEXT("FavPanelTitle", "Favorites")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					MakeInfoButton(LOCTEXT("FavPanelTitle", "Favorites"), LOCTEXT("FavPanelInfo", "Order: same as the favorites bar and the top of the item list.\nMove: drag the dots.\nStar: remove from the favorites."))
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f)
+				[
+					SNew(SSpacer)
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ToolTipText(LOCTEXT("ResFilterClose", "Close"))
+					.OnClicked_Lambda([this]() { bFavoritesPanelOpen = false; CloseInfoPopup(); RefreshStateVisuals(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+					]
+				]
+			]
+			+ SVerticalBox::Slot().FillHeight(1.f)
+			[
+				SAssignNew(FavoriteScroll, SScrollBox)
+				+ SScrollBox::Slot()
+				[
+					FavoriteList.ToSharedRef()
+				]
+			]
+		]
+	];
+}
+
+void SPTMenu::MakeFavoriteRow(const FString& ClassName)
+{
+	APTSubsystem* S = Sub();
+	if (!S) return;
+	const TArray<FPTItemEntry>& List = S->GetItemList();
+	const int32 Index = List.IndexOfByPredicate([&ClassName](const FPTItemEntry& E) { return E.ClassName == ClassName; });
+	if (Index == INDEX_NONE) return; // item not known (yet): no row
+	const FSlateBrush* Brush = ItemBrushes.IsValidIndex(Index) && ItemBrushes[Index].IsValid() ? ItemBrushes[Index].Get() : nullptr;
+	const FText Name = List[Index].Name;
+
+	TSharedPtr<SBorder> RowBorder;
+	TSharedRef<SWidget> Row =
+		SAssignNew(RowBorder, SBorder)
+		.BorderImage(White())
+		.BorderBackgroundColor(FSlateColor(ControlBg))
+		.Padding(FMargin(4.f, 2.f))
+		.ToolTipText(Name)
+		[
+			SNew(SHorizontalBox)
+			// star: remove from the favorites
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 4.f, 0.f)
+			[
+				SNew(SButton)
+				.ButtonStyle(&FlatButton())
+				.ContentPadding(FMargin(2.f))
+				.ToolTipText(LOCTEXT("Unfavorite", "Remove from favorites"))
+				.OnClicked_Lambda([this, ClassName]()
+				{
+					if (APTSubsystem* Sx = Sub()) Sx->ToggleFavoriteItem(ClassName); // row is taken out at the start of the next frame
+					bItemGridDirty = true;
+					return FReply::Handled();
+				})
+				[
+					SNew(SImage)
+					.Image(Icon(TEXT("star")))
+					.DesiredSizeOverride(FVector2D(16.f, 16.f))
+					.ColorAndOpacity(FSlateColor(FLinearColor(1.f, 0.78f, 0.15f)))
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+			[
+				SNew(SBox).WidthOverride(30.f).HeightOverride(30.f)
+				[
+					Brush ? StaticCastSharedRef<SWidget>(SNew(SImage).Image(Brush).DesiredSizeOverride(FVector2D(30.f, 30.f))) : SNullWidget::NullWidget
+				]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 4.f, 0.f)
+			[
+				FitText(SNew(STextBlock).Text(Name).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle)), HAlign_Left)
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				MakeDragGrip(LOCTEXT("FavDragTip", "Drag to change the order of the favorites bar"),
+					[this, ClassName]()
+					{
+						if (!FavoriteDragKey.IsEmpty() || !FavoriteRows.Contains(ClassName)) return;
+						FavoriteDragKey = ClassName;
+						FavoriteDragOrder = FavoriteShownOrder;
+						if (const TWeakPtr<SBorder>* Border = FavoriteRowBorders.Find(ClassName))
+						{
+							if (TSharedPtr<SBorder> B = Border->Pin()) B->SetBorderBackgroundColor(FSlateColor(FMath::Lerp(ControlBg, GetAccent(), 0.35f)));
+						}
+					})
+			]
+		];
+	FavoriteRows.Add(ClassName, Row);
+	FavoriteRowBorders.Add(ClassName, RowBorder);
+}
+
+void SPTMenu::SlotFavoriteRows(const TArray<FString>& Order)
+{
+	if (!FavoriteList.IsValid()) return;
+	FavoriteList->ClearChildren();
+	FavoriteShownOrder = Order;
+	if (Order.Num() == 0)
+	{
+		FavoriteList->AddSlot().AutoHeight()[MakeNote(LOCTEXT("FavPanelEmpty", "No favorites yet. Click the star on an item."))];
+		return;
+	}
+	for (const FString& Key : Order)
+	{
+		const TSharedPtr<SWidget>* Row = FavoriteRows.Find(Key);
+		if (Row && Row->IsValid()) FavoriteList->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 3.f)[Row->ToSharedRef()];
+	}
+}
+
+void SPTMenu::SyncFavoriteList()
+{
+	const APTSubsystem* S = Sub();
+	if (!S || !FavoriteList.IsValid()) return;
+	if (!FavoriteDragKey.IsEmpty()) StopFavoriteDrag(false); // changed elsewhere while dragging: follow the saved order
+	const bool bFirst = FavoriteListRevision == -1;
+	FavoriteListRevision = S->GetFavoritesRevision();
+	// new favorites get a row, removed ones lose theirs, the rest only change places (nothing is rebuilt)
+	TArray<FString> Order;
+	for (const FString& Fav : S->GetFavoriteItems())
+	{
+		if (!FavoriteRows.Contains(Fav)) MakeFavoriteRow(Fav);
+		if (FavoriteRows.Contains(Fav)) Order.Add(Fav);
+	}
+	for (auto It = FavoriteRows.CreateIterator(); It; ++It)
+	{
+		if (Order.Contains(It.Key())) continue;
+		FavoriteRowBorders.Remove(It.Key());
+		It.RemoveCurrent();
+	}
+	if (bFirst || Order != FavoriteShownOrder) SlotFavoriteRows(Order);
+}
+
+void SPTMenu::StopFavoriteDrag(bool bSave)
+{
+	if (FavoriteDragKey.IsEmpty()) return;
+	const FString Key = FavoriteDragKey;
+	FavoriteDragKey.Reset();
+	const TArray<FString> Order = MoveTemp(FavoriteDragOrder);
+	FavoriteDragOrder.Reset();
+	if (const TWeakPtr<SBorder>* Border = FavoriteRowBorders.Find(Key))
+	{
+		if (TSharedPtr<SBorder> B = Border->Pin()) B->SetBorderBackgroundColor(FSlateColor(ControlBg));
+	}
+	if (bSave)
+	{
+		// the rows already stand in the new order; the favorites bar is rebuilt from its kept buttons before this frame is drawn
+		if (APTSubsystem* S = Sub())
+		{
+			if (S->SetFavoriteItemOrder(Order)) bItemGridDirty = true; // favorites at the top of the item list too
+		}
+	}
+}
+
+void SPTMenu::TickFavoriteDrag(float DeltaTime)
+{
+	if (!Sub() || !FSlateApplication::IsInitialized() || !FavoriteRows.Contains(FavoriteDragKey) || !bFavoritesPanelOpen)
+	{
+		StopFavoriteDrag(bFavoritesPanelOpen);
+		return;
+	}
+	FSlateApplication& App = FSlateApplication::Get();
+	if (!App.GetPressedMouseButtons().Contains(EKeys::LeftMouseButton))
+	{
+		StopFavoriteDrag(true); // released (also when the button-up went to another widget)
+		return;
+	}
+	const float CursorY = App.GetCursorPos().Y;
+	DragAutoScroll(FavoriteScroll, CursorY, DeltaTime);
+
+	TArray<FString> NewOrder = FavoriteDragOrder;
+	NewOrder.Remove(FavoriteDragKey);
+	TArray<TSharedPtr<SWidget>> Rows;
+	for (const FString& Key : NewOrder) Rows.Add(FavoriteRows.FindRef(Key));
+	NewOrder.Insert(FavoriteDragKey, FMath::Clamp(CountRowsAbove(Rows, CursorY), 0, NewOrder.Num()));
+	if (NewOrder != FavoriteDragOrder)
+	{
+		FavoriteDragOrder = NewOrder;
+		SlotFavoriteRows(NewOrder); // same row widgets, new places
+	}
+}
+
 void SPTMenu::RebuildTeleportList()
 {
 	const APTSubsystem* S = Sub();
@@ -1397,44 +1692,8 @@ void SPTMenu::MakeTeleportRow(const FPTTeleport& T)
 	TSharedPtr<SEditableTextBox> NameBox;
 	TSharedPtr<SBorder> RowBorder;
 
-	// grip: 2 x 3 dots, press and drag to move the row
-	auto Dot = []() -> TSharedRef<SWidget>
-	{
-		return SNew(SBox).WidthOverride(3.f).HeightOverride(3.f)
-			[
-				SNew(SImage).Image(White()).ColorAndOpacity(FSlateColor(TextDim))
-			];
-	};
-	auto DotRow = [&Dot]() -> TSharedRef<SWidget>
-	{
-		return SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 3.f, 0.f)[Dot()]
-			+ SHorizontalBox::Slot().AutoWidth()[Dot()];
-	};
-	TSharedRef<SWidget> Grip =
-		SNew(SBorder)
-		.BorderImage(White())
-		.BorderBackgroundColor(FSlateColor(FLinearColor::Transparent)) // invisible, but the whole box can be grabbed
-		.Padding(FMargin(7.f, 0.f))
-		.HAlign(HAlign_Center)
-		.VAlign(VAlign_Center)
-		.Cursor(EMouseCursor::GrabHand)
-		.ToolTipText(LOCTEXT("TpDragTip", "Drag to change the order. Starred locations stay on top, in the order of the teleport bar."))
-		.OnMouseButtonDown_Lambda([this, Id](const FGeometry&, const FPointerEvent& MouseEvent)
-		{
-			if (MouseEvent.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
-			StartTeleportDrag(Id); // no mouse capture (the menu's input mode would release it): followed in OnSlatePreTick
-			return FReply::Handled();
-		})
-		[
-			SNew(SBox).HeightOverride(28.f).VAlign(VAlign_Center)
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 3.f)[DotRow()]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 3.f)[DotRow()]
-				+ SVerticalBox::Slot().AutoHeight()[DotRow()]
-			]
-		];
+	TSharedRef<SWidget> Grip = MakeDragGrip(LOCTEXT("TpDragTip", "Drag to change the order. Starred locations stay on top, in the order of the teleport bar."),
+		[this, Id]() { StartTeleportDrag(Id); });
 
 	TSharedRef<SWidget> Row =
 		SAssignNew(RowBorder, SBorder)
@@ -1472,15 +1731,16 @@ void SPTMenu::MakeTeleportRow(const FPTTeleport& T)
 					if (APTSubsystem* Sx = Sub()) Sx->RenameTeleport(Id, Text.ToString());
 				})
 			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 4.f, 0.f)
+			// coordinates right-aligned: the grip sits in the middle between them and Go
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).WidthOverride(200.f)
+				SNew(SBox).WidthOverride(200.f).HAlign(HAlign_Right)
 				[
 					SNew(STextBlock).Text(Coords).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim))
 				]
 			]
 			// grip between the coordinates and Go
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 4.f, 0.f)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 6.f, 0.f)
 			[
 				Grip
 			]
@@ -1577,22 +1837,7 @@ void SPTMenu::TickTeleportDrag(float DeltaTime)
 	}
 	const float CursorY = App.GetCursorPos().Y;
 
-	// near the top / bottom edge of the list: scroll (faster the further out)
-	if (TeleportScroll.IsValid())
-	{
-		const FGeometry& Geo = TeleportScroll->GetPaintSpaceGeometry();
-		const float Top = Geo.GetAbsolutePosition().Y;
-		const float Height = Geo.GetAbsoluteSize().Y;
-		const float Edge = 30.f * FMath::Max(Geo.Scale, 0.01f);
-		float Speed = 0.f;
-		if (CursorY < Top + Edge) Speed = -FMath::Min((Top + Edge - CursorY) / Edge, 2.f);
-		else if (CursorY > Top + Height - Edge) Speed = FMath::Min((CursorY - (Top + Height - Edge)) / Edge, 2.f);
-		if (Speed != 0.f && Height > 1.f)
-		{
-			const float Offset = FMath::Clamp(TeleportScroll->GetScrollOffset() + Speed * 400.f * DeltaTime, 0.f, TeleportScroll->GetScrollOffsetOfEnd());
-			TeleportScroll->SetScrollOffset(Offset);
-		}
-	}
+	DragAutoScroll(TeleportScroll, CursorY, DeltaTime);
 
 	// starred locations stay above the others: the row moves among the rows of its own kind;
 	// its place = number of those rows whose middle is above the cursor (positions from the last drawn frame)
@@ -1604,14 +1849,9 @@ void SPTMenu::TickTeleportDrag(float DeltaTime)
 		if (Id == TeleportDragId) continue;
 		(S->IsFavoriteTeleport(Id) == bFavorite ? Group : Others).Add(Id);
 	}
-	int32 Above = 0;
-	for (const int32 Id : Group)
-	{
-		const TSharedPtr<SWidget>* Row = TeleportRows.Find(Id);
-		if (!Row || !Row->IsValid()) continue;
-		const FGeometry& G = (*Row)->GetPaintSpaceGeometry();
-		if (G.GetAbsolutePosition().Y + G.GetAbsoluteSize().Y * 0.5f < CursorY) ++Above;
-	}
+	TArray<TSharedPtr<SWidget>> GroupRows;
+	for (const int32 Id : Group) GroupRows.Add(TeleportRows.FindRef(Id));
+	const int32 Above = CountRowsAbove(GroupRows, CursorY);
 	Group.Insert(TeleportDragId, FMath::Clamp(Above, 0, Group.Num()));
 	TArray<int32> NewOrder = bFavorite ? Group : Others;
 	NewOrder.Append(bFavorite ? Others : Group);
@@ -2286,6 +2526,10 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 	RebuildItemGrid();
 	TSharedRef<SWidget> Grid = ItemGrid.ToSharedRef();
 
+	TSharedRef<SWidget> FavoritesButton = MakeHeaderButton(LOCTEXT("FavPanelBtn", "Favorites"), FLinearColor(1.f, 0.78f, 0.15f),
+		[this]() { return bFavoritesPanelOpen; },
+		[this]() { const bool bOpen = !bFavoritesPanelOpen; CloseSidePanels(); bFavoritesPanelOpen = bOpen; CloseInfoPopup(); },
+		LOCTEXT("FavPanelTip", "List of the favorites: sort the favorites bar"));
 	TSharedRef<SWidget> Items = MakeGroup(LOCTEXT("GrpItemList", "Items"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
@@ -2323,7 +2567,7 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 		[
 			TrackAccent(SNew(STextBlock).Font(Font(10, true))
 			.Text_Lambda([this]() { return ItemStatus.IsEmpty() ? LOCTEXT("ClickItem", "Click an item to get the selected amount.") : ItemStatus; }))
-		]);
+		], FavoritesButton);
 
 	TSharedRef<SWidget> Slots = MakeGroup(LOCTEXT("GrpSlots", "Inventory"),
 		SNew(SVerticalBox)
@@ -2829,6 +3073,7 @@ void SPTMenu::CloseSidePanels()
 	bCreatureFilterOpen[0] = bCreatureFilterOpen[1] = false;
 	bUnresearchRiskOpen = false;
 	bFlySpeedPanelOpen = false;
+	bFavoritesPanelOpen = false;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeLanguageButton()

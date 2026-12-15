@@ -165,6 +165,25 @@ private:
 	void StopTeleportDrag(bool bSave);
 	int32 TeleportDragId = INDEX_NONE;
 	TArray<int32> TeleportDragOrder;
+	/** grip of the drag lists (3 x 3 dots): OnGrab runs on left mouse down, the drag is followed in OnSlatePreTick */
+	TSharedRef<SWidget> MakeDragGrip(const FText& Tooltip, TFunction<void()> OnGrab);
+	/** item favorites panel (Items page): list of the favorites, drag to change the order of the favorites bar.
+	    Same idea as the teleport list: rows are kept and only re-slotted, all changes before the frame is drawn. */
+	TSharedRef<SWidget> MakeFavoritesPanel();
+	void MakeFavoriteRow(const FString& ClassName);
+	void SlotFavoriteRows(const TArray<FString>& Order);
+	void SyncFavoriteList();
+	void TickFavoriteDrag(float DeltaTime);
+	void StopFavoriteDrag(bool bSave);
+	bool bFavoritesPanelOpen = false;
+	TSharedPtr<class SVerticalBox> FavoriteList;
+	TSharedPtr<class SScrollBox> FavoriteScroll;
+	TMap<FString, TSharedPtr<SWidget>> FavoriteRows;
+	TMap<FString, TWeakPtr<class SBorder>> FavoriteRowBorders;
+	TArray<FString> FavoriteShownOrder;
+	int32 FavoriteListRevision = -1;
+	FString FavoriteDragKey;
+	TArray<FString> FavoriteDragOrder;
 	TMap<int32, TWeakPtr<class SImage>> TeleportStars;
 	TMap<int32, TWeakPtr<class SButton>> TeleportStarButtons;
 	TMap<int32, TWeakPtr<class SEditableTextBox>> TeleportNameBoxes;

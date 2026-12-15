@@ -306,6 +306,8 @@ public:
 	/** Marks / unmarks; new favorites go to the end, the others move up when one is removed */
 	void ToggleFavoriteItem(const FString& ClassName);
 	const TArray<FString>& GetFavoriteItems() const { return Settings.FavoriteItems; }
+	/** New favorites order (drag in the favorites panel): favorites bar and item list follow. false = nothing changed */
+	bool SetFavoriteItemOrder(const TArray<FString>& Order);
 	/** Changes whenever the favorites change (the on-screen bar rebuilds then) */
 	int32 GetFavoritesRevision() const { return FavoritesRevision; }
 

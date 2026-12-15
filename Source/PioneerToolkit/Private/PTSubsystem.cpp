@@ -1877,6 +1877,23 @@ void APTSubsystem::ToggleFavoriteItem(const FString& ClassName)
 	SyncListWidgets();
 }
 
+bool APTSubsystem::SetFavoriteItemOrder(const TArray<FString>& Order)
+{
+	// only favorites, each once; any not in Order stay at the end
+	TArray<FString> Sorted;
+	for (const FString& ClassName : Order)
+	{
+		if (Settings.FavoriteItems.Contains(ClassName)) Sorted.AddUnique(ClassName);
+	}
+	for (const FString& ClassName : Settings.FavoriteItems) Sorted.AddUnique(ClassName);
+	if (Sorted == Settings.FavoriteItems) return false;
+	Settings.FavoriteItems = MoveTemp(Sorted);
+	++FavoritesRevision;
+	Settings.Save();
+	SyncListWidgets();
+	return true;
+}
+
 void APTSubsystem::SyncListWidgets()
 {
 	if (FavBar.IsValid()) FavBar->SyncNow();
