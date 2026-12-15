@@ -645,6 +645,8 @@ private:
 	};
 	TArray<FPTTrackRelink> PendingTrackRelinks;
 	void RepairTrackRelinks(bool bFinal);
+	/** a loose end of a just built long track is connected to the station / track it lies on */
+	void ConnectLooseTrackEnds(class AFGBuildableRailroadTrack* Track);
 	float PathSplitTimer = 0.f;
 	/** stubby lifts: lift holograms that got the short minimum, with their original minimum */
 	TMap<TWeakObjectPtr<class AFGConveyorLiftHologram>, float> StubbyLiftOriginal;
