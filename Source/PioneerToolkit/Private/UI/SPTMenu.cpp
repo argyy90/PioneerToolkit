@@ -470,7 +470,7 @@ FReply SPTMenu::OnLogoClicked()
 	if (LogoClicks >= 5)
 	{
 		LogoClicks = 0;
-		if (Doggo.IsValid()) Doggo->Play();
+		if (Doggo.IsValid()) Doggo->Play(Sub() ? Sub()->GetWorld() : nullptr);
 	}
 	return FReply::Unhandled(); // the window still gets the click (focus, drag) like before
 }
