@@ -95,6 +95,25 @@ int32 SPTRose::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry
 		return LayerId + RoseLayers;
 	}
 
+	// bloom exactly on top of the backdrop rose (same size, place and clipping)
+	FVector2f BloomPos = Pos;
+	float BloomSize = RoseSize;
+	bool bClip = false;
+	if (TSharedPtr<SPTRose> Back = MatchBackdrop.Pin())
+	{
+		const FGeometry& BackGeo = Back->GetPaintSpaceGeometry();
+		const float Ratio = AllottedGeometry.Scale > 0.f ? BackGeo.Scale / AllottedGeometry.Scale : 1.f;
+		const FVector2f BackSize = BackGeo.GetLocalSize() * Ratio;
+		const FVector2D BackPos = AllottedGeometry.AbsoluteToLocal(BackGeo.GetAbsolutePosition());
+		if (BackSize.X > 1.f && BackSize.Y > 1.f)
+		{
+			BloomSize = FMath::Min(BackSize.X, BackSize.Y) * Back->SizeFactor;
+			BloomPos = FVector2f(float(BackPos.X) + (BackSize.X - BloomSize) * 0.5f, float(BackPos.Y) + (BackSize.Y - BloomSize) * 0.5f);
+			OutDrawElements.PushClip(FSlateClippingZone(BackGeo));
+			bClip = true;
+		}
+	}
+
 	const double T = FSlateApplication::Get().GetCurrentTime() - StartTime;
 	// whole rose: a little "breath" at full bloom, then it fades out (the backdrop behind the cards takes over)
 	float Whole = 1.f, Alpha = 1.f;
@@ -117,9 +136,10 @@ int32 SPTRose::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry
 		const float Rad = FMath::DegreesToRadians(TurnDeg);
 		const float C = FMath::Cos(Rad) * Scale, S = FMath::Sin(Rad) * Scale;
 		const FSlateRenderTransform Render(TMatrix2x2<float>(C, S, -S, C));
-		const FGeometry Child = AllottedGeometry.MakeChild(FVector2f(RoseSize, RoseSize), FSlateLayoutTransform(Pos), Render, FVector2f(0.5f, 0.5f));
+		const FGeometry Child = AllottedGeometry.MakeChild(FVector2f(BloomSize, BloomSize), FSlateLayoutTransform(BloomPos), Render, FVector2f(0.5f, 0.5f));
 		FSlateDrawElement::MakeBox(OutDrawElements, LayerId + 1 + i, Child.ToPaintGeometry(),
 			PTStyle::Icon(RoseLayerName(i)), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, LayerAlpha));
 	}
+	if (bClip) OutDrawElements.PopClip();
 	return LayerId + RoseLayers;
 }

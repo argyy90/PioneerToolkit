@@ -24,6 +24,8 @@ public:
 	/** show it as background at once (menu built again after the rose was found) */
 	void ShowAsBackdrop();
 	bool IsBlooming() const { return Stage == EStage::Blooming; }
+	/** the bloom uses the size, position and clipping of this (backdrop) rose, so it ends exactly where that one lies */
+	void MatchTo(const TSharedPtr<SPTRose>& InBackdrop) { MatchBackdrop = InBackdrop; }
 
 	virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(1.f, 1.f); }
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
@@ -36,6 +38,7 @@ private:
 	EStage Stage = EStage::Hidden;
 	double StartTime = 0.0;
 	TFunction<void()> OnSettle;
+	TWeakPtr<SPTRose> MatchBackdrop;
 	float SizeFactor = 0.86f;
 	float BackdropAlpha = 0.2f;
 	bool bTimerActive = false;

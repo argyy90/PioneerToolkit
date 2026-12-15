@@ -479,6 +479,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 			]
 		]
 	];	Took(TEXT("window and side panels"));
+	if (Rose.IsValid()) Rose->MatchTo(RoseBack); // the bloom ends exactly where the backdrop rose lies
 	if (GRoseFound && RoseBack.IsValid()) RoseBack->ShowAsBackdrop(); // menu built again after the rose was found
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Menu parts (ms): %s"), *Timing);
 }
