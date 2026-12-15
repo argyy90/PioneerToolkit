@@ -153,6 +153,10 @@ private:
 	void RebuildInfList();
 	bool bInfListPanelOpen = false;
 	TSharedPtr<class SVerticalBox> InfList;
+	/** machine type buttons above the list (All + every type that has jobs) and the stop button of the chosen type */
+	TSharedPtr<class SVerticalBox> InfFilterBox;
+	/** chosen machine type, nullptr = all; a click only sets it, the list is rebuilt before the next frame */
+	TWeakObjectPtr<UClass> InfListFilter;
 	TArray<TSharedPtr<FSlateBrush>> InfListBrushes;
 	int32 InfListRevision = -1;
 	bool bTimeBarPanelOpen = false;
