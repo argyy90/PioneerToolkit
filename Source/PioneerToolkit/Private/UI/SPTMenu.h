@@ -52,6 +52,7 @@ private:
 	int32 LogoClicks = 0;
 	double LastLogoClick = 0.0;
 	FReply OnLogoClicked();
+	TSharedRef<SWidget> MakeCardSeeThroughSlider();
 
 	// building blocks
 	TSharedRef<SWidget> MakeSidebar();

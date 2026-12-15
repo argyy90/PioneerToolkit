@@ -55,6 +55,17 @@ namespace
 {
 	/** the easter egg rose was found: logo and faint rose stay until the game is closed (not saved) */
 	bool GRoseFound = false;
+
+	/** how see-through the cards are (slider next to the title, only there once the rose was found; not saved) */
+	constexpr float CardMaxSeeThrough = 0.85f;
+	float GCardSeeThrough = 0.f;
+
+	FSlateColor CardColor(const FLinearColor& C)
+	{
+		FLinearColor Out = C;
+		Out.A *= 1.f - GCardSeeThrough;
+		return FSlateColor(Out);
+	}
 }
 
 SPTMenu::~SPTMenu()
@@ -385,6 +396,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
 										.Text(PT_TitleWithVersion())
 									]
+									// rose reward: the player sets how see-through the cards are
+									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 0.f, 0.f, 0.f)
+									[
+										MakeCardSeeThroughSlider()
+									]
 								]
 								+ SOverlay::Slot()
 								.HAlign(HAlign_Center)
@@ -462,7 +478,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 			[
 				SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([this]() { return FSlateColor(GetAccent()); }).Padding(1.f)
 				[
-					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupBg)).Padding(FMargin(12.f, 9.f, 12.f, 11.f))
+					SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupBg); }).Padding(FMargin(12.f, 9.f, 12.f, 11.f))
 					[
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
@@ -750,9 +766,9 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 		InfoButton = MakeInfoButton(Title, FText::FromString(Body));
 	}
 
-	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupOutline)).Padding(1.f)
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupOutline); }).Padding(1.f)
 	[
-		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupBg)).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupBg); }).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
 		[
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
@@ -4974,6 +4990,52 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)[Perf]
 		+ SVerticalBox::Slot().AutoHeight()[Info]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeCardSeeThroughSlider()
+{
+	// small bar like the other sliders, only there once the rose was found
+	auto Frac = []() { return FMath::Clamp(GCardSeeThrough / CardMaxSeeThrough, 0.f, 1.f); };
+	return SNew(SHorizontalBox)
+		.Visibility_Lambda([]() { return GRoseFound ? EVisibility::Visible : EVisibility::Collapsed; })
+		.ToolTipText(LOCTEXT("CardSeeThroughTip", "How see-through the cards are"))
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(SBox).WidthOverride(90.f).HeightOverride(9.f)
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot()
+				[
+					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().FillWidth(TAttribute<float>::CreateLambda([Frac]() { return FMath::Max(0.0001f, Frac()); }))
+						[
+							SNew(SBorder).BorderImage(White()).Padding(0.f)
+							.BorderBackgroundColor_Lambda([this]() { return FSlateColor(GetAccent()); })
+						]
+						+ SHorizontalBox::Slot().FillWidth(TAttribute<float>::CreateLambda([Frac]() { return FMath::Max(0.0001f, 1.f - Frac()); }))
+						[
+							SNew(SBorder).BorderImage(White()).Padding(0.f).BorderBackgroundColor(FSlateColor(ControlBg))
+						]
+					]
+				]
+				+ SOverlay::Slot()
+				[
+					SNew(SSlider)
+					.Style(&InvisibleSlider())
+					.MinValue(0.f)
+					.MaxValue(CardMaxSeeThrough)
+					.Value_Lambda([]() { return GCardSeeThrough; })
+					.OnValueChanged_Lambda([](float V) { GCardSeeThrough = FMath::Clamp(V, 0.f, CardMaxSeeThrough); })
+				]
+			]
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
+		[
+			SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(9, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+			.Text_Lambda([]() { return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(GCardSeeThrough * 100.f))); })
+		];
 }
 
 #undef PT_SUB_CALL
