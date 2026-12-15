@@ -12,13 +12,29 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 
 # Full description
 
-**Pioneer Toolkit** is an all-in-one cheat and utility menu for single player. Everything is switched on and off in one
-in-game menu – nothing is active until you turn it on.
+**Pioneer Toolkit** is an all-in-one cheat and utility menu. Everything is switched on and off in one in-game menu – nothing is active until you turn it on.
 
-**Getting started:** press **Insert** in game to open the menu (the key can be changed under *Settings → Keys*).
-You can also type `!menu` in the chat.
+**Getting started:** press **Insert** in game to open the menu (the key can be changed under *Settings → Keys*). You can also type `!menu` in the chat.
 
-## Features
+## Highlights
+
+- **Fly and no clip** – double-tap Space, fly speed presets you can edit (up to 1000 m/s)
+- **Teleports** – save locations, star favorites, sort them by drag & drop, *Back* to where you came from
+- **No cost, no power, no fuel** – plus unlimited length for belts, pipes, lifts, wires and vehicle paths
+- **Node Upgrade** – look at a node and press Y to change its purity
+- **Mass upgrade tool** – upgrade whole belt, pipe and power networks with one click, cost and refund shown first
+- **Give any item** – with a favorites bar on screen, sortable by drag & drop
+- **Research browser** – unlock or unresearch milestones and MAM research, no research time
+- **14 languages** – follows the game language, or pick one with the flag button
+
+![Factory](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/factory.png)
+
+![Movement and player](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/movement.png)
+
+![Items](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/items.png)
+
+<details>
+<summary><b>All features</b></summary>
 
 **Movement**
 - Fly (double-tap Space after landing), no clip, fly speed presets (speeds editable in the menu, up to 1000 m/s), on-screen fly bar
@@ -63,15 +79,10 @@ You can also type `!menu` in the chat.
 - English, Deutsch, Français, Español, Português (Brasil), Русский, Polski, Italiano, Українська, Türkçe, 日本語, 한국어, 简体中文, 繁體中文
 - Follows the game language automatically, or pick one with the flag button next to X
 
-## Screenshots
+</details>
 
-**Factory**
-
-![Factory](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/factory.png)
-
-**Movement and player**
-
-![Movement and player](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/movement.png)
+<details>
+<summary><b>More screenshots</b></summary>
 
 **Teleports**
 
@@ -80,10 +91,6 @@ You can also type `!menu` in the chat.
 **Research**
 
 ![Research](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/research.png)
-
-**Items**
-
-![Items](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/items.png)
 
 **World**
 
@@ -105,12 +112,13 @@ You can also type `!menu` in the chat.
 
 ![Keys and settings](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/settings.png)
 
+</details>
+
 ## Good to know
 
-- **Single player only.** The mod is not made for multiplayer or dedicated servers.
+- **Made for single player.** In multiplayer the host can use everything (global switches apply to all players); joined players can't use world-changing features (items, unlocks, teleport, fly, mass and node upgrade). On a dedicated server the toolkit stays off.
 - Settings are stored in `Saved/PioneerToolkit*.json` (game saves are not changed by the settings).
-- Two small fixes are always active: a guard against a known game crash when a broken conveyor chain is rebuilt on a
-  worker thread, and a repair of broken conveyor chains when a save is loaded.
+- Two small fixes are always active: a guard against a known game crash when a broken conveyor chain is rebuilt on a worker thread, and a repair of broken conveyor chains when a save is loaded.
 - Turning an option off restores the game's own values.
 
 ## AI usage
@@ -120,11 +128,12 @@ This mod was made with generative AI - see the *AI Usage Transparency* section f
 ## Bugs, ideas, source
 
 Source code and bug reports: https://github.com/argyy90/PioneerToolkit (please open an *Issue*), or on Discord: `.argyy`
+
 When reporting a crash, attach the crash report and `FactoryGame.log`.
 
 ## Credits
 
-- Node upgrade prices are taken from the **NodeUpgrade** mod (MIT license, see `LICENSE-NodeUpgrade.txt`); the code is written from scratch.
+- Node upgrade prices are taken from the **NodeUpgrade** mod (MIT license); the code is written from scratch.
 - The mass upgrade tool is inspired by the **MassUpgrade** mod; no code was copied.
 - Thanks to the Satisfactory Modding team for SML and the documentation.
 
