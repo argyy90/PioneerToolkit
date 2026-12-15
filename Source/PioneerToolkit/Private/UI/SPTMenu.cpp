@@ -57,7 +57,7 @@ namespace
 	bool GRoseFound = false;
 
 	/** how see-through the cards are (slider next to the title, only there once the rose was found; not saved) */
-	constexpr float CardMaxSeeThrough = 0.85f;
+	constexpr float CardMaxSeeThrough = 1.f;
 	float GCardSeeThrough = 0.f;
 
 	FSlateColor CardColor(const FLinearColor& C)
@@ -396,11 +396,6 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
 										.Text(PT_TitleWithVersion())
 									]
-									// rose reward: the player sets how see-through the cards are
-									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12.f, 0.f, 0.f, 0.f)
-									[
-										MakeCardSeeThroughSlider()
-									]
 								]
 								+ SOverlay::Slot()
 								.HAlign(HAlign_Center)
@@ -408,19 +403,25 @@ void SPTMenu::Construct(const FArguments& InArgs)
 								.Padding(0.f, 6.f, 0.f, 0.f)
 								[
 									SNew(SHorizontalBox)
-									.Visibility(EVisibility::HitTestInvisible)
+									.Visibility(EVisibility::SelfHitTestInvisible) // only the slider takes clicks
 									+ SHorizontalBox::Slot().AutoWidth()
 									[
 										// FICSIT orange
-										SNew(STextBlock).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(250, 149, 73)))
+										SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(250, 149, 73)))
 										.Text(LOCTEXT("Welcome", "Welcome "))
 									]
 									+ SHorizontalBox::Slot().AutoWidth()
 									[
 										SNew(STextBlock)
+										.Visibility(EVisibility::HitTestInvisible)
 										.Font(Font(11, true))
 										.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
 										.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? S->GetLocalPlayerName() : FString()); })
+									]
+									// rose reward: the player sets how see-through the cards are (right of the name: never covered by the greeting)
+									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14.f, 0.f, 0.f, 0.f)
+									[
+										MakeCardSeeThroughSlider()
 									]
 								]
 								+ SOverlay::Slot()
