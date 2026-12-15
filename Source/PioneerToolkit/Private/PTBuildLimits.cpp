@@ -10,6 +10,7 @@
 #include "Hologram/FGConveyorLiftHologram.h"
 #include "Hologram/FGPipelineHologram.h"
 #include "Hologram/FGVehiclePathSegmentHologram.h"
+#include "Hologram/FGRailroadTrackHologram.h"
 #include "WheeledVehicles/FGVehiclePathSegment.h"
 #include "WheeledVehicles/FGVehiclePathNode.h"
 #include "WheeledVehicles/FGVehiclePathPreset.h"
@@ -26,6 +27,9 @@ namespace
 	// vehicle path segments: 100 m in the game, raised to 1 km (not unlimited: every segment is traced onto the
 	// ground along its whole length, and the autopilot works per segment)
 	constexpr float PathSegmentLength = 100000.f;
+	// railway tracks: raised to 1 km per piece, not unlimited (a track is one actor with a mesh every few meters and
+	// its own collision, a 100 km piece would be very heavy to drag out and to place)
+	constexpr float RailSegmentLength = 100000.f;
 }
 
 void APTSubsystem::SetBeltLengthUnlimited(bool bEnable)
@@ -49,7 +53,7 @@ bool APTSubsystem::SetLengthTypeShown(int32 Type, bool bShown)
 
 namespace
 {
-	/** kind of a raised object: 0 belt, 1 pipe, 2 lift, 4 vehicle path (3 = power wires, kept apart), -1 other */
+	/** kind of a raised object: 0 belt, 1 pipe, 2 lift, 4 vehicle path, 5 railway (3 = power wires, kept apart), -1 other */
 	int32 LengthKindOf(const UObject* Object)
 	{
 		if (!Object) return -1;
@@ -57,6 +61,7 @@ namespace
 		if (Object->IsA<AFGConveyorBeltHologram>()) return 0;
 		if (Object->IsA<AFGPipelineHologram>()) return 1;
 		if (Object->IsA<AFGVehiclePathSegmentHologram>()) return 4;
+		if (Object->IsA<AFGRailroadTrackHologram>()) return 5;
 		return -1;
 	}
 }
@@ -67,11 +72,13 @@ void APTSubsystem::ApplyBeltLength()
 	static const FFloatProperty* BeltProp = FindFProperty<FFloatProperty>(AFGConveyorBeltHologram::StaticClass(), TEXT("mMaxSplineLength"));
 	static const FFloatProperty* PipeProp = FindFProperty<FFloatProperty>(AFGPipelineHologram::StaticClass(), TEXT("mMaxSplineLength"));
 	static const FFloatProperty* PathProp = FindFProperty<FFloatProperty>(AFGVehiclePathSegmentHologram::StaticClass(), TEXT("mMaxPathLength"));
+	static const FFloatProperty* RailProp = FindFProperty<FFloatProperty>(AFGRailroadTrackHologram::StaticClass(), TEXT("mMaxLength"));
 	auto PropFor = [](const UObject* Object) -> const FFloatProperty*
 	{
 		if (Object->IsA<AFGConveyorBeltHologram>()) return BeltProp;
 		if (Object->IsA<AFGPipelineHologram>()) return PipeProp;
 		if (Object->IsA<AFGVehiclePathSegmentHologram>()) return PathProp;
+		if (Object->IsA<AFGRailroadTrackHologram>()) return RailProp;
 		return nullptr;
 	};
 
@@ -104,7 +111,7 @@ void APTSubsystem::ApplyBeltLength()
 	{
 		const FFloatProperty* Prop = Object ? PropFor(Object) : nullptr;
 		if (!Prop || !IsLengthTypeOn(LengthKindOf(Object)) || BeltLengthOriginal.Contains(Object)) return;
-		const float Target = Prop == PathProp ? PathSegmentLength : UnlimitedLength;
+		const float Target = Prop == PathProp ? PathSegmentLength : Prop == RailProp ? RailSegmentLength : UnlimitedLength;
 		const float Current = Prop->GetPropertyValue_InContainer(Object);
 		if (Current >= Target) return;
 		BeltLengthOriginal.Add(Object, Current);
@@ -129,7 +136,8 @@ void APTSubsystem::ApplyBeltLength()
 			continue;
 		}
 		if ((It->IsChildOf(AFGConveyorBeltHologram::StaticClass()) || It->IsChildOf(AFGPipelineHologram::StaticClass())
-			|| It->IsChildOf(AFGVehiclePathSegmentHologram::StaticClass())) && !It->HasAnyClassFlags(CLASS_Abstract))
+			|| It->IsChildOf(AFGVehiclePathSegmentHologram::StaticClass()) || It->IsChildOf(AFGRailroadTrackHologram::StaticClass()))
+			&& !It->HasAnyClassFlags(CLASS_Abstract))
 		{
 			Raise(It->GetDefaultObject(false));
 		}
@@ -157,10 +165,11 @@ void APTSubsystem::TickLengthHolograms()
 			continue;
 		}
 		static const FFloatProperty* PathProp = FindFProperty<FFloatProperty>(AFGVehiclePathSegmentHologram::StaticClass(), TEXT("mMaxPathLength"));
+		static const FFloatProperty* RailProp = FindFProperty<FFloatProperty>(AFGRailroadTrackHologram::StaticClass(), TEXT("mMaxLength"));
 		const FFloatProperty* Prop = Hologram->IsA<AFGConveyorBeltHologram>() ? BeltProp : Hologram->IsA<AFGPipelineHologram>() ? PipeProp
-			: Hologram->IsA<AFGVehiclePathSegmentHologram>() ? PathProp : nullptr;
+			: Hologram->IsA<AFGVehiclePathSegmentHologram>() ? PathProp : Hologram->IsA<AFGRailroadTrackHologram>() ? RailProp : nullptr;
 		if (!Prop) continue;
-		const float Target = Prop == PathProp ? PathSegmentLength : UnlimitedLength;
+		const float Target = Prop == PathProp ? PathSegmentLength : Prop == RailProp ? RailSegmentLength : UnlimitedLength;
 		const float Current = Prop->GetPropertyValue_InContainer(Hologram);
 		if (Current >= Target) continue;
 		BeltLengthOriginal.Add(Hologram, Current);

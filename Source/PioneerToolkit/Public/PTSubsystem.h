@@ -181,8 +181,8 @@ public:
 	void SetHoverpackRange(bool bEnable);
 	bool GetBeltLengthUnlimited() const { return Settings.bBeltLengthUnlimited; }
 	void SetBeltLengthUnlimited(bool bEnable);
-	/** kinds of "Unlimited length": 0 belts, 1 pipes, 2 lifts, 3 power wires, 4 vehicle paths */
-	static constexpr int32 NumLengthTypes = 5;
+	/** kinds of "Unlimited length": 0 belts, 1 pipes, 2 lifts, 3 power wires, 4 vehicle paths, 5 railways */
+	static constexpr int32 NumLengthTypes = 6;
 	bool IsLengthTypeShown(int32 Type) const { return Settings.bLengthType[FMath::Clamp(Type, 0, NumLengthTypes - 1)]; }
 	/** main switch on and this kind checked */
 	bool IsLengthTypeOn(int32 Type) const { return Type >= 0 && Type < NumLengthTypes && Settings.bBeltLengthUnlimited && Settings.bLengthType[Type]; }

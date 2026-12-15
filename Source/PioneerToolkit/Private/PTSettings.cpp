@@ -244,9 +244,11 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("noAmmo"), bNoAmmo);
 	Root->TryGetBoolField(TEXT("sinkEverything"), bSinkEverything);
 	Root->TryGetBoolField(TEXT("beltLengthUnlimited"), bBeltLengthUnlimited);
-	for (int32 i = 0; i < 5; ++i) Root->TryGetBoolField(FString::Printf(TEXT("lengthType%d"), i), bLengthType[i]);
+	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(bLengthType); ++i) Root->TryGetBoolField(FString::Printf(TEXT("lengthType%d"), i), bLengthType[i]);
 	// never "unlimited length" with nothing in it (e.g. all turned off by hand in the file): all on again
-	if (!bLengthType[0] && !bLengthType[1] && !bLengthType[2] && !bLengthType[3] && !bLengthType[4]) for (bool& b : bLengthType) b = true;
+	bool bAnyLengthType = false;
+	for (bool b : bLengthType) bAnyLengthType |= b;
+	if (!bAnyLengthType) for (bool& b : bLengthType) b = true;
 	Root->TryGetBoolField(TEXT("stubbyLifts"), bStubbyLifts);
 	Root->TryGetBoolField(TEXT("vehicleCurveFullSpeed"), bVehicleCurveFullSpeed);
 	Root->TryGetBoolField(TEXT("vehicleSlopeFullSpeed"), bVehicleSlopeFullSpeed);
@@ -407,7 +409,7 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("noAmmo"), bNoAmmo);
 	Root->SetBoolField(TEXT("sinkEverything"), bSinkEverything);
 	Root->SetBoolField(TEXT("beltLengthUnlimited"), bBeltLengthUnlimited);
-	for (int32 i = 0; i < 5; ++i) Root->SetBoolField(FString::Printf(TEXT("lengthType%d"), i), bLengthType[i]);
+	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(bLengthType); ++i) Root->SetBoolField(FString::Printf(TEXT("lengthType%d"), i), bLengthType[i]);
 	Root->SetBoolField(TEXT("stubbyLifts"), bStubbyLifts);
 	Root->SetBoolField(TEXT("vehicleCurveFullSpeed"), bVehicleCurveFullSpeed);
 	Root->SetBoolField(TEXT("vehicleSlopeFullSpeed"), bVehicleSlopeFullSpeed);
