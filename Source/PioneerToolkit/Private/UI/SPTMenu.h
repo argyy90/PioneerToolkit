@@ -32,6 +32,9 @@ public:
 	void OnMenuHidden();
 	/** true when the item or research list changed size since the menu was built (e.g. built before the game was ready) */
 	bool IsStale() const;
+	/** teleports changed: stars and names are updated in place; bAllowRebuild = rows added / deleted are rebuilt
+	    (only from Tick, never inside a click on a row) */
+	void SyncTeleportList(bool bAllowRebuild);
 
 private:
 	// building blocks
@@ -142,6 +145,11 @@ private:
 	TArray<TSharedPtr<FSlateBrush>> ResourceBrushes;
 	void RebuildTeleportList();
 	TSharedPtr<class SVerticalBox> TeleportList;
+	/** ids the rows were made for, and the widgets that change without a rebuild */
+	TArray<int32> TeleportBuiltIds;
+	TMap<int32, TWeakPtr<class SImage>> TeleportStars;
+	TMap<int32, TWeakPtr<class SButton>> TeleportStarButtons;
+	TMap<int32, TWeakPtr<class SEditableTextBox>> TeleportNameBoxes;
 	int32 TeleportBuiltRevision = -1;
 	FString NewTeleportName;
 	TSharedPtr<class SEditableTextBox> NewTeleportBox;
@@ -172,6 +180,8 @@ private:
 	/** item grid: a tile view only makes the tiles that are on screen (not all ~200 at once) */
 	TSharedRef<SWidget> MakeItemTile(int32 Index);
 	TArray<TSharedPtr<int32>> ItemRows; // indices into the item list: favorites first, filtered by the search
+	/** one entry per item, kept so the tile view reuses its tiles when the order changes (favorite, search) */
+	TArray<TSharedPtr<int32>> ItemIndexPool;
 	TSharedPtr<STileView<TSharedPtr<int32>>> ItemGrid;
 	FString ItemGridFilter; // filter ItemRows was made with
 	bool bItemGridDirty = false;

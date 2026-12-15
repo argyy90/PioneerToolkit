@@ -1339,6 +1339,11 @@ void SPTMenu::RebuildTeleportList()
 	if (!S || !TeleportList.IsValid()) return;
 	TeleportBuiltRevision = S->GetTeleportRevision();
 	TeleportList->ClearChildren();
+	TeleportBuiltIds.Reset();
+	TeleportStars.Reset();
+	TeleportStarButtons.Reset();
+	TeleportNameBoxes.Reset();
+	for (const FPTTeleport& T : S->GetTeleports()) TeleportBuiltIds.Add(T.Id);
 
 	if (S->GetTeleports().Num() == 0)
 	{
@@ -1351,6 +1356,9 @@ void SPTMenu::RebuildTeleportList()
 		const int32 Id = T.Id;
 		const bool bFavorite = S->IsFavoriteTeleport(Id);
 		const FText Coords = FText::FromString(FString::Printf(TEXT("X %.0f   Y %.0f   Z %.0f"), T.Location.X / 100.0, T.Location.Y / 100.0, T.Location.Z / 100.0));
+		TSharedPtr<SImage> Star;
+		TSharedPtr<SButton> StarButton;
+		TSharedPtr<SEditableTextBox> NameBox;
 
 		TeleportList->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 		[
@@ -1363,13 +1371,13 @@ void SPTMenu::RebuildTeleportList()
 				// favorite star
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 				[
-					SNew(SButton)
+					SAssignNew(StarButton, SButton)
 					.ButtonStyle(&FlatButton())
 					.ContentPadding(FMargin(2.f))
 					.ToolTipText(bFavorite ? LOCTEXT("TpUnfavorite", "Remove from the teleport bar") : LOCTEXT("TpFavorite", "Add to the teleport bar"))
 					.OnClicked_Lambda([this, Id]() { if (APTSubsystem* Sx = Sub()) Sx->ToggleFavoriteTeleport(Id); return FReply::Handled(); })
 					[
-						SNew(SImage)
+						SAssignNew(Star, SImage)
 						.Image(Icon(bFavorite ? TEXT("star") : TEXT("star_outline")))
 						.DesiredSizeOverride(FVector2D(18.f, 18.f))
 						.ColorAndOpacity(FSlateColor(bFavorite ? FLinearColor(1.f, 0.78f, 0.15f) : FLinearColor(1.f, 1.f, 1.f, 0.6f)))
@@ -1378,7 +1386,7 @@ void SPTMenu::RebuildTeleportList()
 				// name (click to rename, Enter or click elsewhere saves)
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
 				[
-					SNew(SEditableTextBox)
+					SAssignNew(NameBox, SEditableTextBox)
 					.Text(FText::FromString(T.Name))
 					.Font(Font(10, true))
 					.BackgroundColor(FSlateColor(ControlBg))
@@ -1437,6 +1445,52 @@ void SPTMenu::RebuildTeleportList()
 				]
 			]
 		];
+		TeleportStars.Add(Id, Star);
+		TeleportStarButtons.Add(Id, StarButton);
+		TeleportNameBoxes.Add(Id, NameBox);
+	}
+}
+
+void SPTMenu::SyncTeleportList(bool bAllowRebuild)
+{
+	const APTSubsystem* S = Sub();
+	if (!S || !TeleportList.IsValid() || S->GetTeleportRevision() == TeleportBuiltRevision) return;
+	TArray<int32> Ids;
+	for (const FPTTeleport& T : S->GetTeleports()) Ids.Add(T.Id);
+	if (Ids != TeleportBuiltIds)
+	{
+		if (bAllowRebuild) RebuildTeleportList(); // a location was added or deleted
+		return;
+	}
+	// same rows: only favorites or names changed, no rebuild (that made the whole list flicker)
+	TeleportBuiltRevision = S->GetTeleportRevision();
+	for (const FPTTeleport& T : S->GetTeleports())
+	{
+		const bool bFavorite = S->IsFavoriteTeleport(T.Id);
+		if (const TWeakPtr<SImage>* Star = TeleportStars.Find(T.Id))
+		{
+			if (TSharedPtr<SImage> Image = Star->Pin())
+			{
+				Image->SetImage(Icon(bFavorite ? TEXT("star") : TEXT("star_outline")));
+				Image->SetColorAndOpacity(FSlateColor(bFavorite ? FLinearColor(1.f, 0.78f, 0.15f) : FLinearColor(1.f, 1.f, 1.f, 0.6f)));
+			}
+		}
+		if (const TWeakPtr<SButton>* Button = TeleportStarButtons.Find(T.Id))
+		{
+			if (TSharedPtr<SButton> B = Button->Pin())
+			{
+				B->SetToolTipText(bFavorite ? LOCTEXT("TpUnfavorite", "Remove from the teleport bar") : LOCTEXT("TpFavorite", "Add to the teleport bar"));
+			}
+		}
+		if (const TWeakPtr<SEditableTextBox>* Box = TeleportNameBoxes.Find(T.Id))
+		{
+			// renamed elsewhere (chat): show the new name, but never while the box is being typed in
+			TSharedPtr<SEditableTextBox> NameBox = Box->Pin();
+			if (NameBox.IsValid() && !NameBox->HasKeyboardFocus() && NameBox->GetText().ToString() != T.Name)
+			{
+				NameBox->SetText(FText::FromString(T.Name));
+			}
+		}
 	}
 }
 
@@ -1903,7 +1957,7 @@ void SPTMenu::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime
 	if (ActiveTab == 2) UpdateSchematicRows(); // research page: search typed, or something researched / unresearched
 	if (const APTSubsystem* S = Sub())
 	{
-		if (S->GetTeleportRevision() != TeleportBuiltRevision) RebuildTeleportList();
+		if (S->GetTeleportRevision() != TeleportBuiltRevision) SyncTeleportList(true);
 	}
 	if (PendingDeleteTeleport != -1 && FPlatformTime::Seconds() - PendingDeleteTime > 3.0) PendingDeleteTeleport = -1;
 	// switches changed from outside the menu (keys, favorites bar, the game) while it is open
@@ -1948,8 +2002,13 @@ void SPTMenu::RebuildItemGrid()
 		if (!S->IsFavoriteItem(List[i].ClassName) && Matches(i)) Order.Add(i);
 	}
 
+	if (ItemIndexPool.Num() != List.Num())
+	{
+		ItemIndexPool.Reset(List.Num());
+		for (int32 i = 0; i < List.Num(); ++i) ItemIndexPool.Add(MakeShared<int32>(i));
+	}
 	ItemRows.Reset(Order.Num());
-	for (const int32 Index : Order) ItemRows.Add(MakeShared<int32>(Index));
+	for (const int32 Index : Order) ItemRows.Add(ItemIndexPool[Index]);
 	ItemGrid->RequestListRefresh();
 }
 

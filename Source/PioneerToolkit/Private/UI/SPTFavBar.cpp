@@ -156,6 +156,13 @@ void SPTFloatingBar::Rebuild()
 		]);
 }
 
+void SPTFloatingBar::SyncNow()
+{
+	const FPTSettings* Set = GetSet();
+	if (!bBuilt || !Set || !(Set->*Bar.Visible)) return; // not shown yet: Tick builds it when it is
+	if (bBuiltVertical != IsVertical() || NeedsRebuild()) Rebuild();
+}
+
 void SPTFloatingBar::StopDragging()
 {
 	if (!bDragging) return;

@@ -576,6 +576,8 @@ private:
 	TSharedPtr<class SPTTeleportBar> TpBar;
 	TSharedPtr<SWidget> TpBarContainer;
 	TSharedPtr<class SPTFavBar> FavBar;
+	/** favorites / teleports changed: bars and the menu's teleport list update right away (no flicker) */
+	void SyncListWidgets();
 	TSharedPtr<SWidget> FavBarContainer;
 	TSharedPtr<class SPTFlyBar> FlyBar;
 	TSharedPtr<SWidget> FlyBarContainer;

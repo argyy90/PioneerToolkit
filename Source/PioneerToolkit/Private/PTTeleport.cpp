@@ -119,6 +119,7 @@ FText APTSubsystem::SaveCurrentLocation(const FString& InName)
 	T.Yaw = PC ? PC->GetControlRotation().Yaw : Player->GetActorRotation().Yaw;
 	Teleports.Add(T);
 	++TeleportRevision;
+	SyncListWidgets();
 	SaveTeleports();
 	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Saved_N", "Saved: {0}"), FText::FromString(T.Name));
 }
@@ -130,6 +131,7 @@ void APTSubsystem::RenameTeleport(int32 Id, const FString& NewName)
 	if (!T || Name.IsEmpty() || T->Name == Name) return;
 	T->Name = Name;
 	++TeleportRevision;
+	SyncListWidgets();
 	SaveTeleports();
 }
 
@@ -138,6 +140,7 @@ void APTSubsystem::DeleteTeleport(int32 Id)
 	Teleports.RemoveAll([Id](const FPTTeleport& E) { return E.Id == Id; });
 	FavoriteTeleports.Remove(Id);
 	++TeleportRevision;
+	SyncListWidgets();
 	SaveTeleports();
 }
 
@@ -145,6 +148,7 @@ void APTSubsystem::ToggleFavoriteTeleport(int32 Id)
 {
 	if (FavoriteTeleports.Remove(Id) == 0) FavoriteTeleports.Add(Id);
 	++TeleportRevision;
+	SyncListWidgets();
 	SaveTeleports();
 }
 

@@ -1874,6 +1874,14 @@ void APTSubsystem::ToggleFavoriteItem(const FString& ClassName)
 	if (Settings.FavoriteItems.Remove(ClassName) == 0) Settings.FavoriteItems.Add(ClassName);
 	++FavoritesRevision;
 	Settings.Save();
+	SyncListWidgets();
+}
+
+void APTSubsystem::SyncListWidgets()
+{
+	if (FavBar.IsValid()) FavBar->SyncNow();
+	if (TpBar.IsValid()) TpBar->SyncNow();
+	if (Menu.IsValid()) Menu->SyncTeleportList(false); // stars and names in place; added / deleted rows next frame
 }
 
 bool APTSubsystem::NodeKeyPressed(APlayerController* PC)

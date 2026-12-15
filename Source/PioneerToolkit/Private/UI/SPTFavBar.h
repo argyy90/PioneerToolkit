@@ -17,6 +17,9 @@ class SPTFloatingBar : public SCompoundWidget
 {
 public:
 	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
+	/** Rebuild now if the content changed (called by the subsystem right after a change, before Slate lays out the
+	    frame: a rebuild inside Tick happens while the frame is drawn and shows one frame of a half-built bar) */
+	void SyncNow();
 
 protected:
 	struct FBarSettings
