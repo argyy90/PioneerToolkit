@@ -3,7 +3,6 @@
 #include "PTLog.h"
 #include "Animation/AnimSequenceBase.h"
 #include "AkAudioEvent.h"
-#include "AkGameplayStatics.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
@@ -431,7 +430,7 @@ void SPTDoggo::PlayHello()
 {
 	bHelloPlayed = true;
 	// no actor: Wwise plays it as an ambient sound, the same from both sides (like a UI sound)
-	if (HelloSound.IsValid()) UAkGameplayStatics::PostEvent(HelloSound.Get(), nullptr, 0, FOnAkPostEventCallback());
+	if (HelloSound.IsValid() && !IsRunningDedicatedServer()) HelloSound->PostOnActor(nullptr, FOnAkPostEventCallback(), 0, false);
 }
 
 void SPTDoggo::StartPlaying()
