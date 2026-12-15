@@ -1276,77 +1276,134 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 			[this, Member]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().*Member : false; },
 			[this, Member](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().*Member = b; S->SaveSettings(); } });
 	};
-	auto SubTitle = [](const FText& Text)
+
+	// button at the right of a row (opens a side panel), same size as "Types" / "Filter" in the other cards
+	auto PanelButton = [this](const FText& Label, const FText& Tip, TFunction<void()> OnClick, TFunction<bool()> IsOn) -> TSharedRef<SWidget>
 	{
-		return SNew(STextBlock).Text(Text).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal));
-	};
-
-	// everything about flying in one card
-	TSharedPtr<SBorder> FlyEditBox;
-	TSharedPtr<STextBlock> FlyEditText;
-	TSharedRef<SWidget> Fly = MakeGroup(LOCTEXT("GrpFly", "Fly"),
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("Fly", "Fly"), PT_SUB_CALL(S->IsFlyEnabled(), false), PT_SUB_SET(SetFly), LOCTEXT("TipSetFly", "Fly freely (double-tap Space after landing)"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoClip", "No clip"), PT_SUB_CALL(S->IsNoClip(), false), PT_SUB_SET(SetNoClip), LOCTEXT("TipSetNoClip", "Fly through walls and terrain (only while flying)"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyHint", "Fly again: after landing, double-tap Space.\nNo clip: fly through walls and terrain. Only works while flying, on its own it does nothing (you would fall through the floor).\nKey: fly on / off can have its own key (Settings, Keys).\nChat: !fly, !fly on/off, !fly <s|m|f|vf>, !flyspeeds"))]
-
-		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 10.f, 0.f, 4.f)
+		TSharedPtr<SBorder> Box;
+		TSharedPtr<STextBlock> Text;
+		TSharedRef<SWidget> Result = SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
 		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[SubTitle(LOCTEXT("FlySpeed", "Fly speed"))]
-			+ SHorizontalBox::Slot().AutoWidth()
+			SAssignNew(Box, SBorder)
+			.BorderImage(White())
+			.Padding(1.f)
 			[
-				SNew(SBox).WidthOverride(64.f).HeightOverride(22.f)
+				SNew(SButton)
+				.ButtonStyle(&DarkButton())
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(4.f, 0.f))
+				.ToolTipText(Tip)
+				.OnClicked_Lambda([this, OnClick]() { OnClick(); RefreshStateVisuals(); return FReply::Handled(); })
 				[
-					SAssignNew(FlyEditBox, SBorder)
-					.BorderImage(White())
-					.Padding(1.f)
-					[
-						SNew(SButton)
-						.ButtonStyle(&DarkButton())
-						.HAlign(HAlign_Center)
-						.VAlign(VAlign_Center)
-						.ContentPadding(FMargin(4.f, 0.f))
-						.ToolTipText(LOCTEXT("FlySpeedEditTip", "Change the speed of each preset"))
-						.OnClicked_Lambda([this]() { const bool bOpen = !bFlySpeedPanelOpen; CloseSidePanels(); bFlySpeedPanelOpen = bOpen; CloseInfoPopup(); return FReply::Handled(); })
-						[
-							FitText(SAssignNew(FlyEditText, STextBlock).Text(LOCTEXT("FlySpeedEdit", "Edit")).Font(Font(10, true)))
-						]
-					]
+					FitText(SAssignNew(Text, STextBlock).Text(Label).Font(Font(10, true)))
 				]
 			]
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 4.f)[MakeFlyPresetRow()]
-		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
-		[
-			SNew(STextBlock)
-			.Font(Font(9))
-			.ColorAndOpacity(FSlateColor(TextDim))
-			.Text_Lambda([this]()
-			{
-				const APTSubsystem* S = Sub();
-				const FPTFlyPreset* P = S ? S->GetActiveFlyPreset() : nullptr;
-				if (!P) return FText::GetEmpty();
-				return FText::Format(LOCTEXT("FlySpeedInfo", "{0} m/s  ·  sprint {1} m/s"),
-					FText::AsNumber(FMath::RoundToInt(P->Speed)), FText::AsNumber(FMath::RoundToInt(P->Speed * P->SprintMultiplier)));
-			})
-		]
-
-		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 14.f, 0.f, 2.f)[SubTitle(LOCTEXT("FlyOnScreen", "On screen"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ShowFlyHud", "Show fly indicator"), PT_SUB_CALL(S->GetShowFlyHud(), false), PT_SUB_SET(SetShowFlyHud), LOCTEXT("TipSetShowFlyHud", "Fly state and speed at the left of the screen"))]
-
-		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 10.f, 0.f, 2.f)[SubTitle(LOCTEXT("GrpFlyBar", "Fly bar"))]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			SNew(SHorizontalBox)
+		];
+		AddAccentOnOff(Box, Text, IsOn);
+		return Result;
+	};
+	// "Fly speed" + Edit (like "Heal me" + Heal), the preset buttons and the speed of the active one, all at the text column
+	auto FlySpeedBlock = [this, PanelButton]() -> TSharedRef<SWidget>
+	{
+		return SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(21.f, 0.f, 8.f, 0.f)
+				[
+					FitText(SNew(STextBlock).Text(LOCTEXT("FlySpeed", "Fly speed")).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal)), HAlign_Left)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					PanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("FlySpeedEditTip", "Change the speed of each preset"),
+						[this]() { const bool bOpen = !bFlySpeedPanelOpen; CloseSidePanels(); bFlySpeedPanelOpen = bOpen; CloseInfoPopup(); },
+						[this]() { return bFlySpeedPanelOpen; })
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 4.f, 0.f, 4.f)[MakeFlyPresetRow()]
+			+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
+			[
+				SNew(STextBlock)
+				.Font(Font(9))
+				.ColorAndOpacity(FSlateColor(TextDim))
+				.Text_Lambda([this]()
+				{
+					const APTSubsystem* S = Sub();
+					const FPTFlyPreset* P = S ? S->GetActiveFlyPreset() : nullptr;
+					if (!P) return FText::GetEmpty();
+					return FText::Format(LOCTEXT("FlySpeedInfo", "{0} m/s  ·  sprint {1} m/s"),
+						FText::AsNumber(FMath::RoundToInt(P->Speed)), FText::AsNumber(FMath::RoundToInt(P->Speed * P->SprintMultiplier)));
+				})
+			];
+	};
+	auto FlyToggle = [this]() { return MakeToggle(LOCTEXT("Fly", "Fly"), PT_SUB_CALL(S->IsFlyEnabled(), false), PT_SUB_SET(SetFly), LOCTEXT("TipSetFly", "Fly freely (double-tap Space after landing)")); };
+	auto NoClipToggle = [this]() { return MakeToggle(LOCTEXT("NoClip", "No clip"), PT_SUB_CALL(S->IsNoClip(), false), PT_SUB_SET(SetNoClip), LOCTEXT("TipSetNoClip", "Fly through walls and terrain (only while flying)")); };
+	auto FlyHudToggle = [this]() { return MakeToggle(LOCTEXT("ShowFlyHud", "Show fly indicator"), PT_SUB_CALL(S->GetShowFlyHud(), false), PT_SUB_SET(SetShowFlyHud), LOCTEXT("TipSetShowFlyHud", "Fly state and speed at the left of the screen")); };
+	auto FlyBarToggles = [this, MakeFlyBarToggle]() -> TSharedRef<SWidget>
+	{
+		return SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarShow", "Show"), &FPTSettings::bFlyBarVisible)]
 			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarLock", "Lock"), &FPTSettings::bFlyBarLocked)]
-			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarVertical", "Vertical"), &FPTSettings::bFlyBarVertical)]
-		]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarVertical", "Vertical"), &FPTSettings::bFlyBarVertical)];
+	};
+
+	// Fly: switches first, then the speed (same order as the other cards: switches, then rows with a button)
+	TSharedRef<SWidget> Fly = MakeGroup(LOCTEXT("GrpFly", "Fly"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[FlyToggle()]
+		+ SVerticalBox::Slot().AutoHeight()[NoClipToggle()]
+		+ SVerticalBox::Slot().AutoHeight()[FlyHudToggle()]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[FlySpeedBlock()]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyHint", "Fly again: after landing, double-tap Space.\nNo clip: fly through walls and terrain. Only works while flying, on its own it does nothing (you would fall through the floor).\nKey: fly on / off can have its own key (Settings, Keys).\nChat: !fly, !fly on/off, !fly <s|m|f|vf>, !flyspeeds"))]);
+
+	// Fly bar: its own card, built like "Teleport bar"
+	TSharedRef<SWidget> FlyBar = MakeGroup(LOCTEXT("GrpFlyBar", "Fly bar"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[FlyBarToggles()]
 		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::FlyBarWidth, &FPTSettings::FlyBarHeight)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyBarInfo", "Fly bar: fly on/off and speed buttons on screen.\nMove: drag it by the colored strip."))]);
 
-	AddAccentOnOff(FlyEditBox, FlyEditText, [this]() { return bFlySpeedPanelOpen; });
+	// ---- TEMP PREVIEW (layout choice): variants B and C, look only. Remove this block and PreviewRow below when decided.
+	TSharedRef<SWidget> PreviewB = MakeGroup(FText::FromString(TEXT("Fly  (B: side panel)")),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[FlyToggle()]
+		+ SVerticalBox::Slot().AutoHeight()[NoClipToggle()]
+		+ SVerticalBox::Slot().AutoHeight()[FlyHudToggle()]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				MakeFlyBarToggle(FText::FromString(TEXT("Show fly bar")), &FPTSettings::bFlyBarVisible)
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				PanelButton(FText::FromString(TEXT("Bar")), FText::FromString(TEXT("Preview only: would open Lock, Vertical, Width, Height")), []() {}, []() { return false; })
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[FlySpeedBlock()]);
+	auto SubTitle = [](const FText& Text)
+	{
+		return SNew(STextBlock).Text(Text).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle));
+	};
+	TSharedRef<SWidget> PreviewC = MakeGroup(FText::FromString(TEXT("Fly  (C: one card, tidied)")),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[FlyToggle()]
+		+ SVerticalBox::Slot().AutoHeight()[NoClipToggle()]
+		+ SVerticalBox::Slot().AutoHeight()[FlyHudToggle()]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[FlySpeedBlock()]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 14.f, 0.f, 4.f)[SubTitle(LOCTEXT("GrpFlyBar", "Fly bar"))]
+		+ SVerticalBox::Slot().AutoHeight()[FlyBarToggles()]
+		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::FlyBarWidth, &FPTSettings::FlyBarHeight)]);
+	TSharedRef<SWidget> PreviewRow = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 24.f, 0.f, 8.f)
+		[
+			SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextDim))
+			.Text(FText::FromString(TEXT("Layout preview (temporary): A = Fly + Fly bar above (working), B and C below")))
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeTwoColumns(PreviewB, PreviewC)];
+	// ---- end TEMP PREVIEW
 
 	TSharedRef<SWidget> Player = MakeGroup(LOCTEXT("GrpPlayer", "Player"),
 		SNew(SVerticalBox)
@@ -1406,11 +1463,17 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("EnemyHealthInfo", "No ammo: rifle, rebar gun and nobelisk never run out.\nHealth bars: creatures within 120 m, pink = passive.\nFilter: which creatures, name and numbers."))]);
 
 
-	return MakeTwoColumns(
-		SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[Fly],
+	TSharedRef<SWidget> Columns = MakeTwoColumns(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Fly]
+		+ SVerticalBox::Slot().AutoHeight()[FlyBar],
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Player]
 		+ SVerticalBox::Slot().AutoHeight()[Combat]);
+	// TEMP PREVIEW: scroll box only for the preview row; when it goes, return Columns directly again
+	return SNew(SScrollBox)
+		+ SScrollBox::Slot()[Columns]
+		+ SScrollBox::Slot()[PreviewRow];
 }
 
 namespace

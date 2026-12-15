@@ -155,7 +155,6 @@
  "PioneerToolkit|FlyBarShow": "Show",
  "PioneerToolkit|FlyBarVertical": "Vertical",
  "PioneerToolkit|FlyHint": "Fly again: after landing, double-tap Space.\nNo clip: fly through walls and terrain. Only works while flying, on its own it does nothing (you would fall through the floor).\nKey: fly on / off can have its own key (Settings, Keys).\nChat: !fly, !fly on/off, !fly <s|m|f|vf>, !flyspeeds",
- "PioneerToolkit|FlyOnScreen": "On screen",
  "PioneerToolkit|FlyPresetFast": "fast",
  "PioneerToolkit|FlyPresetInsane": "insane",
  "PioneerToolkit|FlyPresetMedium": "medium",

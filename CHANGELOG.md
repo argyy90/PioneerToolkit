@@ -18,6 +18,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **Improvements**
 - Unlimited length: shorter switch name and short, clear descriptions in its Types panel and info text
+- Fly card: tidier layout, all switches first, then the fly speed with a normal-sized Edit button; the fly bar settings are now in their own Fly bar card (like the Teleport bar)
 
 **Bug fixes**
 - Vehicle paths longer than 100 m (Unlimited length): the hologram no longer turns red just because of its length; real problems (too sharp curves, no floor, obstacles) still show red
