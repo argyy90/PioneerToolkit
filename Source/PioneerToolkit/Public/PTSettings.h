@@ -83,6 +83,8 @@ struct FPTSettings
 	bool bSinkEverything = false;
 	/** conveyor belts without the 56 m limit */
 	bool bBeltLengthUnlimited = false;
+	/** kinds raised by bBeltLengthUnlimited: [0] belts, [1] pipes, [2] lifts, [3] power wires, [4] vehicle paths; at least one stays on */
+	bool bLengthType[5] = { true, true, true, true, true };
 	/** conveyor lifts can be as short as between two stacked splitters, everywhere */
 	bool bStubbyLifts = false;
 	/** Vehicles card: full speed in curves / uphill for trucks, tractors, explorers (autopilot) and for trains */

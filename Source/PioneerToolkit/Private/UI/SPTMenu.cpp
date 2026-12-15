@@ -223,6 +223,20 @@ void SPTMenu::Construct(const FArguments& InArgs)
 				MakeFavoritesPanel()
 			]
 		]
+		// unlimited length kinds (Factory page), same place
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBox)
+			.WidthOverride(270.f)
+			.HeightOverride(660.f)
+			.Visibility_Lambda([this]() { return bLengthPanelOpen && ActiveTab == 1 ? EVisibility::Visible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(450.f + 8.f + 135.f, 0.f))); })
+			[
+				MakeLengthPanel()
+			]
+		]
 		// time bar values (Display page), same place
 		+ SOverlay::Slot()
 		.HAlign(HAlign_Center)
@@ -2036,12 +2050,49 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 
 TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 {
+	TSharedPtr<SBorder> LengthTypesBox;
+	TSharedPtr<STextBlock> LengthTypesText;
 	TSharedRef<SWidget> Building = MakeGroup(LOCTEXT("GrpBuilding", "Building"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoCost", "No cost"), PT_SUB_CALL(S->GetNoCost(), false), PT_SUB_SET(SetNoCost), LOCTEXT("TipSetNoCost", "Build and craft without materials"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("BeltUnlimited", "Unlimited length (belts, pipes, lifts, wires, paths)"), PT_SUB_CALL(S->GetBeltLengthUnlimited(), false), PT_SUB_SET(SetBeltLengthUnlimited), LOCTEXT("TipSetBeltLengthUnlimited", "No length limit for belts, pipes and power wires, no height limit for lifts"))]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				MakeToggle(LOCTEXT("BeltUnlimited", "Unlimited length (belts, pipes, lifts, wires, paths)"), PT_SUB_CALL(S->GetBeltLengthUnlimited(), false), PT_SUB_SET(SetBeltLengthUnlimited), LOCTEXT("TipSetBeltLengthUnlimited", "No length limit for belts, pipes and power wires, no height limit for lifts"))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				[
+					SAssignNew(LengthTypesBox, SBorder)
+					.BorderImage(White())
+					.Padding(1.f)
+					[
+						SNew(SButton)
+						.ButtonStyle(&DarkButton())
+						.HAlign(HAlign_Center)
+						.VAlign(VAlign_Center)
+						.ContentPadding(0.f)
+						.ToolTipText(LOCTEXT("TipLengthTypes", "Choose which ones get unlimited length"))
+						.OnClicked_Lambda([this]()
+						{
+							const bool bOpen = !bLengthPanelOpen; CloseSidePanels(); bLengthPanelOpen = bOpen; CloseInfoPopup();
+							RefreshStateVisuals();
+							return FReply::Handled();
+						})
+						[
+							SAssignNew(LengthTypesText, STextBlock).Text(LOCTEXT("LengthTypes", "Types")).Font(Font(10, true))
+						]
+					]
+				]
+			]
+		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("StubbyLifts", "Stubby lifts"), PT_SUB_CALL(S->GetStubbyLifts(), false), PT_SUB_SET(SetStubbyLifts), LOCTEXT("TipSetStubbyLifts", "Conveyor lifts can be as short as between two stacked splitters, everywhere"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("BuildingInfo", "No cost: build without materials.\nUnlimited length: belts and pipes longer than 56 m, lifts higher than 48 m, power wires without their length limit (poles and power towers), vehicle path segments up to 1 km instead of 100 m.\nStubby lifts: lifts as short as the game allows between two stacked splitters, everywhere."))]);
+
+	AddAccentOnOff(LengthTypesBox, LengthTypesText, [this]() { return bLengthPanelOpen; });
 
 	TSharedRef<SWidget> Production = MakeGroup(LOCTEXT("GrpProduction", "Production"),
 		SNew(SVerticalBox)
@@ -3081,18 +3132,18 @@ TSharedRef<SWidget> SPTMenu::MakeCollectibleFilterPanel()
 	];
 }
 
-TSharedRef<SWidget> SPTMenu::MakeTimeBarPartRow(int32 Part, const FText& Name, const FText& Desc)
+TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& Desc, TFunction<bool()> IsOn, TFunction<bool()> IsLast, TFunction<void()> Toggle)
 {
-	// check box row like the collectible filter; colors only change through RefreshStateVisuals
+	// check box row like the collectible filter; colors only change through RefreshStateVisuals.
+	// IsLast: the only one still checked, it can not be unchecked (Toggle refuses it) and shows "last one"
 	TSharedPtr<SBorder> Box;
 	TSharedPtr<STextBlock> NameText, LockedText;
 	TSharedRef<SWidget> Row = SNew(SButton)
 		.ButtonStyle(&FlatButton())
 		.ContentPadding(0.f)
-		.OnClicked_Lambda([this, Part]()
+		.OnClicked_Lambda([this, Toggle]()
 		{
-			// the last value still shown stays on: SetTimeBarPartShown refuses to hide it
-			if (APTSubsystem* Sx = Sub()) Sx->SetTimeBarPartShown(Part, !Sx->IsTimeBarPartShown(Part));
+			Toggle();
 			RefreshStateVisuals();
 			return FReply::Handled();
 		})
@@ -3140,19 +3191,82 @@ TSharedRef<SWidget> SPTMenu::MakeTimeBarPartRow(int32 Part, const FText& Name, c
 	TWeakPtr<SBorder> WeakBox = Box;
 	TWeakPtr<STextBlock> WeakName = NameText;
 	TWeakPtr<STextBlock> WeakLocked = LockedText;
-	AddStateVisual([this, Part]() { const APTSubsystem* Sx = Sub(); return !Sx || Sx->IsTimeBarPartShown(Part); },
+	AddStateVisual(MoveTemp(IsOn),
 		[WeakBox, WeakName](bool bOn, const FLinearColor& Accent)
 		{
 			if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
 			if (TSharedPtr<STextBlock> T = WeakName.Pin()) T->SetColorAndOpacity(FSlateColor(bOn ? TextTitle : TextDim));
 		});
 	// "last one": this is the only value left, it can not be unchecked (Hidden keeps the row layout as it is)
-	AddStateVisual([this, Part]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsTimeBarPartShown(Part) && Sx->GetTimeBarPartCount() <= 1; },
+	AddStateVisual(MoveTemp(IsLast),
 		[WeakLocked](bool bOn, const FLinearColor&)
 		{
 			if (TSharedPtr<STextBlock> T = WeakLocked.Pin()) T->SetVisibility(bOn ? EVisibility::Visible : EVisibility::Hidden);
 		});
 	return Row;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeTimeBarPartRow(int32 Part, const FText& Name, const FText& Desc)
+{
+	return MakeLockedCheckRow(Name, Desc,
+		[this, Part]() { const APTSubsystem* Sx = Sub(); return !Sx || Sx->IsTimeBarPartShown(Part); },
+		[this, Part]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsTimeBarPartShown(Part) && Sx->GetTimeBarPartCount() <= 1; },
+		// the last value still shown stays on: SetTimeBarPartShown refuses to hide it
+		[this, Part]() { if (APTSubsystem* Sx = Sub()) Sx->SetTimeBarPartShown(Part, !Sx->IsTimeBarPartShown(Part)); });
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLengthTypeRow(int32 Type, const FText& Name, const FText& Desc)
+{
+	return MakeLockedCheckRow(Name, Desc,
+		[this, Type]() { const APTSubsystem* Sx = Sub(); return !Sx || Sx->IsLengthTypeShown(Type); },
+		[this, Type]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsLengthTypeShown(Type) && Sx->GetLengthTypeCount() <= 1; },
+		[this, Type]() { if (APTSubsystem* Sx = Sub()) Sx->SetLengthTypeShown(Type, !Sx->IsLengthTypeShown(Type)); });
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLengthPanel()
+{
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[
+					SNew(STextBlock).Text(LOCTEXT("LengthPanelTitle", "Unlimited length")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					MakeInfoButton(LOCTEXT("LengthPanelTitle", "Unlimited length"), LOCTEXT("LengthPanelInfo", "Checked: these get no length limit while \"Unlimited length\" is on. Unchecked ones keep the normal limit of the game.\nAt least one always stays checked."))
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f)
+				[
+					SNew(SSpacer)
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SButton)
+					.ButtonStyle(&FlatButton())
+					.ToolTipText(LOCTEXT("ResFilterClose", "Close"))
+					.OnClicked_Lambda([this]() { bLengthPanelOpen = false; CloseInfoPopup(); RefreshStateVisuals(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+					]
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)[MakeLengthTypeRow(0, LOCTEXT("LengthBelts", "Belts"), LOCTEXT("LengthBeltsDesc", "Longer than 56 m"))]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)[MakeLengthTypeRow(1, LOCTEXT("LengthPipes", "Pipes"), LOCTEXT("LengthPipesDesc", "Longer than 56 m"))]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)[MakeLengthTypeRow(2, LOCTEXT("LengthLifts", "Conveyor lifts"), LOCTEXT("LengthLiftsDesc", "Higher than 48 m"))]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)[MakeLengthTypeRow(3, LOCTEXT("LengthWires", "Power wires"), LOCTEXT("LengthWiresDesc", "No length limit (poles and power towers)"))]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 2.f)[MakeLengthTypeRow(4, LOCTEXT("LengthPaths", "Vehicle paths"), LOCTEXT("LengthPathsDesc", "Segments up to 1 km instead of 100 m"))]
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+			[
+				MakeNote(LOCTEXT("LengthNote", "At least one always stays checked, so \"Unlimited length\" always does something."))
+			]
+		]
+	];
 }
 
 TSharedRef<SWidget> SPTMenu::MakeTimeBarPanel()
@@ -3218,6 +3332,7 @@ void SPTMenu::CloseSidePanels()
 	bFlySpeedPanelOpen = false;
 	bFavoritesPanelOpen = false;
 	bTimeBarPanelOpen = false;
+	bLengthPanelOpen = false;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeLanguageButton()

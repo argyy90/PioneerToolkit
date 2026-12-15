@@ -181,6 +181,14 @@ public:
 	void SetHoverpackRange(bool bEnable);
 	bool GetBeltLengthUnlimited() const { return Settings.bBeltLengthUnlimited; }
 	void SetBeltLengthUnlimited(bool bEnable);
+	/** kinds of "Unlimited length": 0 belts, 1 pipes, 2 lifts, 3 power wires, 4 vehicle paths */
+	static constexpr int32 NumLengthTypes = 5;
+	bool IsLengthTypeShown(int32 Type) const { return Settings.bLengthType[FMath::Clamp(Type, 0, NumLengthTypes - 1)]; }
+	/** main switch on and this kind checked */
+	bool IsLengthTypeOn(int32 Type) const { return Type >= 0 && Type < NumLengthTypes && Settings.bBeltLengthUnlimited && Settings.bLengthType[Type]; }
+	int32 GetLengthTypeCount() const { int32 N = 0; for (int32 i = 0; i < NumLengthTypes; ++i) N += Settings.bLengthType[i] ? 1 : 0; return N; }
+	/** the only kind still checked can not be unchecked; returns false then */
+	bool SetLengthTypeShown(int32 Type, bool bShown);
 	bool GetStubbyLifts() const { return Settings.bStubbyLifts; }
 	void SetStubbyLifts(bool bEnable);
 	/** Vehicles card: 0 vehicle curves, 1 vehicle uphill, 2 train curves, 3 train uphill */

@@ -141,6 +141,12 @@ private:
 	    Built once; check boxes follow the settings through RefreshStateVisuals (no rebuild). */
 	TSharedRef<SWidget> MakeTimeBarPanel();
 	TSharedRef<SWidget> MakeTimeBarPartRow(int32 Part, const FText& Name, const FText& Desc);
+	/** check box row of the side panels where the last checked one can not be unchecked (time bar, unlimited length) */
+	TSharedRef<SWidget> MakeLockedCheckRow(const FText& Name, const FText& Desc, TFunction<bool()> IsOn, TFunction<bool()> IsLast, TFunction<void()> Toggle);
+	/** unlimited length (Factory page): belts, pipes, lifts, power wires, vehicle paths one by one, at least one stays on */
+	TSharedRef<SWidget> MakeLengthPanel();
+	TSharedRef<SWidget> MakeLengthTypeRow(int32 Type, const FText& Name, const FText& Desc);
+	bool bLengthPanelOpen = false;
 	bool bTimeBarPanelOpen = false;
 	/** creature filter (health bars): enemies or passive creatures */
 	TSharedRef<SWidget> MakeCreatureFilterPanel(bool bPassive);

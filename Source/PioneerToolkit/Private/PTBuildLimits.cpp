@@ -1,5 +1,6 @@
 // "Length unlimited": belts and pipes are limited to 56 m (mMaxSplineLength of their hologram), conveyor lifts to
-// 48 m (mMaximumHeight of the lift hologram, set when it is made). While on, all of them are raised.
+// 48 m (mMaximumHeight of the lift hologram, set when it is made). While on, the kinds checked in the menu panel
+// (belts, pipes, lifts, power wires, vehicle paths; at least one) are raised, the others keep the game's limit.
 
 #include "PTSubsystem.h"
 #include "PTPerf.h"
@@ -32,7 +33,32 @@ void APTSubsystem::SetBeltLengthUnlimited(bool bEnable)
 	Settings.bBeltLengthUnlimited = bEnable;
 	Settings.Save();
 	ApplyBeltLength();
-	if (bEnable) MarkCheck(PathSplitCheckFrame); // long vehicle paths that are already there
+	if (bEnable && IsLengthTypeOn(4)) MarkCheck(PathSplitCheckFrame); // long vehicle paths that are already there
+}
+
+bool APTSubsystem::SetLengthTypeShown(int32 Type, bool bShown)
+{
+	Type = FMath::Clamp(Type, 0, NumLengthTypes - 1);
+	if (!bShown && Settings.bLengthType[Type] && GetLengthTypeCount() <= 1) return false; // the last one stays on
+	Settings.bLengthType[Type] = bShown;
+	Settings.Save();
+	ApplyBeltLength(); // gives the turned off kind its normal limit back, raises the turned on one
+	if (bShown && Type == 4 && Settings.bBeltLengthUnlimited) MarkCheck(PathSplitCheckFrame);
+	return true;
+}
+
+namespace
+{
+	/** kind of a raised object: 0 belt, 1 pipe, 2 lift, 4 vehicle path (3 = power wires, kept apart), -1 other */
+	int32 LengthKindOf(const UObject* Object)
+	{
+		if (!Object) return -1;
+		if (Object->IsA<AFGConveyorLiftHologram>()) return 2;
+		if (Object->IsA<AFGConveyorBeltHologram>()) return 0;
+		if (Object->IsA<AFGPipelineHologram>()) return 1;
+		if (Object->IsA<AFGVehiclePathSegmentHologram>()) return 4;
+		return -1;
+	}
 }
 
 void APTSubsystem::ApplyBeltLength()
@@ -49,7 +75,8 @@ void APTSubsystem::ApplyBeltLength()
 		return nullptr;
 	};
 
-	if (!Settings.bBeltLengthUnlimited)
+	// normal limits back for every kind that is off now (all of them when the main switch is off)
+	if (!IsLengthTypeOn(3))
 	{
 		for (const TPair<TWeakObjectPtr<UClass>, FVector2f>& Pair : WireLengthOriginal)
 		{
@@ -60,21 +87,23 @@ void APTSubsystem::ApplyBeltLength()
 			}
 		}
 		WireLengthOriginal.Reset();
-		for (const TPair<TWeakObjectPtr<UObject>, float>& Pair : BeltLengthOriginal)
-		{
-			UObject* Object = Pair.Key.Get();
-			if (!Object) continue;
-			if (AFGConveyorLiftHologram* Lift = Cast<AFGConveyorLiftHologram>(Object)) FPTGameAccess::SetLiftMaxHeight(Lift, Pair.Value);
-			else if (const FFloatProperty* Prop = PropFor(Object)) Prop->SetPropertyValue_InContainer(Object, Pair.Value);
-		}
-		BeltLengthOriginal.Reset();
-		return;
 	}
+	for (auto It = BeltLengthOriginal.CreateIterator(); It; ++It)
+	{
+		UObject* Object = It->Key.Get();
+		if (!Object) { It.RemoveCurrent(); continue; }
+		const int32 Kind = LengthKindOf(Object);
+		if (Kind >= 0 && IsLengthTypeOn(Kind)) continue;
+		if (AFGConveyorLiftHologram* Lift = Cast<AFGConveyorLiftHologram>(Object)) FPTGameAccess::SetLiftMaxHeight(Lift, It->Value);
+		else if (const FFloatProperty* Prop = PropFor(Object)) Prop->SetPropertyValue_InContainer(Object, It->Value);
+		It.RemoveCurrent();
+	}
+	if (!Settings.bBeltLengthUnlimited) return;
 
 	auto Raise = [this, &PropFor](UObject* Object)
 	{
 		const FFloatProperty* Prop = Object ? PropFor(Object) : nullptr;
-		if (!Prop || BeltLengthOriginal.Contains(Object)) return;
+		if (!Prop || !IsLengthTypeOn(LengthKindOf(Object)) || BeltLengthOriginal.Contains(Object)) return;
 		const float Target = Prop == PathProp ? PathSegmentLength : UnlimitedLength;
 		const float Current = Prop->GetPropertyValue_InContainer(Object);
 		if (Current >= Target) return;
@@ -83,15 +112,19 @@ void APTSubsystem::ApplyBeltLength()
 	};
 	// class defaults: every new belt / pipe hologram; power wires (the wire hologram takes its limits from the
 	// wire buildable's defaults: normal poles and power towers)
+	const bool bWires = IsLengthTypeOn(3);
 	for (TObjectIterator<UClass> It; It; ++It)
 	{
-		if (It->IsChildOf(AFGBuildableWire::StaticClass()) && !It->HasAnyClassFlags(CLASS_Abstract) && !WireLengthOriginal.Contains(*It))
+		if (It->IsChildOf(AFGBuildableWire::StaticClass()))
 		{
-			if (AFGBuildableWire* Wire = Cast<AFGBuildableWire>(It->GetDefaultObject()))
+			if (bWires && !It->HasAnyClassFlags(CLASS_Abstract) && !WireLengthOriginal.Contains(*It))
 			{
-				WireLengthOriginal.Add(*It, FVector2f(Wire->mMaxLength, Wire->mMaxPowerTowerLength));
-				Wire->mMaxLength = UnlimitedLength;
-				Wire->mMaxPowerTowerLength = UnlimitedLength;
+				if (AFGBuildableWire* Wire = Cast<AFGBuildableWire>(It->GetDefaultObject()))
+				{
+					WireLengthOriginal.Add(*It, FVector2f(Wire->mMaxLength, Wire->mMaxPowerTowerLength));
+					Wire->mMaxLength = UnlimitedLength;
+					Wire->mMaxPowerTowerLength = UnlimitedLength;
+				}
 			}
 			continue;
 		}
@@ -116,6 +149,8 @@ void APTSubsystem::TickLengthHolograms()
 	{
 		AFGHologram* Hologram = *It;
 		if (!IsValid(Hologram) || BeltLengthOriginal.Contains(Hologram)) continue;
+		const int32 Kind = LengthKindOf(Hologram);
+		if (Kind < 0 || !IsLengthTypeOn(Kind)) continue; // turned off in the "Unlimited length" panel
 		if (AFGConveyorLiftHologram* Lift = Cast<AFGConveyorLiftHologram>(Hologram))
 		{
 			BeltLengthOriginal.Add(Lift, FPTGameAccess::SetLiftMaxHeight(Lift, UnlimitedLength));

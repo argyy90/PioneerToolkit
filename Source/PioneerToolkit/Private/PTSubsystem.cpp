@@ -451,7 +451,7 @@ void APTSubsystem::RunEventChecks(float RealDelta)
 		if (PathSplitTimer <= 0.f && IsCheckDue(PathSplitCheckFrame))
 		{
 			PathSplitTimer = 0.5f;
-			if (Settings.bBeltLengthUnlimited && TickLongPathSplit()) MarkCheck(PathSplitCheckFrame);
+			if (IsLengthTypeOn(4) && TickLongPathSplit()) MarkCheck(PathSplitCheckFrame);
 		}
 	}
 }
