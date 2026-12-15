@@ -311,7 +311,27 @@ void FPTGameAccess::InstallLongPathHologramHook()
 
 void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
 {
+	// diagnosis (15.12.2026, piece check did not turn the long path blue): one line per change, at most 80
+	static int32 DiagLines = 0;
+	static FString DiagLast;
+	auto Diag = [](const FString& Line)
+	{
+		if (DiagLines >= 80 || Line == DiagLast) return;
+		DiagLast = Line;
+		++DiagLines;
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Path check: %s"), *Line);
+	};
 	const float NormalMax = GPTLongPathNormalMax;
+	if (Self && Self->mPathSplineComponent && Self->mPathSplineComponent->GetSplineLength() > 9000.f)
+	{
+		const USplineComponent* S = Self->mPathSplineComponent;
+		const float L = S->GetSplineLength();
+		FString Zs;
+		for (float D = 0.f; D <= L; D += 2000.f) Zs += FString::Printf(TEXT("%.0f "), S->GetLocationAtDistanceAlongSpline(D, ESplineCoordinateSpace::World).Z);
+		Diag(FString::Printf(TEXT("%.0f m, normal max %.0f m, result %d at %.0f m, preset %s, %d spline points, height every 20 m: %s"),
+			L / 100.f, NormalMax / 100.f, (int32)Self->mCurrentPathValidationInfo.Result, Self->mCurrentPathValidationInfo.SplineValidationFailDistance / 100.f,
+			*GetNameSafe(Self->mCurrentPathValidationVehicleClass), S->GetNumberOfSplinePoints(), *Zs));
+	}
 	if (!Self || NormalMax <= 100.f) return;
 	FVehiclePathValidationInfo& Info = Self->mCurrentPathValidationInfo;
 	if (Info.Result == EVehiclePathValidationResult::Valid || Info.Result == EVehiclePathValidationResult::InvalidShape) return;
@@ -358,6 +378,8 @@ void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
 			}
 			Part->SetSplinePoints(Points, ESplineCoordinateSpace::World, true);
 			const FVehiclePathValidationInfo PartInfo = UFGVehiclePathValidation::ValidateVehiclePathSegment(Part, Preset->mPathValidationConfig, 0.f);
+			Diag(FString::Printf(TEXT("piece %d/%d (%.0f-%.0f m, %d points, part length %.0f m): result %d at %.0f m"), i + 1, Pieces, From / 100.f, To / 100.f,
+				Points.Num(), Part->GetSplineLength() / 100.f, (int32)PartInfo.Result, PartInfo.SplineValidationFailDistance / 100.f));
 			if (PartInfo.Result != EVehiclePathValidationResult::Valid) bValid = false;
 			Virtual += PartInfo.VirtualPathLength;
 		}
@@ -365,6 +387,7 @@ void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
 		LastStart = Start; LastEnd = End; LastLength = Length; LastPreset = Preset; bLastValid = bValid; LastVirtual = Virtual;
 	}
 	if (!bValid) return; // a real problem in one of the pieces: stays red
+	Diag(FString::Printf(TEXT("%.0f m: all pieces valid, shown as valid"), Length / 100.f));
 
 	// every piece is fine: no vehicle check complaint (other disqualifiers, e.g. "too long", stay)
 	Info.Result = EVehiclePathValidationResult::Valid;
