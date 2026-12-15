@@ -378,8 +378,6 @@ public:
 
 	/** Game windows of one kind (0 = MAM node info, 1 = HUB) currently alive */
 	const TArray<TWeakObjectPtr<class UUserWidget>>& GetGameUIWidgets(bool bHub) const { return GameUIWidgets[bHub ? 1 : 0]; }
-	/** Writes the widget tree of a game window to the log once (to find places for our buttons) */
-	void DumpGameUIOnce(class UUserWidget* Widget);
 	/** MAM node info: our unlock button sits inside the game's box (between the costs and "missing materials") */
 	bool HasMamButtonInjected(class UUserWidget* NodeInfo) const;
 
@@ -745,7 +743,6 @@ private:
 	float GameUITimer = 0.f;
 	bool bGameUIClassesLoaded = false;
 	TArray<TWeakObjectPtr<class UUserWidget>> GameUIWidgets[2];
-	TSet<FName> DumpedGameUIClasses;
 	TMap<TWeakObjectPtr<class UUserWidget>, TWeakObjectPtr<class UWidget>> MamInjected;
 	TSet<TWeakObjectPtr<class UUserWidget>> MamInjectFailed;
 	void InjectMamButton(class UUserWidget* NodeInfo);

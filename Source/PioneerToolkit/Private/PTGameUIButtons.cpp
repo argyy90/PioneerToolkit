@@ -2,8 +2,6 @@
 // on top of the game UI, next to those windows, so the game's own layout is never changed.
 
 #include "PTSubsystem.h"
-#include "Misc/CommandLine.h"
-#include "Misc/Parse.h"
 #include "PTPerf.h"
 #include "PTLog.h"
 
@@ -25,28 +23,6 @@ namespace
 {
 	const TCHAR* MamNodeInfoPath = TEXT("/Game/FactoryGame/Interface/UI/InGame/MAMTree/Widget_MAMTree_NodeInfo.Widget_MAMTree_NodeInfo_C");
 	const TCHAR* HubWidgetPath = TEXT("/Game/FactoryGame/Buildable/Factory/TradingPost/UI/BPW_Hub.BPW_Hub_C");
-
-	void DumpWidget(UWidget* Widget, int32 Depth, int32& Lines)
-	{
-		if (!Widget || Depth > 30 || Lines > 600) return;
-		++Lines;
-		const TSharedPtr<SWidget> Slate = Widget->GetCachedWidget();
-		const FVector2D Size = Slate.IsValid() ? FVector2D(Slate->GetCachedGeometry().GetLocalSize()) : FVector2D::ZeroVector;
-		UE_LOG(LogPioneerToolkit, Display, TEXT("[UI] %s%s '%s' vis=%d var=%d size=%.0fx%.0f slot=%s"),
-			*FString::ChrN(Depth * 2, TEXT(' ')), *Widget->GetClass()->GetName(), *Widget->GetName(),
-			(int32)Widget->GetVisibility(), Widget->bIsVariable ? 1 : 0, Size.X, Size.Y,
-			Widget->Slot ? *Widget->Slot->GetClass()->GetName() : TEXT("-"));
-
-		if (UUserWidget* User = Cast<UUserWidget>(Widget))
-		{
-			if (Depth > 0 && User->WidgetTree) DumpWidget(User->WidgetTree->RootWidget, Depth + 1, Lines);
-			return;
-		}
-		if (UPanelWidget* Panel = Cast<UPanelWidget>(Widget))
-		{
-			for (int32 i = 0; i < Panel->GetChildrenCount(); ++i) DumpWidget(Panel->GetChildAt(i), Depth + 1, Lines);
-		}
-	}
 }
 
 namespace
@@ -160,17 +136,6 @@ void APTSubsystem::InjectMamButton(UUserWidget* NodeInfo)
 	UE_LOG(LogPioneerToolkit, Display, TEXT("MAM: button placed inside the node info box (slot %d)"), Index);
 }
 
-void APTSubsystem::DumpGameUIOnce(UUserWidget* Widget)
-{
-	// development help: the widget tree of a game window in the log, only with -PioneerToolkitDumpUI on the command line
-	static const bool bDump = FParse::Param(FCommandLine::Get(), TEXT("PioneerToolkitDumpUI"));
-	if (!bDump || !Widget || DumpedGameUIClasses.Contains(Widget->GetClass()->GetFName())) return;
-	DumpedGameUIClasses.Add(Widget->GetClass()->GetFName());
-	UE_LOG(LogPioneerToolkit, Display, TEXT("[UI] ---- widget tree of %s ----"), *Widget->GetClass()->GetName());
-	int32 Lines = 0;
-	if (Widget->WidgetTree) DumpWidget(Widget->WidgetTree->RootWidget, 1, Lines);
-}
-
 void APTSubsystem::TickGameUIButtons()
 {
 	PTPerf::FScope PerfScope(PTPerf::GameUIButtons);
@@ -186,7 +151,6 @@ void APTSubsystem::TickGameUIButtons()
 	for (int32 Kind = 0; Kind < 2; ++Kind)
 	{
 		UClass* Class = Kind == 1 ? HubWidgetClass.Get() : MamNodeInfoClass.Get();
-		const int32 Before = GameUIWidgets[Kind].Num();
 		GameUIWidgets[Kind].Reset();
 		if (!Class) continue;
 
@@ -198,12 +162,7 @@ void APTSubsystem::TickGameUIButtons()
 			if (!Widget || Widget->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) || Widget->GetWorld() != GetWorld()) continue;
 			if (!Widget->GetCachedWidget().IsValid()) continue;
 			GameUIWidgets[Kind].Add(Widget);
-			DumpGameUIOnce(Widget);
 			if (Kind == 0) InjectMamButton(Widget);
-		}
-		if (GameUIWidgets[Kind].Num() != Before)
-		{
-			UE_LOG(LogPioneerToolkit, Display, TEXT("%s windows alive: %d"), Kind == 1 ? TEXT("HUB") : TEXT("MAM node info"), GameUIWidgets[Kind].Num());
 		}
 	}
 }
@@ -232,7 +191,6 @@ void APTSubsystem::RefreshOpenMamTree()
 		if (Load && Load->NumParms == 0)
 		{
 			Grid->ProcessEvent(Load, nullptr);
-			UE_LOG(LogPioneerToolkit, Display, TEXT("MAM refresh: LoadSelectedTree()"));
 			continue;
 		}
 
@@ -254,25 +212,11 @@ void APTSubsystem::RefreshOpenMamTree()
 				}
 				break; // first parameter only
 			}
-			if (bOk)
-			{
-				Grid->ProcessEvent(Select, Params);
-				UE_LOG(LogPioneerToolkit, Display, TEXT("MAM refresh: SelectResearchTree(current)"));
-			}
+			if (bOk) Grid->ProcessEvent(Select, Params);
 			Select->DestroyStruct(Params);
 			if (bOk) continue;
 		}
 
-		// nothing worked: log the signatures so we can pick the right one next time
-		for (const TCHAR* Name : { TEXT("LoadSelectedTree"), TEXT("SelectResearchTree"), TEXT("GenerateTree") })
-		{
-			if (UFunction* F = Grid->FindFunction(Name))
-			{
-				FString Sig;
-				for (TFieldIterator<FProperty> It(F); It && It->HasAnyPropertyFlags(CPF_Parm); ++It) Sig += It->GetCPPType() + TEXT(" ") + It->GetName() + TEXT(", ");
-				UE_LOG(LogPioneerToolkit, Display, TEXT("MAM refresh: %s(%s)"), Name, *Sig);
-			}
-		}
-		UE_LOG(LogPioneerToolkit, Display, TEXT("MAM refresh: SelectedResearchTree property %s"), Current ? *Current->GetCPPType() : TEXT("missing"));
+		UE_LOG(LogPioneerToolkit, Warning, TEXT("MAM refresh: no known function of the research tree grid found"));
 	}
 }

@@ -348,10 +348,6 @@ void APTSubsystem::ReadGameChatLayout(UUserWidget* Widget)
 	GameChatAlignment = FVector2D(Layout.Alignment);
 	GameChatOffsets = Layout.Offsets;
 	bHasGameChatLayout = true;
-	UE_LOG(LogPioneerToolkit, Display, TEXT("Chat: game chat layout anchors (%.2f,%.2f)-(%.2f,%.2f) offsets L%.0f T%.0f R%.0f B%.0f align (%.2f,%.2f) autosize %d"),
-		GameChatAnchorMin.X, GameChatAnchorMin.Y, GameChatAnchorMax.X, GameChatAnchorMax.Y,
-		GameChatOffsets.Left, GameChatOffsets.Top, GameChatOffsets.Right, GameChatOffsets.Bottom,
-		GameChatAlignment.X, GameChatAlignment.Y, CanvasSlot->GetAutoSize() ? 1 : 0);
 }
 
 bool APTSubsystem::GetGameChatRect(const FVector2D& Screen, FVector2D& OutPos, FVector2D& OutSize) const

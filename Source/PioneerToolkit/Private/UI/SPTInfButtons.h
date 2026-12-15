@@ -69,9 +69,6 @@ private:
 	FTarget Targets[MaxTargets];
 	int32 NumTargets = 0;
 	float FindTimer = 0.f;
-	TSet<FName> LoggedClasses;
-	bool bLoggedRow = false;
-	TSet<FName> LoggedCorner;
 
 	/** item list (generators / vehicles) */
 	int32 PickerIndex = INDEX_NONE;

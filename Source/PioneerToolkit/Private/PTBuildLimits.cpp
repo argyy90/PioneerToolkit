@@ -407,8 +407,7 @@ bool APTSubsystem::TickLongTrackSplit()
 				}
 			}
 		}
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: %.0f m split into %d pieces of %.0f m (game maximum %.0f m), ends: %d + %d connections"),
-			Length / 100.f, Parts.Num(), Piece / 100.f, MaxLen / 100.f, EndLinks[0].Num(), EndLinks[1].Num());
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: %.0f m split into %d pieces of %.0f m"), Length / 100.f, Parts.Num(), Piece / 100.f);
 	}
 	if (PendingTrackRelinks.Num() > 0)
 	{
@@ -422,7 +421,6 @@ void APTSubsystem::RepairTrackRelinks(bool bFinal)
 {
 	// end connections of split railway tracks: the outer side must point to the new end piece and to nothing of the
 	// old track (a leftover counts as a second branch, the train takes it and derails)
-	int32 Fixed = 0;
 	for (const FPTTrackRelink& Relink : PendingTrackRelinks)
 	{
 		UFGRailroadTrackConnectionComponent* Other = Relink.Other.Get();
@@ -443,23 +441,13 @@ void APTSubsystem::RepairTrackRelinks(bool bFinal)
 				if (bGone || !bKept)
 				{
 					if (C) Side->RemoveConnection(C);
-					++Fixed;
 				}
 			}
 			Side->ClearInvalidConnections(); // entries the engine already cleared (null)
 		}
-		if (!Other->GetConnections().Contains(Piece)) { Other->AddConnection(Piece); ++Fixed; }
-		if (bFinal)
-		{
-			UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: end %d now %d / %d connections (outer / new piece)"),
-				Relink.End, Other->GetConnections().Num(), Piece->GetConnections().Num());
-		}
+		if (!Other->GetConnections().Contains(Piece)) Other->AddConnection(Piece);
 	}
-	if (bFinal)
-	{
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: %d end connection fixes"), Fixed);
-		PendingTrackRelinks.Reset();
-	}
+	if (bFinal) PendingTrackRelinks.Reset();
 	// the train network (pathfinding, signal blocks, power over the rails) is built again from the connections
 	if (AFGRailroadSubsystem* Railroad = AFGRailroadSubsystem::Get(GetWorld())) Railroad->Debug_MarkAllGraphsForFullRebuild();
 }
@@ -491,19 +479,16 @@ void APTSubsystem::ConnectLooseTrackEnds(AFGBuildableRailroadTrack* Track)
 				if (Dist < BestDist) { BestDist = Dist; Best = Candidate; }
 			}
 		}
-		if (!Best)
-		{
-			UE_LOG(LogPioneerToolkit, Display, TEXT("Railway track end %d: loose, nothing within 1.5 m"), End);
-			continue;
-		}
+		if (!Best) continue;
 		const float Facing = FVector::DotProduct(Normal, Best->GetConnectorNormal());
-		const bool bCan = Mine->CanConnectTo(Best);
 		const int32 TheirLinks = Best->GetConnections().Num();
 		const bool bPlatform = Best->GetTrack() && Best->GetTrack()->GetIsOwnedByPlatform();
 		// connect when it faces the other way (a real joint); a free end, or the end of a station platform
 		const bool bConnect = Facing < -0.9f && (TheirLinks == 0 || bPlatform);
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Railway track end %d: loose, closest %s end %.0f cm away, facing %.2f, it has %d connections, platform %d, CanConnectTo %d -> %s"),
-			End, *GetNameSafe(Best->GetOwner()), BestDist, Facing, TheirLinks, bPlatform ? 1 : 0, bCan ? 1 : 0, bConnect ? TEXT("connected") : TEXT("left alone"));
-		if (bConnect) Mine->AddConnection(Best);
+		if (bConnect)
+		{
+			Mine->AddConnection(Best);
+			UE_LOG(LogPioneerToolkit, Display, TEXT("Long railway track: loose end connected to %s"), *GetNameSafe(Best->GetOwner()));
+		}
 	}
 }

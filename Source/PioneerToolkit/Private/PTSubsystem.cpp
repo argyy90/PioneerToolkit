@@ -295,11 +295,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 			&& !UPTNodeUpgradeWindow::IsAnyOpen() && UPTNodeUpgradeWindow::SecondsSinceClose() > 0.3;
 		AFGCharacterPlayer* Player = GetPlayer();
 		AFGResourceNode* Node = bFree && Player ? APTNodeUpgradeSubsystem::FindLookedAtNode(Player) : nullptr;
-		UPTNodeUpgradeWindow* Window = Node ? UPTNodeUpgradeWindow::Open(Cast<AFGPlayerController>(PC), Player, Node) : nullptr;
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Node upgrade key: playing %d (focus %s), looking at %s, node %s, window %s"),
-			bFree ? 1 : 0, Focused.IsValid() ? *Focused->GetTypeAsString() : TEXT("none"),
-			Player && Player->GetBestUsableActor() ? *Player->GetBestUsableActor()->GetName() : TEXT("nothing"),
-			Node ? *Node->GetName() : TEXT("none"), Window ? TEXT("opened") : TEXT("not opened"));
+		if (Node) UPTNodeUpgradeWindow::Open(Cast<AFGPlayerController>(PC), Player, Node);
 	}
 	else if (bMenuOpen && Menu.IsValid())
 	{
@@ -550,7 +546,6 @@ void APTSubsystem::SetPauseMenuOpen(bool bOpen)
 	const TSharedPtr<IGameLayerManager> LayerManager = Viewport ? Viewport->GetGameLayerManager() : nullptr;
 	if (!Viewport || !LocalPlayer || !LayerManager.IsValid()) return;
 
-	FString Front = TEXT("-");
 	if (bOpen)
 	{
 		// one below the game UI (which holds the pause menu) in the player layer
@@ -561,11 +556,9 @@ void APTSubsystem::SetPauseMenuOpen(bool bOpen)
 			if (GameUI && GameUI->IsInViewport()) FrontZ = ViewportSubsystem->GetWidgetSlot(GameUI).ZOrder;
 		}
 		PauseMenuLayer = FrontZ - 1;
-		Front = GameUI ? FString::Printf(TEXT("%s z %d%s"), *GameUI->GetClass()->GetName(), FrontZ, GameUI->IsInViewport() ? TEXT("") : TEXT(" (not in viewport)")) : FString(TEXT("none"));
 	}
 	bBehindPauseMenu = bOpen;
 
-	int32 Moved = 0;
 	for (auto It = OverlayZOrder.CreateIterator(); It; ++It)
 	{
 		const TSharedPtr<SWidget> Container = It->Key.Pin();
@@ -580,10 +573,7 @@ void APTSubsystem::SetPauseMenuOpen(bool bOpen)
 			LayerManager->RemoveWidgetForPlayer(LocalPlayer, Container.ToSharedRef());
 			Viewport->AddViewportWidgetContent(Container.ToSharedRef(), It->Value);
 		}
-		++Moved;
 	}
-	UE_LOG(LogPioneerToolkit, Display, TEXT("Pause menu %s: %d toolkit widgets %s (game UI %s, our layer %d)"),
-		bOpen ? TEXT("open") : TEXT("closed"), Moved, bOpen ? TEXT("moved under the game UI") : TEXT("back on top"), *Front, PauseMenuLayer);
 }
 
 void APTSubsystem::SetLanguage(const FString& Setting)

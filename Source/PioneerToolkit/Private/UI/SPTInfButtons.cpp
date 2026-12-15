@@ -474,8 +474,6 @@ void SPTInfButtons::FindTargets()
 			if (!Interact || !InteractProp || Interact->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) || Interact->GetWorld() != S->GetWorld()) continue;
 			AActor* Building = Cast<AActor>(InteractProp->GetObjectPropertyValue_InContainer(Interact));
 			if (!Building || !S->CanUseInf(Building) || !PTWidgetUtil::IsShown(Interact)) continue;
-			const bool bLog = !LoggedClasses.Contains(Interact->GetClass()->GetFName());
-			if (bLog) LoggedClasses.Add(Interact->GetClass()->GetFName());
 
 			if (S->IsInfWholeInventory(Building))
 			{
@@ -484,7 +482,6 @@ void SPTInfButtons::FindTargets()
 				if (Whole)
 				{
 					UWidget* Sort = FindStorageSort(Interact);
-					if (bLog) UE_LOG(LogPioneerToolkit, Display, TEXT("Fill/trash: container window %s, sort button %s"), *Interact->GetClass()->GetName(), Sort ? *Sort->GetName() : TEXT("NOT found"));
 					AddTarget(Whole, -1, Sort ? Sort : FindWindow(Interact), Sort ? EPlace::BesideSort : EPlace::Window, false);
 				}
 				continue;
@@ -501,15 +498,12 @@ void SPTInfButtons::FindTargets()
 			S->GetInfInventories(Building, Inventories);
 			TArray<UUserWidget*> All;
 			PTWidgetUtil::CollectUserWidgets(Interact, All);
-			int32 SlotWidgets = 0;
 			for (UUserWidget* Widget : All)
 			{
 				UFGInventoryComponent* Inventory = nullptr;
 				int32 Slot = INDEX_NONE;
 				FString Props;
 				if (!ReadSlotWidget(Widget, Inventories, Inventory, Slot, Props)) continue;
-				++SlotWidgets;
-				if (bLog) UE_LOG(LogPioneerToolkit, Display, TEXT("Fill/trash: slot widget %s (%s) -> %s slot %d"), *Widget->GetClass()->GetName(), *Props, *Inventory->GetName(), Slot);
 				if (!PTWidgetUtil::IsShown(Widget)) continue;
 
 				EPlace Place = EPlace::Row;
@@ -540,14 +534,7 @@ void SPTInfButtons::FindTargets()
 				FString Names;
 				UWidget* Tank = FindNamedWidget(Interact, { TEXT("FluidTank") }, Names);
 				UWidget* Water = Tank ? Tank : FindNamedWidget(Interact, { TEXT("Supplement"), TEXT("Water"), TEXT("Fluid"), TEXT("Liquid") }, Names);
-				if (bLog) UE_LOG(LogPioneerToolkit, Display, TEXT("Fill/trash: water panel candidates: %s-> %s"), *Names, Water ? *Water->GetName() : TEXT("none"));
 				AddTarget(FuelInventory, WaterSlot, Water ? Water : FindWindow(Interact), Tank ? EPlace::Center : Water ? EPlace::Fluid : EPlace::Window, false);
-			}
-
-			if (bLog)
-			{
-				UE_LOG(LogPioneerToolkit, Display, TEXT("Fill/trash: window %s for %s, %d slot widgets"), *Interact->GetClass()->GetName(), *Building->GetClass()->GetName(), SlotWidgets);
-				if (SlotWidgets == 0) S->DumpGameUIOnce(Interact);
 			}
 		}
 	}
@@ -612,23 +599,15 @@ void SPTInfButtons::PlaceTargets(const FGeometry& AllottedGeometry)
 			T.Position = FVector2D(Pos.X - PairW - 6.f, Pos.Y);
 			const TSharedPtr<SWidget> SlotSlate = Anchor->GetCachedWidget();
 			int32 Guard = 0;
-			FString Chain;
 			for (TSharedPtr<SWidget> It = SlotSlate.IsValid() ? SlotSlate->GetParentWidget() : nullptr; It.IsValid() && Guard++ < 16; It = It->GetParentWidget())
 			{
 				FVector2D PPos, PSize;
 				if (!PTWidgetUtil::GetLocalRect(It, AllottedGeometry, PPos, PSize)) continue;
-				Chain += FString::Printf(TEXT("%s %.0fx%.0f; "), *It->GetTypeAsString(), PSize.X, PSize.Y);
 				if (PSize.X >= Size.X + 60.f && PSize.Y >= Size.Y + 40.f && PSize.X < 700.f)
 				{
 					T.Position.Y = PPos.Y + 6.f;
 					break;
 				}
-			}
-			const FName AnchorClass = Anchor->GetClass()->GetFName();
-			if (!LoggedCorner.Contains(AnchorClass))
-			{
-				LoggedCorner.Add(AnchorClass);
-				UE_LOG(LogPioneerToolkit, Display, TEXT("Fill/trash: fuel slot %.0fx%.0f, parents: %s"), Size.X, Size.Y, *Chain);
 			}
 			break;
 		}
@@ -636,11 +615,6 @@ void SPTInfButtons::PlaceTargets(const FGeometry& AllottedGeometry)
 		{
 			// machine row: right end, a bit below the middle (the first line of the name stays free)
 			const float Right = Pos.X + Size.X - 4.f;
-			if (!bLoggedRow)
-			{
-				bLoggedRow = true;
-				UE_LOG(LogPioneerToolkit, Display, TEXT("Fill/trash: slot row %.0fx%.0f at %.0f,%.0f"), Size.X, Size.Y, Pos.X, Pos.Y);
-			}
 			T.Position = FVector2D(Right - BtnW, Pos.Y + (Size.Y - PairH) * 0.5f + 19.f);
 			break;
 		}

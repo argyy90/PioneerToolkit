@@ -48,13 +48,8 @@ void APTSubsystem::ReadCreatureDescriptors()
 		const TSubclassOf<UFGItemDescriptor> Item(Class);
 		const FText Name = UFGItemDescriptor::GetItemName(Item);
 		CreatureDescriptorByName.Add(Class->GetName(), TPair<FText, UTexture2D*>(Name, UFGItemDescriptor::GetSmallIcon(Item)));
-		if (!IsUsableCreatureClass(CreatureClass))
-		{
-			UE_LOG(LogPioneerToolkit, Display, TEXT("Creatures: %s (%s) has no creature class"), *Class->GetName(), *Name.ToString());
-			continue;
-		}
+		if (!IsUsableCreatureClass(CreatureClass)) continue;
 		CreatureDescriptorInfo.Add(CreatureClass->GetName(), TPair<FText, UTexture2D*>(Name, UFGItemDescriptor::GetSmallIcon(Item)));
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Creatures: %s -> %s (%s)"), *Class->GetName(), *CreatureClass->GetName(), *Name.ToString());
 		DescriptorCreatures.Add(CreatureClass);
 	}
 	// kinds seen before the descriptors were read get their name and icon now
@@ -110,7 +105,6 @@ const FPTCreatureType& APTSubsystem::GetCreatureType(UClass* CreatureClass)
 		if (Type.Name.IsEmpty())
 		{
 			Type.Name = NameFromClass(CreatureClass);
-			UE_LOG(LogPioneerToolkit, Display, TEXT("Creatures: no descriptor for %s"), *CreatureClass->GetName());
 		}
 	}
 	return Type;

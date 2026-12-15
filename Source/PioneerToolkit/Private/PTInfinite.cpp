@@ -60,8 +60,6 @@ void PT_InstallTrashOutputHook()
 		PTPerf::FScope PerfScope(PTPerf::HookTrash); // only our part, not the game's grab
 		// the item left the machine: if it is set to trash, it is gone instead of on the belt
 		const bool bTrash = bGrabbed && PTTrashOutputs::IsTrashed(Self->GetOwner(), OutItem.GetItemClass());
-		static std::atomic<bool> bLogged{ false };
-		if (bTrash && !bLogged.exchange(true)) UE_LOG(LogPioneerToolkit, Display, TEXT("Fill/trash: belt output trashed (%s)"), *GetNameSafe(OutItem.GetItemClass()));
 		Scope.Override(bGrabbed && !bTrash);
 	});
 #endif
@@ -288,7 +286,6 @@ void APTSubsystem::GetInfCandidates(UFGInventoryComponent* Inventory, int32 Slot
 	Sorted.Sort([](const TPair<FString, TSubclassOf<UFGItemDescriptor>>& A, const TPair<FString, TSubclassOf<UFGItemDescriptor>>& B) { return A.Key < B.Key; });
 	for (const TPair<FString, TSubclassOf<UFGItemDescriptor>>& Pair : Sorted) Out.Add(Pair.Value);
 	InfCandidateCache.Add(Key, Out);
-	UE_LOG(LogPioneerToolkit, Display, TEXT("Fill/trash: %d items for %s slot %d"), Out.Num(), *GetNameSafe(SlotOwner), Slot);
 }
 
 TSubclassOf<UFGItemDescriptor> APTSubsystem::GetInfChosen(UFGInventoryComponent* Inventory, int32 Slot) const

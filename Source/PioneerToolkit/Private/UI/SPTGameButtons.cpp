@@ -187,7 +187,6 @@ void SPTGameButtons::Tick(const FGeometry& AllottedGeometry, const double InCurr
 	for (int32 Kind = 0; Kind < 2; ++Kind)
 	{
 		FTarget& T = Targets[Kind];
-		const bool bWasVisible = T.bVisible;
 		T.bVisible = false;
 		if (!S) continue;
 
@@ -251,13 +250,5 @@ void SPTGameButtons::Tick(const FGeometry& AllottedGeometry, const double InCurr
 			break;
 		}
 
-		if (T.bVisible && !bWasVisible)
-		{
-			if (UUserWidget* Game = T.GameWidget.Get())
-			{
-				S->DumpGameUIOnce(Game);
-				UE_LOG(LogPioneerToolkit, Display, TEXT("%s button shown at %.0f,%.0f"), Kind == 1 ? TEXT("HUB") : TEXT("MAM"), T.Position.X, T.Position.Y);
-			}
-		}
 	}
 }
