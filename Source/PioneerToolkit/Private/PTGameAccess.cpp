@@ -339,7 +339,9 @@ void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
 		{
 			if (!Self->mSplineMeshComponents.IsValidIndex(Index) || !Self->mSplineMeshComponents[Index]) return TEXT("-");
 			const USplineMeshComponent* M = Self->mSplineMeshComponents[Index];
-			return FString::Printf(TEXT("%s/%s"), *GetNameSafe(M->GetMaterial(0)), *GetNameSafe(M->GetStaticMesh()));
+			FString Data;
+			for (float V : M->GetCustomPrimitiveData().Data) Data += FString::Printf(TEXT("%.2f,"), V);
+			return FString::Printf(TEXT("%s data [%s]"), *GetNameSafe(M->GetMaterial(0)), *Data);
 		};
 		Diag(FString::Printf(TEXT("%.0f m, normal max %.0f m, result %d at %.0f m, preset %s, %d spline points, heights: %s| can build %d, state %d, disqualifiers: %s| meshes %d: first %s, middle %s, last %s"),
 			L / 100.f, NormalMax / 100.f, (int32)Self->mCurrentPathValidationInfo.Result, Self->mCurrentPathValidationInfo.SplineValidationFailDistance / 100.f,
@@ -348,6 +350,31 @@ void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
 			NumMeshes, *MeshMaterial(0), *MeshMaterial(NumMeshes / 2), *MeshMaterial(NumMeshes - 1)));
 	}
 	if (!Self || NormalMax <= 100.f) return;
+
+	// Log 15.12.2026: at the 100 m mark the game says the path is fine (can build, state OK, no disqualifiers, vehicle
+	// check valid) and keeps the same material, yet the line turns red: only its color data changes. So a long path the
+	// game itself accepts gets the color data the game gave the same path below 100 m (noted here while it was short).
+	static TArray<float> OkColorData;
+	if (Self->CanConstruct() && Self->GetHologramMaterialState() == EHologramMaterialState::HMS_OK && Self->mPathSplineComponent
+		&& Self->mCurrentPathValidationInfo.Result == EVehiclePathValidationResult::Valid && Self->mSplineMeshComponents.Num() > 0 && Self->mSplineMeshComponents[0])
+	{
+		if (Self->mPathSplineComponent->GetSplineLength() <= NormalMax)
+		{
+			OkColorData = Self->mSplineMeshComponents[0]->GetCustomPrimitiveData().Data;
+		}
+		else if (OkColorData.Num() > 0)
+		{
+			for (USplineMeshComponent* M : Self->mSplineMeshComponents)
+			{
+				if (!M) continue;
+				const TArray<float>& Now = M->GetCustomPrimitiveData().Data;
+				for (int32 i = 0; i < OkColorData.Num(); ++i)
+				{
+					if (!Now.IsValidIndex(i) || Now[i] != OkColorData[i]) M->SetCustomPrimitiveDataFloat(i, OkColorData[i]);
+				}
+			}
+		}
+	}
 	FVehiclePathValidationInfo& Info = Self->mCurrentPathValidationInfo;
 	if (Info.Result == EVehiclePathValidationResult::Valid || Info.Result == EVehiclePathValidationResult::InvalidShape) return;
 	const USplineComponent* Spline = Self->mPathSplineComponent;
