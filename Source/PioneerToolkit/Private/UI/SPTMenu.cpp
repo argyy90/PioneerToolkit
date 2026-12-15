@@ -1489,7 +1489,39 @@ TSharedRef<SWidget> SPTMenu::MakeDragGrip(const FText& Tooltip, TFunction<void()
 TSharedRef<SWidget> SPTMenu::MakeInfListPanel()
 {
 	SAssignNew(InfList, SVerticalBox);
-	SAssignNew(InfFilterBox, SVerticalBox);
+	SAssignNew(InfFilterBox, SVerticalBox)
+	+ SVerticalBox::Slot().AutoHeight()
+	[
+		SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+		[
+			SAssignNew(InfTypeCombo, SComboBox<TSharedPtr<FPTInfTypeOption>>)
+			.OptionsSource(&InfTypeOptions)
+			.ButtonStyle(&DarkButton())
+			.ContentPadding(FMargin(8.f, 4.f))
+			.MaxListHeight(420.f)
+			.ToolTipText(LOCTEXT("TipInfListType", "Show only one kind of machine"))
+			.OnGenerateWidget_Lambda([this](TSharedPtr<FPTInfTypeOption> Option) -> TSharedRef<SWidget>
+			{
+				return SNew(SBox).Padding(FMargin(6.f, 3.f))
+				[
+					SNew(STextBlock).Text(Option.IsValid() ? Option->Label : FText::GetEmpty()).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+				];
+			})
+			.OnSelectionChanged_Lambda([this](TSharedPtr<FPTInfTypeOption> Option, ESelectInfo::Type Info)
+			{
+				if (Info == ESelectInfo::Direct || !Option.IsValid()) return; // set by RebuildInfList itself
+				InfListFilter = Option->Type;
+				InfListRevision = -1; // rebuilt before the next frame, not inside the click
+			})
+			[
+				SAssignNew(InfTypeComboText, STextBlock).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextNormal))
+			]
+		]
+	]
+	+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+	[
+		SAssignNew(InfStopTypeBox, SBox)
+	];
 
 	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
 	[
@@ -1505,7 +1537,7 @@ TSharedRef<SWidget> SPTMenu::MakeInfListPanel()
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					MakeInfoButton(LOCTEXT("GrpFillTrash", "Fill / trash"), LOCTEXT("InfListInfo2", "Shows every machine, container and vehicle that is kept full or emptied.\nTypes: the buttons at the top show only one kind of machine.\nX: stops this one. Stop all of a type: below the type buttons."))
+					MakeInfoButton(LOCTEXT("GrpFillTrash", "Fill / trash"), LOCTEXT("InfListInfo3", "Shows every machine, container and vehicle that is kept full or emptied.\nDropdown: show only one kind of machine.\nX: stops this one. Stop all of a type: below the dropdown."))
 				]
 				+ SHorizontalBox::Slot().FillWidth(1.f)
 				[
@@ -1545,7 +1577,6 @@ void SPTMenu::RebuildInfList()
 	InfListRevision = S->GetInfRevision();
 	InfList->ClearChildren();
 	InfListBrushes.Reset();
-	if (InfFilterBox.IsValid()) InfFilterBox->ClearChildren();
 
 	// machine types that have jobs (in the order they first appear), with their count
 	TArray<TPair<UClass*, int32>> Types;
@@ -1563,48 +1594,49 @@ void SPTMenu::RebuildInfList()
 		InfListFilter.Reset();
 	}
 
-	if (InfFilterBox.IsValid() && Types.Num() > 1)
+	// dropdown: All + the types, sorted by name (built once, only the options change here)
+	auto NameOf = [S](UClass* Type)
 	{
-		TSharedRef<SWrapBox> Chips = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(4.f, 4.f));
-		auto AddChip = [this, &Chips](const FText& Label, UClass* Type, bool bOn)
-		{
-			TWeakObjectPtr<UClass> WeakType(Type);
-			Chips->AddSlot()
-			[
-				SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(bOn ? GetAccent() : ControlOutline))
-				[
-					SNew(SButton)
-					.ButtonStyle(&DarkButton())
-					.ContentPadding(FMargin(6.f, 2.f))
-					.OnClicked_Lambda([this, WeakType]()
-					{
-						InfListFilter = WeakType;
-						InfListRevision = -1; // rebuilt before the next frame, not inside the click
-						return FReply::Handled();
-					})
-					[
-						SNew(STextBlock).Text(Label).Font(Font(9, true)).ColorAndOpacity(FSlateColor(bOn ? GetAccent() : TextNormal))
-					]
-				]
-			];
-		};
-		AddChip(LOCTEXT("InfListAll", "All"), nullptr, Filter == nullptr);
-		for (const TPair<UClass*, int32>& Type : Types)
-		{
-			const AActor* Sample = nullptr;
-			for (const FPTInfEntry& Entry : S->GetInfEntries()) if (Entry.Building.IsValid() && Entry.Building->GetClass() == Type.Key) { Sample = Entry.Building.Get(); break; }
-			AddChip(FText::Format(LOCTEXT("InfListTypeCount", "{0} ({1})"), S->GetInfBuildingName(Sample), FText::AsNumber(Type.Value)), Type.Key, Filter == Type.Key);
-		}
-		InfFilterBox->AddSlot().AutoHeight()[Chips];
+		for (const FPTInfEntry& Entry : S->GetInfEntries()) if (Entry.Building.IsValid() && Entry.Building->GetClass() == Type) return S->GetInfBuildingName(Entry.Building.Get());
+		return FText::GetEmpty();
+	};
+	int32 Total = 0;
+	for (const TPair<UClass*, int32>& Type : Types) Total += Type.Value;
+	InfTypeOptions.Reset();
+	TSharedPtr<FPTInfTypeOption> All = MakeShared<FPTInfTypeOption>();
+	All->Label = FText::Format(LOCTEXT("InfListTypeCount", "{0} ({1})"), LOCTEXT("InfListAll", "All"), FText::AsNumber(Total));
+	InfTypeOptions.Add(All);
+	TSharedPtr<FPTInfTypeOption> Selected = All;
+	TArray<TSharedPtr<FPTInfTypeOption>> TypeOptions;
+	FText FilterName;
+	for (const TPair<UClass*, int32>& Type : Types)
+	{
+		TSharedPtr<FPTInfTypeOption> Option = MakeShared<FPTInfTypeOption>();
+		Option->Type = Type.Key;
+		const FText Name = NameOf(Type.Key);
+		Option->Label = FText::Format(LOCTEXT("InfListTypeCount", "{0} ({1})"), Name, FText::AsNumber(Type.Value));
+		if (Type.Key == Filter) { Selected = Option; FilterName = Name; }
+		TypeOptions.Add(Option);
 	}
-	if (InfFilterBox.IsValid() && Filter)
+	TypeOptions.Sort([](const TSharedPtr<FPTInfTypeOption>& A, const TSharedPtr<FPTInfTypeOption>& B) { return A->Label.CompareTo(B->Label) < 0; });
+	InfTypeOptions.Append(TypeOptions);
+	if (InfTypeCombo.IsValid())
 	{
-		const AActor* Sample = nullptr;
-		for (const FPTInfEntry& Entry : S->GetInfEntries()) if (Entry.Building.IsValid() && Entry.Building->GetClass() == Filter) { Sample = Entry.Building.Get(); break; }
-		TWeakObjectPtr<UClass> WeakFilter(Filter);
-		InfFilterBox->AddSlot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
-		[
-			MakeButton(FText::Format(LOCTEXT("InfListStopType", "Stop all: {0}"), S->GetInfBuildingName(Sample)), [this, WeakFilter]()
+		InfTypeCombo->RefreshOptions();
+		InfTypeCombo->SetSelectedItem(Selected); // Direct: ignored by OnSelectionChanged
+	}
+	if (InfTypeComboText.IsValid()) InfTypeComboText->SetText(Selected->Label);
+	if (InfFilterBox.IsValid()) InfFilterBox->SetVisibility(Types.Num() > 0 ? EVisibility::Visible : EVisibility::Collapsed);
+	if (InfStopTypeBox.IsValid())
+	{
+		if (!Filter)
+		{
+			InfStopTypeBox->SetContent(SNullWidget::NullWidget);
+		}
+		else
+		{
+			TWeakObjectPtr<UClass> WeakFilter(Filter);
+			InfStopTypeBox->SetContent(MakeButton(FText::Format(LOCTEXT("InfListStopType", "Stop all: {0}"), FilterName), [this, WeakFilter]()
 			{
 				APTSubsystem* Sx = Sub();
 				if (!Sx || !WeakFilter.IsValid()) return;
@@ -1618,8 +1650,8 @@ void SPTMenu::RebuildInfList()
 				{
 					if (UFGInventoryComponent* Inventory = Job.Key.Get()) Sx->SetInfMode(Inventory, Job.Value, EPTInfMode::None);
 				}
-			})
-		];
+			}));
+		}
 	}
 
 	// filling first, then trashing; jobs of dismantled buildings are dropped by the subsystem (new revision)

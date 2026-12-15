@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Widgets/Input/SComboBox.h"
 #include "Widgets/Views/STileView.h"
 #include "Widgets/Views/SListView.h"
 #include "Widgets/SCompoundWidget.h"
@@ -153,7 +154,17 @@ private:
 	void RebuildInfList();
 	bool bInfListPanelOpen = false;
 	TSharedPtr<class SVerticalBox> InfList;
-	/** machine type buttons above the list (All + every type that has jobs) and the stop button of the chosen type */
+	/** machine type dropdown above the list (All + every type that has jobs) and the stop button of the chosen type.
+	    The dropdown is built once; its options are only refilled in RebuildInfList. */
+	struct FPTInfTypeOption
+	{
+		TWeakObjectPtr<UClass> Type;
+		FText Label;
+	};
+	TArray<TSharedPtr<FPTInfTypeOption>> InfTypeOptions;
+	TSharedPtr<SComboBox<TSharedPtr<FPTInfTypeOption>>> InfTypeCombo;
+	TSharedPtr<class STextBlock> InfTypeComboText;
+	TSharedPtr<class SBox> InfStopTypeBox;
 	TSharedPtr<class SVerticalBox> InfFilterBox;
 	/** chosen machine type, nullptr = all; a click only sets it, the list is rebuilt before the next frame */
 	TWeakObjectPtr<UClass> InfListFilter;
