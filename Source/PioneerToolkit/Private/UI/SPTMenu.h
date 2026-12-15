@@ -45,6 +45,9 @@ public:
 private:
 	/** easter egg: 5 quick clicks on the logo let a Lizard Doggo walk along the bottom edge of the window */
 	TSharedPtr<class SPTDoggo> Doggo;
+	/** easter egg: blue rose (20 %), afterwards faint over the window and as logo until the game is closed */
+	TSharedPtr<class SPTRose> Rose;
+	TSharedPtr<class SImage> LogoImage;
 	int32 LogoClicks = 0;
 	double LastLogoClick = 0.0;
 	FReply OnLogoClicked();

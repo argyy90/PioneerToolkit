@@ -11,6 +11,7 @@
 #include "UI/SPTFavBar.h"
 #include "UI/SPTColorBar.h"
 #include "UI/SPTDoggo.h"
+#include "UI/SPTRose.h"
 
 #include "Widgets/Images/SImage.h"
 #include "Interfaces/IPluginManager.h"
@@ -49,6 +50,12 @@ static FText PT_TitleWithVersion()
 }
 
 using namespace PTStyle;
+
+namespace
+{
+	/** the easter egg rose was found: logo and faint rose stay until the game is closed (not saved) */
+	bool GRoseFound = false;
+}
 
 SPTMenu::~SPTMenu()
 {
@@ -361,7 +368,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										.OnMouseDoubleClick_Lambda([this](const FGeometry&, const FPointerEvent& E)
 											{ return E.GetEffectingButton() == EKeys::LeftMouseButton ? OnLogoClicked() : FReply::Unhandled(); })
 										[
-											SNew(SImage).Image(Icon(TEXT("logo"))).DesiredSizeOverride(FVector2D(20.f, 20.f))
+											SAssignNew(LogoImage, SImage).Image(Icon(GRoseFound ? TEXT("rose_logo") : TEXT("logo"))).DesiredSizeOverride(FVector2D(20.f, 20.f))
 										]
 									]
 									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
@@ -420,6 +427,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 							]
 						]
 						]
+						// easter egg: the rose, faint over the window once found (clicks go through)
+						+ SOverlay::Slot()
+						[
+							SAssignNew(Rose, SPTRose)
+						]
 						// easter egg: walks along the bottom edge, clicks go through
 						+ SOverlay::Slot().VAlign(VAlign_Bottom)
 						[
@@ -458,6 +470,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 			]
 		]
 	];	Took(TEXT("window and side panels"));
+	if (GRoseFound && Rose.IsValid()) Rose->ShowAsBackdrop(); // menu built again after the rose was found
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Menu parts (ms): %s"), *Timing);
 }
 
@@ -470,7 +483,16 @@ FReply SPTMenu::OnLogoClicked()
 	if (LogoClicks >= 5)
 	{
 		LogoClicks = 0;
-		if (Doggo.IsValid()) Doggo->Play(Sub() ? Sub()->GetWorld() : nullptr);
+		// TEMP for testing, remove before release: Shift held on the 5th click forces the rose
+		const bool bForceRose = FSlateApplication::Get().GetModifierKeys().IsShiftDown();
+		// 20 % rose, 80 % doggo; once the rose was found (until the game is closed) always the doggo
+		if (!GRoseFound && Rose.IsValid() && (bForceRose || FMath::FRand() < 0.2f))
+		{
+			GRoseFound = true;
+			TWeakPtr<SImage> WeakLogo = LogoImage;
+			Rose->Bloom([WeakLogo]() { if (TSharedPtr<SImage> L = WeakLogo.Pin()) L->SetImage(Icon(TEXT("rose_logo"))); });
+		}
+		else if (Doggo.IsValid() && !(Rose.IsValid() && Rose->IsBlooming())) Doggo->Play(Sub() ? Sub()->GetWorld() : nullptr);
 	}
 	return FReply::Unhandled(); // the window still gets the click (focus, drag) like before
 }
