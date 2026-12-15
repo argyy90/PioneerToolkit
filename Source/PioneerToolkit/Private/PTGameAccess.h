@@ -53,4 +53,6 @@ public:
 	static float SetLiftMinHeight(class AFGConveyorLiftHologram* Hologram, float MinHeight);
 	static float GetLiftMinHeightVertical(const class AFGConveyorLiftHologram* Hologram);
 	static float GetLiftStepHeight(const class AFGConveyorLiftHologram* Hologram);
+	/** stubby lifts: a lift hologram built downward, at most one mesh long (2 m), showed only its upper half */
+	static void InstallLiftHologramMeshHook();
 };

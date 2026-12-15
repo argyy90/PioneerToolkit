@@ -21,6 +21,7 @@ public:
 		FPTGameAccess::InstallOneHitKillHook();
 		FPTGameAccess::InstallJetpackFuelHook();
 		FPTGameAccess::InstallGameChatHook();
+		FPTGameAccess::InstallLiftHologramMeshHook();
 	}
 
 	virtual void ShutdownModule() override

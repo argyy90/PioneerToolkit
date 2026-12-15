@@ -15,6 +15,8 @@
 #include "FGCharacterPlayer.h"
 #include "FGHealthComponent.h"
 #include "Hologram/FGConveyorLiftHologram.h"
+#include "Buildables/FGBuildablePassthrough.h"
+#include "FGFactoryConnectionComponent.h"
 #include "Hologram/FGConveyorBeltHologram.h"
 #include "Hologram/FGPipelineHologram.h"
 #include "Buildables/FGBuildable.h"
@@ -249,4 +251,39 @@ float FPTGameAccess::GetLiftMinHeightVertical(const AFGConveyorLiftHologram* Hol
 float FPTGameAccess::GetLiftStepHeight(const AFGConveyorLiftHologram* Hologram)
 {
 	return Hologram ? Hologram->mStepHeight : 0.f;
+}
+
+void FPTGameAccess::InstallLiftHologramMeshHook()
+{
+#if !WITH_EDITOR
+	// The lift hologram builds its meshes in OnRep_TopTransform (bottom piece at the start, top piece at the end).
+	// For a lift going down whose height is at most one mesh (mMeshHeight, 2 m) the game places only ONE mesh: the
+	// end piece is dropped. That case is meant for the game's own short lift between stacked splitters (open ends,
+	// no bellows). With stubby lifts a normal 2 m lift going down hits it too and showed only its upper half.
+	// Fix: for such a lift (bellows on both ends) the mesh height counts as just under the lift height while the
+	// meshes are built, so the game takes its normal two-piece path (same as going up, or 3 m going down).
+	// Only the hologram is affected; built lifts use their own mesh code and look right.
+	SUBSCRIBE_METHOD(AFGConveyorLiftHologram::OnRep_TopTransform, [](auto& Scope, AFGConveyorLiftHologram* Self)
+	{
+		if (!Self) return;
+		const float MeshHeight = Self->mMeshHeight;
+		const float Down = -static_cast<float>(Self->mTopTransform.GetTranslation().Z);
+		if (MeshHeight <= 0.f || Down <= 1.f || Down > MeshHeight) return;
+		// open ends (snapped to a vertical connection or a floor hole) are the game's own short lift: leave it
+		for (const TObjectPtr<UFGFactoryConnectionComponent>& Connection : Self->mSnappedConnectionComponents)
+		{
+			if (Connection && Connection->IsConnectionVertical()) return;
+		}
+		for (const TObjectPtr<AFGBuildablePassthrough>& Passthrough : Self->mSnappedPassthroughs)
+		{
+			if (Passthrough) return;
+		}
+		Self->mMeshHeight = Down - 1.f;
+		Scope(Self);
+		Self->mMeshHeight = MeshHeight;
+		// the clearance box was fitted with the changed mesh height inside OnRep_TopTransform: fit it again
+		Self->UpdateClearance();
+	});
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Lift hologram mesh hook installed"));
+#endif
 }
