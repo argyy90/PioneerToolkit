@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Widgets/Views/STileView.h"
 #include "Widgets/SCompoundWidget.h"
 #include "PTSettings.h"
 
@@ -150,10 +151,11 @@ private:
 	FText ItemStatus;
 	FText ResearchStatus;
 	TArray<TSharedPtr<FSlateBrush>> ItemBrushes;
-	/** one tile per item list entry, made once; a favorite change only puts them in a new order */
-	TArray<TSharedPtr<SWidget>> ItemTiles;
+	/** item grid: a tile view only makes the tiles that are on screen (not all ~200 at once) */
 	TSharedRef<SWidget> MakeItemTile(int32 Index);
-	TSharedPtr<class SWrapBox> ItemGrid;
+	TArray<TSharedPtr<int32>> ItemRows; // indices into the item list: favorites first, filtered by the search
+	TSharedPtr<STileView<TSharedPtr<int32>>> ItemGrid;
+	FString ItemGridFilter; // filter ItemRows was made with
 	bool bItemGridDirty = false;
 	int32 ItemGridFavoritesRevision = -1;
 	/** list sizes when the menu was built (see IsStale) */

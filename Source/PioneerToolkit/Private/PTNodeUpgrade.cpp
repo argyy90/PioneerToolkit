@@ -102,9 +102,12 @@ void APTNodeUpgradeSubsystem::BeginPlay()
 	{
 		StartWait += 0.1f;
 		if (IsAsyncLoading() && StartWait < 15.f) return;
-		GetWorldTimerManager().ClearTimer(StartTimer);
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Node upgrade: %s"), *ReloadCosts());
-		RestoreAll();
+		// clearing the timer frees this lambda (and its captured "this") while it still runs:
+		// keep the pointer on the stack first and touch nothing of the lambda afterwards
+		APTNodeUpgradeSubsystem* Self = this;
+		Self->GetWorldTimerManager().ClearTimer(Self->StartTimer);
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Node upgrade: %s"), *Self->ReloadCosts());
+		Self->RestoreAll();
 	}), 0.1f, true);
 }
 

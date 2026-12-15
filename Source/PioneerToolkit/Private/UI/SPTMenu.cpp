@@ -21,6 +21,8 @@
 #include "Widgets/Layout/SSpacer.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
 #include "Widgets/Layout/SWrapBox.h"
+#include "Widgets/Views/STileView.h"
+#include "Widgets/Views/STableRow.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/SNullWidget.h"
@@ -1741,9 +1743,9 @@ void SPTMenu::RebuildItemGrid()
 	ItemGridFavoritesRevision = S->GetFavoritesRevision();
 
 	const TArray<FPTItemEntry>& List = S->GetItemList();
-	if (ItemBrushes.Num() != List.Num() || ItemTiles.Num() != List.Num())
+	if (ItemBrushes.Num() != List.Num())
 	{
-		// item list changed (or first build): make brushes and tiles once
+		// item list changed (or first build): make the brushes once (tiles are made by the tile view when shown)
 		ItemBrushes.Reset();
 		for (const FPTItemEntry& Entry : List)
 		{
@@ -1752,25 +1754,25 @@ void SPTMenu::RebuildItemGrid()
 			Brush->ImageSize = FVector2D(44.f, 44.f);
 			ItemBrushes.Add(Brush);
 		}
-		ItemTiles.Reset();
-		for (int32 i = 0; i < List.Num(); ++i) ItemTiles.Add(MakeItemTile(i));
 	}
 
-	// favorites first, in the order they were marked, then everything else in the normal order
+	// favorites first, in the order they were marked, then everything else in the normal order; only matches of the search
+	ItemGridFilter = ItemFilter;
+	auto Matches = [this, &List](int32 Index) { return ItemFilter.IsEmpty() || List[Index].SearchName.Contains(ItemFilter); };
 	TArray<int32> Order;
 	for (const FString& Favorite : S->GetFavoriteItems())
 	{
 		const int32 Index = List.IndexOfByPredicate([&Favorite](const FPTItemEntry& E) { return E.ClassName == Favorite; });
-		if (Index != INDEX_NONE) Order.Add(Index);
+		if (Index != INDEX_NONE && Matches(Index)) Order.Add(Index);
 	}
 	for (int32 i = 0; i < List.Num(); ++i)
 	{
-		if (!S->IsFavoriteItem(List[i].ClassName)) Order.Add(i);
+		if (!S->IsFavoriteItem(List[i].ClassName) && Matches(i)) Order.Add(i);
 	}
 
-	// only the order changes: the existing tiles go back in (nothing is built, so nothing flickers)
-	ItemGrid->ClearChildren();
-	for (const int32 Index : Order) ItemGrid->AddSlot()[ItemTiles[Index].ToSharedRef()];
+	ItemRows.Reset(Order.Num());
+	for (const int32 Index : Order) ItemRows.Add(MakeShared<int32>(Index));
+	ItemGrid->RequestListRefresh();
 }
 
 TSharedRef<SWidget> SPTMenu::MakeItemTile(int32 Index)
@@ -1779,7 +1781,6 @@ TSharedRef<SWidget> SPTMenu::MakeItemTile(int32 Index)
 	const FPTItemEntry& Entry = S->GetItemList()[Index];
 	const TSharedPtr<FSlateBrush> Brush = ItemBrushes[Index];
 	const TSubclassOf<UFGItemDescriptor> ItemClass = Entry.Class;
-	const FString SearchName = Entry.SearchName;
 	const FString ClassName = Entry.ClassName;
 	// favorite state is read live, so the tile never has to be rebuilt for it
 	auto IsFavorite = [this, ClassName]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsFavoriteItem(ClassName); };
@@ -1788,7 +1789,6 @@ TSharedRef<SWidget> SPTMenu::MakeItemTile(int32 Index)
 	TSharedRef<TWeakPtr<SOverlay>> TileRef = MakeShared<TWeakPtr<SOverlay>>();
 	TSharedPtr<SOverlay> Tile;
 	SAssignNew(Tile, SOverlay)
-	.Visibility_Lambda([this, SearchName]() { return ItemFilter.IsEmpty() || SearchName.Contains(ItemFilter) ? EVisibility::Visible : EVisibility::Collapsed; })
 	+ SOverlay::Slot()
 	[
 		SNew(SButton)
@@ -1842,9 +1842,38 @@ TSharedRef<SWidget> SPTMenu::MakeItemTile(int32 Index)
 
 TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 {
-	SAssignNew(ItemGrid, SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5.f, 5.f));
+	// rows without hover / selection look: the tile draws itself
+	static FTableRowStyle PlainRow = []()
+	{
+		FTableRowStyle Style = FCoreStyle::Get().GetWidgetStyle<FTableRowStyle>("TableView.Row");
+		const FSlateNoResource None;
+		Style.SetEvenRowBackgroundBrush(None).SetOddRowBackgroundBrush(None)
+			.SetEvenRowBackgroundHoveredBrush(None).SetOddRowBackgroundHoveredBrush(None)
+			.SetActiveBrush(None).SetActiveHoveredBrush(None).SetInactiveBrush(None).SetInactiveHoveredBrush(None)
+			.SetSelectorFocusedBrush(None);
+		return Style;
+	}();
+	SAssignNew(ItemGrid, STileView<TSharedPtr<int32>>)
+	.ListItemsSource(&ItemRows)
+	.SelectionMode(ESelectionMode::None)
+	.ItemWidth(57.f)  // 44 icon + 2 x 4 padding + 5 gap
+	.ItemHeight(57.f)
+	.ItemAlignment(EListItemAlignment::LeftAligned)
+	.OnGenerateTile_Lambda([this](TSharedPtr<int32> Row, const TSharedRef<STableViewBase>& Owner) -> TSharedRef<ITableRow>
+	{
+		const int32 Index = Row.IsValid() ? *Row : INDEX_NONE;
+		const APTSubsystem* S = Sub();
+		const bool bValid = S && ItemBrushes.IsValidIndex(Index) && const_cast<APTSubsystem*>(S)->GetItemList().IsValidIndex(Index);
+		return SNew(STableRow<TSharedPtr<int32>>, Owner)
+			.Style(&PlainRow)
+			.ShowSelection(false)
+			.Padding(FMargin(0.f, 0.f, 5.f, 5.f))
+			[
+				bValid ? MakeItemTile(Index) : SNullWidget::NullWidget
+			];
+	});
 	RebuildItemGrid();
-	TSharedRef<SWrapBox> Grid = ItemGrid.ToSharedRef();
+	TSharedRef<SWidget> Grid = ItemGrid.ToSharedRef();
 
 	TSharedRef<SWidget> Items = MakeGroup(LOCTEXT("GrpItemList", "Items"),
 		SNew(SVerticalBox)
@@ -1855,17 +1884,13 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 			.Font(Font(10))
 			.BackgroundColor(FSlateColor(ControlBg))
 			.ForegroundColor(FSlateColor(TextTitle))
-			.OnTextChanged_Lambda([this](const FText& T) { ItemFilter = T.ToString().TrimStartAndEnd().ToLower(); })
+			.OnTextChanged_Lambda([this](const FText& T) { ItemFilter = T.ToString().TrimStartAndEnd().ToLower(); bItemGridDirty = true; })
 		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SBox).HeightOverride(300.f)
 			[
-				SNew(SScrollBox)
-				+ SScrollBox::Slot()
-				[
-					Grid
-				]
+				Grid // scrolls by itself
 			]
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)
