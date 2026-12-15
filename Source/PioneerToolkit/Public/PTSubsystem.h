@@ -398,7 +398,7 @@ public:
 
 	// Teleport (Saved/PioneerToolkit_Teleports.json, same list for every save: it is the same map)
 	const TArray<FPTTeleport>& GetTeleports() const { return Teleports; }
-	/** Changes on every add / rename / delete / favorite change */
+	/** Changes on every add / rename / delete / favorite / order change */
 	int32 GetTeleportRevision() const { return TeleportRevision; }
 	FText SaveCurrentLocation(const FString& Name);
 	void RenameTeleport(int32 Id, const FString& NewName);
@@ -407,6 +407,10 @@ public:
 	bool IsFavoriteTeleport(int32 Id) const { return FavoriteTeleports.Contains(Id); }
 	void ToggleFavoriteTeleport(int32 Id);
 	const TArray<int32>& GetFavoriteTeleports() const { return FavoriteTeleports; }
+	/** Order of the menu list: starred locations first (in teleport bar order), then the others */
+	TArray<int32> GetTeleportDisplayOrder() const;
+	/** New list order (drag in the menu): the starred ones in it set the teleport bar order too */
+	void SetTeleportOrder(const TArray<int32>& DisplayOrder);
 	/** Back to where the player stood before the last teleport */
 	bool CanTeleportBack() const { return bHasTeleportBack; }
 	FText TeleportBack();

@@ -8,6 +8,7 @@
 
 class APTSubsystem;
 class SWidgetSwitcher;
+struct FPTTeleport;
 
 /** The main toolkit window: icon sidebar on the left, pages on the right. */
 class SPTMenu : public SCompoundWidget
@@ -33,8 +34,8 @@ public:
 	void OnMenuHidden();
 	/** true when the item or research list changed size since the menu was built (e.g. built before the game was ready) */
 	bool IsStale() const;
-	/** teleports changed: stars and names are updated in place; bAllowRebuild = rows added / deleted are rebuilt
-	    (only from Tick, never inside a click on a row) */
+	/** teleports changed: stars and names are updated in place; bAllowRebuild = rows added / deleted / moved are put
+	    in place (only from OnSlatePreTick, never inside a click on a row). Kept rows are reused, never rebuilt. */
 	void SyncTeleportList(bool bAllowRebuild);
 	/** runs before Slate lays out and draws the frame: list rebuilds here never show a half-built frame */
 	void OnSlatePreTick(float DeltaTime);
@@ -148,9 +149,22 @@ private:
 	TSharedPtr<class SVerticalBox> ResourceFilterList;
 	TArray<TSharedPtr<FSlateBrush>> ResourceBrushes;
 	void RebuildTeleportList();
+	/** one row of the list (star, name, coordinates, grip, Go, Delete); kept in TeleportRows */
+	void MakeTeleportRow(const FPTTeleport& T);
+	/** puts the kept rows into the list in this order (no row is rebuilt) */
+	void SlotTeleportRows(const TArray<int32>& Order);
 	TSharedPtr<class SVerticalBox> TeleportList;
-	/** ids the rows were made for, and the widgets that change without a rebuild */
-	TArray<int32> TeleportBuiltIds;
+	TSharedPtr<class SScrollBox> TeleportScroll;
+	/** rows in the order they are shown, and the widgets that change without a rebuild */
+	TArray<int32> TeleportShownOrder;
+	TMap<int32, TSharedPtr<SWidget>> TeleportRows;
+	TMap<int32, TWeakPtr<class SBorder>> TeleportRowBorders;
+	/** drag by the grip: the rows move while dragging, the new order is saved on release */
+	void StartTeleportDrag(int32 Id);
+	void TickTeleportDrag(float DeltaTime);
+	void StopTeleportDrag(bool bSave);
+	int32 TeleportDragId = INDEX_NONE;
+	TArray<int32> TeleportDragOrder;
 	TMap<int32, TWeakPtr<class SImage>> TeleportStars;
 	TMap<int32, TWeakPtr<class SButton>> TeleportStarButtons;
 	TMap<int32, TWeakPtr<class SEditableTextBox>> TeleportNameBoxes;

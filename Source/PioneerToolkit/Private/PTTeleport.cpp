@@ -1,4 +1,4 @@
-// Saved teleport locations, favorites (order = order of marking) and "back to the last spot".
+// Saved teleport locations (order = menu list order), favorites (order = teleport bar order, new ones at the end) and "back to the last spot".
 
 #include "PTSubsystem.h"
 #include "PTLog.h"
@@ -147,6 +147,48 @@ void APTSubsystem::DeleteTeleport(int32 Id)
 void APTSubsystem::ToggleFavoriteTeleport(int32 Id)
 {
 	if (FavoriteTeleports.Remove(Id) == 0) FavoriteTeleports.Add(Id);
+	++TeleportRevision;
+	SyncListWidgets();
+	SaveTeleports();
+}
+
+TArray<int32> APTSubsystem::GetTeleportDisplayOrder() const
+{
+	TArray<int32> Order;
+	Order.Reserve(Teleports.Num());
+	for (const int32 Id : FavoriteTeleports)
+	{
+		if (Teleports.ContainsByPredicate([Id](const FPTTeleport& T) { return T.Id == Id; })) Order.Add(Id);
+	}
+	for (const FPTTeleport& T : Teleports)
+	{
+		if (!FavoriteTeleports.Contains(T.Id)) Order.Add(T.Id);
+	}
+	return Order;
+}
+
+void APTSubsystem::SetTeleportOrder(const TArray<int32>& DisplayOrder)
+{
+	if (DisplayOrder == GetTeleportDisplayOrder()) return;
+	// locations in the new order (any not in it stay at the end), favorites in the order they appear
+	TArray<FPTTeleport> Sorted;
+	Sorted.Reserve(Teleports.Num());
+	for (const int32 Id : DisplayOrder)
+	{
+		const int32 Index = Teleports.IndexOfByPredicate([Id](const FPTTeleport& T) { return T.Id == Id; });
+		if (Index != INDEX_NONE && !Sorted.ContainsByPredicate([Id](const FPTTeleport& T) { return T.Id == Id; })) Sorted.Add(Teleports[Index]);
+	}
+	for (const FPTTeleport& T : Teleports)
+	{
+		if (!Sorted.ContainsByPredicate([&T](const FPTTeleport& E) { return E.Id == T.Id; })) Sorted.Add(T);
+	}
+	Teleports = MoveTemp(Sorted);
+	TArray<int32> Favs;
+	for (const FPTTeleport& T : Teleports)
+	{
+		if (FavoriteTeleports.Contains(T.Id)) Favs.Add(T.Id);
+	}
+	FavoriteTeleports = MoveTemp(Favs);
 	++TeleportRevision;
 	SyncListWidgets();
 	SaveTeleports();

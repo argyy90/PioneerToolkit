@@ -54,8 +54,10 @@ SPTMenu::~SPTMenu()
 
 void SPTMenu::OnSlatePreTick(float DeltaTime)
 {
-	// a location was added or deleted: rebuild the rows here, not in Tick (Tick runs while the frame is drawn,
+	// a location was added, deleted or moved: put the rows in place here, not in Tick (Tick runs while the frame is drawn,
 	// which showed one frame with empty / squashed rows)
+	// a row is dragged by its grip: follow the cursor, move rows, save on release (all before layout and drawing)
+	if (TeleportDragId != INDEX_NONE) TickTeleportDrag(DeltaTime);
 	if (const APTSubsystem* S = Sub())
 	{
 		if (S->GetTeleportRevision() != TeleportBuiltRevision) SyncTeleportList(true);
@@ -1354,116 +1356,269 @@ void SPTMenu::RebuildTeleportList()
 	const APTSubsystem* S = Sub();
 	if (!S || !TeleportList.IsValid()) return;
 	TeleportBuiltRevision = S->GetTeleportRevision();
+	TeleportDragId = INDEX_NONE;
+	TeleportDragOrder.Reset();
 	TeleportList->ClearChildren();
-	TeleportBuiltIds.Reset();
+	TeleportRows.Reset();
+	TeleportRowBorders.Reset();
 	TeleportStars.Reset();
 	TeleportStarButtons.Reset();
 	TeleportNameBoxes.Reset();
-	for (const FPTTeleport& T : S->GetTeleports()) TeleportBuiltIds.Add(T.Id);
+	for (const FPTTeleport& T : S->GetTeleports()) MakeTeleportRow(T);
+	SlotTeleportRows(S->GetTeleportDisplayOrder());
+}
 
-	if (S->GetTeleports().Num() == 0)
+void SPTMenu::SlotTeleportRows(const TArray<int32>& Order)
+{
+	if (!TeleportList.IsValid()) return;
+	TeleportList->ClearChildren();
+	TeleportShownOrder = Order;
+	if (Order.Num() == 0)
 	{
 		TeleportList->AddSlot().AutoHeight()[MakeNote(LOCTEXT("NoTeleports", "No saved locations yet. Stand where you want to come back to and press Save."))];
 		return;
 	}
-
-	for (const FPTTeleport& T : S->GetTeleports())
+	for (const int32 Id : Order)
 	{
-		const int32 Id = T.Id;
-		const bool bFavorite = S->IsFavoriteTeleport(Id);
-		const FText Coords = FText::FromString(FString::Printf(TEXT("X %.0f   Y %.0f   Z %.0f"), T.Location.X / 100.0, T.Location.Y / 100.0, T.Location.Z / 100.0));
-		TSharedPtr<SImage> Star;
-		TSharedPtr<SButton> StarButton;
-		TSharedPtr<SEditableTextBox> NameBox;
+		const TSharedPtr<SWidget>* Row = TeleportRows.Find(Id);
+		if (Row && Row->IsValid()) TeleportList->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)[Row->ToSharedRef()];
+	}
+}
 
-		TeleportList->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
-		[
-			SNew(SBorder)
-			.BorderImage(White())
-			.BorderBackgroundColor(FSlateColor(ControlBg))
-			.Padding(FMargin(6.f, 4.f))
+void SPTMenu::MakeTeleportRow(const FPTTeleport& T)
+{
+	const APTSubsystem* S = Sub();
+	if (!S) return;
+	const int32 Id = T.Id;
+	const bool bFavorite = S->IsFavoriteTeleport(Id);
+	const FText Coords = FText::FromString(FString::Printf(TEXT("X %.0f   Y %.0f   Z %.0f"), T.Location.X / 100.0, T.Location.Y / 100.0, T.Location.Z / 100.0));
+	TSharedPtr<SImage> Star;
+	TSharedPtr<SButton> StarButton;
+	TSharedPtr<SEditableTextBox> NameBox;
+	TSharedPtr<SBorder> RowBorder;
+
+	// grip: 2 x 3 dots, press and drag to move the row
+	auto Dot = []() -> TSharedRef<SWidget>
+	{
+		return SNew(SBox).WidthOverride(3.f).HeightOverride(3.f)
 			[
-				SNew(SHorizontalBox)
-				// favorite star
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				SNew(SImage).Image(White()).ColorAndOpacity(FSlateColor(TextDim))
+			];
+	};
+	auto DotRow = [&Dot]() -> TSharedRef<SWidget>
+	{
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 3.f, 0.f)[Dot()]
+			+ SHorizontalBox::Slot().AutoWidth()[Dot()];
+	};
+	TSharedRef<SWidget> Grip =
+		SNew(SBorder)
+		.BorderImage(White())
+		.BorderBackgroundColor(FSlateColor(FLinearColor::Transparent)) // invisible, but the whole box can be grabbed
+		.Padding(FMargin(7.f, 0.f))
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		.Cursor(EMouseCursor::GrabHand)
+		.ToolTipText(LOCTEXT("TpDragTip", "Drag to change the order. Starred locations stay on top, in the order of the teleport bar."))
+		.OnMouseButtonDown_Lambda([this, Id](const FGeometry&, const FPointerEvent& MouseEvent)
+		{
+			if (MouseEvent.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
+			StartTeleportDrag(Id); // no mouse capture (the menu's input mode would release it): followed in OnSlatePreTick
+			return FReply::Handled();
+		})
+		[
+			SNew(SBox).HeightOverride(28.f).VAlign(VAlign_Center)
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 3.f)[DotRow()]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 3.f)[DotRow()]
+				+ SVerticalBox::Slot().AutoHeight()[DotRow()]
+			]
+		];
+
+	TSharedRef<SWidget> Row =
+		SAssignNew(RowBorder, SBorder)
+		.BorderImage(White())
+		.BorderBackgroundColor(FSlateColor(ControlBg))
+		.Padding(FMargin(6.f, 4.f))
+		[
+			SNew(SHorizontalBox)
+			// favorite star
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+			[
+				SAssignNew(StarButton, SButton)
+				.ButtonStyle(&FlatButton())
+				.ContentPadding(FMargin(2.f))
+				.ToolTipText(bFavorite ? LOCTEXT("TpUnfavorite", "Remove from the teleport bar") : LOCTEXT("TpFavorite", "Add to the teleport bar"))
+				.OnClicked_Lambda([this, Id]() { if (APTSubsystem* Sx = Sub()) Sx->ToggleFavoriteTeleport(Id); return FReply::Handled(); })
 				[
-					SAssignNew(StarButton, SButton)
-					.ButtonStyle(&FlatButton())
-					.ContentPadding(FMargin(2.f))
-					.ToolTipText(bFavorite ? LOCTEXT("TpUnfavorite", "Remove from the teleport bar") : LOCTEXT("TpFavorite", "Add to the teleport bar"))
-					.OnClicked_Lambda([this, Id]() { if (APTSubsystem* Sx = Sub()) Sx->ToggleFavoriteTeleport(Id); return FReply::Handled(); })
-					[
-						SAssignNew(Star, SImage)
-						.Image(Icon(bFavorite ? TEXT("star") : TEXT("star_outline")))
-						.DesiredSizeOverride(FVector2D(18.f, 18.f))
-						.ColorAndOpacity(FSlateColor(bFavorite ? FLinearColor(1.f, 0.78f, 0.15f) : FLinearColor(1.f, 1.f, 1.f, 0.6f)))
-					]
+					SAssignNew(Star, SImage)
+					.Image(Icon(bFavorite ? TEXT("star") : TEXT("star_outline")))
+					.DesiredSizeOverride(FVector2D(18.f, 18.f))
+					.ColorAndOpacity(FSlateColor(bFavorite ? FLinearColor(1.f, 0.78f, 0.15f) : FLinearColor(1.f, 1.f, 1.f, 0.6f)))
 				]
-				// name (click to rename, Enter or click elsewhere saves)
-				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+			]
+			// name (click to rename, Enter or click elsewhere saves)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+			[
+				SAssignNew(NameBox, SEditableTextBox)
+				.Text(FText::FromString(T.Name))
+				.Font(Font(10, true))
+				.BackgroundColor(FSlateColor(ControlBg))
+				.ForegroundColor(FSlateColor(TextTitle))
+				.ToolTipText(LOCTEXT("TpRename", "Click to rename"))
+				.OnTextCommitted_Lambda([this, Id](const FText& Text, ETextCommit::Type)
+				{
+					if (APTSubsystem* Sx = Sub()) Sx->RenameTeleport(Id, Text.ToString());
+				})
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 4.f, 0.f)
+			[
+				SNew(SBox).WidthOverride(200.f)
 				[
-					SAssignNew(NameBox, SEditableTextBox)
-					.Text(FText::FromString(T.Name))
-					.Font(Font(10, true))
-					.BackgroundColor(FSlateColor(ControlBg))
-					.ForegroundColor(FSlateColor(TextTitle))
-					.ToolTipText(LOCTEXT("TpRename", "Click to rename"))
-					.OnTextCommitted_Lambda([this, Id](const FText& Text, ETextCommit::Type)
+					SNew(STextBlock).Text(Coords).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim))
+				]
+			]
+			// grip between the coordinates and Go
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 4.f, 0.f)
+			[
+				Grip
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
+			[
+				SNew(SBox).WidthOverride(64.f).HeightOverride(28.f)
+				[
+					MakeButton(LOCTEXT("TpGo", "Go"), [this, Id]() { if (APTSubsystem* Sx = Sub()) TeleportStatus = Sx->TeleportToLocation(Id); })
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				[
+					SNew(SButton)
+					.ButtonStyle(&DarkButton())
+					.ContentPadding(FMargin(2.f, 0.f))
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					.ToolTipText(LOCTEXT("TpDeleteTip", "Delete (click twice)"))
+					.OnClicked_Lambda([this, Id]()
 					{
-						if (APTSubsystem* Sx = Sub()) Sx->RenameTeleport(Id, Text.ToString());
-					})
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
-				[
-					SNew(SBox).WidthOverride(210.f)
-					[
-						SNew(STextBlock).Text(Coords).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim))
-					]
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
-				[
-					SNew(SBox).WidthOverride(64.f).HeightOverride(28.f)
-					[
-						MakeButton(LOCTEXT("TpGo", "Go"), [this, Id]() { if (APTSubsystem* Sx = Sub()) TeleportStatus = Sx->TeleportToLocation(Id); })
-					]
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-				[
-					SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
-					[
-						SNew(SButton)
-						.ButtonStyle(&DarkButton())
-						.ContentPadding(FMargin(2.f, 0.f))
-						.HAlign(HAlign_Center)
-						.VAlign(VAlign_Center)
-						.ToolTipText(LOCTEXT("TpDeleteTip", "Delete (click twice)"))
-						.OnClicked_Lambda([this, Id]()
+						if (PendingDeleteTeleport == Id)
 						{
-							if (PendingDeleteTeleport == Id)
-							{
-								PendingDeleteTeleport = -1;
-								if (APTSubsystem* Sx = Sub()) Sx->DeleteTeleport(Id); // list is rebuilt next frame
-							}
-							else
-							{
-								PendingDeleteTeleport = Id;
-								PendingDeleteTime = FPlatformTime::Seconds();
-							}
-							return FReply::Handled();
-						})
-						[
-							SNew(STextBlock)
-							.Font(Font(10, true))
-							.Text_Lambda([this, Id]() { return PendingDeleteTeleport == Id ? LOCTEXT("TpSure", "Sure?") : LOCTEXT("TpDelete", "Delete"); })
-							.ColorAndOpacity_Lambda([this, Id]() { return FSlateColor(PendingDeleteTeleport == Id ? FLinearColor(1.f, 0.35f, 0.3f) : TextNormal); })
-						]
+							PendingDeleteTeleport = -1;
+							if (APTSubsystem* Sx = Sub()) Sx->DeleteTeleport(Id); // row is taken out at the start of the next frame
+						}
+						else
+						{
+							PendingDeleteTeleport = Id;
+							PendingDeleteTime = FPlatformTime::Seconds();
+						}
+						return FReply::Handled();
+					})
+					[
+						SNew(STextBlock)
+						.Font(Font(10, true))
+						.Text_Lambda([this, Id]() { return PendingDeleteTeleport == Id ? LOCTEXT("TpSure", "Sure?") : LOCTEXT("TpDelete", "Delete"); })
+						.ColorAndOpacity_Lambda([this, Id]() { return FSlateColor(PendingDeleteTeleport == Id ? FLinearColor(1.f, 0.35f, 0.3f) : TextNormal); })
 					]
 				]
 			]
 		];
-		TeleportStars.Add(Id, Star);
-		TeleportStarButtons.Add(Id, StarButton);
-		TeleportNameBoxes.Add(Id, NameBox);
+	TeleportRows.Add(Id, Row);
+	TeleportRowBorders.Add(Id, RowBorder);
+	TeleportStars.Add(Id, Star);
+	TeleportStarButtons.Add(Id, StarButton);
+	TeleportNameBoxes.Add(Id, NameBox);
+}
+
+void SPTMenu::StartTeleportDrag(int32 Id)
+{
+	if (TeleportDragId != INDEX_NONE || !TeleportRows.Contains(Id)) return;
+	TeleportDragId = Id;
+	TeleportDragOrder = TeleportShownOrder;
+	if (const TWeakPtr<SBorder>* Border = TeleportRowBorders.Find(Id))
+	{
+		if (TSharedPtr<SBorder> B = Border->Pin()) B->SetBorderBackgroundColor(FSlateColor(FMath::Lerp(ControlBg, GetAccent(), 0.35f)));
+	}
+}
+
+void SPTMenu::StopTeleportDrag(bool bSave)
+{
+	const int32 Id = TeleportDragId;
+	if (Id == INDEX_NONE) return;
+	TeleportDragId = INDEX_NONE;
+	const TArray<int32> Order = MoveTemp(TeleportDragOrder);
+	TeleportDragOrder.Reset();
+	if (const TWeakPtr<SBorder>* Border = TeleportRowBorders.Find(Id))
+	{
+		if (TSharedPtr<SBorder> B = Border->Pin()) B->SetBorderBackgroundColor(FSlateColor(ControlBg));
+	}
+	// saved: the rows already stand in the new order, only the teleport bar is rebuilt (still before this frame is drawn)
+	// not saved: SyncTeleportList puts the rows back into the saved order
+	if (bSave)
+	{
+		if (APTSubsystem* S = Sub()) S->SetTeleportOrder(Order);
+	}
+}
+
+void SPTMenu::TickTeleportDrag(float DeltaTime)
+{
+	const APTSubsystem* S = Sub();
+	if (!S || !FSlateApplication::IsInitialized() || !TeleportRows.Contains(TeleportDragId))
+	{
+		StopTeleportDrag(false);
+		return;
+	}
+	FSlateApplication& App = FSlateApplication::Get();
+	if (!App.GetPressedMouseButtons().Contains(EKeys::LeftMouseButton))
+	{
+		StopTeleportDrag(true); // released (also when the button-up went to another widget)
+		return;
+	}
+	const float CursorY = App.GetCursorPos().Y;
+
+	// near the top / bottom edge of the list: scroll (faster the further out)
+	if (TeleportScroll.IsValid())
+	{
+		const FGeometry& Geo = TeleportScroll->GetPaintSpaceGeometry();
+		const float Top = Geo.GetAbsolutePosition().Y;
+		const float Height = Geo.GetAbsoluteSize().Y;
+		const float Edge = 30.f * FMath::Max(Geo.Scale, 0.01f);
+		float Speed = 0.f;
+		if (CursorY < Top + Edge) Speed = -FMath::Min((Top + Edge - CursorY) / Edge, 2.f);
+		else if (CursorY > Top + Height - Edge) Speed = FMath::Min((CursorY - (Top + Height - Edge)) / Edge, 2.f);
+		if (Speed != 0.f && Height > 1.f)
+		{
+			const float Offset = FMath::Clamp(TeleportScroll->GetScrollOffset() + Speed * 400.f * DeltaTime, 0.f, TeleportScroll->GetScrollOffsetOfEnd());
+			TeleportScroll->SetScrollOffset(Offset);
+		}
+	}
+
+	// starred locations stay above the others: the row moves among the rows of its own kind;
+	// its place = number of those rows whose middle is above the cursor (positions from the last drawn frame)
+	const bool bFavorite = S->IsFavoriteTeleport(TeleportDragId);
+	TArray<int32> Group;
+	TArray<int32> Others;
+	for (const int32 Id : TeleportDragOrder)
+	{
+		if (Id == TeleportDragId) continue;
+		(S->IsFavoriteTeleport(Id) == bFavorite ? Group : Others).Add(Id);
+	}
+	int32 Above = 0;
+	for (const int32 Id : Group)
+	{
+		const TSharedPtr<SWidget>* Row = TeleportRows.Find(Id);
+		if (!Row || !Row->IsValid()) continue;
+		const FGeometry& G = (*Row)->GetPaintSpaceGeometry();
+		if (G.GetAbsolutePosition().Y + G.GetAbsoluteSize().Y * 0.5f < CursorY) ++Above;
+	}
+	Group.Insert(TeleportDragId, FMath::Clamp(Above, 0, Group.Num()));
+	TArray<int32> NewOrder = bFavorite ? Group : Others;
+	NewOrder.Append(bFavorite ? Others : Group);
+	if (NewOrder != TeleportDragOrder)
+	{
+		TeleportDragOrder = NewOrder;
+		SlotTeleportRows(NewOrder); // same row widgets, new places: nothing is rebuilt
 	}
 }
 
@@ -1471,15 +1626,10 @@ void SPTMenu::SyncTeleportList(bool bAllowRebuild)
 {
 	const APTSubsystem* S = Sub();
 	if (!S || !TeleportList.IsValid() || S->GetTeleportRevision() == TeleportBuiltRevision) return;
-	TArray<int32> Ids;
-	for (const FPTTeleport& T : S->GetTeleports()) Ids.Add(T.Id);
-	if (Ids != TeleportBuiltIds)
-	{
-		if (bAllowRebuild) RebuildTeleportList(); // a location was added or deleted
-		return;
-	}
-	// same rows: only favorites or names changed, no rebuild (that made the whole list flicker)
-	TeleportBuiltRevision = S->GetTeleportRevision();
+	// changed elsewhere (chat, ...) while a row is dragged: let go, the list follows the saved order
+	if (TeleportDragId != INDEX_NONE) StopTeleportDrag(false);
+
+	// stars and names of the existing rows: in place, right away (a rebuild made the whole list flicker)
 	for (const FPTTeleport& T : S->GetTeleports())
 	{
 		const bool bFavorite = S->IsFavoriteTeleport(T.Id);
@@ -1508,6 +1658,29 @@ void SPTMenu::SyncTeleportList(bool bAllowRebuild)
 			}
 		}
 	}
+
+	// rows added, deleted or moved (a star moves a row to the top): only before a frame (OnSlatePreTick),
+	// never inside a click on a row. New rows are made, deleted ones dropped, the rest only change places.
+	const TArray<int32> Order = S->GetTeleportDisplayOrder();
+	if (Order != TeleportShownOrder)
+	{
+		if (!bAllowRebuild) return;
+		for (const FPTTeleport& T : S->GetTeleports())
+		{
+			if (!TeleportRows.Contains(T.Id)) MakeTeleportRow(T);
+		}
+		for (auto It = TeleportRows.CreateIterator(); It; ++It)
+		{
+			if (Order.Contains(It.Key())) continue;
+			TeleportRowBorders.Remove(It.Key());
+			TeleportStars.Remove(It.Key());
+			TeleportStarButtons.Remove(It.Key());
+			TeleportNameBoxes.Remove(It.Key());
+			It.RemoveCurrent();
+		}
+		SlotTeleportRows(Order);
+	}
+	TeleportBuiltRevision = S->GetTeleportRevision();
 }
 
 TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
@@ -1552,7 +1725,7 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 		[
 			SNew(SBox).HeightOverride(330.f)
 			[
-				SNew(SScrollBox)
+				SAssignNew(TeleportScroll, SScrollBox)
 				+ SScrollBox::Slot()
 				[
 					TeleportList.ToSharedRef()
@@ -1562,7 +1735,7 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 6.f, 0.f, 0.f)
 		[
 			TrackAccent(SNew(STextBlock).Font(Font(10, true))
-			.Text_Lambda([this]() { return TeleportStatus.IsEmpty() ? LOCTEXT("TpHelp", "Star = show on the teleport bar. Click a name to rename it.") : TeleportStatus; }))
+			.Text_Lambda([this]() { return TeleportStatus.IsEmpty() ? LOCTEXT("TpHelpDrag", "Star = show on the teleport bar. Click a name to rename it. Drag the dots to change the order.") : TeleportStatus; }))
 		]);
 
 	TSharedRef<SWidget> Position = MakeGroup(LOCTEXT("GrpPosition", "Position"),
