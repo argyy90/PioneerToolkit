@@ -22,6 +22,12 @@ namespace
 	const FVector2f RosePivot(0.49f, 0.391f);
 	const float RoseTurnDeg[RoseLayers] = { 0.f, -18.f, 28.f, 45.f };
 
+	// picture size for an area: as high as SizeFactor allows, but the bloom (a bit over half the picture wide) stays inside narrow areas
+	float RosePictureSize(const FVector2f& Area, float SizeFactor)
+	{
+		return FMath::Min(Area.Y * SizeFactor, Area.X * 1.4f);
+	}
+
 	float RoseEaseOutBack(float A)
 	{
 		// overshoots a little, like petals springing open
@@ -83,7 +89,7 @@ int32 SPTRose::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry
 {
 	if (Stage == EStage::Hidden) return LayerId;
 	const FVector2f Area = AllottedGeometry.GetLocalSize();
-	const float RoseSize = FMath::Min(Area.X, Area.Y) * SizeFactor;
+	const float RoseSize = RosePictureSize(Area, SizeFactor);
 	const FVector2f Pos((Area.X - RoseSize) * 0.5f, (Area.Y - RoseSize) * 0.5f);
 	const float Tint = InWidgetStyle.GetColorAndOpacityTint().A;
 
@@ -111,7 +117,7 @@ int32 SPTRose::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry
 		const FVector2D BackPos = AllottedGeometry.AbsoluteToLocal(BackGeo.GetAbsolutePosition());
 		if (BackSize.X > 1.f && BackSize.Y > 1.f)
 		{
-			BloomSize = FMath::Min(BackSize.X, BackSize.Y) * Back->SizeFactor;
+			BloomSize = RosePictureSize(BackSize, Back->SizeFactor);
 			BloomPos = FVector2f(float(BackPos.X) + (BackSize.X - BloomSize) * 0.5f, float(BackPos.Y) + (BackSize.Y - BloomSize) * 0.5f);
 			OutDrawElements.PushClip(FSlateClippingZone(BackGeo));
 			bClip = true;

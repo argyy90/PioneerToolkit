@@ -364,7 +364,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										// easter egg: the found rose, faint behind the cards (static, clicks go through)
 										+ SOverlay::Slot()
 										[
-											SAssignNew(RoseBack, SPTRose).SizeFactor(1.08f).BackdropAlpha(0.22f)
+											SAssignNew(RoseBack, SPTRose).SizeFactor(1.45f).BackdropAlpha(0.22f)
 										]
 										+ SOverlay::Slot().Padding(FMargin(24.f, 30.f, 24.f, 20.f))
 										[
