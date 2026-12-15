@@ -357,6 +357,9 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBorder")).Padding(0.f)
 										.OnMouseButtonDown_Lambda([this](const FGeometry&, const FPointerEvent& E)
 											{ return E.GetEffectingButton() == EKeys::LeftMouseButton ? OnLogoClicked() : FReply::Unhandled(); })
+										// quick clicks arrive as double clicks (every 2nd one): count them too
+										.OnMouseDoubleClick_Lambda([this](const FGeometry&, const FPointerEvent& E)
+											{ return E.GetEffectingButton() == EKeys::LeftMouseButton ? OnLogoClicked() : FReply::Unhandled(); })
 										[
 											SNew(SImage).Image(Icon(TEXT("logo"))).DesiredSizeOverride(FVector2D(20.f, 20.f))
 										]
@@ -467,6 +470,7 @@ FReply SPTMenu::OnLogoClicked()
 	if (LogoClicks >= 5)
 	{
 		LogoClicks = 0;
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Easter egg: 5 logo clicks"));
 		if (Doggo.IsValid()) Doggo->Play();
 	}
 	return FReply::Unhandled(); // the window still gets the click (focus, drag) like before

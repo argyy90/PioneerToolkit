@@ -5,6 +5,9 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
 #include "UObject/UObjectGlobals.h"
+#include "UObject/SoftObjectPath.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
 
 namespace
 {
@@ -32,22 +35,36 @@ void SPTDoggo::Play()
 	if (bPlaying) return;
 	if (!Texture.IsValid())
 	{
-		if (IsAsyncLoading()) return; // never load while the game streams (crash risk), try again on the next click
-		UTexture2D* Tex = LoadObject<UTexture2D>(nullptr, DoggoIconPath);
-		if (!Tex)
-		{
-			UE_LOG(LogPioneerToolkit, Warning, TEXT("Easter egg: Lizard Doggo icon not found"));
-			return;
-		}
-		Texture.Reset(Tex);
-		Brush.SetResourceObject(Tex);
-		Brush.ImageSize = FVector2D(DoggoSize, DoggoSize);
-		Brush.DrawAs = ESlateBrushDrawType::Image;
+		// load the game's icon in the background (the world streams all the time, a blocking load could hitch or crash),
+		// the walk starts as soon as it is there
+		if (bLoading) return;
+		bLoading = true;
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Easter egg: loading %s"), DoggoIconPath);
+		UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(DoggoIconPath),
+			FStreamableDelegate::CreateSP(this, &SPTDoggo::OnIconLoaded));
+		return;
 	}
 	bPlaying = true;
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Easter egg: Lizard Doggo walks (area %.0f x %.0f)"), GetCachedGeometry().GetLocalSize().X, GetCachedGeometry().GetLocalSize().Y);
 	StartTime = FSlateApplication::Get().GetCurrentTime();
 	RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SPTDoggo::OnAnimTick));
 	Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+void SPTDoggo::OnIconLoaded()
+{
+	bLoading = false;
+	UTexture2D* Tex = Cast<UTexture2D>(FSoftObjectPath(DoggoIconPath).ResolveObject());
+	if (!Tex)
+	{
+		UE_LOG(LogPioneerToolkit, Warning, TEXT("Easter egg: Lizard Doggo icon not found: %s"), DoggoIconPath);
+		return;
+	}
+	Texture.Reset(Tex);
+	Brush.SetResourceObject(Tex);
+	Brush.ImageSize = FVector2D(DoggoSize, DoggoSize);
+	Brush.DrawAs = ESlateBrushDrawType::Image;
+	Play();
 }
 
 EActiveTimerReturnType SPTDoggo::OnAnimTick(double InCurrentTime, float InDeltaTime)

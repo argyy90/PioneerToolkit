@@ -28,9 +28,11 @@ public:
 private:
 	static constexpr float DoggoSize = 84.f;
 	EActiveTimerReturnType OnAnimTick(double InCurrentTime, float InDeltaTime);
+	void OnIconLoaded();
 
 	TStrongObjectPtr<UTexture2D> Texture;
 	FSlateBrush Brush;
 	bool bPlaying = false;
+	bool bLoading = false;
 	double StartTime = 0.0;
 };
