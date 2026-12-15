@@ -18,6 +18,7 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
+	virtual ~SPTMenu() override;
 
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
@@ -35,6 +36,9 @@ public:
 	/** teleports changed: stars and names are updated in place; bAllowRebuild = rows added / deleted are rebuilt
 	    (only from Tick, never inside a click on a row) */
 	void SyncTeleportList(bool bAllowRebuild);
+	/** runs before Slate lays out and draws the frame: list rebuilds here never show a half-built frame */
+	void OnSlatePreTick(float DeltaTime);
+	FDelegateHandle PreTickHandle;
 
 private:
 	// building blocks

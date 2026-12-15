@@ -47,9 +47,25 @@ static FText PT_TitleWithVersion()
 
 using namespace PTStyle;
 
+SPTMenu::~SPTMenu()
+{
+	if (PreTickHandle.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnPreTick().Remove(PreTickHandle);
+}
+
+void SPTMenu::OnSlatePreTick(float DeltaTime)
+{
+	// a location was added or deleted: rebuild the rows here, not in Tick (Tick runs while the frame is drawn,
+	// which showed one frame with empty / squashed rows)
+	if (const APTSubsystem* S = Sub())
+	{
+		if (S->GetTeleportRevision() != TeleportBuiltRevision) SyncTeleportList(true);
+	}
+}
+
 void SPTMenu::Construct(const FArguments& InArgs)
 {
 	Subsystem = InArgs._Subsystem;
+	if (FSlateApplication::IsInitialized()) PreTickHandle = FSlateApplication::Get().OnPreTick().AddSP(this, &SPTMenu::OnSlatePreTick);
 	if (APTSubsystem* S = Sub())
 	{
 		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, 8);
@@ -1955,10 +1971,6 @@ void SPTMenu::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime
 		RebuildItemGrid();
 	}
 	if (ActiveTab == 2) UpdateSchematicRows(); // research page: search typed, or something researched / unresearched
-	if (const APTSubsystem* S = Sub())
-	{
-		if (S->GetTeleportRevision() != TeleportBuiltRevision) SyncTeleportList(true);
-	}
 	if (PendingDeleteTeleport != -1 && FPlatformTime::Seconds() - PendingDeleteTime > 3.0) PendingDeleteTeleport = -1;
 	// switches changed from outside the menu (keys, favorites bar, the game) while it is open
 	if (FPlatformTime::Seconds() >= NextToggleRefresh)
