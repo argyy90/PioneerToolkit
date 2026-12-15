@@ -100,6 +100,10 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 
 ![Display and map](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/display.png)
 
+**Resources on the map**
+
+![Resources on the map](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/resources.png)
+
 **On-screen bars**
 
 ![On-screen bars](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/onscreen.png)

@@ -30,6 +30,7 @@ Built with the Satisfactory Mod Loader (SML 3.12, Unreal Engine 5.6 CSS).
 <img src="docs/screenshots/items.png" width="420" alt="Items">
 <img src="docs/screenshots/world.png" width="420" alt="World">
 <img src="docs/screenshots/display.png" width="420" alt="Display and map">
+<img src="docs/screenshots/resources.png" width="420" alt="Resources on the map">
 <img src="docs/screenshots/onscreen.png" width="420" alt="On-screen bars">
 <img src="docs/screenshots/chat.png" width="420" alt="Chat">
 <img src="docs/screenshots/settings.png" width="420" alt="Keys and settings">
