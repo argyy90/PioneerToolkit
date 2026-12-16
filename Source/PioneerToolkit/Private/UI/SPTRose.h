@@ -23,6 +23,8 @@ public:
 	void Bloom(TFunction<void()> InOnSettle);
 	/** show it as background at once (menu built again after the rose was found) */
 	void ShowAsBackdrop();
+	/** take the backdrop away again (player switched the rose look off) */
+	void HideBackdrop() { if (Stage == EStage::Backdrop) { Stage = EStage::Hidden; Invalidate(EInvalidateWidgetReason::Paint); } }
 	bool IsBlooming() const { return Stage == EStage::Blooming; }
 	/** the bloom uses the size, position and clipping of this (backdrop) rose, so it ends exactly where that one lies */
 	void MatchTo(const TSharedPtr<SPTRose>& InBackdrop) { MatchBackdrop = InBackdrop; }

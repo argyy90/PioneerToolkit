@@ -12,6 +12,7 @@
 #include "UI/SPTColorBar.h"
 #include "UI/SPTDoggo.h"
 #include "UI/SPTRose.h"
+#include "UI/SPTIris.h"
 
 #include "Widgets/Images/SImage.h"
 #include "Interfaces/IPluginManager.h"
@@ -59,6 +60,16 @@ namespace
 	/** how see-through the cards are (slider next to the title, only there once the rose was found; not saved) */
 	constexpr float CardMaxSeeThrough = 1.f;
 	float GCardSeeThrough = 0.f;
+
+	/** height of Iris (mascot, shows up with the rose). set in the rose bar at the bottom of the window */
+	constexpr float IrisMinHeight = 120.f;
+	constexpr float IrisMaxHeight = 660.f;
+	float GIrisHeight = 335.f;
+
+	/** the player's choices in the rose bar at the bottom of the window (not saved, like the rose itself) */
+	bool GIrisHidden = false;   // Iris switched off
+	bool GRoseLookOff = false;  // back to the normal look: no rose behind the cards, normal logo
+	bool RoseLookOn() { return GRoseFound && !GRoseLookOff; }
 
 	FSlateColor CardColor(const FLinearColor& C)
 	{
@@ -322,6 +333,16 @@ void SPTMenu::Construct(const FArguments& InArgs)
 				MakeCollectibleFilterPanel()
 			]
 		]
+		// easter egg: Iris stands left of the window once the rose was found (feet on the window's bottom line, clicks go through)
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SAssignNew(Iris, SPTIris)
+			.Height_Lambda([]() { return GIrisHeight; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset
+				+ FVector2D(-450.f - 6.f - SPTIris::WidthFor(GIrisHeight) * 0.5f, 330.f - GIrisHeight * 0.5f))); })
+		]
 		+ SOverlay::Slot()
 		[
 		SNew(SBox)
@@ -366,9 +387,19 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										[
 											SAssignNew(RoseBack, SPTRose).SizeFactor(1.45f).BackdropAlpha(0.22f)
 										]
-										+ SOverlay::Slot().Padding(FMargin(24.f, 30.f, 24.f, 20.f))
+										+ SOverlay::Slot()
 										[
-											Pages.ToSharedRef()
+											SNew(SVerticalBox)
+											+ SVerticalBox::Slot().FillHeight(1.f)
+											.Padding(TAttribute<FMargin>::CreateLambda([]() { return FMargin(24.f, 30.f, 24.f, GRoseFound ? 6.f : 20.f); }))
+											[
+												Pages.ToSharedRef()
+											]
+											// easter egg reward: the player decides what of it stays (only there once the rose was found)
+											+ SVerticalBox::Slot().AutoHeight()
+											[
+												MakeRoseBar()
+											]
 										]
 									]
 								]
@@ -388,7 +419,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										.OnMouseDoubleClick_Lambda([this](const FGeometry&, const FPointerEvent& E)
 											{ return E.GetEffectingButton() == EKeys::LeftMouseButton ? OnLogoClicked() : FReply::Unhandled(); })
 										[
-											SAssignNew(LogoImage, SImage).Image(Icon(GRoseFound ? TEXT("rose_logo") : TEXT("logo"))).DesiredSizeOverride(FVector2D(20.f, 20.f))
+											SAssignNew(LogoImage, SImage).Image(Icon(RoseLookOn() ? TEXT("rose_logo") : TEXT("logo"))).DesiredSizeOverride(FVector2D(20.f, 20.f))
 										]
 									]
 									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
@@ -417,11 +448,6 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										.Font(Font(11, true))
 										.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
 										.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? S->GetLocalPlayerName() : FString()); })
-									]
-									// rose reward: the player sets how see-through the cards are (right of the name: never covered by the greeting)
-									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14.f, 0.f, 0.f, 0.f)
-									[
-										MakeCardSeeThroughSlider()
 									]
 								]
 								+ SOverlay::Slot()
@@ -497,7 +523,8 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		]
 	];	Took(TEXT("window and side panels"));
 	if (Rose.IsValid()) Rose->MatchTo(RoseBack); // the bloom ends exactly where the backdrop rose lies
-	if (GRoseFound && RoseBack.IsValid()) RoseBack->ShowAsBackdrop(); // menu built again after the rose was found
+	if (RoseLookOn() && RoseBack.IsValid()) RoseBack->ShowAsBackdrop(); // menu built again after the rose was found
+	if (GRoseFound && !GIrisHidden && Iris.IsValid()) Iris->Show(false);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Menu parts (ms): %s"), *Timing);
 }
 
@@ -516,10 +543,14 @@ FReply SPTMenu::OnLogoClicked()
 		if (Rose.IsValid() && (bForceRose || (!GRoseFound && FMath::FRand() < 0.2f)))
 		{
 			GRoseFound = true;
+			GRoseLookOff = false; // a new rose brings everything back
+			GIrisHidden = false;
 			TWeakPtr<SImage> WeakLogo = LogoImage;
 			TWeakPtr<SPTRose> WeakBack = RoseBack;
-			Rose->Bloom([WeakLogo, WeakBack]()
+			TWeakPtr<SPTIris> WeakIris = Iris;
+			Rose->Bloom([WeakLogo, WeakBack, WeakIris]()
 			{
+				if (TSharedPtr<SPTIris> I = WeakIris.Pin()) I->Show(true);
 				if (TSharedPtr<SPTRose> B = WeakBack.Pin()) B->ShowAsBackdrop();
 				if (TSharedPtr<SImage> L = WeakLogo.Pin()) L->SetImage(Icon(TEXT("rose_logo")));
 			});
@@ -2461,6 +2492,29 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeTwoColumns(Position, Bar)];
 }
 
+void SPTMenu::RefreshSortingOptions()
+{
+	SortingOptions.Reset();
+	const FString Chosen = SortingChoice.IsValid() ? SortingChoice->World : FString();
+	SortingChoice.Reset();
+	if (APTSubsystem* S = Sub())
+	{
+		for (const FPTSavedSorting& Entry : S->ListSavedBlueprintSortings())
+		{
+			TSharedPtr<FPTSavedSorting> Option = MakeShared<FPTSavedSorting>(Entry);
+			if (Option->World == Chosen) SortingChoice = Option;
+			SortingOptions.Add(Option);
+		}
+	}
+	if (SortingCombo.IsValid()) SortingCombo->RefreshOptions();
+}
+
+FText SPTMenu::SortingLabel(const TSharedPtr<FPTSavedSorting>& Option)
+{
+	if (!Option.IsValid()) return FText::GetEmpty();
+	return FText::Format(LOCTEXT("BpWorldEntry2", "{0} ({1} new blueprints, {2} categories)"), FText::FromString(Option->World), Option->NewBlueprints, Option->Categories);
+}
+
 TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 {
 	TSharedPtr<SBorder> LengthTypesBox;
@@ -2492,29 +2546,6 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 						.ContentPadding(0.f)
 						.ToolTipText(LOCTEXT("TipLengthTypes", "Choose which ones get unlimited length"))
 						.OnClicked_Lambda([this]()
-void SPTMenu::RefreshSortingOptions()
-{
-	SortingOptions.Reset();
-	const FString Chosen = SortingChoice.IsValid() ? SortingChoice->World : FString();
-	SortingChoice.Reset();
-	if (APTSubsystem* S = Sub())
-	{
-		for (const FPTSavedSorting& Entry : S->ListSavedBlueprintSortings())
-		{
-			TSharedPtr<FPTSavedSorting> Option = MakeShared<FPTSavedSorting>(Entry);
-			if (Option->World == Chosen) SortingChoice = Option;
-			SortingOptions.Add(Option);
-		}
-	}
-	if (SortingCombo.IsValid()) SortingCombo->RefreshOptions();
-}
-
-FText SPTMenu::SortingLabel(const TSharedPtr<FPTSavedSorting>& Option)
-{
-	if (!Option.IsValid()) return FText::GetEmpty();
-	return FText::Format(LOCTEXT("BpWorldEntry2", "{0} ({1} new blueprints, {2} categories)"), FText::FromString(Option->World), Option->NewBlueprints, Option->Categories);
-}
-
 						{
 							const bool bOpen = !bLengthPanelOpen; CloseSidePanels(); bLengthPanelOpen = bOpen; CloseInfoPopup();
 							RefreshStateVisuals();
@@ -2528,6 +2559,10 @@ FText SPTMenu::SortingLabel(const TSharedPtr<FPTSavedSorting>& Option)
 			]
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("StubbyLifts", "Stubby lifts"), PT_SUB_CALL(S->GetStubbyLifts(), false), PT_SUB_SET(SetStubbyLifts), LOCTEXT("TipSetStubbyLifts", "Conveyor lifts can be as short as between two stacked splitters, everywhere"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("BuildingInfo", "No cost: build without materials.\nUnlimited length: no length limit for belts, pipes, lifts, power wires, vehicle paths and railways.\nTypes: choose which of them.\nStubby lifts: lifts as short as the game allows between two stacked splitters, everywhere."))]);
+
+	TSharedRef<SWidget> BlueprintsCard = MakeGroup(LOCTEXT("GrpBlueprints", "Blueprints"),
+		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("BpReloadLabel", "New blueprints from folder"), LOCTEXT("BpReloadBtn", "Load"), [this]() { if (APTSubsystem* S = Sub()) BlueprintStatus = S->ReloadBlueprints(); })]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("BpTabButtonToggle", "Load button in the build menu"), PT_SUB_CALL(S->GetBlueprintTabButton(), true), PT_SUB_SET(SetBlueprintTabButton), LOCTEXT("TipBpTabButtonToggle", "Shows \"Load new blueprints\" next to the tabs while the Blueprints tab is open"))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 6.f, 0.f, 2.f)
@@ -2611,10 +2646,6 @@ FText SPTMenu::SortingLabel(const TSharedPtr<FPTSavedSorting>& Option)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			MakeToggle(LOCTEXT("InfButtons", "Buttons on machine and container windows"),
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("BuildingInfo", "No cost: build without materials.\nUnlimited length: no length limit for belts, pipes, lifts, power wires, vehicle paths and railways.\nTypes: choose which of them.\nStubby lifts: lifts as short as the game allows between two stacked splitters, everywhere."))]);
-
-	TSharedRef<SWidget> BlueprintsCard = MakeGroup(LOCTEXT("GrpBlueprints", "Blueprints"),
-		SNew(SVerticalBox)
 				[this]() { APTSubsystem* S = Sub(); return !S || S->GetSettings().bInfButtons; },
 				[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bInfButtons = b; S->SaveSettings(); } })
 		]
@@ -2717,6 +2748,7 @@ FText SPTMenu::SortingLabel(const TSharedPtr<FPTSavedSorting>& Option)
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[FillTrash]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Nodes]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Production]
 		+ SVerticalBox::Slot().AutoHeight()[MassUpgrade]);
 }
 
@@ -2748,7 +2780,6 @@ TSharedRef<SWidget> SPTMenu::MakeResearchPage()
 				.ButtonStyle(&DarkButton())
 				.HAlign(HAlign_Center)
 				.VAlign(VAlign_Center)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Production]
 				.ContentPadding(FMargin(4.f, 0.f))
 				.OnClicked_Lambda([this, bArmed, Action]()
 				{
@@ -5080,13 +5111,13 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 		+ SVerticalBox::Slot().AutoHeight()[Info]);
 }
 
-TSharedRef<SWidget> SPTMenu::MakeCardSeeThroughSlider()
+TSharedRef<SWidget> SPTMenu::MakeRoseSlider(TFunction<float()> Get, TFunction<void(float)> Set, float Min, float Max,
+	TFunction<FText()> ValueText, const FText& Tooltip)
 {
-	// small bar like the other sliders, only there once the rose was found
-	auto Frac = []() { return FMath::Clamp(GCardSeeThrough / CardMaxSeeThrough, 0.f, 1.f); };
+	// small bar like the other sliders
+	auto Frac = [Get, Min, Max]() { return FMath::Clamp((Get() - Min) / (Max - Min), 0.f, 1.f); };
 	return SNew(SHorizontalBox)
-		.Visibility_Lambda([]() { return GRoseFound ? EVisibility::Visible : EVisibility::Collapsed; })
-		.ToolTipText(LOCTEXT("CardSeeThroughTip", "How see-through the cards are"))
+		.ToolTipText(Tooltip)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
 			SNew(SBox).WidthOverride(90.f).HeightOverride(9.f)
@@ -5112,17 +5143,99 @@ TSharedRef<SWidget> SPTMenu::MakeCardSeeThroughSlider()
 				[
 					SNew(SSlider)
 					.Style(&InvisibleSlider())
-					.MinValue(0.f)
-					.MaxValue(CardMaxSeeThrough)
-					.Value_Lambda([]() { return GCardSeeThrough; })
-					.OnValueChanged_Lambda([](float V) { GCardSeeThrough = FMath::Clamp(V, 0.f, CardMaxSeeThrough); })
+					.MinValue(Min)
+					.MaxValue(Max)
+					.Value_Lambda([Get]() { return Get(); })
+					.OnValueChanged_Lambda([Set, Min, Max](float V) { Set(FMath::Clamp(V, Min, Max)); })
 				]
 			]
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
 		[
-			SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(9, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
-			.Text_Lambda([]() { return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(GCardSeeThrough * 100.f))); })
+			SNew(SBox).WidthOverride(34.f)
+			[
+				SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(9, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
+				.Text_Lambda([ValueText]() { return ValueText(); })
+			]
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeRoseBar()
+{
+	// easter egg reward, a row at the bottom of the window once the rose was found (until the game is closed, not saved):
+	// the player decides what stays, nothing is forced on them
+	auto Label = [](const FText& T)
+	{
+		return SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal)).Text(T);
+	};
+	return SNew(SVerticalBox)
+		.Visibility_Lambda([]() { return GRoseFound ? EVisibility::Visible : EVisibility::Collapsed; })
+		+ SVerticalBox::Slot().AutoHeight().Padding(24.f, 0.f)
+		[
+			SNew(SBorder).BorderImage(White()).Padding(0.f).BorderBackgroundColor_Lambda([]() { return CardColor(GroupOutline); })
+			[
+				SNew(SBox).HeightOverride(1.f)
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(24.f, 3.f, 24.f, 5.f)
+		[
+			SNew(SHorizontalBox)
+			// how see-through the cards are
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+			[
+				Label(LOCTEXT("RoseBarMenuAlpha", "Menu transparency"))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				MakeRoseSlider([]() { return GCardSeeThrough; }, [](float V) { GCardSeeThrough = V; }, 0.f, CardMaxSeeThrough,
+					[]() { return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(GCardSeeThrough * 100.f))); },
+					LOCTEXT("CardSeeThroughTip", "How see-through the cards are"))
+			]
+			// Iris on/off and her size
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(22.f, 0.f, 0.f, 0.f)
+			[
+				SNew(SBox).WidthOverride(80.f)
+				[
+					MakeToggle(LOCTEXT("RoseBarIris", "Iris"), []() { return !GIrisHidden; },
+						[this](bool b)
+						{
+							GIrisHidden = !b;
+							if (Iris.IsValid()) { if (b) Iris->Show(true); else Iris->Hide(); }
+						},
+						LOCTEXT("RoseBarIrisTip", "Iris next to the window"))
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				MakeRoseSlider([]() { return GIrisHeight; },
+					[this](float V)
+					{
+						GIrisHeight = FMath::RoundToFloat(V);
+						if (Iris.IsValid()) Iris->Invalidate(EInvalidateWidgetReason::Layout);
+					},
+					IrisMinHeight, IrisMaxHeight,
+					[]() { return FText::AsNumber(FMath::RoundToInt(GIrisHeight)); },
+					LOCTEXT("RoseBarIrisSizeTip", "How tall Iris is"))
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f)
+			[
+				SNew(SSpacer)
+			]
+			// back to the normal look (the rose and Iris can still be switched back on here)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(130.f)
+				[
+					MakeToggle(LOCTEXT("RoseBarLook", "Rose look"), []() { return !GRoseLookOff; },
+						[this](bool b)
+						{
+							GRoseLookOff = !b;
+							if (RoseBack.IsValid()) { if (b) RoseBack->ShowAsBackdrop(); else RoseBack->HideBackdrop(); }
+							if (LogoImage.IsValid()) LogoImage->SetImage(Icon(b ? TEXT("rose_logo") : TEXT("logo")));
+						},
+						LOCTEXT("RoseBarLookTip", "Off: the menu looks like before (no rose behind the cards, normal logo)"))
+				]
+			]
 		];
 }
 

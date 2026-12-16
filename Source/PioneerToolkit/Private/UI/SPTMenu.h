@@ -49,11 +49,16 @@ private:
 	/** easter egg: blue rose (20 %), afterwards faint over the window and as logo until the game is closed */
 	TSharedPtr<class SPTRose> Rose;      // in front of the window: the bloom
 	TSharedPtr<class SPTRose> RoseBack;  // behind the cards: faint, static
+	/** easter egg: mascot Iris, left of the window, comes with the rose */
+	TSharedPtr<class SPTIris> Iris;
 	TSharedPtr<class SImage> LogoImage;
 	int32 LogoClicks = 0;
 	double LastLogoClick = 0.0;
 	FReply OnLogoClicked();
-	TSharedRef<SWidget> MakeCardSeeThroughSlider();
+	/** easter egg: row at the bottom of the window once the rose was found (card see-through, Iris on/off + size, rose look on/off) */
+	TSharedRef<SWidget> MakeRoseBar();
+	TSharedRef<SWidget> MakeRoseSlider(TFunction<float()> Get, TFunction<void(float)> Set, float Min, float Max,
+		TFunction<FText()> ValueText, const FText& Tooltip);
 
 	// building blocks
 	TSharedRef<SWidget> MakeSidebar();
@@ -275,17 +280,17 @@ private:
 	FText TeleportStatus;
 	/** result of the last "Reload blueprints" click (Factory page, Building card) */
 	FText BlueprintStatus;
-	int32 PendingDeleteTeleport = -1;
-	double PendingDeleteTime = 0.0;
-	/** Key binding row: click, then press the new key (Esc cancels) */
-	TSharedRef<SWidget> MakeKeyRow(int32 Index, const FText& Label);
-	int32 CapturingBinding = -1;
 	/** "Sorting from another world": the worlds with remembered categories, filled when the list opens */
 	TArray<TSharedPtr<FPTSavedSorting>> SortingOptions;
 	TSharedPtr<FPTSavedSorting> SortingChoice;
 	TSharedPtr<SComboBox<TSharedPtr<FPTSavedSorting>>> SortingCombo;
 	void RefreshSortingOptions();
 	static FText SortingLabel(const TSharedPtr<FPTSavedSorting>& Option);
+	int32 PendingDeleteTeleport = -1;
+	double PendingDeleteTime = 0.0;
+	/** Key binding row: click, then press the new key (Esc cancels) */
+	TSharedRef<SWidget> MakeKeyRow(int32 Index, const FText& Label);
+	int32 CapturingBinding = -1;
 
 	FLinearColor GetAccent() const;
 	APTSubsystem* Sub() const { return Subsystem.Get(); }
