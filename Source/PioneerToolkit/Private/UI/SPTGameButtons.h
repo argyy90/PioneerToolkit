@@ -31,12 +31,19 @@ private:
 	};
 
 	TSharedRef<SWidget> MakeButton(int32 Kind);
+	/** build menu, Blueprints tab: "Load new blueprints" right of the last tab (works with any number of tabs) */
+	TSharedRef<SWidget> MakeBlueprintButton();
+	void TickBlueprintButton(const FGeometry& AllottedGeometry);
 	UClass* GetSchematic(int32 Kind) const;
 	bool IsUnlocked(int32 Kind) const;
 	FReply OnClicked(int32 Kind);
 
 	TWeakObjectPtr<APTSubsystem> Subsystem;
 	FTarget Targets[2];
+	FTarget BlueprintTarget;
+	FText BlueprintResult;
+	double BlueprintResultTime = -100.0;
+	FString LastBlueprintState;
 	FText LastResult;
 	/** Position of the HUB button relative to the HUB window, taken from the "Select Milestone" tab */
 	FVector2D HubOffset = FVector2D::ZeroVector;

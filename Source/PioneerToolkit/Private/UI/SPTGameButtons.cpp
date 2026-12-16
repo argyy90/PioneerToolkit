@@ -4,9 +4,12 @@
 #include "Blueprint/WidgetTree.h"
 #include "Components/PanelWidget.h"
 #include "Components/WidgetSwitcher.h"
+#include "Engine/World.h"
+#include "UObject/UnrealType.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/SCanvas.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
@@ -71,6 +74,55 @@ namespace
 		return true;
 	}
 
+	/** Slate only: has a size and every parent up to the window is visible (no UMG switcher / opacity checks) */
+	bool IsOnScreen(UWidget* Widget)
+	{
+		const TSharedPtr<SWidget> Slate = Widget ? Widget->GetCachedWidget() : nullptr;
+		if (!Slate.IsValid()) return false;
+		const FVector2D Size = FVector2D(Slate->GetCachedGeometry().GetLocalSize());
+		if (Size.X < 2.f || Size.Y < 2.f) return false;
+		int32 Guard = 0;
+		for (TSharedPtr<SWidget> It = Slate; It.IsValid() && Guard++ < 200; It = It->GetParentWidget())
+		{
+			if (!It->GetVisibility().IsVisible()) return false;
+			if (It->Advanced_IsWindow()) return true;
+		}
+		return false;
+	}
+
+	/** First widget whose class name starts with Prefix, searched through nested user widgets too (Depth levels) */
+	UWidget* FindWidgetByClassPrefix(UUserWidget* Root, const TCHAR* Prefix, const TCHAR* NotPrefix, int32 Depth)
+	{
+		if (!Root || !Root->WidgetTree || Depth < 0) return nullptr;
+		UWidget* Found = nullptr;
+		TArray<UUserWidget*> Nested;
+		Root->WidgetTree->ForEachWidget([&](UWidget* W)
+		{
+			if (Found || !W) return;
+			const FString ClassName = W->GetClass()->GetName();
+			if (ClassName.StartsWith(Prefix) && !(NotPrefix && ClassName.StartsWith(NotPrefix))) { Found = W; return; }
+			if (UUserWidget* User = Cast<UUserWidget>(W)) Nested.Add(User);
+		});
+		for (int32 i = 0; !Found && i < Nested.Num(); ++i) Found = FindWidgetByClassPrefix(Nested[i], Prefix, NotPrefix, Depth - 1);
+		return Found;
+	}
+
+	/** value of an enum / byte property, -1 if there is none */
+	int64 ReadEnumProp(const UObject* Obj, const TCHAR* Name)
+	{
+		if (!Obj) return -1;
+		const FProperty* Prop = FindFProperty<FProperty>(Obj->GetClass(), Name);
+		if (const FEnumProperty* EnumProp = CastField<FEnumProperty>(Prop))
+		{
+			return EnumProp->GetUnderlyingProperty()->GetSignedIntPropertyValue(EnumProp->ContainerPtrToValuePtr<void>(Obj));
+		}
+		if (const FByteProperty* ByteProp = CastField<FByteProperty>(Prop))
+		{
+			return ByteProp->GetPropertyValue_InContainer(Obj);
+		}
+		return -1;
+	}
+
 	/** Absolute rectangle of a widget converted into our own local space */
 	bool GetLocalRect(UWidget* Widget, const FGeometry& Ours, FVector2D& OutPos, FVector2D& OutSize)
 	{
@@ -104,7 +156,174 @@ void SPTGameButtons::Construct(const FArguments& InArgs)
 		[
 			MakeButton(1)
 		]
+		+ SCanvas::Slot()
+		.Position(TAttribute<FVector2D>::CreateLambda([this]() { return BlueprintTarget.Position; }))
+		.Size(TAttribute<FVector2D>::CreateLambda([this]() { return BlueprintTarget.Size; }))
+		[
+			MakeBlueprintButton()
+		]
 	];
+}
+
+TSharedRef<SWidget> SPTGameButtons::MakeBlueprintButton()
+{
+	return SNew(SBox)
+		.Visibility_Lambda([this]() { return BlueprintTarget.bVisible ? EVisibility::Visible : EVisibility::Collapsed; })
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(WindowOutline))
+			.Padding(1.f)
+			[
+				SNew(SButton)
+				.ButtonStyle(&DarkButton())
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(8.f, 0.f))
+				.ToolTipText(NSLOCTEXT("PioneerToolkit", "BpTabReloadTip", "Loads blueprint files you copied into the world's blueprint folder while playing"))
+				.OnClicked_Lambda([this]()
+				{
+					if (APTSubsystem* S = Subsystem.Get())
+					{
+						BlueprintResult = S->ReloadBlueprints();
+						BlueprintResultTime = FPlatformTime::Seconds();
+						UE_LOG(LogPioneerToolkit, Display, TEXT("Build menu: %s"), *BlueprintResult.ToString());
+					}
+					return FReply::Handled();
+				})
+				[
+					SNew(SScaleBox)
+					.Stretch(EStretch::ScaleToFit)
+					.StretchDirection(EStretchDirection::DownOnly)
+					[
+						SNew(STextBlock)
+						.Font(Font(13, true))
+						.ColorAndOpacity_Lambda([this]()
+						{
+							const APTSubsystem* S = Subsystem.Get();
+							return FSlateColor(S ? const_cast<APTSubsystem*>(S)->GetSettings().Accent : FLinearColor::White);
+						})
+						.Text_Lambda([this]()
+						{
+							if (FPlatformTime::Seconds() - BlueprintResultTime < 3.0) return BlueprintResult;
+							return NSLOCTEXT("PioneerToolkit", "BpTabReload", "Load new blueprints");
+						})
+					]
+				]
+			]
+		];
+}
+
+void SPTGameButtons::TickBlueprintButton(const FGeometry& AllottedGeometry)
+{
+	FTarget& T = BlueprintTarget;
+	T.bVisible = false;
+	APTSubsystem* S = Subsystem.Get();
+	if (!S || !S->GetWorld() || S->GetWorld()->GetNetMode() == NM_Client) return; // clients get blueprints from the host
+
+	// the build menu on screen
+	UUserWidget* BuildMenu = nullptr;
+	for (const TWeakObjectPtr<UUserWidget>& Weak : S->GetGameUIWidgetsOfKind(2))
+	{
+		if (IsOnScreen(Weak.Get())) { BuildMenu = Weak.Get(); break; }
+	}
+
+	// Blueprints tab: the game's mode (Builder 0, Customizer 1, Blueprints 2) or its blueprint page on screen
+	const int64 Mode = ReadEnumProp(BuildMenu, TEXT("mBuildMenuMode"));
+	bool bPageShown = false;
+	for (const TWeakObjectPtr<UUserWidget>& Weak : S->GetGameUIWidgetsOfKind(3))
+	{
+		if (IsShown(Weak.Get())) { bPageShown = true; break; }
+	}
+	// (the page check alone flickers while the tabs slide, the mode is reliable: 2 = Blueprints, seen in the log)
+	const bool bBlueprintTab = BuildMenu && (Mode == 2 || (Mode < 0 && bPageShown));
+
+	// the tab bar (Widget_SlidingTabs): the build menu's mTabs, else searched in its widgets
+	UWidget* Tabs = nullptr;
+	if (BuildMenu)
+	{
+		Tabs = Cast<UWidget>(ReadObjectProp(BuildMenu, TEXT("mTabs")));
+		if (!Tabs || !IsOnScreen(Tabs))
+		{
+			if (UWidget* Found = FindWidgetByClassPrefix(BuildMenu, TEXT("Widget_SlidingTabs"), TEXT("Widget_SlidingTabs_Button"), 3)) Tabs = Found;
+		}
+	}
+	FVector2D BarPos(0.f), BarSize(0.f);
+	const bool bBar = Tabs && GetLocalRect(Tabs, AllottedGeometry, BarPos, BarSize);
+
+	// right edge of the last tab: every tab button the bar has, so tabs added by other mods count too
+	float Right = -1.f, Top = BarPos.Y, Height = 0.f;
+	int32 TabCount = 0;
+	auto TakeRect = [&](UWidget* W)
+	{
+		FVector2D P, Sz;
+		if (!IsOnScreen(W) || !GetLocalRect(W, AllottedGeometry, P, Sz)) return;
+		++TabCount;
+		if (P.X + Sz.X > Right) { Right = P.X + Sz.X; Top = P.Y; Height = Sz.Y; }
+	};
+	if (bBlueprintTab && bBar)
+	{
+		if (const FArrayProperty* Arr = FindFProperty<FArrayProperty>(Tabs->GetClass(), TEXT("mButtons")))
+		{
+			if (const FObjectPropertyBase* Inner = CastField<FObjectPropertyBase>(Arr->Inner))
+			{
+				FScriptArrayHelper Helper(Arr, Arr->ContainerPtrToValuePtr<void>(Tabs));
+				for (int32 i = 0; i < Helper.Num(); ++i) TakeRect(Cast<UWidget>(Inner->GetObjectPropertyValue(Helper.GetRawPtr(i))));
+			}
+		}
+		if (Right < 0.f)
+		{
+			// no button list: the box the tabs sit in, else the whole tab widget
+			TakeRect(Cast<UWidget>(ReadObjectProp(Tabs, TEXT("mHorizontalBox"))));
+			if (Right < 0.f) { Right = BarPos.X + BarSize.X * 0.5f; Top = BarPos.Y; Height = FMath::Min(BarSize.Y, 50.f); }
+		}
+	}
+
+	// log only when the Blueprints tab is open but the button can't be placed (once per change)
+	const FString State = FString::Printf(TEXT("open %d, mode %lld, bar %s (%s, %.0f x %.0f at %.0f/%.0f), tabs %d, last tab ends at %.0f"),
+		BuildMenu ? 1 : 0, Mode, Tabs ? *Tabs->GetClass()->GetName() : TEXT("none"), Tabs && Tabs->GetCachedWidget().IsValid() ? TEXT("slate ok") : TEXT("no slate"),
+		BarSize.X, BarSize.Y, BarPos.X, BarPos.Y, TabCount, Right);
+	if (bBlueprintTab && (!bBar || Right < 0.f) && State != LastBlueprintState)
+	{
+		LastBlueprintState = State;
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Build menu blueprint button: %s"), *State);
+	}
+
+	if (!bBlueprintTab || !bBar || Right < 0.f) return;
+	if (Height < 8.f) Height = FMath::Clamp(BarSize.Y, 30.f, 50.f);
+
+	const float Gap = 8.f;
+	const float Want = 240.f;
+	float BarRight = BarPos.X + BarSize.X;
+	if (BarRight - (Right + Gap) < 140.f)
+	{
+		// the tab widget may only be as wide as its tabs: use the build menu's window (minus room for its X button)
+		for (TFieldIterator<FObjectPropertyBase> It(BuildMenu->GetClass()); It; ++It)
+		{
+			UWidget* W = Cast<UWidget>(It->GetObjectPropertyValue_InContainer(BuildMenu));
+			if (!W || !W->GetClass()->GetName().StartsWith(TEXT("Widget_Window"))) continue;
+			FVector2D WinPos, WinSize;
+			if (IsOnScreen(W) && GetLocalRect(W, AllottedGeometry, WinPos, WinSize))
+			{
+				BarRight = FMath::Max(BarRight, WinPos.X + WinSize.X - 90.f);
+			}
+			break;
+		}
+	}
+	const float Free = BarRight - (Right + Gap);
+	if (Free >= 140.f || BarSize.X < 8.f)
+	{
+		// in the free part of the bar, right after the last tab
+		T.Size = FVector2D(BarSize.X < 8.f ? Want : FMath::Min(Want, Free), Height);
+		T.Position = FVector2D(Right + Gap, Top);
+	}
+	else
+	{
+		// bar full of tabs: right end of the bar, just above it, so no tab is covered
+		T.Size = FVector2D(Want, FMath::Min(Height, 36.f));
+		T.Position = FVector2D(BarRight - Want, BarPos.Y - T.Size.Y - 4.f);
+	}
+	T.bVisible = true;
 }
 
 UClass* SPTGameButtons::GetSchematic(int32 Kind) const
@@ -182,6 +401,8 @@ void SPTGameButtons::Tick(const FGeometry& AllottedGeometry, const double InCurr
 {
 	PTPerf::FScope PerfScope(PTPerf::GameButtons);
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+
+	TickBlueprintButton(AllottedGeometry);
 
 	APTSubsystem* S = Subsystem.Get();
 	for (int32 Kind = 0; Kind < 2; ++Kind)

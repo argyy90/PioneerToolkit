@@ -167,6 +167,9 @@ public:
 	bool IsGod() const;
 	void SetGod(bool bEnable);
 	void HealPlayer();
+	/** loads blueprint files that were put into the world's blueprint folder while playing (host / single player only,
+	 *  PTBlueprints.cpp); returns the text for the menu */
+	FText ReloadBlueprints();
 	bool GetNoFallDamage() const { return Settings.bNoFallDamage; }
 	void SetNoFallDamage(bool bEnable) { Settings.bNoFallDamage = bEnable; Settings.Save(); }
 	bool GetNoAmmo() const { return Settings.bNoAmmo; }
@@ -378,6 +381,8 @@ public:
 
 	/** Game windows of one kind (0 = MAM node info, 1 = HUB) currently alive */
 	const TArray<TWeakObjectPtr<class UUserWidget>>& GetGameUIWidgets(bool bHub) const { return GameUIWidgets[bHub ? 1 : 0]; }
+	/** same by number: 0 = MAM node info, 1 = HUB, 2 = build menu, 3 = blueprint page of the build menu */
+	const TArray<TWeakObjectPtr<class UUserWidget>>& GetGameUIWidgetsOfKind(int32 Kind) const { return GameUIWidgets[FMath::Clamp(Kind, 0, 3)]; }
 	/** MAM node info: our unlock button sits inside the game's box (between the costs and "missing materials") */
 	bool HasMamButtonInjected(class UUserWidget* NodeInfo) const;
 
@@ -495,6 +500,11 @@ private:
 	TObjectPtr<UClass> MamNodeInfoClass;
 	UPROPERTY(Transient)
 	TObjectPtr<UClass> HubWidgetClass;
+	/** build menu (Widget_BuildMenu) and its Blueprints page (BPW_BlueprintMenu): "Load new blueprints" next to the tabs */
+	UPROPERTY(Transient)
+	TObjectPtr<UClass> BuildMenuClass;
+	UPROPERTY(Transient)
+	TObjectPtr<UClass> BlueprintMenuClass;
 
 	APlayerController* GetLocalPC() const;
 	void RefreshPurchasedCache();
@@ -742,7 +752,7 @@ private:
 	float PurchasedCacheTimer = 0.f;
 	float GameUITimer = 0.f;
 	bool bGameUIClassesLoaded = false;
-	TArray<TWeakObjectPtr<class UUserWidget>> GameUIWidgets[2];
+	TArray<TWeakObjectPtr<class UUserWidget>> GameUIWidgets[4];
 	TMap<TWeakObjectPtr<class UUserWidget>, TWeakObjectPtr<class UWidget>> MamInjected;
 	TSet<TWeakObjectPtr<class UUserWidget>> MamInjectFailed;
 	void InjectMamButton(class UUserWidget* NodeInfo);

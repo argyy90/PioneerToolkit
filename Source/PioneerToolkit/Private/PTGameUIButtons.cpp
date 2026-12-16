@@ -1,4 +1,4 @@
-// Finds the game's MAM node info and HUB windows. The buttons themselves are drawn by SPTGameButtons
+// Finds the game's MAM node info, HUB, build menu and its Blueprints page. The buttons themselves are drawn by SPTGameButtons
 // on top of the game UI, next to those windows, so the game's own layout is never changed.
 
 #include "PTSubsystem.h"
@@ -23,6 +23,8 @@ namespace
 {
 	const TCHAR* MamNodeInfoPath = TEXT("/Game/FactoryGame/Interface/UI/InGame/MAMTree/Widget_MAMTree_NodeInfo.Widget_MAMTree_NodeInfo_C");
 	const TCHAR* HubWidgetPath = TEXT("/Game/FactoryGame/Buildable/Factory/TradingPost/UI/BPW_Hub.BPW_Hub_C");
+	const TCHAR* BuildMenuPath = TEXT("/Game/FactoryGame/Interface/UI/InGame/BuildMenu/Prototype/Widget_BuildMenu.Widget_BuildMenu_C");
+	const TCHAR* BlueprintMenuPath = TEXT("/Game/FactoryGame/Interface/UI/InGame/BuildMenu/Blueprints/BPW_BlueprintMenu.BPW_BlueprintMenu_C");
 }
 
 namespace
@@ -144,13 +146,17 @@ void APTSubsystem::TickGameUIButtons()
 		bGameUIClassesLoaded = true;
 		MamNodeInfoClass = StaticLoadClass(UUserWidget::StaticClass(), nullptr, MamNodeInfoPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		HubWidgetClass = StaticLoadClass(UUserWidget::StaticClass(), nullptr, HubWidgetPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
-		UE_LOG(LogPioneerToolkit, Display, TEXT("MAM node info widget %s, HUB widget %s"),
-			MamNodeInfoClass ? TEXT("found") : TEXT("NOT found"), HubWidgetClass ? TEXT("found") : TEXT("NOT found"));
+		BuildMenuClass = StaticLoadClass(UUserWidget::StaticClass(), nullptr, BuildMenuPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		BlueprintMenuClass = StaticLoadClass(UUserWidget::StaticClass(), nullptr, BlueprintMenuPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UE_LOG(LogPioneerToolkit, Display, TEXT("MAM node info widget %s, HUB widget %s, build menu %s, blueprint page %s"),
+			MamNodeInfoClass ? TEXT("found") : TEXT("NOT found"), HubWidgetClass ? TEXT("found") : TEXT("NOT found"),
+			BuildMenuClass ? TEXT("found") : TEXT("NOT found"), BlueprintMenuClass ? TEXT("found") : TEXT("NOT found"));
 	}
 
-	for (int32 Kind = 0; Kind < 2; ++Kind)
+	for (int32 Kind = 0; Kind < 4; ++Kind)
 	{
-		UClass* Class = Kind == 1 ? HubWidgetClass.Get() : MamNodeInfoClass.Get();
+		UClass* const Classes[4] = { MamNodeInfoClass.Get(), HubWidgetClass.Get(), BuildMenuClass.Get(), BlueprintMenuClass.Get() };
+		UClass* Class = Classes[Kind];
 		GameUIWidgets[Kind].Reset();
 		if (!Class) continue;
 

@@ -9,6 +9,11 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 ## 1.1.5 – in preparation
 
+**New features**
+
+- Load new blueprints without reloading the save: Factory → Building → "New blueprints from folder" picks up blueprint files you copied into the world's blueprint folder while playing (host / single player)
+- "Load new blueprints" button in the game's build menu, next to the tabs, while the Blueprints tab is open
+
 ## 1.1.4 – live (2026-12-16)
 
 **New features**

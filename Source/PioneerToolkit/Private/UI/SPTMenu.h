@@ -272,6 +272,8 @@ private:
 	FString NewTeleportName;
 	TSharedPtr<class SEditableTextBox> NewTeleportBox;
 	FText TeleportStatus;
+	/** result of the last "Reload blueprints" click (Factory page, Building card) */
+	FText BlueprintStatus;
 	int32 PendingDeleteTeleport = -1;
 	double PendingDeleteTime = 0.0;
 	/** Key binding row: click, then press the new key (Esc cancels) */

@@ -2505,7 +2505,14 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 			]
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("StubbyLifts", "Stubby lifts"), PT_SUB_CALL(S->GetStubbyLifts(), false), PT_SUB_SET(SetStubbyLifts), LOCTEXT("TipSetStubbyLifts", "Conveyor lifts can be as short as between two stacked splitters, everywhere"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("BuildingInfo", "No cost: build without materials.\nUnlimited length: no length limit for belts, pipes, lifts, power wires, vehicle paths and railways.\nTypes: choose which of them.\nStubby lifts: lifts as short as the game allows between two stacked splitters, everywhere."))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("BpReloadLabel", "New blueprints from folder"), LOCTEXT("BpReloadBtn", "Load"), [this]() { if (APTSubsystem* S = Sub()) BlueprintStatus = S->ReloadBlueprints(); })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 2.f)
+		[
+			TrackAccent(SNew(STextBlock).Font(Font(10, true))
+			.Visibility_Lambda([this]() { return BlueprintStatus.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
+			.Text_Lambda([this]() { return BlueprintStatus; }))
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("BuildingInfo2", "No cost: build without materials.\nUnlimited length: no length limit for belts, pipes, lifts, power wires, vehicle paths and railways.\nTypes: choose which of them.\nStubby lifts: lifts as short as the game allows between two stacked splitters, everywhere.\nNew blueprints from folder: blueprint files you copied into the world's blueprint folder while playing show up without reloading the save (host / single player). Changed files with an existing name still need a reload."))]);
 
 	AddAccentOnOff(LengthTypesBox, LengthTypesText, [this]() { return bLengthPanelOpen; });
 
