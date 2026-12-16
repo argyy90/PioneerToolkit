@@ -173,6 +173,10 @@ void APTSubsystem::StartWhenLoaded()
 	UPTUpgradeToolDescriptor::Setup(PTStyle::IconTexture(TEXT("massupgrade")));
 	CreateHud();
 	PrewarmMenu(); // ~80 ms, right after the loading screen
+	// blueprint categories of this world for "sorting from another world"; the blueprint subsystem needs a moment
+	FTimerHandle RememberTimer;
+	TWeakObjectPtr<APTSubsystem> WeakSelf = this;
+	GetWorldTimerManager().SetTimer(RememberTimer, [WeakSelf]() { if (APTSubsystem* Self = WeakSelf.Get()) Self->RememberBlueprintSorting(); }, 20.f, false);
 }
 
 void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -539,6 +543,7 @@ void APTSubsystem::AddOverlay(UGameViewportClient* Viewport, const TSharedRef<SW
 void APTSubsystem::SetPauseMenuOpen(bool bOpen)
 {
 	if (bOpen == bBehindPauseMenu) return;
+	if (bOpen) RememberBlueprintSorting(); // before saving / quitting, usually
 	UWorld* World = GetWorld();
 	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
 	const AFGPlayerController* PC = Cast<AFGPlayerController>(GetLocalPC());
@@ -974,6 +979,12 @@ void APTSubsystem::SetShowFps(bool bShow)
 void APTSubsystem::SetShowFlyHud(bool bShow)
 {
 	Settings.bShowFlyHud = bShow;
+	Settings.Save();
+}
+
+void APTSubsystem::SetBlueprintTabButton(bool bShow)
+{
+	Settings.bBlueprintTabButton = bShow;
 	Settings.Save();
 }
 

@@ -11,8 +11,9 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Load new blueprints without reloading the save: Factory → Building → "New blueprints from folder" picks up blueprint files you copied into the world's blueprint folder while playing (host / single player)
-- "Load new blueprints" button in the game's build menu, next to the tabs, while the Blueprints tab is open
+- Load new blueprints without reloading the save: Factory → Blueprints → "Load" picks up blueprint files you copied into the world's blueprint folder while playing (host / single player)
+- "Load new blueprints" button in the game's build menu, next to the tabs, while the Blueprints tab is open (can be hidden: Factory → Blueprints → "Load button in the build menu")
+- Blueprints from another world, only when you ask: in Factory → Blueprints pick a world and press "Take over". Blueprints this world lacks are copied from that world's blueprint folder and loaded (nothing is overwritten); if the toolkit remembered that world's categories (it does for every world you play, at start and when you open the pause menu), they are created here and the blueprints sorted into them
 
 ## 1.1.4 – live (2026-12-16)
 

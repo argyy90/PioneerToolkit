@@ -66,6 +66,7 @@ struct FPTSettings
 	static constexpr int32 MaxCustomColors = 12;
 	bool bShowFps = false;
 	bool bShowFlyHud = true;
+	bool bBlueprintTabButton = true; // "Load new blueprints" next to the build menu tabs
 	bool bFlyEnabled = false;
 	bool bNoClip = false; // session only, not saved
 	int32 LastTab = 0;

@@ -109,6 +109,21 @@ struct FPTSchematicEntry
 	UTexture2D* Icon = nullptr;
 };
 
+/** another world to take blueprints and categories from (PTBlueprints.cpp) */
+struct FPTSavedSorting
+{
+	FString World;
+	/** remembered categories (json), empty if none */
+	FString File;
+	/** the world's blueprint folder, empty if none */
+	FString Folder;
+	FDateTime Saved;
+	int32 Categories = 0;
+	int32 Blueprints = 0;
+	/** blueprint files there that this world does not have */
+	int32 NewBlueprints = 0;
+};
+
 /**
  * Pioneer Toolkit: owns the menu, the HUD overlay and every cheat toggle.
  * Single player only (the menu calls the game directly).
@@ -170,6 +185,16 @@ public:
 	/** loads blueprint files that were put into the world's blueprint folder while playing (host / single player only,
 	 *  PTBlueprints.cpp); returns the text for the menu */
 	FText ReloadBlueprints();
+	/** blueprint categories of every world played with the toolkit, one file per world in
+	 *  Saved/PioneerToolkit_BlueprintCategories/ (PTBlueprints.cpp). Remember: this world's, written on start and when
+	 *  the pause menu opens, only if it has categories and changed. List: the other worlds, newest first. */
+	void RememberBlueprintSorting();
+	TArray<struct FPTSavedSorting> ListSavedBlueprintSortings() const;
+	/** on request: copies the blueprint files this world lacks from the chosen world's folder (never overwrites),
+	 *  loads them, then puts them into that world's categories if those were remembered */
+	FText ImportFromWorld(const struct FPTSavedSorting& Source);
+	/** the category part; Moved/NewCats tell what changed, returns an error text or empty */
+	FText ApplySavedBlueprintSorting(const FString& File, int32& OutMoved, int32& OutNewCats);
 	bool GetNoFallDamage() const { return Settings.bNoFallDamage; }
 	void SetNoFallDamage(bool bEnable) { Settings.bNoFallDamage = bEnable; Settings.Save(); }
 	bool GetNoAmmo() const { return Settings.bNoAmmo; }
@@ -377,6 +402,8 @@ public:
 	void SetShowFps(bool bShow);
 	bool GetShowFlyHud() const { return Settings.bShowFlyHud; }
 	void SetShowFlyHud(bool bShow);
+	bool GetBlueprintTabButton() const { return Settings.bBlueprintTabButton; }
+	void SetBlueprintTabButton(bool bShow);
 	float GetFps() const { return SmoothedFps; }
 
 	/** Game windows of one kind (0 = MAM node info, 1 = HUB) currently alive */

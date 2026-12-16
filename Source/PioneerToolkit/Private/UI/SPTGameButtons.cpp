@@ -220,6 +220,7 @@ void SPTGameButtons::TickBlueprintButton(const FGeometry& AllottedGeometry)
 	T.bVisible = false;
 	APTSubsystem* S = Subsystem.Get();
 	if (!S || !S->GetWorld() || S->GetWorld()->GetNetMode() == NM_Client) return; // clients get blueprints from the host
+	if (!S->GetBlueprintTabButton()) return; // switched off in the toolkit
 
 	// the build menu on screen
 	UUserWidget* BuildMenu = nullptr;

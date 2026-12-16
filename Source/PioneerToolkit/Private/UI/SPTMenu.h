@@ -10,6 +10,7 @@
 class APTSubsystem;
 class SWidgetSwitcher;
 struct FPTTeleport;
+struct FPTSavedSorting;
 
 /** The main toolkit window: icon sidebar on the left, pages on the right. */
 class SPTMenu : public SCompoundWidget
@@ -279,6 +280,12 @@ private:
 	/** Key binding row: click, then press the new key (Esc cancels) */
 	TSharedRef<SWidget> MakeKeyRow(int32 Index, const FText& Label);
 	int32 CapturingBinding = -1;
+	/** "Sorting from another world": the worlds with remembered categories, filled when the list opens */
+	TArray<TSharedPtr<FPTSavedSorting>> SortingOptions;
+	TSharedPtr<FPTSavedSorting> SortingChoice;
+	TSharedPtr<SComboBox<TSharedPtr<FPTSavedSorting>>> SortingCombo;
+	void RefreshSortingOptions();
+	static FText SortingLabel(const TSharedPtr<FPTSavedSorting>& Option);
 
 	FLinearColor GetAccent() const;
 	APTSubsystem* Sub() const { return Subsystem.Get(); }

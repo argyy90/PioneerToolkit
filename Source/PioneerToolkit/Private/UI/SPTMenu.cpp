@@ -2492,6 +2492,29 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 						.ContentPadding(0.f)
 						.ToolTipText(LOCTEXT("TipLengthTypes", "Choose which ones get unlimited length"))
 						.OnClicked_Lambda([this]()
+void SPTMenu::RefreshSortingOptions()
+{
+	SortingOptions.Reset();
+	const FString Chosen = SortingChoice.IsValid() ? SortingChoice->World : FString();
+	SortingChoice.Reset();
+	if (APTSubsystem* S = Sub())
+	{
+		for (const FPTSavedSorting& Entry : S->ListSavedBlueprintSortings())
+		{
+			TSharedPtr<FPTSavedSorting> Option = MakeShared<FPTSavedSorting>(Entry);
+			if (Option->World == Chosen) SortingChoice = Option;
+			SortingOptions.Add(Option);
+		}
+	}
+	if (SortingCombo.IsValid()) SortingCombo->RefreshOptions();
+}
+
+FText SPTMenu::SortingLabel(const TSharedPtr<FPTSavedSorting>& Option)
+{
+	if (!Option.IsValid()) return FText::GetEmpty();
+	return FText::Format(LOCTEXT("BpWorldEntry2", "{0} ({1} new blueprints, {2} categories)"), FText::FromString(Option->World), Option->NewBlueprints, Option->Categories);
+}
+
 						{
 							const bool bOpen = !bLengthPanelOpen; CloseSidePanels(); bLengthPanelOpen = bOpen; CloseInfoPopup();
 							RefreshStateVisuals();
@@ -2506,13 +2529,65 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("StubbyLifts", "Stubby lifts"), PT_SUB_CALL(S->GetStubbyLifts(), false), PT_SUB_SET(SetStubbyLifts), LOCTEXT("TipSetStubbyLifts", "Conveyor lifts can be as short as between two stacked splitters, everywhere"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("BpReloadLabel", "New blueprints from folder"), LOCTEXT("BpReloadBtn", "Load"), [this]() { if (APTSubsystem* S = Sub()) BlueprintStatus = S->ReloadBlueprints(); })]
-		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 2.f)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("BpTabButtonToggle", "Load button in the build menu"), PT_SUB_CALL(S->GetBlueprintTabButton(), true), PT_SUB_SET(SetBlueprintTabButton), LOCTEXT("TipBpTabButtonToggle", "Shows \"Load new blueprints\" next to the tabs while the Blueprints tab is open"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 6.f, 0.f, 2.f)
 		[
-			TrackAccent(SNew(STextBlock).Font(Font(10, true))
+			FitText(SNew(STextBlock).Text(LOCTEXT("BpFromWorld2", "Blueprints from another world")).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal)), HAlign_Left)
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 3.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 6.f, 0.f)
+			[
+				SNew(SBox).HeightOverride(30.f)
+				[
+					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+					[
+						SAssignNew(SortingCombo, SComboBox<TSharedPtr<FPTSavedSorting>>)
+						.OptionsSource(&SortingOptions)
+						.ButtonStyle(&DarkButton())
+						.ContentPadding(FMargin(8.f, 0.f))
+						.MaxListHeight(360.f)
+						.ToolTipText(LOCTEXT("TipBpFromWorld2", "Worlds with blueprints or remembered categories"))
+						.OnComboBoxOpening_Lambda([this]() { RefreshSortingOptions(); })
+						.OnGenerateWidget_Lambda([](TSharedPtr<FPTSavedSorting> Option) -> TSharedRef<SWidget>
+						{
+							return SNew(SBox).Padding(FMargin(6.f, 3.f))
+							[
+								SNew(STextBlock).Text(SortingLabel(Option)).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+							];
+						})
+						.OnSelectionChanged_Lambda([this](TSharedPtr<FPTSavedSorting> Option, ESelectInfo::Type) { SortingChoice = Option; })
+						[
+							SNew(STextBlock).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextNormal))
+							.Text_Lambda([this]() { return SortingChoice.IsValid() ? SortingLabel(SortingChoice) : LOCTEXT("BpPickWorld", "Choose a world"); })
+						]
+					]
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(SBox).WidthOverride(90.f).HeightOverride(30.f)
+				[
+					MakeButton(LOCTEXT("BpImportBtn", "Take over"), [this]()
+					{
+						APTSubsystem* S = Sub();
+						if (!S) return;
+						BlueprintStatus = SortingChoice.IsValid() ? S->ImportFromWorld(*SortingChoice) : LOCTEXT("BpPickWorldFirst", "Choose a world first");
+					})
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 2.f, 0.f, 2.f)
+		[
+			TrackAccent(SNew(STextBlock).Font(Font(10, true)).AutoWrapText(true)
 			.Visibility_Lambda([this]() { return BlueprintStatus.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
 			.Text_Lambda([this]() { return BlueprintStatus; }))
 		]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("BuildingInfo2", "No cost: build without materials.\nUnlimited length: no length limit for belts, pipes, lifts, power wires, vehicle paths and railways.\nTypes: choose which of them.\nStubby lifts: lifts as short as the game allows between two stacked splitters, everywhere.\nNew blueprints from folder: blueprint files you copied into the world's blueprint folder while playing show up without reloading the save (host / single player). Changed files with an existing name still need a reload."))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("BlueprintsInfo6",
+			"Host / single player only.\n"
+			"Load: picks up blueprint files copied into the world's folder while playing. Also in the build menu (Blueprints tab), can be hidden.\n"
+			"From another world: copies the blueprints this world lacks and loads them, nothing is overwritten. Categories come along if that world was loaded once with the toolkit."))]);
 
 	AddAccentOnOff(LengthTypesBox, LengthTypesText, [this]() { return bLengthPanelOpen; });
 
@@ -2536,6 +2611,10 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			MakeToggle(LOCTEXT("InfButtons", "Buttons on machine and container windows"),
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("BuildingInfo", "No cost: build without materials.\nUnlimited length: no length limit for belts, pipes, lifts, power wires, vehicle paths and railways.\nTypes: choose which of them.\nStubby lifts: lifts as short as the game allows between two stacked splitters, everywhere."))]);
+
+	TSharedRef<SWidget> BlueprintsCard = MakeGroup(LOCTEXT("GrpBlueprints", "Blueprints"),
+		SNew(SVerticalBox)
 				[this]() { APTSubsystem* S = Sub(); return !S || S->GetSettings().bInfButtons; },
 				[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bInfButtons = b; S->SaveSettings(); } })
 		]
@@ -2633,8 +2712,8 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 	return MakeTwoColumns(
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Building]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Production]
-		+ SVerticalBox::Slot().AutoHeight()[Vehicles],
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Vehicles]
+		+ SVerticalBox::Slot().AutoHeight()[BlueprintsCard],
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[FillTrash]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Nodes]
@@ -2669,6 +2748,7 @@ TSharedRef<SWidget> SPTMenu::MakeResearchPage()
 				.ButtonStyle(&DarkButton())
 				.HAlign(HAlign_Center)
 				.VAlign(VAlign_Center)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Production]
 				.ContentPadding(FMargin(4.f, 0.f))
 				.OnClicked_Lambda([this, bArmed, Action]()
 				{

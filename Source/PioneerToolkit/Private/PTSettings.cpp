@@ -106,6 +106,7 @@ void FPTSettings::SetDefaults()
 	CustomColors.Reset();
 	bShowFps = false;
 	bShowFlyHud = true;
+	bBlueprintTabButton = true;
 	bFlyEnabled = false;
 	bNoClip = false;
 	LastTab = 0;
@@ -278,6 +279,7 @@ void FPTSettings::Load()
 
 	Root->TryGetBoolField(TEXT("showFps"), bShowFps);
 	Root->TryGetBoolField(TEXT("showFlyHud"), bShowFlyHud);
+	Root->TryGetBoolField(TEXT("blueprintTabButton"), bBlueprintTabButton);
 	Root->TryGetBoolField(TEXT("flyEnabled"), bFlyEnabled);
 	Root->TryGetNumberField(TEXT("lastTab"), LastTab);
 	Root->TryGetStringField(TEXT("language"), Language);
@@ -453,6 +455,7 @@ void FPTSettings::Save() const
 	Root->SetArrayField(TEXT("customColors"), SavedColors);
 	Root->SetBoolField(TEXT("showFps"), bShowFps);
 	Root->SetBoolField(TEXT("showFlyHud"), bShowFlyHud);
+	Root->SetBoolField(TEXT("blueprintTabButton"), bBlueprintTabButton);
 	Root->SetBoolField(TEXT("flyEnabled"), bFlyEnabled);
 	Root->SetNumberField(TEXT("lastTab"), LastTab);
 	Root->SetStringField(TEXT("language"), Language);
