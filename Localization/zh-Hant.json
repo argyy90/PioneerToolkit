@@ -603,5 +603,8 @@
  "PioneerToolkit|VehTrains": "火車",
  "PioneerToolkit|VehiclesInfo2": "類型：選擇車輛（自動駕駛的曳引機、卡車、探險車）和 / 或火車。開啟時兩個都勾選，兩個都取消則關閉。\n轉彎（車輛）：自動駕駛的卡車、曳引機與探險車在轉彎時保持速度（沿路線行駛，不會翻車）。\n轉彎（火車）：彎曲軌道上沒有額外摩擦。\n上坡：引擎與空氣 / 滾動阻力同時強化 5 倍：平地最高速度相同，上坡減速只剩五分之一。\n仍會減速：在路口、其他車輛後方以及抵達車站時（停車與停靠所需）。\n自己駕駛：車輛照常，火車套用相同數值。",
  "PioneerToolkit|WeatherInfo": "天氣：會保持到你選擇遊戲預設為止。\n切換：在幾秒內淡入淡出。",
- "PioneerToolkit|Welcome": "歡迎，"
+ "PioneerToolkit|Welcome": "歡迎，",
+ "PioneerToolkit|RoseOnStart": "以玫瑰開始",
+ "PioneerToolkit|RoseOnStartTip": "每次啟動遊戲時，選單都直接帶著玫瑰和 Iris 開始，無需點擊",
+ "PioneerToolkit|RoseShiftHint": "你找到她了！快速點擊標誌 5 次，第 5 次時按住 Shift，玫瑰總會回來。"
 }

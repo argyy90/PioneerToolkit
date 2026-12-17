@@ -180,6 +180,8 @@ struct FPTSettings
 	/** easter egg: Iris shows up in the game (tips, joy, walks) once the rose was found; switch in the rose bar */
 	bool bIrisUnlocked = false;
 	bool bIrisInGame = true;
+	/** easter egg: the menu starts with the rose found (rose look, Iris), once it was found; switch in the Iris panel */
+	bool bRoseOnStart = false;
 	/** where she stands in the game: X = feet as a fraction of the screen width, Y = feet above the bottom edge (Slate units) */
 	FVector2D IrisPos = FVector2D(0.038, -1.0); // Y < 0: default place, top left
 	FVector2D WindowOffset = FVector2D::ZeroVector; // session only, menu opens centered after a restart

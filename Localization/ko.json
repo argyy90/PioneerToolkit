@@ -603,5 +603,8 @@
  "PioneerToolkit|VehTrains": "열차",
  "PioneerToolkit|VehiclesInfo2": "종류: 차량(자율 주행 트랙터, 트럭, 탐험차) 및 / 또는 열차를 고르세요. 켜면 둘 다 체크, 둘 다 해제하면 꺼집니다.\n커브 (차량): 자율 주행 트럭, 트랙터, 탐험차가 커브에서 속도를 유지합니다 (경로를 따라가며 넘어지지 않음).\n커브 (열차): 곡선 선로에서 추가 마찰 없음.\n오르막: 엔진과 공기 / 구름 저항을 함께 5배로: 평지 최고 속도는 같고, 오르막 감속은 5분의 1만.\n여전히 감속: 교차로, 다른 차량 뒤, 역에 도착할 때 (정차와 도킹에 필요).\n직접 운전: 차량은 평소대로, 열차는 같은 값을 받습니다.",
  "PioneerToolkit|WeatherInfo": "날씨: 게임 기본값을 고를 때까지 유지됩니다.\n전환: 몇 초에 걸쳐 바뀝니다.",
- "PioneerToolkit|Welcome": "환영합니다, "
+ "PioneerToolkit|Welcome": "환영합니다, ",
+ "PioneerToolkit|RoseOnStart": "장미로 시작",
+ "PioneerToolkit|RoseOnStartTip": "게임을 시작할 때마다 클릭 없이 메뉴가 장미와 아이리스와 함께 시작됩니다",
+ "PioneerToolkit|RoseShiftHint": "찾았네요! 로고를 빠르게 5번 클릭할 때 5번째에 Shift를 누르고 있으면 장미가 항상 돌아옵니다."
 }

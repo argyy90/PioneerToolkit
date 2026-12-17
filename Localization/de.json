@@ -603,5 +603,8 @@
  "PioneerToolkit|VehTrains": "Züge",
  "PioneerToolkit|VehiclesInfo2": "Typen: Fahrzeuge (selbstfahrende Traktoren, Trucks, Explorer) und / oder Züge wählen. Einschalten hakt beide an, beide abhaken schaltet aus.\nKurven (Fahrzeuge): selbstfahrende Trucks, Traktoren und Explorer behalten in Kurven ihr Tempo (sie folgen dem Pfad, sie kippen nicht um).\nKurven (Züge): keine zusätzliche Reibung auf kurvigen Gleisen.\nBergauf: Motor und Luft- / Rollwiderstand zusammen 5x stärker: gleiche Höchstgeschwindigkeit in der Ebene, bergauf nur ein Fünftel der Verlangsamung.\nBremsen weiterhin: an Kreuzungen, hinter anderen Fahrzeugen und beim Ankommen an einer Station (nötig zum Anhalten und Andocken).\nSelbst fahren: Fahrzeuge fahren wie normal, Züge bekommen dieselben Werte.",
  "PioneerToolkit|WeatherInfo": "Wetter: bleibt, bis du Spielstandard wählst.\nWechsel: blendet innerhalb weniger Sekunden über.",
- "PioneerToolkit|Welcome": "Willkommen "
+ "PioneerToolkit|Welcome": "Willkommen ",
+ "PioneerToolkit|RoseOnStart": "Mit der Rose starten",
+ "PioneerToolkit|RoseOnStartTip": "Das Menü startet bei jedem Spielstart mit der Rose und Iris, ohne Klicks",
+ "PioneerToolkit|RoseShiftHint": "Du hast sie gefunden! Halte beim 5. schnellen Klick aufs Logo Shift gedrückt, dann kommt die Rose immer zurück."
 }

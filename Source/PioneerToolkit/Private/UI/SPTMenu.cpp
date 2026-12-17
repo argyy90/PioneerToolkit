@@ -425,6 +425,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	Took(TEXT("window and side panels"));
 	// saved menu colors (Settings card and color panel) get their colors; before, this call sat after a return and never ran
 	SyncCustomSwatches();
+	// the player chose to start with the rose (Iris panel): found right away, no 5 clicks needed
+	if (const APTSubsystem* S = Sub())
+	{
+		if (!GRoseFound && S->GetSettings().bIrisUnlocked && S->GetSettings().bRoseOnStart) GRoseFound = true;
+	}
 	if (Rose.IsValid()) Rose->MatchTo(RoseBack); // the bloom ends exactly where the backdrop rose lies
 	if (RoseLookOn() && RoseBack.IsValid()) RoseBack->ShowAsBackdrop(); // menu built again after the rose was found
 	if (GRoseFound && !GIrisHidden && Iris.IsValid()) Iris->Show(false);
@@ -440,7 +445,7 @@ FReply SPTMenu::OnLogoClicked()
 	if (LogoClicks >= 5)
 	{
 		LogoClicks = 0;
-		// hidden extra: Shift held on the 5th click always brings the rose (on purpose, not mentioned anywhere)
+		// Shift held on the 5th click always brings the rose (only told in the Iris panel, after it was found)
 		const bool bForceRose = FSlateApplication::Get().GetModifierKeys().IsShiftDown();
 		// 20 % rose, 80 % doggo; once the rose was found (until the game is closed) always the doggo
 		if (Rose.IsValid() && (bForceRose || (!GRoseFound && FMath::FRand() < 0.2f)))
@@ -1579,6 +1584,19 @@ TSharedRef<SWidget> SPTMenu::MakeRoseSettings()
 					if (LogoImage.IsValid()) LogoImage->SetImage(Icon(b ? TEXT("rose_logo") : TEXT("logo")));
 				},
 				LOCTEXT("RoseBarLookTip", "Off: the menu looks like before (no rose behind the cards, normal logo)"))
+		]
+		// next game: start with the rose (saved), or how to get it back quickly
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			MakeToggle(LOCTEXT("RoseOnStart", "Start with the rose"),
+				[this]() { const APTSubsystem* S = Sub(); return S && S->GetSettings().bRoseOnStart; },
+				[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bRoseOnStart = b; S->SaveSettings(); } },
+				LOCTEXT("RoseOnStartTip", "The menu starts with the rose and Iris every time the game starts, no clicks needed"))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			SNew(STextBlock).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(TextMuted)).AutoWrapText(true)
+			.Text(LOCTEXT("RoseShiftHint", "You found her! Hold Shift on the 5th quick click on the logo and the rose always comes back."))
 		];
 }
 

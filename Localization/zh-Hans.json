@@ -603,5 +603,8 @@
  "PioneerToolkit|VehTrains": "火车",
  "PioneerToolkit|VehiclesInfo2": "类型：选择载具（自动驾驶的拖拉机、卡车、探索者）和 / 或火车。开启时两个都勾选，两个都取消则关闭。\n弯道（载具）：自动驾驶的卡车、拖拉机和探索者在弯道保持速度（它们沿路径行驶，不会翻车）。\n弯道（火车）：弯道轨道上没有额外摩擦。\n上坡：引擎与空气 / 滚动阻力一起增强 5 倍：平地最高速度不变，上坡只有五分之一的减速。\n仍会减速：在路口、跟在其他载具后面以及到达车站时（停车和停靠需要）。\n手动驾驶：载具正常行驶，火车获得相同的数值。",
  "PioneerToolkit|WeatherInfo": "天气：保持不变，直到你选择游戏默认。\n切换：几秒内渐变。",
- "PioneerToolkit|Welcome": "欢迎，"
+ "PioneerToolkit|Welcome": "欢迎，",
+ "PioneerToolkit|RoseOnStart": "以玫瑰开始",
+ "PioneerToolkit|RoseOnStartTip": "每次启动游戏时，菜单都直接带着玫瑰和 Iris 开始，无需点击",
+ "PioneerToolkit|RoseShiftHint": "你找到她了！快速点击标志 5 次，第 5 次时按住 Shift，玫瑰总会回来。"
 }

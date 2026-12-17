@@ -603,5 +603,8 @@
  "PioneerToolkit|VehTrains": "Trenes",
  "PioneerToolkit|VehiclesInfo2": "Tipos: elige vehículos (tractores, camiones, exploradores autónomos) y / o trenes. Activar marca ambos, desmarcar ambos lo desactiva.\nCurvas (vehículos): camiones, tractores y exploradores autónomos mantienen su velocidad en las curvas (siguen la ruta, no vuelcan).\nCurvas (trenes): sin fricción extra en vías curvas.\nCuesta arriba: motor y resistencia del aire / rodadura juntos 5x más fuertes: misma velocidad máxima en llano, cuesta arriba solo una quinta parte del frenado.\nSiguen frenando: en cruces, detrás de otros vehículos y al llegar a una estación (necesario para parar y acoplarse).\nConducción manual: los vehículos van normal, los trenes reciben los mismos valores.",
  "PioneerToolkit|WeatherInfo": "Clima: se mantiene hasta que elijas Predeterminado del juego.\nCambio: transición en pocos segundos.",
- "PioneerToolkit|Welcome": "Bienvenido "
+ "PioneerToolkit|Welcome": "Bienvenido ",
+ "PioneerToolkit|RoseOnStart": "Empezar con la rosa",
+ "PioneerToolkit|RoseOnStartTip": "El menú empieza con la rosa e Iris cada vez que se inicia el juego, sin clics",
+ "PioneerToolkit|RoseShiftHint": "¡La encontraste! Mantén Shift en el 5.º clic rápido sobre el logo y la rosa siempre vuelve."
 }

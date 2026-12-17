@@ -603,5 +603,8 @@
  "PioneerToolkit|VehTrains": "Trenler",
  "PioneerToolkit|VehiclesInfo2": "Türler: araçları (otonom traktörler, kamyonlar, kaşifler) ve / veya trenleri seç. Açmak ikisini de işaretler, ikisini kaldırmak kapatır.\nVirajlar (araçlar): otonom kamyonlar, traktörler ve kaşifler virajlarda hızlarını korur (rotayı izlerler, devrilmezler).\nVirajlar (trenler): virajlı raylarda ek sürtünme yok.\nYokuş: motor ve hava / yuvarlanma direnci birlikte 5 kat güçlü: düzlükte aynı en yüksek hız, yokuşta yavaşlamanın sadece beşte biri.\nHâlâ yavaşlarlar: kavşaklarda, diğer araçların arkasında ve bir istasyona varırken (durmak ve yanaşmak için gerekli).\nKendin sürersen: araçlar normal gider, trenler aynı değerleri alır.",
  "PioneerToolkit|WeatherInfo": "Hava: Oyun varsayılanını seçene kadar korunur.\nDeğişim: birkaç saniye içinde geçiş yapar.",
- "PioneerToolkit|Welcome": "Hoş geldin, "
+ "PioneerToolkit|Welcome": "Hoş geldin, ",
+ "PioneerToolkit|RoseOnStart": "Gülle başla",
+ "PioneerToolkit|RoseOnStartTip": "Menü, oyun her başladığında tıklamaya gerek kalmadan gül ve Iris ile açılır",
+ "PioneerToolkit|RoseShiftHint": "Onu buldun! Logoya 5. hızlı tıklamada Shift'e basılı tut, gül her zaman geri gelir."
 }
