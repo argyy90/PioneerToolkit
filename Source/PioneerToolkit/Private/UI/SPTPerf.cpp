@@ -16,6 +16,7 @@
 #include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
 #include "RenderCore.h"
+#include "RenderTimer.h"
 #include "RHI.h"
 #include "UObject/UObjectGlobals.h"
 #include "Widgets/SLeafWidget.h"
@@ -189,7 +190,7 @@ void SPTPerfBar::Construct(const FArguments& InArgs)
 	B.Pos = &FPTSettings::PerfBarPos;
 	B.Visible = &FPTSettings::bPerfBarOn;
 	B.Locked = &FPTSettings::bPerfBarLocked;
-	B.Vertical = &FPTSettings::bPerfBarVertical;
+	// no Vertical: the performance panel has one layout
 	ConstructBar(InArgs._Subsystem, B);
 	for (FLinearColor& C : Data->LineColors) C = TextNormal;
 	PTPerf::InstallEngineWatch();

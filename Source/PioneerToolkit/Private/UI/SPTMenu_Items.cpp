@@ -1,0 +1,229 @@
+// Items page: item grid.
+// Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
+#include "UI/SPTMenuInternal.h"
+
+#define LOCTEXT_NAMESPACE "PioneerToolkit"
+
+using namespace PTStyle;
+using namespace PTMenuUtil;
+
+void SPTMenu::RebuildItemGrid()
+{
+	APTSubsystem* S = Sub();
+	if (!S || !ItemGrid.IsValid()) return;
+	ItemGridFavoritesRevision = S->GetFavoritesRevision();
+
+	const TArray<FPTItemEntry>& List = S->GetItemList();
+	if (ItemBrushes.Num() != List.Num())
+	{
+		// item list changed (or first build): make the brushes once (tiles are made by the tile view when shown)
+		ItemBrushes.Reset();
+		for (const FPTItemEntry& Entry : List)
+		{
+			TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+			Brush->SetResourceObject(Entry.Icon);
+			Brush->ImageSize = FVector2D(44.f, 44.f);
+			ItemBrushes.Add(Brush);
+		}
+	}
+
+	// favorites first, in the order they were marked, then everything else in the normal order; only matches of the search
+	ItemGridFilter = ItemFilter;
+	auto Matches = [this, &List](int32 Index) { return ItemFilter.IsEmpty() || List[Index].SearchName.Contains(ItemFilter); };
+	TArray<int32> Order;
+	for (const FString& Favorite : S->GetFavoriteItems())
+	{
+		const int32 Index = List.IndexOfByPredicate([&Favorite](const FPTItemEntry& E) { return E.ClassName == Favorite; });
+		if (Index != INDEX_NONE && Matches(Index)) Order.Add(Index);
+	}
+	for (int32 i = 0; i < List.Num(); ++i)
+	{
+		if (!S->IsFavoriteItem(List[i].ClassName) && Matches(i)) Order.Add(i);
+	}
+
+	if (ItemIndexPool.Num() != List.Num())
+	{
+		ItemIndexPool.Reset(List.Num());
+		for (int32 i = 0; i < List.Num(); ++i) ItemIndexPool.Add(MakeShared<int32>(i));
+	}
+	ItemRows.Reset(Order.Num());
+	for (const int32 Index : Order) ItemRows.Add(ItemIndexPool[Index]);
+	ItemGrid->RequestListRefresh();
+}
+
+TSharedRef<SWidget> SPTMenu::MakeItemTile(int32 Index)
+{
+	APTSubsystem* S = Sub();
+	const FPTItemEntry& Entry = S->GetItemList()[Index];
+	const TSharedPtr<FSlateBrush> Brush = ItemBrushes[Index];
+	const TSubclassOf<UFGItemDescriptor> ItemClass = Entry.Class;
+	const FString ClassName = Entry.ClassName;
+	// favorite state is read live, so the tile never has to be rebuilt for it
+	auto IsFavorite = [this, ClassName]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsFavoriteItem(ClassName); };
+
+	// the star asks its tile whether the mouse is over it; the tile only exists after SAssignNew, so it is filled in below
+	TSharedRef<TWeakPtr<SOverlay>> TileRef = MakeShared<TWeakPtr<SOverlay>>();
+	TSharedPtr<SOverlay> Tile;
+	SAssignNew(Tile, SOverlay)
+	+ SOverlay::Slot()
+	[
+		SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ToolTipText(Entry.Name)
+		.OnClicked_Lambda([this, ItemClass]()
+		{
+			if (APTSubsystem* Sx = Sub()) ItemStatus = Sx->GiveItem(ItemClass, Sx->GetSettings().GiveAmount);
+			return FReply::Handled();
+		})
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(4.f)
+			[
+				SNew(SImage).Image(Brush.Get()).DesiredSizeOverride(FVector2D(44.f, 44.f))
+			]
+		]
+	]
+	+ SOverlay::Slot()
+	.HAlign(HAlign_Right)
+	.VAlign(VAlign_Top)
+	[
+		SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ContentPadding(FMargin(1.f))
+		.ToolTipText_Lambda([IsFavorite]() { return IsFavorite() ? LOCTEXT("Unfavorite", "Remove from favorites") : LOCTEXT("Favorite", "Add to favorites"); })
+		.Visibility_Lambda([IsFavorite, TileRef]()
+		{
+			// favorites always show their star, the others only while the mouse is over the item
+			const TSharedPtr<SOverlay> T = TileRef->Pin();
+			return IsFavorite() || (T.IsValid() && T->IsHovered()) ? EVisibility::Visible : EVisibility::Collapsed;
+		})
+		.OnClicked_Lambda([this, ClassName]()
+		{
+			if (APTSubsystem* Sx = Sub()) Sx->ToggleFavoriteItem(ClassName);
+			bItemGridDirty = true; // new order next frame, not inside this click
+			return FReply::Handled();
+		})
+		[
+			SNew(SImage)
+			.Image_Lambda([IsFavorite]() { return Icon(IsFavorite() ? TEXT("star") : TEXT("star_outline")); })
+			.DesiredSizeOverride(FVector2D(15.f, 15.f))
+			.ColorAndOpacity_Lambda([IsFavorite]() { return FSlateColor(IsFavorite() ? FavoriteGold : FLinearColor(1.f, 1.f, 1.f, 0.85f)); })
+		]
+	];
+	*TileRef = Tile;
+	return Tile.ToSharedRef();
+}
+
+TSharedRef<SWidget> SPTMenu::MakeItemsPage()
+{
+	SAssignNew(ItemGrid, STileView<TSharedPtr<int32>>)
+	.ListItemsSource(&ItemRows)
+	.SelectionMode(ESelectionMode::None)
+	.ItemWidth(57.f)  // 44 icon + 2 x 4 padding + 5 gap
+	.ItemHeight(57.f)
+	.ItemAlignment(EListItemAlignment::LeftAligned)
+	.OnGenerateTile_Lambda([this](TSharedPtr<int32> Row, const TSharedRef<STableViewBase>& Owner) -> TSharedRef<ITableRow>
+	{
+		const int32 Index = Row.IsValid() ? *Row : INDEX_NONE;
+		const APTSubsystem* S = Sub();
+		const bool bValid = S && ItemBrushes.IsValidIndex(Index) && const_cast<APTSubsystem*>(S)->GetItemList().IsValidIndex(Index);
+		return SNew(STableRow<TSharedPtr<int32>>, Owner)
+			.Style(&PlainRowStyle())
+			.ShowSelection(false)
+			.Padding(FMargin(0.f, 0.f, 5.f, 5.f))
+			[
+				bValid ? MakeItemTile(Index) : SNullWidget::NullWidget
+			];
+	});
+	RebuildItemGrid();
+	TSharedRef<SWidget> Grid = ItemGrid.ToSharedRef();
+
+	TSharedRef<SWidget> FavoritesButton = MakeHeaderButton(LOCTEXT("FavPanelBtn", "Favorites"), FavoriteGold,
+		[this]() { return bFavoritesPanelOpen; },
+		[this]() { const bool bOpen = !bFavoritesPanelOpen; CloseSidePanels(); bFavoritesPanelOpen = bOpen; CloseInfoPopup(); },
+		LOCTEXT("FavPanelTip", "List of the favorites: sort the favorites bar"));
+	TSharedRef<SWidget> Items = MakeGroup(LOCTEXT("GrpItemList", "Items"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
+		[
+			SNew(SEditableTextBox)
+			.HintText(LOCTEXT("Search", "Type to search"))
+			.Font(Font(FontSize::Body))
+			.BackgroundColor(FSlateColor(ControlBg))
+			.ForegroundColor(FSlateColor(TextTitle))
+			.OnTextChanged_Lambda([this](const FText& T) { ItemFilter = T.ToString().TrimStartAndEnd().ToLower(); bItemGridDirty = true; })
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SBox).HeightOverride(300.f)
+			[
+				Grid // scrolls by itself
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Section, 0.f, 0.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4.f, 0.f, 16.f, 0.f)
+			[
+				SNew(STextBlock).Text(LOCTEXT("GiveMe", "Give me")).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f)
+			[
+				MakeChoiceRow({ 1, 10, 100, 1000 },
+					[this]() { const APTSubsystem* S = Sub(); return S ? const_cast<APTSubsystem*>(S)->GetSettings().GiveAmount : 100; },
+					[this](int32 V) { if (APTSubsystem* S = Sub()) { S->GetSettings().GiveAmount = V; S->SaveSettings(); } },
+					FString())
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 8.f, 0.f, 0.f)
+		[
+			TrackAccent(SNew(STextBlock).Font(Font(FontSize::Body, true))
+			.Text_Lambda([this]() { return ItemStatus.IsEmpty() ? LOCTEXT("ClickItem", "Click an item to get the selected amount.") : ItemStatus; }))
+		], FavoritesButton);
+
+	TSharedRef<SWidget> Slots = MakeGroup(LOCTEXT("GrpSlots", "Inventory"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)[MakeToggle(LOCTEXT("TrashEverything", "Trash everything (trash can destroys any item)"), PT_SUB_CALL(S->GetTrashEverything(), false), PT_SUB_SET(SetTrashEverything), LOCTEXT("TipSetTrashEverything", "The inventory trash can destroys any item"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 0.f, 0.f, 6.f)
+		[
+			SNew(STextBlock).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+			.Text_Lambda([this]()
+			{
+				const APTSubsystem* S = Sub();
+				return FText::Format(LOCTEXT("SlotCount", "Current slots: {0}  (adding is permanent)"), FText::AsNumber(S ? S->GetInventorySlotCount() : 0));
+			})
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeChoiceRow({ 10, 25, 50, 100 },
+				[]() { return -1; },
+				[this](int32 V) { if (APTSubsystem* S = Sub()) ItemStatus = S->AddInventorySlots(V); },
+				TEXT("+"))
+		]);
+
+	auto MakeBarToggle = [this](const FText& Label, bool FPTSettings::* Member)
+	{
+		return MakeToggle(Label,
+			[this, Member]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().*Member : false; },
+			[this, Member](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().*Member = b; S->SaveSettings(); } });
+	};
+	TSharedRef<SWidget> FavBar = MakeGroup(LOCTEXT("GrpFavBar", "Favorites bar"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeBarToggle(LOCTEXT("FavBarShow", "Show"), &FPTSettings::bFavBarVisible)]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeBarToggle(LOCTEXT("FavBarLock", "Lock"), &FPTSettings::bFavBarLocked)]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeBarToggle(LOCTEXT("FavBarVertical", "Vertical"), &FPTSettings::bFavBarVertical)]
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::FavBarWidth, &FPTSettings::FavBarHeight)]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FavBarInfo", "Click: gives you the set amount.\nMove: drag it by the colored strip."))]);
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Items]
+		+ SVerticalBox::Slot().AutoHeight()[MakeTwoColumns(FavBar, Slots)];
+}
+
+#undef LOCTEXT_NAMESPACE

@@ -23,7 +23,7 @@ TSharedRef<SWidget> SPTHud::MakeTimeItem(const FText& Label, TFunction<FText()> 
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
 		[
-			SNew(STextBlock).Text(Label).Font(PTStyle::FontOutlined(9, true)).ColorAndOpacity(FSlateColor(PTStyle::Hex(170, 170, 170)))
+			SNew(STextBlock).Text(Label).Font(PTStyle::FontOutlined(9, true)).ColorAndOpacity(FSlateColor(PTStyle::HudLabel))
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
@@ -136,7 +136,7 @@ TSharedRef<SWidget> SPTHud::MakeToastRow(const FText& Label, TFunction<FText()> 
 	return SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 		[
-			SNew(STextBlock).Text(Label).Font(PTStyle::FontOutlined(9, true)).ColorAndOpacity(FSlateColor(PTStyle::Hex(170, 170, 170)))
+			SNew(STextBlock).Text(Label).Font(PTStyle::FontOutlined(9, true)).ColorAndOpacity(FSlateColor(PTStyle::HudLabel))
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
@@ -171,7 +171,7 @@ TSharedRef<SWidget> SPTHud::MakePlaytimeToast()
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 					[
 						SNew(STextBlock).Text(LOCTEXT("ToastSaveTitle", "PLAYTIME OF THIS SAVE")).Font(PTStyle::FontOutlined(9, true))
-						.ColorAndOpacity(FSlateColor(PTStyle::Hex(170, 170, 170)))
+						.ColorAndOpacity(FSlateColor(PTStyle::HudLabel))
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 					[
@@ -186,7 +186,7 @@ TSharedRef<SWidget> SPTHud::MakePlaytimeToast()
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 						[
 							SNew(STextBlock).Text(LOCTEXT("ToastSteam", "STEAM")).Font(PTStyle::FontOutlined(9, true))
-							.ColorAndOpacity(FSlateColor(PTStyle::Hex(170, 170, 170)))
+							.ColorAndOpacity(FSlateColor(PTStyle::HudLabel))
 						]
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 						[

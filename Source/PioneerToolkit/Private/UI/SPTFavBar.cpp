@@ -8,6 +8,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SNullWidget.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Engine/Texture2D.h"
 
 #include "PTSubsystem.h"
 #include "Resources/FGItemDescriptor.h"
@@ -32,13 +33,13 @@ FPTSettings* SPTFloatingBar::GetSet() const
 FLinearColor SPTFloatingBar::GetAccent() const
 {
 	const FPTSettings* Set = GetSet();
-	return Set ? Set->Accent : Hex(0, 210, 225);
+	return Set ? Set->Accent : DefaultAccent;
 }
 
 bool SPTFloatingBar::IsVertical() const
 {
 	const FPTSettings* Set = GetSet();
-	return Set && Set->*Bar.Vertical;
+	return Set && Bar.Vertical && Set->*Bar.Vertical; // bars without a Vertical setting stay horizontal
 }
 
 float SPTFloatingBar::WidthScale() const

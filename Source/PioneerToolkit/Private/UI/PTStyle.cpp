@@ -5,10 +5,13 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Engine/Texture2D.h"
 #include "ImageUtils.h"
+#include "TextureResource.h"
 #include "UI/PTIconData.h"
 #include "Misc/Paths.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Images/SImage.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Text/STextBlock.h"
 #include "Widgets/Layout/SBox.h"
 
 namespace PTStyle
@@ -30,6 +33,16 @@ namespace PTStyle
 	const FLinearColor TextNormal      = Hex(205, 205, 205);
 	const FLinearColor TextDim         = Hex(120, 120, 120);
 	const FLinearColor TextTitle       = Hex(235, 235, 235);
+	const FLinearColor TextMuted       = Hex(150, 150, 150);
+	const FLinearColor HudLabel        = Hex(170, 170, 170);
+
+	const FLinearColor Danger          = Hex(237, 91, 76);
+	const FLinearColor DangerDark      = FLinearColor(0.75f, 0.12f, 0.1f);
+	const FLinearColor Good            = Hex(116, 214, 118);
+	const FLinearColor Warning         = Hex(255, 170, 60);
+	const FLinearColor FavoriteGold    = FLinearColor(1.f, 0.78f, 0.15f);
+	const FLinearColor FicsitOrange    = Hex(250, 149, 73);
+	const FLinearColor DefaultAccent   = Hex(0, 210, 225);
 
 	const FSlateBrush* White()
 	{
@@ -85,6 +98,27 @@ namespace PTStyle
 		F.OutlineSettings.OutlineSize = 1;
 		F.OutlineSettings.OutlineColor = FLinearColor::Black;
 		return F;
+	}
+
+	TSharedRef<SWidget> MakeCloseButton(TFunction<void()> OnClick, const FText& Tooltip, int32 Size)
+	{
+		TSharedPtr<SButton> Button;
+		SAssignNew(Button, SButton)
+			.ButtonStyle(&FlatButton())
+			.ContentPadding(FMargin(4.f, 0.f))
+			.ToolTipText(Tooltip)
+			.OnClicked_Lambda([OnClick]() { if (OnClick) OnClick(); return FReply::Handled(); });
+		TWeakPtr<SButton> WeakButton = Button;
+		Button->SetContent(
+			SNew(STextBlock)
+			.Text(FText::AsCultureInvariant(TEXT("X")))
+			.Font(Font(Size, true))
+			.ColorAndOpacity_Lambda([WeakButton]()
+			{
+				const TSharedPtr<SButton> B = WeakButton.Pin();
+				return FSlateColor(B.IsValid() && B->IsHovered() ? TextTitle : TextMuted);
+			}));
+		return Button.ToSharedRef();
 	}
 
 	UTexture2D* IconTexture(const FString& Name)

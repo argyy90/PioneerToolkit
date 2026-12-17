@@ -1,0 +1,256 @@
+// Movement & Player page and the fly speed panel.
+// Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
+#include "UI/SPTMenuInternal.h"
+
+#define LOCTEXT_NAMESPACE "PioneerToolkit"
+
+using namespace PTStyle;
+using namespace PTMenuUtil;
+
+TSharedRef<SWidget> SPTMenu::MakeFlyPresetRow()
+{
+	TSharedRef<SWrapBox> Row = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 6.f));
+	APTSubsystem* S = Sub();
+	if (!S) return Row;
+
+	const TArray<FPTFlyPreset>& Presets = S->GetSettings().FlyPresets;
+	for (int32 i = 0; i < Presets.Num(); ++i)
+	{
+		const FPTFlyPreset P = Presets[i];
+		Row->AddSlot()
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.OnClicked_Lambda([this, i]() { if (APTSubsystem* Sx = Sub()) Sx->SetFlyPresetIndex(i); return FReply::Handled(); })
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.Padding(1.f)
+				.BorderBackgroundColor_Lambda([this, i]()
+				{
+					const APTSubsystem* Sx = Sub();
+					return FSlateColor(Sx && Sx->GetFlyPresetIndex() == i ? GetAccent() : ControlOutline);
+				})
+				[
+					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(10.f, 4.f))
+					[
+						SNew(STextBlock)
+						.Text(P.GetDisplayLabel())
+						.Font(Font(FontSize::Body, true))
+						.ColorAndOpacity(FSlateColor(P.Color))
+					]
+				]
+			]
+		];
+	}
+	return Row;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeFlySpeedPanel()
+{
+	// slider position 0..1 on a log scale: 1 m/s .. 1000 m/s, so slow speeds are as easy to set as fast ones
+	const float LogMax = FMath::Loge(FPTFlyPreset::MaxSpeed / FPTFlyPreset::MinSpeed);
+	auto ToSpeed = [LogMax](float T)
+	{
+		const float Raw = FPTFlyPreset::MinSpeed * FMath::Exp(FMath::Clamp(T, 0.f, 1.f) * LogMax);
+		const float Step = Raw < 20.f ? 1.f : Raw < 100.f ? 5.f : Raw < 400.f ? 10.f : 50.f;
+		return FMath::Clamp(FMath::RoundToFloat(Raw / Step) * Step, FPTFlyPreset::MinSpeed, FPTFlyPreset::MaxSpeed);
+	};
+	auto ToPos = [LogMax](float Speed) { return FMath::Loge(FMath::Max(Speed, FPTFlyPreset::MinSpeed) / FPTFlyPreset::MinSpeed) / LogMax; };
+
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	if (const APTSubsystem* S = Sub())
+	{
+		const TArray<FPTFlyPreset>& Presets = S->GetSettings().FlyPresets;
+		for (int32 i = 0; i < Presets.Num(); ++i)
+		{
+			const FPTFlyPreset P = Presets[i];
+			auto GetSpeed = [this, i]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->GetSettings().FlyPresets.IsValidIndex(i) ? Sx->GetSettings().FlyPresets[i].Speed : 0.f; };
+			List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+			[
+				SNew(SBox).Padding(FMargin(-21.f, 0.f, 0.f, 0.f)) // the slider indents like in a card, the panel does not
+				[
+					MakeSlider(P.GetDisplayLabel(), 0.f, 1.f,
+						[GetSpeed, ToPos]() { return ToPos(GetSpeed()); },
+						[this, i, ToSpeed](float T) { if (APTSubsystem* Sx = Sub()) Sx->SetFlyPresetSpeed(i, ToSpeed(T)); },
+						[GetSpeed, P](float) { return FText::Format(LOCTEXT("FlySpeedValue", "{0} m/s  ·  sprint {1} m/s"),
+							FText::AsNumber(FMath::RoundToInt(GetSpeed())), FText::AsNumber(FMath::RoundToInt(GetSpeed() * P.SprintMultiplier))); })
+				]
+			];
+		}
+	}
+
+	return MakeSidePanel(LOCTEXT("FlySpeedPanelTitle", "Fly speeds"), LOCTEXT("FlySpeedPanelInfo", "Speed of each preset, saved right away.\nSprint: its speed is shown under each slider.\nMaximum: 1000 m/s, faster than that the game can not load the world in time."), [this]() { bFlySpeedPanelOpen = false; },
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[List]]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("FlySpeedReset", "Default speeds"), [this]() { if (APTSubsystem* S = Sub()) S->ResetFlyPresetSpeeds(); })]
+		]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeMovementPage()
+{
+	auto MakeFlyBarToggle = [this](const FText& Label, bool FPTSettings::* Member)
+	{
+		return MakeToggle(Label,
+			[this, Member]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().*Member : false; },
+			[this, Member](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().*Member = b; S->SaveSettings(); } });
+	};
+
+	// button at the right of a row (opens a side panel), same size as "Types" / "Filter" in the other cards
+	auto PanelButton = [this](const FText& Label, const FText& Tip, TFunction<void()> OnClick, TFunction<bool()> IsOn) -> TSharedRef<SWidget>
+	{
+		TSharedPtr<SBorder> Box;
+		TSharedPtr<STextBlock> Text;
+		TSharedRef<SWidget> Result = SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+		[
+			SAssignNew(Box, SBorder)
+			.BorderImage(White())
+			.Padding(1.f)
+			[
+				SNew(SButton)
+				.ButtonStyle(&DarkButton())
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(4.f, 0.f))
+				.ToolTipText(Tip)
+				.OnClicked_Lambda([this, OnClick]() { OnClick(); RefreshStateVisuals(); return FReply::Handled(); })
+				[
+					FitText(SAssignNew(Text, STextBlock).Text(Label).Font(Font(FontSize::Body, true)))
+				]
+			]
+		];
+		AddAccentOnOff(Box, Text, IsOn);
+		return Result;
+	};
+	// "Fly speed" + Edit (like "Heal me" + Heal), the preset buttons and the speed of the active one, all at the text column
+	auto FlySpeedBlock = [this, PanelButton]() -> TSharedRef<SWidget>
+	{
+		return SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(21.f, 0.f, 8.f, 0.f)
+				[
+					FitText(SNew(STextBlock).Text(LOCTEXT("FlySpeed", "Fly speed")).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)), HAlign_Left)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					PanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("FlySpeedEditTip", "Change the speed of each preset"),
+						[this]() { const bool bOpen = !bFlySpeedPanelOpen; CloseSidePanels(); bFlySpeedPanelOpen = bOpen; CloseInfoPopup(); },
+						[this]() { return bFlySpeedPanelOpen; })
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 4.f, 0.f, 4.f)[MakeFlyPresetRow()]
+			+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
+			[
+				SNew(STextBlock)
+				.Font(Font(FontSize::Small))
+				.ColorAndOpacity(FSlateColor(TextDim))
+				.Text_Lambda([this]()
+				{
+					const APTSubsystem* S = Sub();
+					const FPTFlyPreset* P = S ? S->GetActiveFlyPreset() : nullptr;
+					if (!P) return FText::GetEmpty();
+					return FText::Format(LOCTEXT("FlySpeedInfo", "{0} m/s  ·  sprint {1} m/s"),
+						FText::AsNumber(FMath::RoundToInt(P->Speed)), FText::AsNumber(FMath::RoundToInt(P->Speed * P->SprintMultiplier)));
+				})
+			];
+	};
+	auto FlyToggle = [this]() { return MakeToggle(LOCTEXT("Fly", "Fly"), PT_SUB_CALL(S->IsFlyEnabled(), false), PT_SUB_SET(SetFly), LOCTEXT("TipSetFly", "Fly freely (double-tap Space after landing)")); };
+	auto NoClipToggle = [this]() { return MakeToggle(LOCTEXT("NoClip", "No clip"), PT_SUB_CALL(S->IsNoClip(), false), PT_SUB_SET(SetNoClip), LOCTEXT("TipSetNoClip", "Fly through walls and terrain (only while flying)")); };
+	auto FlyHudToggle = [this]() { return MakeToggle(LOCTEXT("ShowFlyHud", "Show fly indicator"), PT_SUB_CALL(S->GetShowFlyHud(), false), PT_SUB_SET(SetShowFlyHud), LOCTEXT("TipSetShowFlyHud", "Fly state and speed at the left of the screen")); };
+	auto FlyBarToggles = [this, MakeFlyBarToggle]() -> TSharedRef<SWidget>
+	{
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarShow", "Show"), &FPTSettings::bFlyBarVisible)]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarLock", "Lock"), &FPTSettings::bFlyBarLocked)]
+			+ SHorizontalBox::Slot().FillWidth(1.f)[MakeFlyBarToggle(LOCTEXT("FlyBarVertical", "Vertical"), &FPTSettings::bFlyBarVertical)];
+	};
+
+	// Fly: switches first, then the speed (same order as the other cards: switches, then rows with a button)
+	TSharedRef<SWidget> Fly = MakeGroup(LOCTEXT("GrpFly", "Fly"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[FlyToggle()]
+		+ SVerticalBox::Slot().AutoHeight()[NoClipToggle()]
+		+ SVerticalBox::Slot().AutoHeight()[FlyHudToggle()]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)[FlySpeedBlock()]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyHint", "Fly again: after landing, double-tap Space.\nNo clip: fly through walls and terrain. Only works while flying, on its own it does nothing (you would fall through the floor).\nKey: fly on / off can have its own key (Settings, Keys).\nChat: !fly, !fly on/off, !fly <s|m|f|vf>, !flyspeeds"))]);
+
+	// Fly bar: its own card, built like "Teleport bar"
+	TSharedRef<SWidget> FlyBar = MakeGroup(LOCTEXT("GrpFlyBar", "Fly bar"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[FlyBarToggles()]
+		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::FlyBarWidth, &FPTSettings::FlyBarHeight)]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyBarInfo", "Fly bar: fly on/off and speed buttons on screen.\nMove: drag it by the colored strip."))]);
+
+
+	TSharedRef<SWidget> Player = MakeGroup(LOCTEXT("GrpPlayer", "Player"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("Invincible", "Invincible"), PT_SUB_CALL(S->IsGod(), false), PT_SUB_SET(SetGod), LOCTEXT("TipSetGod", "You take no damage at all"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("Heal", "Heal me"), LOCTEXT("HealBtn", "Heal"), [this]() { if (APTSubsystem* S = Sub()) S->HealPlayer(); })]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoFallDamage", "No fall damage"), PT_SUB_CALL(S->GetNoFallDamage(), false), PT_SUB_SET(SetNoFallDamage), LOCTEXT("TipSetNoFallDamage", "Falling never hurts"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoRadiation", "No radiation"), PT_SUB_CALL(S->GetNoRadiation(), false), PT_SUB_SET(SetNoRadiation), LOCTEXT("TipSetNoRadiation", "Radiation does not damage you"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HoverpackRange", "Hoverpack range 500 m"), PT_SUB_CALL(S->GetHoverpackRange(), false), PT_SUB_SET(SetHoverpackRange), LOCTEXT("TipSetHoverpackRange", "The hoverpack keeps its power connection up to 500 m away"))]
+);
+
+	// toggle + "Filter" button, like "Show all resources on map"
+	auto CreatureRow = [this](bool bPassive, TSharedRef<SWidget> Toggle) -> TSharedRef<SWidget>
+	{
+		const int32 Index = bPassive ? 1 : 0;
+		TSharedPtr<SBorder> FilterBox;
+		TSharedPtr<STextBlock> FilterText;
+		TSharedRef<SWidget> Row = SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Toggle]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				[
+					SAssignNew(FilterBox, SBorder)
+					.BorderImage(White())
+					.Padding(1.f)
+					[
+						SNew(SButton)
+						.ButtonStyle(&DarkButton())
+						.HAlign(HAlign_Center)
+						.VAlign(VAlign_Center)
+						.ContentPadding(0.f)
+						.OnClicked_Lambda([this, Index, bPassive]()
+						{
+							const bool bOpen = !bCreatureFilterOpen[Index];
+							CloseSidePanels();
+							bCreatureFilterOpen[Index] = bOpen;
+							if (bOpen) RebuildCreatureFilter(bPassive);
+							RefreshStateVisuals();
+							return FReply::Handled();
+						})
+						[
+							SAssignNew(FilterText, STextBlock).Text(LOCTEXT("CreatureFilter", "Filter")).Font(Font(FontSize::Body, true))
+						]
+					]
+				]
+			];
+		AddAccentOnOff(FilterBox, FilterText, [this, Index]() { return bCreatureFilterOpen[Index]; });
+		return Row;
+	};
+
+	TSharedRef<SWidget> Combat = MakeGroup(LOCTEXT("GrpCombat", "Combat"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("OneHitKill", "One hit kill (creatures)"), PT_SUB_CALL(S->GetOneHitKill(), false), PT_SUB_SET(SetOneHitKill), LOCTEXT("TipSetOneHitKill", "Creatures die from your first hit"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoAmmo", "No ammo"), PT_SUB_CALL(S->GetNoAmmo(), false), PT_SUB_SET(SetNoAmmo), LOCTEXT("TipSetNoAmmo", "Rifle, rebar gun and nobelisk never run out, reloading works as usual"))]
+		+ SVerticalBox::Slot().AutoHeight()[CreatureRow(false, MakeToggle(LOCTEXT("ShowEnemyHealth", "Show enemy health"), PT_SUB_CALL(S->GetShowEnemyHealth(), false), PT_SUB_SET(SetShowEnemyHealth), LOCTEXT("TipSetShowEnemyHealth", "Health bar above creatures that attack")))]
+		+ SVerticalBox::Slot().AutoHeight()[CreatureRow(true, MakeToggle(LOCTEXT("ShowFriendlyHealth", "Show passive creature health"), PT_SUB_CALL(S->GetShowFriendlyHealth(), false), PT_SUB_SET(SetShowFriendlyHealth), LOCTEXT("TipSetShowFriendlyHealth", "Pink health bar above passive creatures")))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("EnemyHealthInfo", "No ammo: rifle, rebar gun and nobelisk never run out.\nHealth bars: creatures within 120 m, pink = passive.\nFilter: which creatures, name and numbers."))]);
+
+
+	return MakeTwoColumns(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Fly]
+		+ SVerticalBox::Slot().AutoHeight()[FlyBar],
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Player]
+		+ SVerticalBox::Slot().AutoHeight()[Combat]);
+}
+
+#undef LOCTEXT_NAMESPACE

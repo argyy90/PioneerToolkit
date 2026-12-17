@@ -1,0 +1,489 @@
+// Settings page and the menu color panel.
+// Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
+#include "UI/SPTMenuInternal.h"
+
+#define LOCTEXT_NAMESPACE "PioneerToolkit"
+
+using namespace PTStyle;
+using namespace PTMenuUtil;
+
+TSharedRef<SWidget> SPTMenu::MakeColorSwatch(const FLinearColor& Color, TFunction<void()> OnClick, const FText& Tooltip,
+	TSharedPtr<SBorder>* OutOutline, TSharedPtr<SBorder>* OutFill)
+{
+	TSharedPtr<SBorder> Outline;
+	TSharedPtr<SBorder> Fill;
+	TSharedRef<SWidget> Result = SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ToolTipText(Tooltip)
+		.OnClicked_Lambda([OnClick]() { OnClick(); return FReply::Handled(); })
+		[
+			SAssignNew(Outline, SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlOutline))
+			.Padding(2.f)
+			[
+				SAssignNew(Fill, SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Color)).Padding(0.f)
+				[
+					SNew(SBox).WidthOverride(22.f).HeightOverride(14.f)
+				]
+			]
+		];
+	if (OutOutline) *OutOutline = Outline;
+	if (OutFill) *OutFill = Fill;
+	return Result;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeCustomSwatch(int32 Index)
+{
+	auto SavedColor = [this, Index](FLinearColor& Out)
+	{
+		const APTSubsystem* S = Sub();
+		if (!S) return false;
+		const TArray<FLinearColor>& Saved = const_cast<APTSubsystem*>(S)->GetSettings().CustomColors;
+		if (!Saved.IsValidIndex(Index)) return false;
+		Out = Saved[Index];
+		return true;
+	};
+	TSharedPtr<SBorder> Outline;
+	TSharedPtr<SBorder> Fill;
+	TSharedRef<SWidget> Swatch = MakeColorSwatch(FLinearColor::Black, [this, SavedColor]()
+	{
+		FLinearColor C;
+		if (!SavedColor(C)) return;
+		if (APTSubsystem* S = Sub()) { S->GetSettings().Accent = C; S->SaveSettings(); }
+		RefreshStateVisuals();
+	}, LOCTEXT("ColorSavedTip", "Saved color: click to use it"), &Outline, &Fill);
+	Swatch->SetVisibility(EVisibility::Collapsed); // shown by SyncCustomSwatches when this saved color exists
+
+	FCustomSwatch& Entry = CustomSwatches.AddDefaulted_GetRef();
+	Entry.Index = Index;
+	Entry.Root = Swatch;
+	Entry.Fill = Fill;
+	// white outline while it is the menu color
+	TWeakPtr<SBorder> WeakOutline = Outline;
+	AddStateVisual([this, SavedColor]() { FLinearColor C; return SavedColor(C) && GetAccent().Equals(C, 0.01f); }, [WeakOutline](bool bOn, const FLinearColor&)
+	{
+		if (TSharedPtr<SBorder> B = WeakOutline.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? FLinearColor::White : ControlOutline));
+	});
+	return Swatch;
+}
+
+void SPTMenu::SyncCustomSwatches()
+{
+	const APTSubsystem* S = Sub();
+	const int32 Count = S ? const_cast<APTSubsystem*>(S)->GetSettings().CustomColors.Num() : 0;
+	for (const FCustomSwatch& Entry : CustomSwatches)
+	{
+		TSharedPtr<SWidget> Root = Entry.Root.Pin();
+		if (!Root.IsValid()) continue;
+		const bool bUsed = S && Entry.Index < Count;
+		Root->SetVisibility(bUsed ? EVisibility::Visible : EVisibility::Collapsed);
+		if (bUsed)
+		{
+			if (TSharedPtr<SBorder> Fill = Entry.Fill.Pin()) Fill->SetBorderBackgroundColor(FSlateColor(const_cast<APTSubsystem*>(S)->GetSettings().CustomColors[Entry.Index]));
+		}
+	}
+	if (CustomSwatchRow.IsValid()) CustomSwatchRow->SetVisibility(Count > 0 ? EVisibility::Visible : EVisibility::Collapsed);
+	if (PickerSavedEmpty.IsValid()) PickerSavedEmpty->SetVisibility(Count > 0 ? EVisibility::Collapsed : EVisibility::Visible);
+}
+
+void SPTMenu::ApplyPickerColor(bool bSave)
+{
+	if (!PickerHsv.IsValid()) return;
+	if (APTSubsystem* S = Sub())
+	{
+		S->GetSettings().Accent = PTColor::FromHsv(*PickerHsv);
+		if (bSave) S->SaveSettings();
+	}
+	SyncPickerWidgets();
+	// the rest of the menu follows in OnSlatePreTick (once per frame, not per mouse move)
+	bAccentRefreshPending = true;
+}
+
+void SPTMenu::SyncPickerWidgets()
+{
+	if (!PickerHsv.IsValid()) return;
+	const FVector3f Hsv = *PickerHsv;
+	const FLinearColor Color = PTColor::FromHsv(Hsv);
+	for (const TSharedPtr<SPTColorBar>& Bar : PickerBars)
+	{
+		if (Bar.IsValid()) Bar->Redraw();
+	}
+	const int32 Numbers[3] = { FMath::RoundToInt(Hsv.X * 360.f) % 360, FMath::RoundToInt(Hsv.Y * 100.f), FMath::RoundToInt(Hsv.Z * 100.f) };
+	for (int32 i = 0; i < 3; ++i)
+	{
+		if (PickerNumbers[i].IsValid()) PickerNumbers[i]->SetText(FText::AsNumber(Numbers[i]));
+	}
+	if (PickerPreview.IsValid()) PickerPreview->SetBorderBackgroundColor(FSlateColor(Color));
+	// the code field is not changed while the player types into it
+	if (PickerHexBox.IsValid() && !PickerHexBox->HasKeyboardFocus()) PickerHexBox->SetText(FText::AsCultureInvariant(PTColor::ToHex(Color)));
+	if (PickerHexError.IsValid()) PickerHexError->SetVisibility(EVisibility::Collapsed);
+}
+
+void SPTMenu::SaveCurrentColor()
+{
+	if (APTSubsystem* S = Sub())
+	{
+		FPTSettings& Settings = S->GetSettings();
+		const FString Code = PTColor::ToHex(Settings.Accent);
+		const bool bAlready = Settings.CustomColors.ContainsByPredicate([&Code](const FLinearColor& C) { return PTColor::ToHex(C) == Code; });
+		if (bAlready || Settings.CustomColors.Num() >= FPTSettings::MaxCustomColors) return;
+		FLinearColor Clean;
+		PTColor::ParseHex(Code, Clean); // stored exactly as its code
+		Settings.CustomColors.Add(Clean);
+		S->SaveSettings();
+	}
+	SyncCustomSwatches();
+	RefreshStateVisuals();
+}
+
+void SPTMenu::RemoveCurrentColor()
+{
+	if (APTSubsystem* S = Sub())
+	{
+		FPTSettings& Settings = S->GetSettings();
+		const FString Code = PTColor::ToHex(Settings.Accent);
+		if (Settings.CustomColors.RemoveAll([&Code](const FLinearColor& C) { return PTColor::ToHex(C) == Code; }) == 0) return;
+		S->SaveSettings(); // the menu keeps the color, it is only no longer in the saved list
+	}
+	SyncCustomSwatches();
+	RefreshStateVisuals();
+}
+
+TSharedRef<SWidget> SPTMenu::MakeColorPanel()
+{
+	PickerHsv = MakeShared<FVector3f>(PTColor::ToHsv(GetAccent()));
+	PickerBars.Reset();
+
+	// one row per bar, same look as the rows of the other side panels: name left, value right, bar below
+	auto MakeBarRow = [this](SPTColorBar::EKind Kind, int32 Axis, const FText& Name, const FText& Range)
+	{
+		TSharedPtr<SPTColorBar> Bar;
+		TSharedRef<SWidget> Row = SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(FMargin(8.f, 5.f, 8.f, 7.f))
+			.ToolTipText(Range)
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						FitText(SNew(STextBlock).Text(Name).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)), HAlign_Left)
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SAssignNew(PickerNumbers[Axis], STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextTitle))
+					]
+				]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(SBox).HeightOverride(16.f)
+					[
+						SAssignNew(Bar, SPTColorBar)
+						.Kind(Kind)
+						.Hsv(PickerHsv)
+						.OnValue([this, Axis](float Value, bool bFinished)
+						{
+							if (!PickerHsv.IsValid()) return;
+							(*PickerHsv)[Axis] = Value;
+							ApplyPickerColor(bFinished);
+						})
+					]
+				]
+			];
+		PickerBars.Add(Bar);
+		return Row;
+	};
+
+	TSharedRef<SWrapBox> Saved = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 6.f));
+	for (int32 i = 0; i < FPTSettings::MaxCustomColors; ++i) Saved->AddSlot()[MakeCustomSwatch(i)];
+
+	auto CanSave = [this]()
+	{
+		const APTSubsystem* S = Sub();
+		if (!S) return false;
+		const FPTSettings& Settings = const_cast<APTSubsystem*>(S)->GetSettings();
+		const FString Code = PTColor::ToHex(Settings.Accent);
+		return Settings.CustomColors.Num() < FPTSettings::MaxCustomColors
+			&& !Settings.CustomColors.ContainsByPredicate([&Code](const FLinearColor& C) { return PTColor::ToHex(C) == Code; });
+	};
+	auto IsSaved = [this]()
+	{
+		const APTSubsystem* S = Sub();
+		if (!S) return false;
+		const FPTSettings& Settings = const_cast<APTSubsystem*>(S)->GetSettings();
+		const FString Code = PTColor::ToHex(Settings.Accent);
+		return Settings.CustomColors.ContainsByPredicate([&Code](const FLinearColor& C) { return PTColor::ToHex(C) == Code; });
+	};
+	TSharedRef<SWidget> SaveButton = MakeButton(LOCTEXT("ColorSave", "Save color"), [this]() { SaveCurrentColor(); });
+	TSharedRef<SWidget> RemoveButton = MakeButton(LOCTEXT("ColorRemove", "Remove"), [this]() { RemoveCurrentColor(); });
+	SaveButton->SetToolTipText(LOCTEXT("ColorSaveTip", "Keep this color under Saved colors (up to 12)"));
+	RemoveButton->SetToolTipText(LOCTEXT("ColorRemoveTip", "Take the chosen color out of Saved colors"));
+
+	TSharedRef<SWidget> Panel = MakeSidePanel(LOCTEXT("MenuColor", "Menu color"), LOCTEXT("ColorPanelInfo", "Drag the bars or click on them: hue, saturation and brightness, like the game's color picker. The menu shows the color right away.\nColor code: paste a code like #FF8800 and press Enter.\nSave color keeps the color under Saved colors (up to 12, also shown in the Menu card). Remove takes the chosen saved color out again."), [this]() { bColorPanelOpen = false; },
+		SNew(SVerticalBox)
+		// the three bars
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
+		[
+			MakeBarRow(SPTColorBar::EKind::Hue, 0, LOCTEXT("ColorHue", "Hue"), LOCTEXT("ColorHueRange", "Hue: 0 - 360"))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
+		[
+			MakeBarRow(SPTColorBar::EKind::Saturation, 1, LOCTEXT("ColorSaturation", "Saturation"), LOCTEXT("ColorSaturationRange", "Saturation: 0 - 100"))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
+		[
+			MakeBarRow(SPTColorBar::EKind::Brightness, 2, LOCTEXT("ColorBrightness", "Brightness"), LOCTEXT("ColorBrightnessRange", "Brightness: 0 - 100"))
+		]
+		// preview + color code, same row look
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(FMargin(8.f, 5.f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+				[
+					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlOutline)).Padding(1.f)
+					[
+						SAssignNew(PickerPreview, SBorder).BorderImage(White()).Padding(0.f)
+						[
+							SNew(SBox).WidthOverride(34.f).HeightOverride(22.f)
+						]
+					]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					SAssignNew(PickerHexBox, SEditableTextBox)
+					.Font(Font(FontSize::Body))
+					.BackgroundColor(FSlateColor(ContentBg))
+					.ForegroundColor(FSlateColor(TextTitle))
+					.HintText(LOCTEXT("ColorHexHint", "#RRGGBB"))
+					.ToolTipText(LOCTEXT("ColorHexTip", "Color code: paste or type a code like #FF8800 and press Enter"))
+					.SelectAllTextWhenFocused(true)
+					.OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type Type)
+					{
+						if (Type == ETextCommit::OnCleared) { SyncPickerWidgets(); return; } // Esc: show the current code again
+						FLinearColor Parsed;
+						if (PTColor::ParseHex(Text.ToString(), Parsed))
+						{
+							*PickerHsv = PTColor::ToHsv(Parsed);
+							ApplyPickerColor(true);
+							if (PickerHexBox.IsValid()) PickerHexBox->SetText(FText::AsCultureInvariant(PTColor::ToHex(Parsed)));
+						}
+						else if (!Text.IsEmptyOrWhitespace() && PickerHexError.IsValid())
+						{
+							PickerHexError->SetVisibility(EVisibility::Visible);
+						}
+						else
+						{
+							SyncPickerWidgets();
+						}
+					})
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SAssignNew(PickerHexError, SBox)
+			.Visibility(EVisibility::Collapsed)
+			[
+				SNew(STextBlock).Text(LOCTEXT("ColorHexInvalid", "Not a color code. Example: #FF8800")).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(Danger)).AutoWrapText(true)
+			]
+		]
+		// saved colors: sub title like the other panels, swatches in a row box
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 12.f, 0.f, 6.f)
+		[
+			SNew(STextBlock).Text(LOCTEXT("ColorSavedTitle", "Saved colors")).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextTitle))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(FMargin(8.f, 7.f))
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					Saved
+				]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SAssignNew(PickerSavedEmpty, SBox)
+					[
+						SNew(STextBlock).Text(LOCTEXT("ColorSavedEmpty", "No saved colors yet.")).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+					]
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 6.f, 0.f)
+			[
+				SNew(SBox).HeightOverride(28.f)[SaveButton]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f)
+			[
+				SNew(SBox).HeightOverride(28.f)[RemoveButton]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			MakeNote(LOCTEXT("ColorNote", "Up to 12 saved colors. They are also shown in the Menu card."))
+		]);
+
+	// Save / Remove only when they can do something (follows the menu color and the saved list, no binding)
+	TWeakPtr<SWidget> WeakSave = SaveButton;
+	TWeakPtr<SWidget> WeakRemove = RemoveButton;
+	AddStateVisual(CanSave, [WeakSave](bool bOn, const FLinearColor&) { if (TSharedPtr<SWidget> W = WeakSave.Pin()) W->SetEnabled(bOn); });
+	AddStateVisual(IsSaved, [WeakRemove](bool bOn, const FLinearColor&) { if (TSharedPtr<SWidget> W = WeakRemove.Pin()) W->SetEnabled(bOn); });
+	// menu color changed elsewhere (color square, saved color): the picker follows; its own changes are left alone
+	AddStateVisual([]() { return false; }, [this](bool, const FLinearColor& Accent)
+	{
+		if (!PickerHsv.IsValid()) return;
+		if (PTColor::ToHex(PTColor::FromHsv(*PickerHsv)) != PTColor::ToHex(Accent)) *PickerHsv = PTColor::ToHsv(Accent);
+		SyncPickerWidgets();
+	});
+	return Panel;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
+{
+	TSharedRef<SWrapBox> Swatches = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 6.f));
+	const FLinearColor Colors[] = { DefaultAccent, Hex(149, 184, 6), Hex(255, 140, 26), Hex(230, 60, 70), Hex(166, 77, 255), Hex(240, 240, 240) };
+	for (const FLinearColor& C : Colors)
+	{
+		TSharedPtr<SBorder> SwatchBox;
+		Swatches->AddSlot()
+		[
+			MakeColorSwatch(C, [this, C]()
+			{
+				if (APTSubsystem* S = Sub()) { S->GetSettings().Accent = C; S->SaveSettings(); }
+				RefreshStateVisuals();
+			}, FText::GetEmpty(), &SwatchBox)
+		];
+		TWeakPtr<SBorder> WeakSwatch = SwatchBox;
+		AddStateVisual([this, C]() { return GetAccent().Equals(C, 0.01f); }, [WeakSwatch](bool bOn, const FLinearColor&)
+		{
+			if (TSharedPtr<SBorder> B = WeakSwatch.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? FLinearColor::White : ControlOutline));
+		});
+	}
+	// "+": opens the color picker panel (outline in the menu color while it is open)
+	{
+		TSharedPtr<SBorder> PlusOutline;
+		TSharedPtr<STextBlock> PlusText;
+		Swatches->AddSlot()
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.ToolTipText(LOCTEXT("ColorCustomTip", "Own color: color picker, color code and saved colors"))
+			.OnClicked_Lambda([this]()
+			{
+				const bool bOpen = !bColorPanelOpen;
+				CloseSidePanels();
+				bColorPanelOpen = bOpen;
+				CloseInfoPopup();
+				RefreshStateVisuals();
+				return FReply::Handled();
+			})
+			[
+				SAssignNew(PlusOutline, SBorder)
+				.BorderImage(White())
+				.Padding(1.f)
+				[
+					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(0.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+					[
+						SNew(SBox).WidthOverride(24.f).HeightOverride(16.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+						[
+							SAssignNew(PlusText, STextBlock).Text(FText::AsCultureInvariant(FString(TEXT("+")))).Font(Font(FontSize::Large, true))
+						]
+					]
+				]
+			]
+		];
+		AddAccentOnOff(PlusOutline, PlusText, [this]() { return bColorPanelOpen; });
+	}
+	// saved colors (pool, hidden while unused)
+	TSharedRef<SWrapBox> SavedSwatches = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 6.f));
+	for (int32 i = 0; i < FPTSettings::MaxCustomColors; ++i) SavedSwatches->AddSlot()[MakeCustomSwatch(i)];
+	TSharedRef<SWidget> SavedRow = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 10.f, 0.f, 6.f)
+		[
+			SNew(STextBlock).Text(LOCTEXT("ColorSavedTitle", "Saved colors")).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SavedSwatches
+		];
+	CustomSwatchRow = SavedRow;
+
+	TSharedRef<SWidget> MenuGroup = MakeGroup(LOCTEXT("GrpMenu", "Menu"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 6.f)
+		[
+			SNew(STextBlock).Text(LOCTEXT("MenuColor", "Menu color")).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
+		[
+			Swatches
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
+		[
+			SavedRow
+		]);
+
+	TSharedRef<SWidget> Info = MakeGroup(LOCTEXT("GrpInfo", "Info"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(TitleWithVersion())]
+		+ SVerticalBox::Slot().AutoHeight()[MakeNote(FText::Format(LOCTEXT("SettingsFile", "Settings and fly speeds: {0}"), FText::FromString(ShortPath(FPTSettings::GetFilePath()))))]);
+
+	TSharedRef<SWidget> Keys = MakeGroup(LOCTEXT("GrpKeys", "Key bindings"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(0, LOCTEXT("KeyMenu", "Open menu"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(1, LOCTEXT("KeyNodeUpgrade", "Node Upgrade"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(2, LOCTEXT("KeyChat", "Open chat"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(3, LOCTEXT("KeyGameSpeed", "Game speed"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(4, LOCTEXT("KeyStopwatch", "Stopwatch"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(5, LOCTEXT("KeyHeal", "Heal me"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(6, LOCTEXT("KeyFly", "Fly on / off"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("KeysInfo", "Change: click, then press the new key (Esc cancels, Backspace clears the game speed, stopwatch, heal and fly key).\nSame key: if the key is already used, the other action loses it (no key). Keys of Open menu, Node Upgrade and Open chat are never taken away: change those first."))]);
+
+	TSharedRef<SWidget> Perf = MakeGroup(LOCTEXT("GrpPerf", "Performance"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("PerfShow", "Show performance graph"),
+			[this]() { const APTSubsystem* S = Sub(); return S && S->GetSettings().bPerfBarOn; },
+			[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bPerfBarOn = b; if (b) PTPerf::GResetRequested = true; S->SaveSettings(); } },
+			LOCTEXT("TipPerfShow", "Frame time graph with spikes and the cost of this toolkit, on screen"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("PerfLock", "Lock position"),
+			[this]() { const APTSubsystem* S = Sub(); return S && S->GetSettings().bPerfBarLocked; },
+			[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bPerfBarLocked = b; S->SaveSettings(); } },
+			LOCTEXT("TipPerfLock", "Hide the drag strip"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("PerfStats", "Statistics"), LOCTEXT("PerfReset", "Reset"), []() { PTPerf::GResetRequested = true; })]
+		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("PerfPos", "Position"), LOCTEXT("PerfPosReset", "Reset"), [this]()
+			{
+				if (APTSubsystem* S = Sub()) { S->GetSettings().PerfBarPos = FVector2D(40.f, 300.f); S->SaveSettings(); }
+			})]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("PerfInfo",
+			"Graph: time of every frame, newest on the right, lines at 60 and 30 fps. Red = spike (a frame over 40 ms, at low fps over twice the usual frame), grey = regular spike (same rhythm, e.g. every 2 s from the game itself), orange = below 30 fps, pink = time used by this toolkit.\n"
+			"Game / Draw / GPU: time of the game thread, the render thread and the graphics card. The biggest one limits your fps (\"GPU bound\" = lower graphics settings help, \"CPU bound\" = big factories / many creatures).\n"
+			"Toolkit: what this mod costs per frame (tick = its logic, ui = its overlays, hooks = its changes inside the game, summed over all threads). Normally well below 1 %.\n"
+			"Log: while the graph is on, every spike (with what happened in that frame) and a summary every 10 s go to Saved/Logs/PioneerToolkit_Perf.log.\n"
+			"Move: drag it by the colored strip on its left."))]);
+
+	return MakeTwoColumns(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)[Keys]
+		+ SVerticalBox::Slot().AutoHeight()[MenuGroup],
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)[Perf]
+		+ SVerticalBox::Slot().AutoHeight()[Info]);
+}
+
+#undef LOCTEXT_NAMESPACE

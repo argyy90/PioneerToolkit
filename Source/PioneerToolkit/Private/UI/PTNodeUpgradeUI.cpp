@@ -36,8 +36,8 @@ namespace
 	TWeakObjectPtr<UPTNodeUpgradeWindow> NuGOpenWindow;
 	double NuLastClose = -100.0;
 
-	const FLinearColor NuBadColor = Hex(237, 91, 76);
-	const FLinearColor NuGoodColor = Hex(116, 214, 118);
+	const FLinearColor NuBadColor = Hex(237, 91, 76); // = PTStyle::Danger (copied: no static init across files)
+	const FLinearColor NuGoodColor = Hex(116, 214, 118); // = PTStyle::Good
 	const FLinearColor NuMidColor = Hex(245, 190, 65);
 
 	FLinearColor NuPurityColor(EResourcePurity P)
@@ -198,7 +198,7 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::RebuildWidget()
 FLinearColor UPTNodeUpgradeWindow::Accent() const
 {
 	const APTSubsystem* S = APTSubsystem::Get(this);
-	return S ? S->GetSettings().Accent : Hex(0, 210, 225);
+	return S ? S->GetSettings().Accent : DefaultAccent;
 }
 
 const FSlateBrush* UPTNodeUpgradeWindow::ItemBrush(TSubclassOf<UFGItemDescriptor> Item, bool bBig)
@@ -346,7 +346,7 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 	auto Valid = [Self]() { return Self.IsValid() && Self->Preview.bValid; };
 	auto CanUp = [Self]() { return Self.IsValid() && Self->Preview.bValid && Self->Preview.bCanUpgrade; };
 	auto CanDown = [Self]() { return Self.IsValid() && Self->Preview.bValid && Self->Preview.bCanDowngrade; };
-	auto AccentNow = [Self]() { return Self.IsValid() ? Self->Accent() : Hex(0, 210, 225); };
+	auto AccentNow = [Self]() { return Self.IsValid() ? Self->Accent() : DefaultAccent; };
 
 	ResourceBrush = MakeShared<FSlateBrush>();
 	ResourceBrush->ImageSize = FVector2D(56.f, 56.f);
@@ -365,17 +365,17 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
-				SNew(STextBlock).Font(Font(13, true))
+				SNew(STextBlock).Font(Font(FontSize::Display, true))
 				.Text_Lambda([Self, Valid]() { return Valid() ? APTNodeUpgradeSubsystem::PurityName(Self->Preview.Purity) : FText::GetEmpty(); })
 				.ColorAndOpacity_Lambda([Self]() { return FSlateColor(NuPurityColor(Self.IsValid() ? Self->Preview.Purity : RP_MAX)); })
 			]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(12.f, 0.f)
 			[
-				SNew(STextBlock).Text(FText::FromString(TEXT("->"))).Font(Font(13, true)).ColorAndOpacity(FSlateColor(TextDim)).Visibility(VisibleIf(CanUp))
+				SNew(STextBlock).Text(FText::FromString(TEXT("->"))).Font(Font(FontSize::Display, true)).ColorAndOpacity(FSlateColor(TextDim)).Visibility(VisibleIf(CanUp))
 			]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
-				SNew(STextBlock).Font(Font(13, true)).Visibility(VisibleIf(CanUp))
+				SNew(STextBlock).Font(Font(FontSize::Display, true)).Visibility(VisibleIf(CanUp))
 				.Text_Lambda([Self]() { return Self.IsValid() ? APTNodeUpgradeSubsystem::PurityName(Self->Preview.UpPurity) : FText::GetEmpty(); })
 				.ColorAndOpacity_Lambda([Self]() { return FSlateColor(NuPurityColor(Self.IsValid() ? Self->Preview.UpPurity : RP_MAX)); })
 			]
@@ -454,13 +454,9 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 						]
 						+ SHorizontalBox::Slot().AutoWidth()
 						[
-							SNew(SButton).ButtonStyle(&FlatButton())
-							.OnClicked_Lambda([Self]() { if (Self.IsValid()) Self->Close(); return FReply::Handled(); })
+							SNew(SBox).MinDesiredWidth(22.f).HeightOverride(22.f).VAlign(VAlign_Center)
 							[
-								SNew(SBox).WidthOverride(22.f).HeightOverride(22.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
-								[
-									SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(12, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
-								]
+								MakeCloseButton([Self]() { if (Self.IsValid()) Self->Close(); }, NSLOCTEXT("PioneerToolkit", "ResFilterClose", "Close"), FontSize::Title)
 							]
 						]
 					]
@@ -482,7 +478,7 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 								]
 								+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 								[
-									SNew(STextBlock).Font(Font(15, true)).ColorAndOpacity(FSlateColor(TextTitle))
+									SNew(STextBlock).Font(Font(FontSize::Display, true)).ColorAndOpacity(FSlateColor(TextTitle))
 									.Text_Lambda([Self]() { const AFGResourceNode* N = Self.IsValid() ? Self->Node.Get() : nullptr; return N ? N->GetResourceName() : FText::GetEmpty(); })
 								]
 							]

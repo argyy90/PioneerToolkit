@@ -32,8 +32,8 @@ namespace
 	TWeakObjectPtr<UPTMassUpgradeWindow> MwOpenWindow;
 	/** where the window was dragged to (kept for the session) */
 	FVector2D MwWindowOffset = FVector2D::ZeroVector;
-	const FLinearColor MwBad = Hex(237, 91, 76);
-	const FLinearColor MwGood = Hex(116, 214, 118);
+	const FLinearColor MwBad = Hex(237, 91, 76); // = PTStyle::Danger (copied: no static init across files)
+	const FLinearColor MwGood = Hex(116, 214, 118); // = PTStyle::Good
 
 	TSharedRef<SWidget> MwCard(const FText& Title, TSharedRef<SWidget> Content)
 	{
@@ -168,7 +168,7 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::RebuildWidget()
 FLinearColor UPTMassUpgradeWindow::Accent() const
 {
 	const APTSubsystem* S = APTSubsystem::Get(this);
-	return S ? S->GetSettings().Accent : Hex(0, 210, 225);
+	return S ? S->GetSettings().Accent : DefaultAccent;
 }
 
 const FSlateBrush* UPTMassUpgradeWindow::ItemBrush(TSubclassOf<UFGItemDescriptor> Item)
@@ -238,7 +238,7 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::MakeGroupCard(int32 Index)
 	TArray<FString> Parts;
 	for (const FString& Name : Order) Parts.Add(FString::Printf(TEXT("%s ×%d"), *Name, Counts[Name]));
 
-	auto AccentFn = [Self]() { return Self.IsValid() ? Self->Accent() : Hex(0, 210, 225); };
+	auto AccentFn = [Self]() { return Self.IsValid() ? Self->Accent() : DefaultAccent; };
 	TSharedRef<SWrapBox> Choices = SNew(SWrapBox).PreferredSize(600.f).InnerSlotPadding(FVector2D(6.f, 6.f)); // fixed width: no wrong layout in the first frame
 	Choices->AddSlot()
 	[
@@ -387,7 +387,7 @@ void UPTMassUpgradeWindow::Refresh()
 TSharedRef<SWidget> UPTMassUpgradeWindow::BuildWindow()
 {
 	TWeakObjectPtr<UPTMassUpgradeWindow> Self(this);
-	auto AccentNow = [Self]() { return Self.IsValid() ? Self->Accent() : Hex(0, 210, 225); };
+	auto AccentNow = [Self]() { return Self.IsValid() ? Self->Accent() : DefaultAccent; };
 	SAssignNew(BodyHolder, SBox);
 
 	TSharedRef<SWidget> TopLine = MakeTopLine();
@@ -461,13 +461,9 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::BuildWindow()
 						]
 						+ SHorizontalBox::Slot().AutoWidth()
 						[
-							SNew(SButton).ButtonStyle(&FlatButton())
-							.OnClicked_Lambda([Self]() { if (Self.IsValid()) Self->Close(); return FReply::Handled(); })
+							SNew(SBox).MinDesiredWidth(22.f).HeightOverride(22.f).VAlign(VAlign_Center)
 							[
-								SNew(SBox).WidthOverride(22.f).HeightOverride(22.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
-								[
-									SNew(STextBlock).Text(FText::FromString(TEXT("X"))).Font(Font(12, true)).ColorAndOpacity(FSlateColor(Hex(150, 150, 150)))
-								]
+								MakeCloseButton([Self]() { if (Self.IsValid()) Self->Close(); }, NSLOCTEXT("PioneerToolkit", "ResFilterClose", "Close"), FontSize::Title)
 							]
 						]
 						]

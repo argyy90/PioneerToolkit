@@ -23,6 +23,40 @@ namespace PTStyle
 	extern const FLinearColor TextNormal;
 	extern const FLinearColor TextDim;
 	extern const FLinearColor TextTitle;
+	/** between TextDim and TextNormal: window titles, close buttons, small labels */
+	extern const FLinearColor TextMuted;
+	/** labels on the HUD bars over the game world (a bit brighter than TextMuted, outlined font) */
+	extern const FLinearColor HudLabel;
+
+	// meaning colors, the same in every window
+	extern const FLinearColor Danger;      // risk, delete, trash, invalid input
+	extern const FLinearColor DangerDark;  // outline of rows that undo something (unresearch list)
+	extern const FLinearColor Good;        // done, fill, better
+	extern const FLinearColor Warning;     // "Sure?" buttons, key already used
+	extern const FLinearColor FavoriteGold; // favorite stars
+	extern const FLinearColor FicsitOrange;
+	extern const FLinearColor DefaultAccent; // menu color before the player picks one
+
+	/** spacing steps in px, used for the gaps between the parts of the menu */
+	namespace Spacing
+	{
+		constexpr float Row = 2.f;      // rows of a side panel (check rows, color bars)
+		constexpr float ListRow = 4.f;  // rows of the longer lists (teleports, favorites, fill / trash)
+		constexpr float Block = 6.f;    // a note or button under a list, small blocks
+		constexpr float Section = 8.f;  // title line to content, between control groups
+		constexpr float Card = 12.f;    // between cards
+	}
+
+	/** font sizes of the menu. Small and Tiny are kept on purpose: long translations (de, ru, pl) must fit their slots. */
+	namespace FontSize
+	{
+		constexpr int32 Tiny = 8;    // descriptions under a row name
+		constexpr int32 Small = 9;   // notes, small buttons, values
+		constexpr int32 Body = 10;   // normal text and card titles (bold)
+		constexpr int32 Large = 11;  // close X of the panels, welcome line
+		constexpr int32 Title = 12;  // window titles and the window close X
+		constexpr int32 Display = 14; // big numbers (stopwatch, node purity)
+	}
 
 	/** Thin multicolor line on top of the toolkit windows (smooth gradient, blue -> purple -> pink -> orange -> green) */
 	TSharedRef<class SWidget> MakeTopLine(float Height = 2.f);
@@ -38,6 +72,9 @@ namespace PTStyle
 
 	FSlateFontInfo Font(int32 Size, bool bBold = false);
 	FSlateFontInfo FontOutlined(int32 Size, bool bBold = true);
+
+	/** "X" close button: muted, lights up on hover (side panels, windows) */
+	TSharedRef<class SWidget> MakeCloseButton(TFunction<void()> OnClick, const FText& Tooltip, int32 Size = FontSize::Large);
 
 	/** Icon from Resources/Icons/<Name>.png of the plugin */
 	const FSlateBrush* Icon(const FString& Name);

@@ -17,10 +17,12 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 **Improvements**
 
 - Smoother menu: the page fades and slides in softly when you switch tabs, sidebar icons light up and grow a little when the mouse is over them, and the selected tab blends in (short animations, nothing runs while the menu is still)
+- Cleaner menu look: the same colors, spacing and text sizes everywhere, all side panels share one frame, and the close buttons (X) light up when the mouse is over them
 
 **Bug fixes**
 
 - Game speed no longer inflates the playtime the game saves (at 2x, 5 minutes were saved as 10); time played with Game speed before 1.1.6 stays as it was
+- Saved menu colors show up again after loading a save (before, they only appeared after saving or removing a color)
 
 ## 1.1.5 – live (2026-12-17)
 

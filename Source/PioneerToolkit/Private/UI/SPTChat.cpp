@@ -69,7 +69,7 @@ FReply SPTChat::StartDrag(const FPointerEvent& MouseEvent)
 FLinearColor SPTChat::GetAccent() const
 {
 	const APTSubsystem* S = Subsystem.Get();
-	return S ? const_cast<APTSubsystem*>(S)->GetSettings().Accent : Hex(0, 210, 225);
+	return S ? const_cast<APTSubsystem*>(S)->GetSettings().Accent : DefaultAccent;
 }
 
 void SPTChat::Construct(const FArguments& InArgs)

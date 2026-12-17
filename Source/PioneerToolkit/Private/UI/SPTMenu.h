@@ -6,6 +6,7 @@
 #include "Widgets/Views/SListView.h"
 #include "Widgets/SCompoundWidget.h"
 #include "PTSettings.h"
+#include "UI/PTStyle.h"
 
 class APTSubsystem;
 class SWidgetSwitcher;
@@ -90,9 +91,6 @@ private:
 	/** popup text: one line per function, "Name: text" with the name in the accent color */
 	TSharedRef<SWidget> MakeInfoBody(const FText& Body);
 	TSharedRef<SWidget> MakeDisplayPage();
-	TSharedPtr<SWidget> DisplayScreenCard;
-	TSharedPtr<SWidget> DisplayMapCard;
-	TSharedPtr<SWidget> DisplayStopwatchCard;
 	bool bUnresearchRiskOpen = false;
 	FText MassUpgradeResult;
 	double MassUpgradeResultTime = -100.0;
@@ -184,6 +182,12 @@ private:
 	bool bLanguagePanelOpen = false;
 	/** side panels (language, filters, unresearch risk) share one place: opening one closes the others */
 	void CloseSidePanels();
+	/** frame of every side panel: title line (title, "i" button when Info is set, close X), Body below it.
+	    OnClose only clears the panel's flag; the help popup is closed and the state colors follow here. */
+	TSharedRef<SWidget> MakeSidePanel(const FText& Title, const FText& Info, TFunction<void()> OnClose, TSharedRef<SWidget> Body,
+		const FLinearColor& TitleColor = PTStyle::TextTitle);
+	/** puts a side panel right next to the window (moves with it); shown while IsOpen. bFullHeight: as tall as the window */
+	TSharedRef<SWidget> MakeSidePanelSlot(TFunction<bool()> IsOpen, TSharedRef<SWidget> Panel, bool bFullHeight = true);
 	TSharedRef<SWidget> MakePurityButton(int32 Purity, const FText& Label, const FLinearColor& Color);
 	void RebuildResourceFilter();
 	bool bResourceFilterOpen = false;
@@ -263,6 +267,7 @@ private:
 	void MakeFavoriteRow(const FString& ClassName);
 	void SlotFavoriteRows(const TArray<FString>& Order);
 	void SyncFavoriteList();
+	void StartFavoriteDrag(const FString& ClassName);
 	void TickFavoriteDrag(float DeltaTime);
 	void StopFavoriteDrag(bool bSave);
 	bool bFavoritesPanelOpen = false;
