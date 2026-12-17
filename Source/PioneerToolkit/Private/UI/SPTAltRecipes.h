@@ -11,10 +11,10 @@ class SVerticalBox;
 struct FSlateBrush;
 
 /**
- * "Alternate recipes": own window above the toolkit menu, opened from the Research browser (which leaves the alternates out).
- * Categories (item category of the recipe's main product) on the left, recipe cards on the right, a click unlocks.
- * Cards are built once per opening (and after an unlock); category / search only put the kept cards back in the box,
- * always in FSlateApplication::OnPreTick, never in Tick or in the middle of a click.
+ * "Alternate recipes": own window above the toolkit menu, opened from the Research browser (whose lists leave the alternates out).
+ * Tabs Locked (unlock) / Learned (unresearch), categories (item category of the recipe's main product) on the left,
+ * recipe cards on the right. Cards are built once per opening, tab change or unlock; category / search only put the
+ * kept cards back in the box, always in FSlateApplication::OnPreTick, never in Tick or in the middle of a click.
  */
 class SPTAltRecipes : public SCompoundWidget
 {
@@ -50,12 +50,11 @@ private:
 		TArray<FAmount> In;
 		TArray<FAmount> Out;
 		FText Machine;
-		/** upgrades without a recipe (inventory / hand slots): their icon and what they give */
-		TSharedPtr<FSlateBrush> Icon;
 		/** big picture of the main product (or the upgrade's icon), the card's eye-catcher like in the game's recipe view */
 		TSharedPtr<FSlateBrush> Hero;
 		FText HeroName;
 		FText HeroRate;
+		/** upgrades without a recipe: what they give (inventory / hand slots) */
 		FText Info;
 		TSharedPtr<SWidget> Card;
 	};
@@ -73,6 +72,7 @@ private:
 	TSharedRef<SWidget> MakeAmounts(const TArray<FAmount>& Amounts, float IconSize, int32 FontSize, float Gap);
 	FReply OnUnlock(int32 Index);
 	FReply OnUnresearch(int32 Index);
+	TSharedRef<SWidget> MakeTabButton(bool bLearned);
 
 	TWeakObjectPtr<APTSubsystem> Subsystem;
 	bool bOpen = false;
@@ -91,7 +91,6 @@ private:
 	bool bUnlockAllArmed = false;
 	/** false = locked recipes (unlock), true = learned ones (unresearch) */
 	bool bLearnedTab = false;
-	TSharedRef<SWidget> MakeTabButton(bool bLearned);
 	int32 SeenRevision = -1;
 	FText Status;
 	double StatusTime = -100.0;

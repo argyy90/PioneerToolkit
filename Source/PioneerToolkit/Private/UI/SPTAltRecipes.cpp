@@ -28,7 +28,6 @@
 #include "PTLog.h"
 #include "PTSubsystem.h"
 #include "UI/PTStyle.h"
-#include "UI/PTWidgetUtil.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -73,7 +72,7 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 	FMargin SearchPadding = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox").Padding;
 	SearchPadding.Left += 18.f;
 	SAssignNew(SearchBox, SEditableTextBox)
-		.HintText(LOCTEXT("SearchHdd", "Search recipe, product or ingredient"))
+		.HintText(LOCTEXT("SearchAlt", "Search recipe, product or ingredient"))
 		.Font(Font(11))
 		.Padding(SearchPadding)
 		.BackgroundColor(FSlateColor(ControlBg))
@@ -103,7 +102,7 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[MakeTopLine()]
-				// title line: name, how many unlocked, status, search, close
+				// title line: name, how many unlocked, status, unlock all / lock all, search, close
 				+ SVerticalBox::Slot().AutoHeight().Padding(16.f, 10.f, 12.f, 10.f)
 				[
 					SNew(SHorizontalBox)
@@ -121,44 +120,44 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 						SNew(STextBlock).Font(Font(11)).ColorAndOpacity(FSlateColor(TextNormal)).OverflowPolicy(ETextOverflowPolicy::Ellipsis)
 						.Text_Lambda([this]() { return FPlatformTime::Seconds() - StatusTime < 6.0 ? Status : FText::GetEmpty(); })
 					]
-						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+					[
+						SNew(SBox).HeightOverride(28.f).MinDesiredWidth(140.f)
 						[
-							SNew(SBox).HeightOverride(28.f).MinDesiredWidth(140.f)
-							[
-								SNew(SButton)
-								.ButtonStyle(&DarkButton())
-								.IsFocusable(false)
-								.HAlign(HAlign_Center)
-								.VAlign(VAlign_Center)
-								.ContentPadding(FMargin(10.f, 0.f))
-								.OnClicked_Lambda([this]()
+							SNew(SButton)
+							.ButtonStyle(&DarkButton())
+							.IsFocusable(false)
+							.HAlign(HAlign_Center)
+							.VAlign(VAlign_Center)
+							.ContentPadding(FMargin(10.f, 0.f))
+							.OnClicked_Lambda([this]()
+							{
+								if (!bUnlockAllArmed) { bUnlockAllArmed = true; return FReply::Handled(); }
+								bUnlockAllArmed = false;
+								if (APTSubsystem* S = Subsystem.Get())
 								{
-									if (!bUnlockAllArmed) { bUnlockAllArmed = true; return FReply::Handled(); }
-									bUnlockAllArmed = false;
-									if (APTSubsystem* S = Subsystem.Get())
+									if (!bLearnedTab) Status = S->UnlockAllAlternates();
+									else
 									{
-										if (!bLearnedTab) Status = S->UnlockAllAlternates();
-										else
-										{
-											// "Lock all": every learned alternate recipe back (the cards of this tab)
-											int32 Done = 0;
-											for (const FOffer& Offer : Offers) { if (Offer.Class) { S->UnresearchSchematic(Offer.Class); ++Done; } }
-											Status = FText::Format(LOCTEXT("AltLockedAll", "Locked again: {0}"), FText::AsNumber(Done));
-										}
-										StatusTime = FPlatformTime::Seconds();
+										// "Lock all": every learned alternate recipe back (the cards of this tab)
+										int32 Done = 0;
+										for (const FOffer& Offer : Offers) { if (Offer.Class) { S->UnresearchSchematic(Offer.Class); ++Done; } }
+										Status = FText::Format(LOCTEXT("AltLockedAll", "Locked again: {0}"), FText::AsNumber(Done));
 									}
-									return FReply::Handled();
-								})
-								[
-									SNew(STextBlock).Font(Font(11, true))
-									.Text_Lambda([this]() { return bUnlockAllArmed ? NSLOCTEXT("PioneerToolkit", "T_Sure_Click_again", "Sure? Click again") : bLearnedTab ? LOCTEXT("AltLockAll", "Lock all") : LOCTEXT("AltUnlockAll", "Unlock all"); })
-									.ColorAndOpacity_Lambda([this]() { return FSlateColor(bUnlockAllArmed ? Warning : TextNormal); })
-								]
+									StatusTime = FPlatformTime::Seconds();
+								}
+								return FReply::Handled();
+							})
+							[
+								SNew(STextBlock).Font(Font(11, true))
+								.Text_Lambda([this]() { return bUnlockAllArmed ? NSLOCTEXT("PioneerToolkit", "T_Sure_Click_again", "Sure? Click again") : bLearnedTab ? LOCTEXT("AltLockAll", "Lock all") : LOCTEXT("AltUnlockAll", "Unlock all"); })
+								.ColorAndOpacity_Lambda([this]() { return FSlateColor(bUnlockAllArmed ? Warning : TextNormal); })
 							]
 						]
-						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
-						[
-							SNew(SBox).WidthOverride(300.f)
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+					[
+						SNew(SBox).WidthOverride(300.f)
 						[
 							SNew(SOverlay)
 							+ SOverlay::Slot()[SearchBox.ToSharedRef()]
@@ -176,7 +175,7 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 12.f, 0.f)
 					[
-					SNew(SBox).WidthOverride(AltCategoryWidth)
+						SNew(SBox).WidthOverride(AltCategoryWidth)
 						[
 							SNew(SVerticalBox)
 							// locked | learned
@@ -282,7 +281,7 @@ void SPTAltRecipes::OnPreTick(float DeltaTime)
 	{
 		bCardsDirty = false;
 		SlotCards();
-		// new category or search: from the top (a purchase keeps the place)
+		// new tab, category or search: from the top (an unlock keeps the place)
 		if (bScrollTop && CardScroll.IsValid()) CardScroll->ScrollToStart();
 		bScrollTop = false;
 	}
@@ -294,7 +293,7 @@ void SPTAltRecipes::BuildOffers()
 	const FText SelectedName = Categories.IsValidIndex(SelectedCategory) ? Categories[SelectedCategory].Name : FText::GetEmpty();
 	Offers.Reset();
 	Categories.Reset();
-	Categories.Add({ LOCTEXT("HddAll", "All"), 0 });
+	Categories.Add({ LOCTEXT("AltAll", "All"), 0 });
 	NumOwned = NumTotal = 0;
 	if (!S) return;
 	SeenRevision = S->GetPurchasedRevision();
@@ -345,7 +344,7 @@ void SPTAltRecipes::BuildOffers()
 					FAmount& A = Out.AddDefaulted_GetRef();
 					A.Brush = MakeShared<FSlateBrush>();
 					A.Brush->SetResourceObject(UFGItemDescriptor::GetSmallIcon(Amount.ItemClass));
-					A.Brush->ImageSize = FVector2D(30.f, 30.f);
+					A.Brush->ImageSize = FVector2D(22.f, 22.f);
 					A.Rate = AltRateText(Amount.Amount * (bFluid ? 0.001f : 1.f) * 60.f / Duration);
 					A.ItemName = UFGItemDescriptor::GetItemName(Amount.ItemClass);
 					Offer.Search += TEXT(" ") + A.ItemName.ToString().ToLower();
@@ -368,7 +367,6 @@ void SPTAltRecipes::BuildOffers()
 				if (!Machine.IsEmpty()) { Offer.Machine = Machine; break; }
 			}
 		}
-
 		else
 		{
 			// no recipe: upgrades such as Inflated Pocket Dimension (inventory / hand slots)
@@ -376,17 +374,16 @@ void SPTAltRecipes::BuildOffers()
 			{
 				if (const UFGUnlockInventorySlot* Slots = Cast<UFGUnlockInventorySlot>(Unlock))
 				{
-					Offer.Info = FText::Format(LOCTEXT("HddInvSlots", "+{0} inventory slots"), FText::AsNumber(Slots->GetNumInventorySlotsToUnlock()));
+					Offer.Info = FText::Format(LOCTEXT("AltInvSlots", "+{0} inventory slots"), FText::AsNumber(Slots->GetNumInventorySlotsToUnlock()));
 				}
 				else if (const UFGUnlockArmEquipmentSlot* Arm = Cast<UFGUnlockArmEquipmentSlot>(Unlock))
 				{
-					Offer.Info = FText::Format(LOCTEXT("HddArmSlots", "+{0} hand slots"), FText::AsNumber(Arm->GetNumArmEquipmentSlotsToUnlock()));
+					Offer.Info = FText::Format(LOCTEXT("AltArmSlots", "+{0} hand slots"), FText::AsNumber(Arm->GetNumArmEquipmentSlotsToUnlock()));
 				}
 			}
-			Offer.Icon = MakeShared<FSlateBrush>();
-			Offer.Icon->SetResourceObject(Entry.Icon);
-			Offer.Icon->ImageSize = FVector2D(96.f, 96.f);
-			Offer.Hero = Offer.Icon;
+			Offer.Hero = MakeShared<FSlateBrush>();
+			Offer.Hero->SetResourceObject(Entry.Icon);
+			Offer.Hero->ImageSize = FVector2D(96.f, 96.f);
 			Offer.HeroName = Offer.Info;
 		}
 
@@ -394,7 +391,7 @@ void SPTAltRecipes::BuildOffers()
 		const FText CategoryName = Category ? UFGCategory::GetCategoryName(Category) : FText::GetEmpty();
 		if (!Recipe && !Offer.Info.IsEmpty())
 		{
-			if (UpgradeIndex == INDEX_NONE) UpgradeIndex = Categories.Add({ LOCTEXT("HddUpgrades", "Upgrades"), 0 });
+			if (UpgradeIndex == INDEX_NONE) UpgradeIndex = Categories.Add({ LOCTEXT("AltUpgrades", "Upgrades"), 0 });
 			Offer.Category = UpgradeIndex;
 		}
 		else if (Category && !CategoryName.IsEmpty())
@@ -404,7 +401,7 @@ void SPTAltRecipes::BuildOffers()
 		}
 		else
 		{
-			if (OtherIndex == INDEX_NONE) OtherIndex = Categories.Add({ LOCTEXT("HddOther", "Other"), 0 });
+			if (OtherIndex == INDEX_NONE) OtherIndex = Categories.Add({ LOCTEXT("AltOther", "Other"), 0 });
 			Offer.Category = OtherIndex;
 		}
 		++Categories[Offer.Category].Count;
@@ -487,7 +484,7 @@ void SPTAltRecipes::SlotCards()
 		CardBox->AddSlot()
 		[
 			SNew(STextBlock).Font(Font(11)).ColorAndOpacity(FSlateColor(TextDim))
-			.Text(Offers.Num() > 0 ? LOCTEXT("HddNoMatch", "No recipe matches the search.") : bLearnedTab ? LOCTEXT("AltNoneLearned", "No alternate recipe learned yet.") : LOCTEXT("HddAllOwned", "You have every alternate recipe."))
+			.Text(Offers.Num() > 0 ? LOCTEXT("AltNoMatch", "No recipe matches the search.") : bLearnedTab ? LOCTEXT("AltNoneLearned", "No alternate recipe learned yet.") : LOCTEXT("AltAllOwned", "You have every alternate recipe."))
 		];
 	}
 }
@@ -580,7 +577,7 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 		Body->AddSlot().AutoHeight()
 		[
 			SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(TextDim))
-			.Text(FText::Format(LOCTEXT("HddPerMin", "{0} · per minute"), Offer.Machine))
+			.Text(FText::Format(LOCTEXT("AltMachinePerMin", "{0} · per minute"), Offer.Machine))
 		];
 	}
 	Body->AddSlot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)

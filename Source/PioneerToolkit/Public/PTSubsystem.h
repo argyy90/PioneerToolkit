@@ -642,8 +642,6 @@ private:
 	/** MAM tree area (Widget_MAMTree_Grid): "Unlock research tree" in its top left corner while the shown tree is locked */
 	UPROPERTY(Transient)
 	TObjectPtr<UClass> MamGridClass;
-	TSharedPtr<class SPTAltRecipes> AltRecipes;
-	TSharedPtr<SWidget> AltRecipesContainer;
 
 	APlayerController* GetLocalPC() const;
 	void RefreshPurchasedCache();
@@ -716,6 +714,9 @@ private:
 	/** Own notifications (PTGameNotices.cpp): toast layer, and the game's panel / autosave box made invisible */
 	TSharedPtr<class SPTNotices> Notices;
 	TSharedPtr<SWidget> NoticesContainer;
+	/** "Alternate recipes" window (Research browser button), above the menu */
+	TSharedPtr<class SPTAltRecipes> AltRecipes;
+	TSharedPtr<SWidget> AltRecipesContainer;
 	TWeakObjectPtr<class UFGGameUI> NoticeGameUI;
 	TWeakObjectPtr<class UPanelWidget> NoticeContainer;
 	TWeakObjectPtr<class UWidget> NoticeAutosaveWidget;

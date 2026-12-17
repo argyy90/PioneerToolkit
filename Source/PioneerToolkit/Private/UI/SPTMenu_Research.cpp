@@ -228,7 +228,7 @@ TSharedRef<SWidget> SPTMenu::MakeResearchBrowser(bool bUnlockedList)
 		RiskButton = MakeHeaderButton(NSLOCTEXT("PioneerToolkit", "T_Alternate_recipes", "Alternate recipes"), GetAccent(),
 			[this]() { const APTSubsystem* S = Sub(); return S && S->IsAltRecipesOpen(); },
 			[this]() { if (APTSubsystem* S = Sub()) { if (S->IsAltRecipesOpen()) S->CloseAltRecipes(); else { CloseSidePanels(); S->OpenAltRecipes(); } } },
-			LOCTEXT("AltRecipesTip", "Locked alternate recipes in their own window, sorted by category"));
+			LOCTEXT("AltRecipesTip", "Alternate recipes in their own window, sorted by category: unlock or unresearch"));
 	}
 
 	return MakeGroup(bUnlockedList ? LOCTEXT("GrpResearched", "Researched (click = unresearch)") : LOCTEXT("GrpBrowser", "Research browser"),
