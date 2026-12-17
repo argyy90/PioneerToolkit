@@ -58,12 +58,7 @@ void APTSubsystem::OnPhotoModeToggled(bool bOn)
 
 void APTSubsystem::OnGameHudHiddenChanged(bool bHudHidden)
 {
-	// the game's HUD came back by other means (console command, intro end): our own "hide HUD" follows it
-	if (!bHudHidden && bHideHudForShots)
-	{
-		const AFGHUD* GameHud = BoundHud.Get();
-		if (GameHud && !GameHud->GetPartialPumpiMode() && !GameHud->GetPumpiMode()) bHideHudForShots = false;
-	}
+	// the game hides its whole HUD (cinematics, console "PumpiMode"): ours goes with it
 	UpdateOverlayVisibility();
 }
 
@@ -73,8 +68,10 @@ void APTSubsystem::SetHideHudForShots(bool bHide)
 	APlayerController* PC = GetLocalPC();
 	if (AFGHUD* GameHud = PC ? Cast<AFGHUD>(PC->GetHUD()) : nullptr)
 	{
-		// the game's own "hide all HUD"; the partial one keeps the pause menu (Esc) working
-		GameHud->SetPartialPumpiMode(bHide);
+		// only the look of the game's HUD (its visibility and the crosshair). Not the game's "pumpi" modes: those are
+		// for cinematics and block the player's input (keys and clicks no longer worked, the HUD could not come back)
+		GameHud->SetHUDVisibility(!bHide);
+		GameHud->SetForceHideCrossHair(bHide);
 	}
 	UpdateOverlayVisibility();
 }
