@@ -137,6 +137,7 @@ void FPTSettings::SetDefaults()
 	bSinkEverything = false;
 	bDepotUploadFast = false;
 	DepotUploadTier = 6;
+	bHardDriveShopItems = false;
 	bBeltLengthUnlimited = false;
 	for (bool& b : bLengthType) b = true;
 	bStubbyLifts = false;
@@ -331,6 +332,8 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("sinkEverything"), bSinkEverything);
 	// added in 1.1.6: older files have neither, the defaults stay (off, Mk.6)
 	Root->TryGetBoolField(TEXT("depotUploadFast"), bDepotUploadFast);
+	// added in 1.1.7: older files do not have it, the default stays (off)
+	Root->TryGetBoolField(TEXT("hardDriveShopItems"), bHardDriveShopItems);
 	{
 		double Tier = 6.0;
 		DepotUploadTier = Root->TryGetNumberField(TEXT("depotUploadTier"), Tier) ? FMath::Clamp((int32)Tier, 1, 6) : 6;
@@ -519,6 +522,7 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("sinkEverything"), bSinkEverything);
 	Root->SetBoolField(TEXT("depotUploadFast"), bDepotUploadFast);
 	Root->SetNumberField(TEXT("depotUploadTier"), DepotUploadTier);
+	Root->SetBoolField(TEXT("hardDriveShopItems"), bHardDriveShopItems);
 	Root->SetBoolField(TEXT("beltLengthUnlimited"), bBeltLengthUnlimited);
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(bLengthType); ++i) Root->SetBoolField(FString::Printf(TEXT("lengthType%d"), i), bLengthType[i]);
 	Root->SetBoolField(TEXT("stubbyLifts"), bStubbyLifts);

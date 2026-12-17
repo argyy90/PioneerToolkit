@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Templates/SubclassOf.h"
 
 class UFGCharacterMovementComponent;
 class AFGPlayerState;
@@ -73,6 +74,15 @@ public:
 	static void InstallDepotUploadHook();
 	/** uploader factory tick while the depot upload switch is on: counts the items due at the chosen rate, uploads them on the game thread */
 	static void DepotUploadTick(class AFGCentralStorageContainer* Self, float DeltaTime, float Progress);
+	/** hard drive shop: hard drives analyzed in the MAM and not claimed yet */
+	static int32 NumUnclaimedHardDrives(const class AFGResearchManager* Research);
+	/** hard drive shop: the offered rewards of the first unclaimed hard drive are replaced by Rewards; its id and the
+	 *  rewards it had before come back (false: no unclaimed hard drive) */
+	static bool SwapFirstHardDriveRewards(class AFGResearchManager* Research, const TArray<TSubclassOf<UFGSchematic>>& Rewards,
+		int32& OutID, TArray<TSubclassOf<UFGSchematic>>& OutOld);
+	/** hard drive shop: puts the rewards back on the hard drive with this id (if it is still unclaimed) */
+	static void SetHardDriveRewards(class AFGResearchManager* Research, int32 ID, const TArray<TSubclassOf<UFGSchematic>>& Rewards);
+	static int32 GetHardDriveID(const class UFGHardDrive* Drive);
 };
 
 /** FPlatformTime::Seconds() of the last save started in this game session, 0 = none yet */

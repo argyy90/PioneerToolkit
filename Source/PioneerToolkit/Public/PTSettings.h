@@ -105,6 +105,8 @@ struct FPTSettings
 	bool bDepotUploadFast = false;
 	/** belt tier whose rate the depot upload gets: 1..6 = Mk.1 (60/min) .. Mk.6 (1200/min); kept while the switch is off */
 	int32 DepotUploadTier = 6;
+	/** hard drive shop: hard drives in the inventory and the Dimensional Depot can be spent too (not only those analyzed in the MAM) */
+	bool bHardDriveShopItems = false;
 	/** conveyor belts without the 56 m limit */
 	bool bBeltLengthUnlimited = false;
 	/** kinds raised by bBeltLengthUnlimited: [0] belts, [1] pipes, [2] lifts, [3] power wires, [4] vehicle paths, [5] railways; at least one stays on */

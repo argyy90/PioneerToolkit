@@ -2362,6 +2362,7 @@ const TArray<FPTSchematicEntry>& APTSubsystem::GetSchematicList()
 		UTexture2D* Icon = UFGSchematic::GetSmallIcon(Class);
 		if (!Icon) Icon = Cast<UTexture2D>(UFGSchematic::GetItemIcon(Class).GetResourceObject());
 		Entry.Icon = Icon;
+		Entry.Type = (uint8)Type;
 		if (Icon) SchematicIcons.Add(Icon);
 		ItemClasses.Add(Class.Get()); // keep the class alive too
 

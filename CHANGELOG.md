@@ -9,6 +9,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 ## 1.1.7 – in preparation
 
+**New features**
+
+- Hard drive shop (Research): spend a hard drive on the alternate recipe you want
+
 ## 1.1.6 – live (2026-12-17)
 
 **New features**

@@ -107,6 +107,8 @@ struct FPTSchematicEntry
 	FText Info;
 	FString SearchText;
 	UTexture2D* Icon = nullptr;
+	/** ESchematicType */
+	uint8 Type = 0;
 };
 
 /** another world to take blueprints and categories from (PTBlueprints.cpp) */
@@ -371,6 +373,13 @@ public:
 	FText UnlockSchematic(TSubclassOf<UFGSchematic> Schematic);
 	/** Takes a schematic back (also removes the recipes it gave, unless another unlocked schematic gives them too) */
 	FText UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic);
+	/** Hard drive shop (PTHardDriveShop.cpp): hard drives that can be spent (MAM analyzed + inventory/depot if switched on) */
+	int32 GetHardDriveCount() const;
+	/** spends one hard drive on this alternate recipe: a drive analyzed in the MAM first (claimed through the game, as if
+	 *  it had offered this recipe), else one from the inventory or the depot (if switched on); host only */
+	FText BuyWithHardDrive(TSubclassOf<UFGSchematic> Schematic);
+	bool GetHardDriveShopItems() const { return Settings.bHardDriveShopItems; }
+	void SetHardDriveShopItems(bool bEnable) { Settings.bHardDriveShopItems = bEnable; Settings.Save(); }
 
 	// Items
 	const TArray<FPTItemEntry>& GetItemList();
