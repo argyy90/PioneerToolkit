@@ -374,7 +374,8 @@ void SPTMenu::Construct(const FArguments& InArgs)
 			[
 				SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([this]() { return FSlateColor(GetAccent()); }).Padding(1.f)
 				[
-					SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupBg); }).Padding(FMargin(12.f, 9.f, 12.f, 11.f))
+					// always solid: with the see-through cards (rose reward) the accent outline behind it filled the whole popup
+					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupBg)).Padding(FMargin(12.f, 9.f, 12.f, 11.f))
 					[
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)

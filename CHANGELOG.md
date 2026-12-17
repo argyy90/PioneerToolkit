@@ -28,6 +28,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Game speed no longer inflates the playtime the game saves (at 2x, 5 minutes were saved as 10); time played with Game speed before 1.1.6 stays as it was
 - Saved menu colors show up again after loading a save (before, they only appeared after saving or removing a color)
 - Enter skips ADA's messages again while the toolkit chat is on (before, it opened the toolkit chat instead)
+- Help popups ("i") keep their dark background when the cards are see-through
 
 ## 1.1.5 – live (2026-12-17)
 
