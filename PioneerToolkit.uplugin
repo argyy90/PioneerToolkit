@@ -1,8 +1,8 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "1.1.6",
-	"SemVersion": "1.1.6",
+	"VersionName": "1.1.7",
+	"SemVersion": "1.1.7",
 	"GameVersion": ">=520140",
 	"FriendlyName": "Pioneer Toolkit",
 	"Description": "All-in-one cheat and utility menu: fly, no cost, teleports, mass upgrade, node upgrade, fill/trash buttons and more. Single player only.",
