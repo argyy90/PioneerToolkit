@@ -29,7 +29,7 @@ namespace
 	constexpr double IrisEventsAfterLoad = 20.0;  // s after loading: the game replays unlocks / phases while loading
 	constexpr float IrisTripChance = 0.12f;       // a walk ends with a trip
 	constexpr float IrisDoorChance = 0.4f;        // a walk starts at a door
-	constexpr double IrisPowerGap = 60.0;         // s between two frights (several fuses in a row)
+	constexpr double IrisPowerGap = 3.0;          // s: one fright for fuses that blow together
 
 	double Minutes(double Min, double Max) { return FMath::FRandRange(Min, Max) * 60.0; }
 }
@@ -82,6 +82,23 @@ FText APTSubsystem::IrisFallText()
 	return LOCTEXT("IrisFall", "Ouch! Careful with those falls, pioneer!");
 }
 
+FText APTSubsystem::IrisDoneText()
+{
+	return LOCTEXT("IrisDone", "We did it! Project Assembly is on its way. Thank you, pioneer!");
+}
+
+void APTSubsystem::ResetIrisSpot()
+{
+	Settings.IrisPos = FVector2D(0.08, 6.0);
+	Settings.Save();
+	if (IrisBuddy.IsValid()) IrisBuddy->SetSpot(Settings.IrisPos);
+}
+
+bool APTSubsystem::IrisMayForce() const
+{
+	return !bDedicatedServer && bWorldStarted && Settings.bIrisUnlocked && Settings.bIrisInGame && IrisBuddy.IsValid() && !bBehindPauseMenu;
+}
+
 FText APTSubsystem::IrisPowerText()
 {
 	return LOCTEXT("IrisPowerOut", "Eek! The power is out! A fuse blew somewhere.");
@@ -127,6 +144,7 @@ void APTSubsystem::StartIris()
 	if (AFGGamePhaseManager* Phases = AFGGamePhaseManager::Get(World))
 	{
 		Phases->mOnCurrentGamePhaseUpdated.AddUniqueDynamic(this, &APTSubsystem::OnIrisGamePhaseUpdated);
+		Phases->mOnGameCompleted.AddUniqueDynamic(this, &APTSubsystem::OnIrisGameCompleted);
 	}
 	// the rest: a light check every 5 s (a few comparisons; nothing happens while she is locked or switched off)
 	TWeakObjectPtr<APTSubsystem> WeakSelf = this;
@@ -139,7 +157,11 @@ void APTSubsystem::StopIris()
 	{
 		World->GetTimerManager().ClearTimer(IrisTimer);
 		if (AFGSchematicManager* Schematics = AFGSchematicManager::Get(World)) Schematics->PurchasedSchematicDelegate.RemoveDynamic(this, &APTSubsystem::OnIrisSchematicPurchased);
-		if (AFGGamePhaseManager* Phases = AFGGamePhaseManager::Get(World)) Phases->mOnCurrentGamePhaseUpdated.RemoveDynamic(this, &APTSubsystem::OnIrisGamePhaseUpdated);
+		if (AFGGamePhaseManager* Phases = AFGGamePhaseManager::Get(World))
+		{
+			Phases->mOnCurrentGamePhaseUpdated.RemoveDynamic(this, &APTSubsystem::OnIrisGamePhaseUpdated);
+			Phases->mOnGameCompleted.RemoveDynamic(this, &APTSubsystem::OnIrisGameCompleted);
+		}
 	}
 }
 
@@ -233,9 +255,19 @@ void APTSubsystem::OnIrisFallDamage()
 void APTSubsystem::OnIrisPowerOut()
 {
 	const double Now = FPlatformTime::Seconds();
-	if (Now - IrisStarted < IrisEventsAfterLoad || Now - IrisLastPowerOut < IrisPowerGap || !IrisMayShowUp(true)) return;
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Iris: a fuse blew"));
+	// every power outage (fuses that blow together count once); also with the menu open, replaces what she is doing
+	if (Now - IrisStarted < IrisEventsAfterLoad || Now - IrisLastPowerOut < IrisPowerGap || !IrisMayForce()) return;
 	IrisLastPowerOut = IrisLastScene = Now;
 	IrisBuddy->PlayStartle(IrisPowerText());
+}
+
+void APTSubsystem::OnIrisGameCompleted(bool bSuppressNarrativeMessages)
+{
+	const double Now = FPlatformTime::Seconds();
+	if (Now - IrisStarted < IrisEventsAfterLoad || !IrisMayForce()) return; // a completed save fires this while loading
+	IrisLastJoy = IrisLastScene = Now;
+	IrisBuddy->PlayCelebrate(IrisDoneText());
 }
 
 #undef LOCTEXT_NAMESPACE

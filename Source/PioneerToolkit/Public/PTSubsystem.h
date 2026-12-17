@@ -522,6 +522,9 @@ public:
 	static FText IrisTiredText(int32 Kind); // 0 long session, 1 after midnight, 2 idle
 	static FText IrisFallText();
 	static FText IrisPowerText();
+	static FText IrisDoneText();
+	/** back to her default spot (bottom left) */
+	void ResetIrisSpot();
 	/** the local player took fall damage (damage hook) */
 	void OnIrisFallDamage();
 	/** a fuse blew (power outage, fuse hook) */
@@ -530,6 +533,9 @@ public:
 	void OnIrisSchematicPurchased(TSubclassOf<UFGSchematic> Schematic);
 	UFUNCTION()
 	void OnIrisGamePhaseUpdated(class UFGGamePhase* Phase, bool bSuppressNarrativeMessages);
+	/** the game is completed (Project Assembly sent off): grown-up Iris claps among balloons */
+	UFUNCTION()
+	void OnIrisGameCompleted(bool bSuppressNarrativeMessages);
 
 private:
 	bool bWorldStarted = false; // StartWhenLoaded ran
@@ -653,6 +659,8 @@ private:
 	void CheckIris();
 	/** she may start a scene now (unlocked, switched on, menu and pause menu closed, nothing else playing) */
 	bool IrisMayShowUp(bool bInterrupt = false) const;
+	/** big moments (power out, game completed): she shows up even with the menu open and replaces any scene */
+	bool IrisMayForce() const;
 	bool bPendingClose = false;
 	/** !menu: opened a few frames later, after the chat has closed and given the input back */
 	int32 PendingOpenFrames = 0;

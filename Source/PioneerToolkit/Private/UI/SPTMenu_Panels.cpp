@@ -730,11 +730,14 @@ TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
 	Add(LOCTEXT("IrisTestWalkTrip", "Walk and trip"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStroll(FMath::FRand() < 0.5f, true); });
 	Add(LOCTEXT("IrisTestDoor", "Door, then walk"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStroll(FMath::FRand() < 0.5f, false, true); });
 	Add(LOCTEXT("IrisTestStartle", "Fright (power out)"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStartle(APTSubsystem::IrisPowerText()); });
+	Add(LOCTEXT("IrisTestClap", "Celebrate (game completed)"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayCelebrate(APTSubsystem::IrisDoneText()); });
+	Add(LOCTEXT("IrisTestPlace", "Place on screen (on / off)"), [](APTSubsystem*, SPTIrisBuddy* B) { B->SetPlacing(!B->IsPlacing()); });
+	Add(LOCTEXT("IrisTestPlaceReset", "Default place"), [](APTSubsystem* S, SPTIrisBuddy*) { S->ResetIrisSpot(); });
 	Add(LOCTEXT("IrisTestStop", "Stop"), [](APTSubsystem*, SPTIrisBuddy* B) { B->Stop(); });
 
 	return MakeSidePanel(LOCTEXT("IrisTestTitle", "Iris animations"),
-		LOCTEXT("IrisTestInfo", "Plays her animations right away (bottom left of the screen), to try them out.\n\nIn the game she picks her moments herself (switch \"In game\" in the rose bar): a tip about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen now and then, tired after long sessions, after midnight or while you are away, and a trip when you take fall damage, a fright when the power goes out. Never while a menu is open."),
-		[this]() { bIrisTestPanelOpen = false; },
+		LOCTEXT("IrisTestInfo", "Plays her animations right away, at her place on the screen.\n\nIn the game she picks her moments herself (switch \"In game\" in the rose bar): a tip about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen now and then (sometimes out of a door), tired after long sessions, after midnight or while you are away, and a trip when you take fall damage. Never while a menu is open, except for a power outage (fright) and the completed game (celebration).\n\n\"Place on screen\" shows a frame for the room she needs: drag it where she should stand."),
+		[this]() { bIrisTestPanelOpen = false; if (APTSubsystem* S = Sub()) if (SPTIrisBuddy* B = S->GetIrisBuddy()) B->SetPlacing(false); },
 		SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f)) + SScrollBox::Slot()[List]);
 }
 

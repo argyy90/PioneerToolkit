@@ -4,7 +4,7 @@
 
 The GIFs (640x360, 30 frames, 10 fps, light background) are named after what she does:
     winken, Iris sprechen, spricht und huepft vor freude, gehen, gehen gluecklich, hinsetzen muede, stolpern hinfallen,
-    erschrecken springt dabei, tuer iris kommt
+    erschrecken springt dabei, tuer iris kommt, erwachsen klatscht
 Each frame is cut out with rembg (model isnet-anime, pip install "rembg[cpu]"), the light fringe is taken off,
 then the frames of one animation go into one sheet (6 columns, 2 px gap so frames do not bleed into each other),
 reduced to 256 colors (palette PNG, ~270 KB per sheet) and embedded into
@@ -29,10 +29,11 @@ CLIPS = [  # key, GIF name (without umlauts, lower case), sheet scale
     ('trip', 'stolpern hinfallen', 0.6),
     ('startle', 'erschrecken springt dabei', 0.6),
     ('door', 'tur irs kommt', 0.6),  # scene: a door opens and she comes out (door kept, see SCENES)
+    ('clap', 'erwachsen klatscht', 0.6),  # scene: grown-up Iris claps, balloons and confetti (game completed)
 ]
 # GIFs with more than Iris in them: everything that differs from the light background stays (the door), the floor
 # shadow stays soft. Her feet are taken from her last frame (she walks on from there).
-SCENES = {'door'}
+SCENES = {'door', 'clap'}
 
 def plain(s):
     s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower()
@@ -63,6 +64,9 @@ def cut_frames(gif, key, cache):
             other = np.clip((d - 26) / 30, 0, 1) * np.clip((sat - 6) / 10 + (d > 60), 0, 1)
             other = cv2.morphologyEx(other.astype(np.float32), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
             fg = np.maximum(a, other)
+            # light spots inside things (balloon highlights, white gloves) are not background: fill enclosed holes
+            from scipy.ndimage import binary_fill_holes
+            fg = np.maximum(fg, binary_fill_holes(fg > 0.5).astype(np.float32))
             drop = np.clip((bg.mean() - rgb.mean(-1)) / bg.mean(), 0, 1)
             shadow = cv2.GaussianBlur((np.clip(drop * 2.2, 0, 0.45) * (1 - fg)).astype(np.float32), (5, 5), 0)
             alpha = fg + shadow * (1 - fg)

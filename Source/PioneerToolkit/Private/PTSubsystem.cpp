@@ -670,6 +670,7 @@ void APTSubsystem::CloseMenu(bool bForPopup)
 	PTPerf::FScope PerfScope(PTPerf::MenuClose);
 	if (!bMenuOpen) return;
 	bMenuOpen = false;
+	if (IrisBuddy.IsValid()) IrisBuddy->SetPlacing(false); // placing Iris (test panel) ends with the menu
 
 	UWorld* World = GetWorld();
 	if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
@@ -748,7 +749,9 @@ void APTSubsystem::CreateHud()
 	AddOverlay(Viewport, PerfBarContainer.ToSharedRef(), 1014);
 
 	// easter egg: Iris in the game (collapsed while she is away); above the menu, so the test buttons can be seen working
-	SAssignNew(IrisBuddy, SPTIrisBuddy).Accent_Lambda([this]() { return Settings.Accent; });
+	SAssignNew(IrisBuddy, SPTIrisBuddy).Accent_Lambda([this]() { return Settings.Accent; })
+		.Spot(Settings.IrisPos)
+		.OnMoved([this](FVector2D Pos) { Settings.IrisPos = Pos; Settings.Save(); });
 	IrisBuddyContainer = SNew(SWeakWidget).PossiblyNullContent(IrisBuddy.ToSharedRef());
 	AddOverlay(Viewport, IrisBuddyContainer.ToSharedRef(), 1005);
 }

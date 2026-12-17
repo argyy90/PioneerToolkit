@@ -102,6 +102,7 @@ void FPTSettings::SetDefaults()
 	bPerfBarOn = false;
 	bIrisUnlocked = false;
 	bIrisInGame = true;
+	IrisPos = FVector2D(0.08, 6.0);
 	bPerfBarLocked = false;
 	PerfBarPos = FVector2D(40.f, 300.f);
 	Accent = FLinearColor::FromSRGBColor(FColor(0, 210, 225));
@@ -250,6 +251,9 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("perfBarOn"), bPerfBarOn);
 	Root->TryGetBoolField(TEXT("irisUnlocked"), bIrisUnlocked);
 	Root->TryGetBoolField(TEXT("irisInGame"), bIrisInGame);
+	double IrisX = IrisPos.X, IrisY = IrisPos.Y;
+	if (Root->TryGetNumberField(TEXT("irisX"), IrisX) && Root->TryGetNumberField(TEXT("irisY"), IrisY))
+		IrisPos = FVector2D(FMath::Clamp(IrisX, 0.0, 1.0), FMath::Clamp(IrisY, 0.0, 2000.0));
 	Root->TryGetBoolField(TEXT("perfBarLocked"), bPerfBarLocked);
 	double PerfX = PerfBarPos.X, PerfY = PerfBarPos.Y;
 	if (Root->TryGetNumberField(TEXT("perfBarX"), PerfX) && Root->TryGetNumberField(TEXT("perfBarY"), PerfY)) PerfBarPos = FVector2D(PerfX, PerfY);
@@ -452,6 +456,8 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("perfBarOn"), bPerfBarOn);
 	Root->SetBoolField(TEXT("irisUnlocked"), bIrisUnlocked);
 	Root->SetBoolField(TEXT("irisInGame"), bIrisInGame);
+	Root->SetNumberField(TEXT("irisX"), IrisPos.X);
+	Root->SetNumberField(TEXT("irisY"), IrisPos.Y);
 	Root->SetBoolField(TEXT("perfBarLocked"), bPerfBarLocked);
 	Root->SetNumberField(TEXT("perfBarX"), PerfBarPos.X);
 	Root->SetNumberField(TEXT("perfBarY"), PerfBarPos.Y);

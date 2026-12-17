@@ -98,22 +98,55 @@ void PTIrisAnim::Paint(EPTIrisClip Clip, int32 Frame, const FGeometry& Geometry,
 namespace
 {
 	constexpr float BuddyHeight = 200.f;    // her height on screen (Slate units)
-	constexpr float BuddyStandX = 150.f;    // feet x where she stands (from the left edge)
-	constexpr float BuddyBottom = 6.f;      // feet above the bottom edge
+	constexpr float BuddyBubbleWidth = 275.f; // room for her speech bubble right of her (placing frame)
+	constexpr float BuddyClapScale = 1.3f;  // the grown-up clap is taller
 	constexpr float BuddyFadeIn = 0.35f;
 	constexpr float BuddyFadeOut = 0.45f;
-	constexpr float BuddyWalkSpeed = 85.f;  // Slate units per second, matches her steps
+	constexpr float BuddyWalkSpeed = 110.f; // Slate units per second (a little faster than her steps, the walk is long)
 	constexpr float BuddyDoorRight = 230.f; // door scene: her feet this far from the right edge when she is out
 }
 
 void SPTIrisBuddy::Construct(const FArguments& InArgs)
 {
 	Accent = InArgs._Accent;
+	Spot = InArgs._Spot;
+	OnMoved = InArgs._OnMoved;
+	static const FSlateRoundedBoxBrush FrameBrush(FLinearColor::Transparent, 6.f, FLinearColor::White, 2.f); // outline only, tinted
 	static const FSlateRoundedBoxBrush BubbleBrush(FLinearColor(0.012f, 0.014f, 0.02f, 0.93f), 9.f, FLinearColor(1.f, 1.f, 1.f, 0.16f), 1.f);
 	SetVisibility(EVisibility::Collapsed);
 	ChildSlot
 	[
 		SNew(SOverlay)
+		// placing: the room she needs (her and her speech bubble), drag it with the mouse
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)
+		[
+			SAssignNew(Frame, SBorder)
+			.Visibility_Lambda([this]() { return bPlacing ? EVisibility::Visible : EVisibility::Collapsed; })
+			.BorderImage(&FrameBrush)
+			.BorderBackgroundColor_Lambda([this]() { return FSlateColor(Accent.Get(DefaultAccent)); })
+			.Cursor(EMouseCursor::CardinalCross)
+			.Padding(2.f)
+			.OnMouseButtonDown(FPointerEventHandler::CreateSP(this, &SPTIrisBuddy::OnFrameDown))
+			.OnMouseMove(FPointerEventHandler::CreateSP(this, &SPTIrisBuddy::OnFrameMove))
+			.OnMouseButtonUp(FPointerEventHandler::CreateSP(this, &SPTIrisBuddy::OnFrameUp))
+			.RenderTransform_Lambda([this]()
+			{
+				return TOptional<FSlateRenderTransform>(FSlateRenderTransform(FVector2f(StandX() - BuddyHeight * 0.36f, -float(Spot.Y))));
+			})
+			[
+				SNew(SBorder).BorderImage(White()).Padding(FMargin(8.f, 6.f)).HAlign(HAlign_Right).VAlign(VAlign_Top)
+				.BorderBackgroundColor_Lambda([this]() { FLinearColor C = Accent.Get(DefaultAccent); C.A = bDragging ? 0.16f : 0.08f; return FSlateColor(C); })
+				[
+					SNew(SBox).WidthOverride(BuddyHeight * 0.62f + BuddyBubbleWidth - 20.f).HeightOverride(BuddyHeight - 4.f)
+					.HAlign(HAlign_Right).VAlign(VAlign_Top)
+					[
+						SNew(STextBlock).Font(Font(FontSize::Small, true)).WrapTextAt(BuddyBubbleWidth - 10.f)
+						.ColorAndOpacity_Lambda([this]() { return FSlateColor(Accent.Get(DefaultAccent)); })
+						.Text(NSLOCTEXT("PioneerToolkit", "IrisPlaceHint", "Drag to place Iris. Her speech bubble needs the room on the right."))
+					]
+				]
+			]
+		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom)
 		[
 			SAssignNew(Bubble, SBorder)
@@ -123,7 +156,7 @@ void SPTIrisBuddy::Construct(const FArguments& InArgs)
 			.RenderTransform_Lambda([this]()
 			{
 				// right of her head, the bubble's bottom at her shoulders
-				return TOptional<FSlateRenderTransform>(FSlateRenderTransform(FVector2f(CurX + BuddyHeight * 0.26f, -(BuddyBottom + BuddyHeight * 0.66f))));
+				return TOptional<FSlateRenderTransform>(FSlateRenderTransform(FVector2f(CurX + BuddyHeight * 0.26f, -(float(Spot.Y) + BuddyHeight * 0.66f))));
 			})
 			[
 				SNew(SVerticalBox)
@@ -166,7 +199,7 @@ void SPTIrisBuddy::Start(TArray<FSeg>&& InSegs, const FText& InBubble, float InB
 	bInterruptible = false;
 	bWalkOff = false;
 	StartTime = FSlateApplication::Get().GetCurrentTime();
-	SetVisibility(EVisibility::HitTestInvisible);
+	UpdateVisibility();
 	if (!bTimerActive)
 	{
 		bTimerActive = true;
@@ -178,13 +211,13 @@ void SPTIrisBuddy::PlayTalk(const FText& InBubble)
 {
 	// longer texts stay longer (about 15 characters per second, at least 6 s)
 	const float Time = FMath::Clamp(2.5f + InBubble.ToString().Len() / 15.f, 6.f, 14.f);
-	Start({ { EPTIrisClip::Talk, 0, 29, Time } }, InBubble, 0.4f, Time - 0.4f, BuddyStandX);
+	Start({ { EPTIrisClip::Talk, 0, 29, Time } }, InBubble, 0.4f, Time - 0.4f, StandX());
 }
 
 void SPTIrisBuddy::PlayJoy(const FText& InBubble)
 {
 	// jumps for joy once, then keeps talking a moment so the bubble can be read
-	Start({ { EPTIrisClip::Joy, 0, 29, 3.f }, { EPTIrisClip::Talk, 0, 29, 2.5f } }, InBubble, 0.3f, 5.1f, BuddyStandX);
+	Start({ { EPTIrisClip::Joy, 0, 29, 3.f }, { EPTIrisClip::Talk, 0, 29, 2.5f } }, InBubble, 0.3f, 5.1f, StandX());
 }
 
 void SPTIrisBuddy::PlayStroll(bool bHappy, bool bTrip, bool bFromDoor)
@@ -212,26 +245,85 @@ void SPTIrisBuddy::PlayStroll(bool bHappy, bool bTrip, bool bFromDoor)
 	bWalkOff = !bTrip;
 }
 
+void SPTIrisBuddy::PlayCelebrate(const FText& InBubble)
+{
+	// claps twice through the clip among balloons and confetti, a little taller than usual
+	Start({ { EPTIrisClip::Clap, 0, 29, 6.f, 0.f, 0.f, BuddyClapScale }, { EPTIrisClip::Clap, 29, 29, 1.2f, 0.f, 0.f, BuddyClapScale } },
+		InBubble, 0.8f, 6.8f, StandX());
+}
+
+float SPTIrisBuddy::StandX() const
+{
+	return float(Spot.X) * LastWidth;
+}
+
+void SPTIrisBuddy::UpdateVisibility()
+{
+	// placing: only the frame takes the mouse; a scene: nothing does; away and not placing: not painted at all
+	SetVisibility(bPlacing ? EVisibility::SelfHitTestInvisible : StartTime >= 0.0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
+}
+
+void SPTIrisBuddy::SetPlacing(bool bOn)
+{
+	if (bPlacing == bOn) return;
+	bPlacing = bOn;
+	if (!bOn && bDragging)
+	{
+		bDragging = false;
+		if (OnMoved) OnMoved(Spot);
+	}
+	UpdateVisibility();
+}
+
+FReply SPTIrisBuddy::OnFrameDown(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (Event.GetEffectingButton() != EKeys::LeftMouseButton || !Frame.IsValid()) return FReply::Unhandled();
+	bDragging = true;
+	DragStartMouse = GetCachedGeometry().AbsoluteToLocal(Event.GetScreenSpacePosition());
+	DragStartSpot = Spot;
+	return FReply::Handled().CaptureMouse(Frame.ToSharedRef());
+}
+
+FReply SPTIrisBuddy::OnFrameMove(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (!bDragging) return FReply::Unhandled();
+	const FVector2D Delta = GetCachedGeometry().AbsoluteToLocal(Event.GetScreenSpacePosition()) - DragStartMouse;
+	const float W = FMath::Max(1.f, LastWidth);
+	const float MinX = BuddyHeight * 0.36f / W;
+	const float MaxX = 1.f - (BuddyHeight * 0.26f + BuddyBubbleWidth) / W;
+	Spot.X = FMath::Clamp(DragStartSpot.X + Delta.X / W, (double)MinX, (double)FMath::Max(MinX, MaxX));
+	Spot.Y = FMath::Clamp(DragStartSpot.Y - Delta.Y, 0.0, (double)FMath::Max(0.f, LastHeight - BuddyHeight - 12.f));
+	return FReply::Handled();
+}
+
+FReply SPTIrisBuddy::OnFrameUp(const FGeometry& Geometry, const FPointerEvent& Event)
+{
+	if (!bDragging) return FReply::Unhandled();
+	bDragging = false;
+	if (OnMoved) OnMoved(Spot);
+	return FReply::Handled().ReleaseMouseCapture();
+}
+
 void SPTIrisBuddy::PlayStartle(const FText& InBubble)
 {
-	Start({ { EPTIrisClip::Startle, 0, 29, 3.f }, { EPTIrisClip::Startle, 29, 29, 1.8f } }, InBubble, 1.4f, 4.5f, BuddyStandX);
+	Start({ { EPTIrisClip::Startle, 0, 29, 3.f }, { EPTIrisClip::Startle, 29, 29, 1.8f } }, InBubble, 1.4f, 4.5f, StandX());
 }
 
 void SPTIrisBuddy::PlaySit(const FText& InBubble, bool bUntilInput)
 {
 	// sits down (first 3 s of the clip), then stays sitting (last second of the clip, looped)
-	Start({ { EPTIrisClip::Sit, 0, 29, 3.f }, { EPTIrisClip::Sit, 20, 29, bUntilInput ? -1.f : 6.f } }, InBubble, 2.2f, bUntilInput ? 1.0e9f : 8.6f, BuddyStandX);
+	Start({ { EPTIrisClip::Sit, 0, 29, 3.f }, { EPTIrisClip::Sit, 20, 29, bUntilInput ? -1.f : 6.f } }, InBubble, 2.2f, bUntilInput ? 1.0e9f : 8.6f, StandX());
 	bInterruptible = bUntilInput;
 }
 
 void SPTIrisBuddy::PlayTrip(const FText& InBubble)
 {
-	Start({ { EPTIrisClip::Trip, 0, 29, 3.f }, { EPTIrisClip::Trip, 29, 29, 2.4f } }, InBubble, 2.3f, 5.f, BuddyStandX);
+	Start({ { EPTIrisClip::Trip, 0, 29, 3.f }, { EPTIrisClip::Trip, 29, 29, 2.4f } }, InBubble, 2.3f, 5.f, StandX());
 }
 
 void SPTIrisBuddy::PlayWave(const FText& InBubble)
 {
-	Start({ { EPTIrisClip::Wave, 0, 29, 3.f } }, InBubble, 0.3f, 2.6f, BuddyStandX);
+	Start({ { EPTIrisClip::Wave, 0, 29, 3.f } }, InBubble, 0.3f, 2.6f, StandX());
 }
 
 void SPTIrisBuddy::Stop()
@@ -265,9 +357,11 @@ SPTIrisBuddy::FPose SPTIrisBuddy::Sample(float T) const
 				Out.PrevClip = P.Clip;
 				Out.PrevFrame = P.Last;
 				Out.PrevX = Out.X;
+				Out.PrevScale = P.Scale;
 				Out.PrevAlpha = 1.f - L / S.BlendIn;
 			}
 			Out.Clip = S.Clip;
+			Out.Scale = S.Scale;
 			Out.Frame = S.First + FMath::FloorToInt(L * PTIrisAnim::Fps) % Count;
 			Out.X += S.Speed * L;
 			return Out;
@@ -295,7 +389,7 @@ EActiveTimerReturnType SPTIrisBuddy::OnTimer(double InCurrentTime, float InDelta
 	{
 		StartTime = -1.0;
 		Segs.Reset();
-		SetVisibility(EVisibility::Collapsed);
+		UpdateVisibility();
 		bTimerActive = false;
 		return EActiveTimerReturnType::Stop;
 	}
@@ -315,21 +409,29 @@ int32 SPTIrisBuddy::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeo
 {
 	const FVector2f Area = AllottedGeometry.GetLocalSize();
 	LastWidth = Area.X; // walks cross the whole screen
-	if (StartTime < 0.0) return LayerId;
+	LastHeight = Area.Y;
+	if (StartTime < 0.0)
+	{
+		if (!bPlacing) return LayerId;
+		// placing while she is away: her (first talk picture) inside the frame
+		PTIrisAnim::Paint(EPTIrisClip::Talk, 0, AllottedGeometry, OutDrawElements, LayerId, FVector2f(StandX(), Area.Y - float(Spot.Y)), BuddyHeight,
+			FLinearColor(1.f, 1.f, 1.f, 0.9f * InWidgetStyle.GetColorAndOpacityTint().A));
+		return SCompoundWidget::OnPaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId + 2, InWidgetStyle, bParentEnabled);
+	}
 	const float T = Now();
 	const FPose Pose = Sample(T);
 	const float Alpha = Opacity(T) * InWidgetStyle.GetColorAndOpacityTint().A;
 	if (Alpha > 0.f)
 	{
 		const float Rise = (1.f - FMath::Clamp(T / BuddyFadeIn, 0.f, 1.f)) * 10.f; // comes up a little while fading in
-		const float FeetY = Area.Y - BuddyBottom + Rise;
+		const float FeetY = Area.Y - float(Spot.Y) + Rise;
 		if (Pose.PrevAlpha > 0.f)
 		{
 			// the part before fades out where it ended (the door stays a moment while she starts walking)
-			PTIrisAnim::Paint(Pose.PrevClip, Pose.PrevFrame, AllottedGeometry, OutDrawElements, LayerId, FVector2f(Pose.PrevX, FeetY), BuddyHeight,
+			PTIrisAnim::Paint(Pose.PrevClip, Pose.PrevFrame, AllottedGeometry, OutDrawElements, LayerId, FVector2f(Pose.PrevX, FeetY), BuddyHeight * Pose.PrevScale,
 				FLinearColor(1.f, 1.f, 1.f, Alpha * Pose.PrevAlpha));
 		}
-		PTIrisAnim::Paint(Pose.Clip, Pose.Frame, AllottedGeometry, OutDrawElements, LayerId + 1, FVector2f(Pose.X, FeetY), BuddyHeight,
+		PTIrisAnim::Paint(Pose.Clip, Pose.Frame, AllottedGeometry, OutDrawElements, LayerId + 1, FVector2f(Pose.X, FeetY), BuddyHeight * Pose.Scale,
 			FLinearColor(1.f, 1.f, 1.f, Alpha * (Pose.PrevAlpha > 0.f ? 1.f - Pose.PrevAlpha * 0.5f : 1.f)));
 	}
 	return SCompoundWidget::OnPaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId + 2, InWidgetStyle, bParentEnabled);

@@ -7,7 +7,7 @@ class SBorder;
 class STextBlock;
 
 /** Iris animations (easter egg), made from GIFs (tools/iris_anim.py, sheets in PTIrisAnimData.h). Order = sheets in the data. */
-enum class EPTIrisClip : uint8 { Wave, Talk, Joy, Walk, WalkHappy, Sit, Trip, Startle, Door, Count };
+enum class EPTIrisClip : uint8 { Wave, Talk, Joy, Walk, WalkHappy, Sit, Trip, Startle, Door, Clap, Count };
 
 namespace PTIrisAnim
 {
@@ -33,6 +33,10 @@ public:
 	SLATE_BEGIN_ARGS(SPTIrisBuddy) {}
 		/** color of her name in the speech bubble (menu color) */
 		SLATE_ATTRIBUTE(FLinearColor, Accent)
+		/** where she stands: X = feet as a fraction of the screen width, Y = feet above the bottom edge */
+		SLATE_ARGUMENT(FVector2D, Spot)
+		/** the player moved her (placing frame released): save it */
+		SLATE_ARGUMENT(TFunction<void(FVector2D)>, OnMoved)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
@@ -46,6 +50,12 @@ public:
 	void PlayStroll(bool bHappy, bool bTrip, bool bFromDoor = false);
 	/** gets a fright and jumps (power outage) */
 	void PlayStartle(const FText& Bubble);
+	/** grown up, claps among balloons and confetti (the game is completed: Project Assembly sent off) */
+	void PlayCelebrate(const FText& Bubble);
+	/** placing: a frame shows the room she needs (her and her speech bubble) and can be dragged with the mouse */
+	void SetPlacing(bool bOn);
+	bool IsPlacing() const { return bPlacing; }
+	void SetSpot(const FVector2D& InSpot) { Spot = InSpot; }
 	/** sits down tired. bUntilInput: stays (sitting) until the player touches mouse or keyboard again */
 	void PlaySit(const FText& Bubble, bool bUntilInput);
 	/** trips and falls (fall damage) */
@@ -71,6 +81,7 @@ private:
 		float Time;
 		float Speed = 0.f; // walks: Slate units per second (negative: to the left)
 		float BlendIn = 0.f; // s: the last picture of the part before fades out over this one (where that part ended)
+		float Scale = 1.f;   // her height for this part (the grown-up clap is taller)
 	};
 	/** what to draw at time T: the picture of the part, and while it blends in, the last picture of the part before */
 	struct FPose
@@ -78,9 +89,11 @@ private:
 		EPTIrisClip Clip = EPTIrisClip::Talk;
 		int32 Frame = 0;
 		float X = 0.f;
+		float Scale = 1.f;
 		EPTIrisClip PrevClip = EPTIrisClip::Talk;
 		int32 PrevFrame = 0;
 		float PrevX = 0.f;
+		float PrevScale = 1.f;
 		float PrevAlpha = 0.f; // 0: no blend
 	};
 
@@ -90,10 +103,24 @@ private:
 	FPose Sample(float T) const;
 	float Opacity(float T) const;
 	float Now() const;
+	/** feet x where she stands (from the spot and the last screen width) */
+	float StandX() const;
+	void UpdateVisibility();
+	FReply OnFrameDown(const FGeometry& Geometry, const FPointerEvent& Event);
+	FReply OnFrameMove(const FGeometry& Geometry, const FPointerEvent& Event);
+	FReply OnFrameUp(const FGeometry& Geometry, const FPointerEvent& Event);
 
 	TAttribute<FLinearColor> Accent;
 	TSharedPtr<SBorder> Bubble;
 	TSharedPtr<STextBlock> BubbleText;
+	TSharedPtr<SBorder> Frame;
+	FVector2D Spot = FVector2D(0.08, 6.0);
+	TFunction<void(FVector2D)> OnMoved;
+	bool bPlacing = false;
+	bool bDragging = false;
+	FVector2D DragStartMouse = FVector2D::ZeroVector; // local (to this widget)
+	FVector2D DragStartSpot = FVector2D::ZeroVector;
+	mutable float LastHeight = 1080.f;
 	TArray<FSeg> Segs;
 	double StartTime = -1.0;     // < 0: she is away
 	float EndTime = 0.f;         // scene length (s); grows while she waits for the player
