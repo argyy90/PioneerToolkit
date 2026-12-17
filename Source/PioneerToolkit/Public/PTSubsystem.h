@@ -266,6 +266,29 @@ public:
 	bool IsCreatureTypeShown(const FString& ClassName) const { return !Settings.HiddenCreatures.Contains(ClassName); }
 	void SetCreatureTypeShown(const FString& ClassName, bool bShown);
 	void SetAllCreatureTypesShown(bool bPassive, bool bShown);
+	/** the game's own creature settings (PTCreatures.cpp), read from and written to the game, so both menus show the same.
+	 *  Hostility: the option "Creature Hostility" (Options > Gameplay, per player): 0 default, 1 passive, 2 retaliate. */
+	int32 GetCreatureHostility() const;
+	void SetCreatureHostility(int32 Mode);
+	/** "Arachnid Creatures" of the game's Creative Mode settings (whole session): true = no arachnids spawn */
+	bool GetArachnidsDisabled() const;
+	void SetArachnidsDisabled(bool bDisabled);
+	/** Creative Mode (advanced game settings) is on in this save; the game only lets its settings change then */
+	bool IsCreativeModeOn() const;
+	/** arachnids can be switched here: host / single player and Creative Mode on */
+	bool CanChangeArachnids() const { return !IsJoinedClient() && IsCreativeModeOn(); }
+
+	// Photo mode and screenshots (PTPhotoMode.cpp): in the game's photo mode, and while the game hides its HUD,
+	// the toolkit's widgets on screen are hidden too
+	bool GetHideHudForShots() const { return bHideHudForShots; }
+	/** hides the game's HUD (the game's own "hide all HUD") and the toolkit's widgets, for screenshots */
+	void SetHideHudForShots(bool bHide);
+	/** opens the game's photo mode (next frame, after the menu closed) */
+	void RequestPhotoMode() { bPhotoModePending = true; }
+	UFUNCTION()
+	void OnPhotoModeToggled(bool bOn);
+	UFUNCTION()
+	void OnGameHudHiddenChanged(bool bHudHidden);
 	void SetShowFriendlyHealth(bool bEnable) { Settings.bShowFriendlyHealth = bEnable; Settings.Save(); }
 
 	// Factory
@@ -321,7 +344,7 @@ public:
 	/** Running, or stopped less than the "show after stop" time ago */
 	bool ShouldShowStopwatch() const;
 
-	// Key bindings: 0 = menu, 1 = Node Upgrade, 2 = chat, 3 = game speed, 4 = stopwatch (3 and 4 can be empty)
+	// Key bindings: 0 = menu, 1 = Node Upgrade, 2 = chat, 3 = game speed, 4 = stopwatch, 5 = heal, 6 = fly, 7 = hide HUD (3 and up can be empty)
 	FKey GetBinding(int32 Index) const;
 	/** Sets a key; if another action already uses it, that action gets the old key (swap) */
 	/** empty when done, otherwise why not (key used by menu / Node Upgrade / chat) */
@@ -556,6 +579,14 @@ public:
 	UFUNCTION()
 	void OnIrisGameCompleted(bool bSuppressNarrativeMessages);
 
+	/** Own notifications (PTGameNotices.cpp): the game's top-left messages and the autosave countdown as toolkit toasts */
+	bool GetOwnNotices() const { return Settings.bOwnNotices; }
+	void SetOwnNotices(bool bOn);
+	UFUNCTION()
+	void OnNoticeAutosaveTime(float TimeLeft);
+	UFUNCTION()
+	void OnNoticeAutosaveFinished();
+
 private:
 	bool bWorldStarted = false; // StartWhenLoaded ran
 	/** waiting for the background loading: real seconds, and the give-up counter (frames count at most 0.1 s each) */
@@ -657,6 +688,15 @@ private:
 	/** while the game's pause menu is open our widgets sit on PauseMenuLayer (behind it; can be any number, also -1) */
 	bool bBehindPauseMenu = false;
 	int32 PauseMenuLayer = 0;
+	/** photo mode / screenshots (PTPhotoMode.cpp) */
+	bool bHideHudForShots = false;
+	bool bPhotoModePending = false;
+	bool bOverlaysHidden = false;
+	float PhotoBindTimer = 0.f;
+	TWeakObjectPtr<class UFGPhotoModeComponent> BoundPhotoMode;
+	TWeakObjectPtr<class AFGHUD> BoundHud;
+	void TickPhotoMode(float RealDelta);
+	void UpdateOverlayVisibility();
 
 
 	bool bMenuOpen = false;
@@ -664,6 +704,22 @@ private:
 	    when she shows up (tips, walks, tired), events (milestone, phase, fall damage) call her directly */
 	TSharedPtr<class SPTIrisBuddy> IrisBuddy;
 	TSharedPtr<SWidget> IrisBuddyContainer;
+	/** Own notifications (PTGameNotices.cpp): toast layer, and the game's panel / autosave box made invisible */
+	TSharedPtr<class SPTNotices> Notices;
+	TSharedPtr<SWidget> NoticesContainer;
+	TWeakObjectPtr<class UFGGameUI> NoticeGameUI;
+	TWeakObjectPtr<class UPanelWidget> NoticeContainer;
+	TWeakObjectPtr<class UWidget> NoticeAutosaveWidget;
+	TWeakObjectPtr<class AFGGameState> NoticeGameState;
+	/** boxes in the game's panel that were already shown (forgotten when they leave it) / polls waited for their texts */
+	TSet<TWeakObjectPtr<class UWidget>> NoticeSeen;
+	TMap<TWeakObjectPtr<class UWidget>, int32> NoticeTries;
+	float NoticeTimer = 0.f;
+	double NoticeAutosaveAt = 0.0;   // FPlatformTime seconds of the coming autosave (0 = none)
+	int32 NoticeAutosaveShown = -1;  // seconds shown in the countdown toast
+	void TickNotices(float RealDelta);
+	void StopNotices();
+	void ShowAutosaveCountdown();
 	FTimerHandle IrisTimer;
 	double IrisStarted = 0.0;        // FPlatformTime seconds when the world started
 	double IrisLastScene = -1.0e9;   // last time she showed up (any scene)

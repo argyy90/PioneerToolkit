@@ -139,12 +139,81 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("WeatherInfo", "Weather: kept until you pick Game default.\nChange: fades in within a few seconds."))]);
 
+	// creatures: the game's own settings, read from the game each time (the game's menus and this one show the same)
+	struct FHostility { FText Label; FText Tip; int32 Mode; };
+	const FHostility Hostility[] = {
+		{ LOCTEXT("HostDefault", "Default"), LOCTEXT("TipHostDefault", "Creatures behave as normal"), 0 },
+		{ LOCTEXT("HostPassive", "Passive"), LOCTEXT("TipHostPassive", "Creatures ignore you"), 1 },
+		{ LOCTEXT("HostRetaliate", "Retaliate"), LOCTEXT("TipHostRetaliate", "Creatures only fight back when you attack them"), 2 } };
+	TSharedRef<SHorizontalBox> HostilityRow = SNew(SHorizontalBox);
+	for (const FHostility& H : Hostility)
+	{
+		const int32 Mode = H.Mode;
+		TSharedPtr<SBorder> HostBox;
+		TSharedPtr<STextBlock> HostText;
+		HostilityRow->AddSlot().FillWidth(1.f).Padding(2.f, 0.f)
+		[
+			SNew(SBox).HeightOverride(28.f)
+			[
+				SAssignNew(HostBox, SBorder)
+				.BorderImage(White())
+				.Padding(1.f)
+				[
+					SNew(SButton)
+					.ButtonStyle(&DarkButton())
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					.ContentPadding(FMargin(4.f, 0.f))
+					.ToolTipText(H.Tip)
+					.OnClicked_Lambda([this, Mode]()
+					{
+						if (APTSubsystem* S = Sub()) S->SetCreatureHostility(Mode);
+						RefreshStateVisuals();
+						return FReply::Handled();
+					})
+					[
+						FitText(SAssignNew(HostText, STextBlock).Text(H.Label).Font(Font(FontSize::Body, true)))
+					]
+				]
+			]
+		];
+		AddAccentOnOff(HostBox, HostText, [this, Mode]() { const APTSubsystem* S = Sub(); return S && S->GetCreatureHostility() == Mode; });
+	}
+
+	TSharedRef<SWidget> Creatures = MakeGroup(LOCTEXT("GrpCreatures", "Creatures"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 4.f)
+		[
+			SNew(STextBlock).Text(LOCTEXT("CreatureHostility", "Creature hostility")).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(15.f, 0.f, 0.f, Spacing::Block)[HostilityRow]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SBox)
+			.IsEnabled_Lambda([this]() { const APTSubsystem* S = Sub(); return S && S->CanChangeArachnids(); })
+			[
+				MakeToggle(LOCTEXT("NoArachnids", "No arachnids (spiders)"), PT_SUB_CALL(S->GetArachnidsDisabled(), false), PT_SUB_SET(SetArachnidsDisabled), LOCTEXT("TipNoArachnids", "Arachnid creatures no longer spawn"))
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 2.f)
+		[
+			SNew(STextBlock).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(TextMuted)).AutoWrapText(true)
+			.Visibility_Lambda([this]() { const APTSubsystem* S = Sub(); return S && !S->CanChangeArachnids() ? EVisibility::Visible : EVisibility::Collapsed; })
+			.Text_Lambda([this]()
+			{
+				const APTSubsystem* S = Sub();
+				return S && S->IsJoinedClient() ? APTSubsystem::HostOnlyText() : LOCTEXT("NoArachnidsLocked", "Needs Creative Mode in this save (game menu)");
+			})
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("CreaturesInfo", "These are the game's own settings: this menu changes them in the game, and changes made in the game show here.\nHostility: Options > Gameplay > Creature Hostility. Passive: creatures ignore you. Retaliate: they only fight back.\nNo arachnids: the Creative Mode setting \"Arachnid Creatures\". It can only be changed once Creative Mode is on in this save (turned on in the game's menu, achievements are then off)."))]);
+
 	return MakeTwoColumns(
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Time]
 		+ SVerticalBox::Slot().AutoHeight()[Weather],
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[Game]);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Game]
+		+ SVerticalBox::Slot().AutoHeight()[Creatures]);
 }
 
 TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
@@ -154,6 +223,7 @@ TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
 	TSharedRef<SWidget> Screen = MakeGroup(LOCTEXT("GrpScreen", "On screen"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ShowFps", "Show FPS"), PT_SUB_CALL(S->GetShowFps(), false), PT_SUB_SET(SetShowFps), LOCTEXT("TipSetShowFps", "Frames per second at the top right"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("OwnNotices", "Toolkit notifications"), PT_SUB_CALL(S->GetOwnNotices(), false), PT_SUB_SET(SetOwnNotices), LOCTEXT("TipOwnNotices", "The game's messages at the top left (power out, autosave, ...) as toolkit toasts"))]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SHorizontalBox)
@@ -324,12 +394,26 @@ TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
 			[this]() { APTSubsystem* S = Sub(); return S && S->GetSettings().bStopwatchLocked; },
 			[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bStopwatchLocked = b; S->SaveSettings(); } })]);
 
+	TSharedRef<SWidget> Screenshots = MakeGroup(LOCTEXT("GrpScreenshots", "Screenshots"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HideHud", "Hide HUD for screenshots"), PT_SUB_CALL(S->GetHideHudForShots(), false), PT_SUB_SET(SetHideHudForShots), LOCTEXT("TipHideHud", "Hides the game's HUD and everything of the toolkit on screen"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)[MakeKeyRow(7, LOCTEXT("HideHudKey", "Hide HUD key"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, Spacing::Block, 0.f, 0.f)
+		[
+			SNew(SBox).HeightOverride(28.f)
+			[
+				MakeButton(LOCTEXT("OpenPhotoMode", "Open photo mode"), [this]() { if (APTSubsystem* S = Sub()) S->RequestPhotoMode(); })
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ScreenshotsInfo", "Photo mode: the toolkit's bars, time bar, FPS, stopwatch and chat hide on their own and come back afterwards.\nHide HUD: the game's HUD and the toolkit's widgets disappear until you switch it off again (key, or this menu). Esc still opens the game menu.\nOpen photo mode: closes this menu and starts the game's photo mode, like its own key."))]);
+
 	return MakeTwoColumns(
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Screen]
 		+ SVerticalBox::Slot().AutoHeight()[Stopwatch],
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[Map]);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Map]
+		+ SVerticalBox::Slot().AutoHeight()[Screenshots]);
 }
 
 TSharedRef<SWidget> SPTMenu::MakeChatPage()

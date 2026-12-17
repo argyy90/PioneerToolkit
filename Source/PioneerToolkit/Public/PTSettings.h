@@ -50,6 +50,8 @@ struct FPTSettings
 	/** optional keys: heal me, fly on/off */
 	FKey HealKey;
 	FKey FlyKey;
+	/** optional key: hide the HUD for screenshots (game HUD and the toolkit's widgets) */
+	FKey HideHudKey;
 	float StopwatchShowSeconds = 5.f;
 	bool bStopwatchBarOn = true;
 	bool bStopwatchLocked = false;
@@ -128,6 +130,8 @@ struct FPTSettings
 	bool bShowEnemyHealth = false;
 	/** session / in-game / local time at the top of the screen */
 	bool bShowTimeBar = false;
+	/** the game's top-left messages and the autosave countdown as toolkit toasts (PTGameNotices.cpp) */
+	bool bOwnNotices = false;
 	/** values of the time bar: [0] session, [1] in-game, [2] local time; at least one stays on */
 	bool bTimeBarPart[3] = { true, true, true };
 	/** health bars above passive creatures (they never attack) */

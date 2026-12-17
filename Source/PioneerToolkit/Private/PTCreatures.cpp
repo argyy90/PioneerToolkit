@@ -7,10 +7,17 @@
 #include "Creature/Enemy/FGCrabHatcher.h"
 #include "Creature/FGCreatureDescriptor.h"
 #include "EngineUtils.h"
+#include "FGGameState.h"
+#include "FGGameUserSettings.h"
+#include "Settings/FGAdvancedGameSettings.h"
 #include "UObject/UObjectIterator.h"
 
 namespace
 {
+	/** ids of the game's own settings (from its setting assets US_CreatureHostilityMode and US_DisableArachnidCreatures) */
+	const TCHAR* const CreatureHostilityId = TEXT("FG.PlayerRules.CreatureHostilityMode");
+	const TCHAR* const DisableArachnidsId = TEXT("FG.GameRules.DisableArachnidCreatures");
+
 	/** "Char_SpaceGiraffe_C" -> "Space Giraffe" when the game has no name for it */
 	FText NameFromClass(const UClass* Class)
 	{
@@ -146,4 +153,54 @@ void APTSubsystem::SetCreatureTypeShown(const FString& ClassName, bool bShown)
 void APTSubsystem::SetAllCreatureTypesShown(bool bPassive, bool bShown)
 {
 	for (const FPTCreatureType& Type : GetCreatureTypes(bPassive)) SetCreatureTypeShown(Type.ClassName, bShown);
+}
+
+// ---------------------------------------------------------------- The game's creature settings
+// Read from and written to the game's own settings every time (nothing kept here), so the toolkit and the game's menus
+// always show the same value; the game applies them itself (as if changed in its own menu).
+
+int32 APTSubsystem::GetCreatureHostility() const
+{
+	const UFGGameUserSettings* UserSettings = UFGGameUserSettings::GetFGGameUserSettings();
+	return UserSettings ? FMath::Clamp(UserSettings->GetIntOptionValue(CreatureHostilityId), 0, 2) : 0;
+}
+
+void APTSubsystem::SetCreatureHostility(int32 Mode)
+{
+	UFGGameUserSettings* UserSettings = UFGGameUserSettings::GetFGGameUserSettings();
+	if (!UserSettings) return;
+	Mode = FMath::Clamp(Mode, 0, 2);
+	if (UserSettings->GetIntOptionValue(CreatureHostilityId) == Mode) return;
+	// like the options menu: set, apply (the player state passes it on, also to the host), save the game's settings
+	UserSettings->SetIntOptionValue(CreatureHostilityId, Mode);
+	UserSettings->ApplyChanges();
+	UserSettings->SaveSettings();
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Creature hostility (game option) set to %d"), Mode);
+}
+
+bool APTSubsystem::IsCreativeModeOn() const
+{
+	const UWorld* World = GetWorld();
+	const AFGGameState* GameState = World ? World->GetGameState<AFGGameState>() : nullptr;
+	return GameState && GameState->IsCreativeModeEnabled();
+}
+
+bool APTSubsystem::GetArachnidsDisabled() const
+{
+	const UWorld* World = GetWorld();
+	const UFGAdvancedGameSettings* Ags = World ? World->GetSubsystem<UFGAdvancedGameSettings>() : nullptr;
+	return Ags && Ags->GetBoolOptionValue(DisableArachnidsId);
+}
+
+void APTSubsystem::SetArachnidsDisabled(bool bDisabled)
+{
+	// a Creative Mode setting: only when the save has Creative Mode on (turning that on is the player's choice in the
+	// game's own menu, it is one way and turns achievements off), and only the host
+	if (!CanChangeArachnids()) return;
+	UWorld* World = GetWorld();
+	UFGAdvancedGameSettings* Ags = World ? World->GetSubsystem<UFGAdvancedGameSettings>() : nullptr;
+	if (!Ags || Ags->GetBoolOptionValue(DisableArachnidsId) == bDisabled) return;
+	Ags->SetBoolOptionValue(DisableArachnidsId, bDisabled);
+	Ags->ApplyChanges();
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Arachnid creatures (Creative Mode setting): %s"), bDisabled ? TEXT("off") : TEXT("on"));
 }

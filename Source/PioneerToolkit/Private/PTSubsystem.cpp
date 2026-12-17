@@ -78,6 +78,7 @@
 #include "PTNodeUpgradeUI.h"
 #include "FGPlayerController.h"
 #include "UI/SPTIrisBuddy.h"
+#include "UI/SPTNotices.h"
 #include "UI/SPTGameButtons.h"
 #include "UI/SPTInfButtons.h"
 #include "UI/SPTEnemyHealth.h"
@@ -195,6 +196,7 @@ void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (bDedicatedServer) { Super::EndPlay(EndPlayReason); return; }
 	StopIris();
+	StopNotices(); // the game's panel visible again, autosave events unbound
 	GPTOwnChatActive = false; // main menu and the next world: game chat key works until our chat says otherwise
 	if (bMenuOpen) CloseMenu();
 	FInternationalization::Get().OnCultureChanged().Remove(CultureChangedHandle);
@@ -293,6 +295,9 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		GameUITimer = 0.5f;
 		TickGameUIButtons();
 	}
+	TickNotices(RealDelta); // own notifications: a look at the game's panel every 0.2 s while switched on (PTGameNotices.cpp)
+
+	TickPhotoMode(RealDelta); // photo mode / hidden game HUD: our widgets follow (PTPhotoMode.cpp)
 
 	if (bPendingClose)
 	{
@@ -325,6 +330,10 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	else if (PC && !bMenuOpen && Settings.FlyKey.IsValid() && PC->WasInputKeyJustPressed(Settings.FlyKey))
 	{
 		SetFly(!IsFlyEnabled());
+	}
+	else if (PC && !bMenuOpen && Settings.HideHudKey.IsValid() && PC->WasInputKeyJustPressed(Settings.HideHudKey))
+	{
+		SetHideHudForShots(!bHideHudForShots);
 	}
 	else if (PC && !bMenuOpen && Settings.bNodeUpgradeEnabled && !IsJoinedClient() && Settings.NodeUpgradeKey.IsValid() && NodeKeyPressed(PC) && FSlateApplication::IsInitialized())
 	{
@@ -569,6 +578,7 @@ void APTSubsystem::AddOverlay(UGameViewportClient* Viewport, const TSharedRef<SW
 {
 	if (!Viewport) return;
 	OverlayZOrder.Add(Container, ZOrder);
+	if (bOverlaysHidden) Container->SetVisibility(EVisibility::Collapsed); // added during photo mode / hidden HUD
 	ULocalPlayer* LocalPlayer = GetLocalPC() ? GetLocalPC()->GetLocalPlayer() : nullptr;
 	const TSharedPtr<IGameLayerManager> LayerManager = Viewport->GetGameLayerManager();
 	if (bBehindPauseMenu && LocalPlayer && LayerManager.IsValid()) LayerManager->AddWidgetForPlayer(LocalPlayer, Container, PauseMenuLayer);
@@ -758,6 +768,11 @@ void APTSubsystem::CreateHud()
 		.OnMoved([this](FVector2D Pos) { Settings.IrisPos = Pos; Settings.Save(); });
 	IrisBuddyContainer = SNew(SWeakWidget).PossiblyNullContent(IrisBuddy.ToSharedRef());
 	AddOverlay(Viewport, IrisBuddyContainer.ToSharedRef(), 1005);
+
+	// own notifications: the game's top-left messages as toolkit toasts (empty and not ticking while none is shown)
+	SAssignNew(Notices, SPTNotices).Accent_Lambda([this]() { return Settings.Accent; });
+	NoticesContainer = SNew(SWeakWidget).PossiblyNullContent(Notices.ToSharedRef());
+	AddOverlay(Viewport, NoticesContainer.ToSharedRef(), 60);
 }
 
 void APTSubsystem::RemoveHud()
@@ -777,7 +792,10 @@ void APTSubsystem::RemoveHud()
 		if (StopwatchBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(StopwatchBarContainer.ToSharedRef());
 		if (PerfBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(PerfBarContainer.ToSharedRef());
 		if (IrisBuddyContainer.IsValid()) Viewport->RemoveViewportWidgetContent(IrisBuddyContainer.ToSharedRef());
+		if (NoticesContainer.IsValid()) Viewport->RemoveViewportWidgetContent(NoticesContainer.ToSharedRef());
 	}
+	NoticesContainer.Reset();
+	Notices.Reset();
 	IrisBuddyContainer.Reset();
 	IrisBuddy.Reset();
 	if (ChatInputProcessor.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().UnregisterInputPreProcessor(ChatInputProcessor);
@@ -1542,7 +1560,8 @@ FKey APTSubsystem::GetBinding(int32 Index) const
 	case 3: return Settings.GameSpeedKey;
 	case 4: return Settings.StopwatchKey;
 	case 5: return Settings.HealKey;
-	default: return Settings.FlyKey;
+	case 6: return Settings.FlyKey;
+	default: return Settings.HideHudKey;
 	}
 }
 
@@ -1556,13 +1575,14 @@ FText APTSubsystem::GetBindingName(int32 Index)
 	case 3: return NSLOCTEXT("PioneerToolkit", "BindSpeed", "Game speed");
 	case 4: return NSLOCTEXT("PioneerToolkit", "BindStopwatch", "Stopwatch");
 	case 5: return NSLOCTEXT("PioneerToolkit", "BindHeal", "Heal me");
-	default: return NSLOCTEXT("PioneerToolkit", "BindFly", "Fly on / off");
+	case 6: return NSLOCTEXT("PioneerToolkit", "BindFly", "Fly on / off");
+	default: return NSLOCTEXT("PioneerToolkit", "BindHideHud", "Hide HUD");
 	}
 }
 
 FText APTSubsystem::SetBinding(int32 Index, const FKey& Key)
 {
-	FKey* Keys[] = { &Settings.MenuKey, &Settings.NodeUpgradeKey, &Settings.ChatKey, &Settings.GameSpeedKey, &Settings.StopwatchKey, &Settings.HealKey, &Settings.FlyKey };
+	FKey* Keys[] = { &Settings.MenuKey, &Settings.NodeUpgradeKey, &Settings.ChatKey, &Settings.GameSpeedKey, &Settings.StopwatchKey, &Settings.HealKey, &Settings.FlyKey, &Settings.HideHudKey };
 	constexpr int32 NumKeys = UE_ARRAY_COUNT(Keys);
 	Index = FMath::Clamp(Index, 0, NumKeys - 1);
 	if (Index >= 3 && (Key == EKeys::BackSpace || Key == EKeys::Delete))

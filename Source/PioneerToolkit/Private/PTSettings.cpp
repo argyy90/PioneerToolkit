@@ -96,6 +96,7 @@ void FPTSettings::SetDefaults()
 	StopwatchKey = FKey();
 	HealKey = FKey();
 	FlyKey = FKey();
+	HideHudKey = FKey();
 	StopwatchShowSeconds = 5.f;
 	bStopwatchLocked = false;
 	StopwatchPos = FVector2D(40.f, 140.f);
@@ -147,6 +148,7 @@ void FPTSettings::SetDefaults()
 	bOneHitKill = false;
 	bShowEnemyHealth = false;
 	bShowTimeBar = false;
+	bOwnNotices = false;
 	bTimeBarPart[0] = bTimeBarPart[1] = bTimeBarPart[2] = true;
 	bShowFriendlyHealth = false;
 	HiddenCreatures.Reset();
@@ -247,6 +249,7 @@ void FPTSettings::Load()
 	ReadKey(TEXT("stopwatchKey"), StopwatchKey);
 	ReadKey(TEXT("healKey"), HealKey);
 	ReadKey(TEXT("flyKey"), FlyKey);
+	ReadKey(TEXT("hideHudKey"), HideHudKey);
 	double SwShow = StopwatchShowSeconds;
 	if (Root->TryGetNumberField(TEXT("stopwatchShowSeconds"), SwShow)) StopwatchShowSeconds = FMath::Clamp((float)SwShow, 1.f, 61.f);
 	Root->TryGetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);
@@ -349,6 +352,7 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("oneHitKill"), bOneHitKill);
 	Root->TryGetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->TryGetBoolField(TEXT("showTimeBar"), bShowTimeBar);
+	Root->TryGetBoolField(TEXT("ownNotices"), bOwnNotices);
 	for (int32 i = 0; i < 3; ++i) Root->TryGetBoolField(FString::Printf(TEXT("timeBarPart%d"), i), bTimeBarPart[i]);
 	// never an empty time bar (e.g. all three turned off by hand in the file): show all again
 	if (!bTimeBarPart[0] && !bTimeBarPart[1] && !bTimeBarPart[2]) bTimeBarPart[0] = bTimeBarPart[1] = bTimeBarPart[2] = true;
@@ -468,6 +472,7 @@ void FPTSettings::Save() const
 	Root->SetStringField(TEXT("stopwatchKey"), StopwatchKey.IsValid() ? StopwatchKey.GetFName().ToString() : FString());
 	Root->SetStringField(TEXT("healKey"), HealKey.IsValid() ? HealKey.GetFName().ToString() : FString());
 	Root->SetStringField(TEXT("flyKey"), FlyKey.IsValid() ? FlyKey.GetFName().ToString() : FString());
+	Root->SetStringField(TEXT("hideHudKey"), HideHudKey.IsValid() ? HideHudKey.GetFName().ToString() : FString());
 	Root->SetNumberField(TEXT("stopwatchShowSeconds"), StopwatchShowSeconds);
 	Root->SetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);
 	Root->SetNumberField(TEXT("stopwatchX"), StopwatchPos.X);
@@ -522,6 +527,7 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("oneHitKill"), bOneHitKill);
 	Root->SetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->SetBoolField(TEXT("showTimeBar"), bShowTimeBar);
+	Root->SetBoolField(TEXT("ownNotices"), bOwnNotices);
 	for (int32 i = 0; i < 3; ++i) Root->SetBoolField(FString::Printf(TEXT("timeBarPart%d"), i), bTimeBarPart[i]);
 	Root->SetBoolField(TEXT("showFriendlyHealth"), bShowFriendlyHealth);
 	for (int32 i = 0; i < 2; ++i)
