@@ -11,6 +11,7 @@
 #include "PTLog.h"
 #include "FGCentralStorageSubsystem.h"
 #include "Buildables/FGCentralStorageContainer.h"
+#include "EngineUtils.h"
 
 extern float GPTDepotUploadTime;
 
@@ -45,11 +46,12 @@ void APTSubsystem::ApplyDepotUpload(bool bForce)
 	GPTDepotUploadTime = Time;
 	// uploaders keep a copy of the time: let each read it again (off: the game's own value comes back)
 	int32 Count = 0;
-	if (AFGCentralStorageSubsystem* Depot = AFGCentralStorageSubsystem::Get(GetWorld()))
+	// all uploaders of the world (the central storage subsystem's own list was empty in testing)
+	if (UWorld* World = GetWorld())
 	{
-		for (AFGCentralStorageContainer* Uploader : Depot->GetCentralStorageContainers())
+		for (TActorIterator<AFGCentralStorageContainer> It(World); It; ++It)
 		{
-			if (IsValid(Uploader)) { Uploader->UpdateTimeToUpload(); ++Count; }
+			if (IsValid(*It)) { It->UpdateTimeToUpload(); ++Count; }
 		}
 	}
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Depot upload: %s (%d uploaders updated)"),

@@ -546,7 +546,15 @@ void FPTGameAccess::DepotUploadTick(AFGCentralStorageContainer* Self, float Delt
 	{
 		AFGCentralStorageContainer* Uploader = Weak.Get();
 		if (!Uploader || GPTDepotUploadTime <= 0.f) return;
-		// nothing to upload (empty, or the item is full in the depot): those items are simply not due any more
-		for (int32 i = 0; i < Due && !Uploader->IsUploadInventoryEmpty() && Uploader->CanUploadItem(); ++i) Uploader->TryUploadItem();
+		// the game's own upload checks its timer: it is set to "due" for each item and given back afterwards.
+		// Nothing to upload (empty, or the item is full in the depot): those items are simply not due any more.
+		const float Progress = Uploader->mUploadTimer;
+		for (int32 i = 0; i < Due && !Uploader->IsUploadInventoryEmpty(); ++i)
+		{
+			Uploader->mUploadTimer = Uploader->mTimeToUpload + 1.f;
+			if (!Uploader->CanUploadItem()) break;
+			Uploader->TryUploadItem();
+		}
+		Uploader->mUploadTimer = Progress;
 	});
 }
