@@ -72,7 +72,7 @@ public:
 	/** Dimensional depot upload: the game's upload time getters return GPTDepotUploadTime while it is above 0 */
 	static void InstallDepotUploadHook();
 	/** uploader factory tick while the depot upload switch is on: counts the items due at the chosen rate, uploads them on the game thread */
-	static void DepotUploadTick(class AFGCentralStorageContainer* Self, float DeltaTime);
+	static void DepotUploadTick(class AFGCentralStorageContainer* Self, float DeltaTime, float Progress);
 };
 
 /** FPlatformTime::Seconds() of the last save started in this game session, 0 = none yet */

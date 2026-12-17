@@ -505,56 +505,43 @@ void FPTGameAccess::InstallDepotUploadHook()
 	SUBSCRIBE_METHOD_VIRTUAL(AFGCentralStorageContainer::Factory_Tick, GetMutableDefault<AFGCentralStorageContainer>(), [](auto& Scope, AFGCentralStorageContainer* Self, float DeltaTime)
 	{
 		if (GPTDepotUploadTime <= 0.f || !Self || !Self->HasAuthority()) return;
+		const float Progress = Self->mUploadTimer; // the toolkit's own count from the last tick (part of an item)
 		Self->mUploadTimer = -1.0e9f;
 		Scope(Self, DeltaTime);
-		DepotUploadTick(Self, DeltaTime);
+		DepotUploadTick(Self, DeltaTime, Progress);
 	});
 #endif
 }
 
-namespace
-{
-	// items each uploader still owes (fraction of the chosen rate the game's own timer did not upload yet).
-	// Factory ticks can run on several threads: the map is locked.
-	FCriticalSection GPTDepotOwedLock;
-	TMap<TWeakObjectPtr<AFGCentralStorageContainer>, float> GPTDepotOwed;
-}
-
-void FPTGameAccess::DepotUploadTick(AFGCentralStorageContainer* Self, float DeltaTime)
+void FPTGameAccess::DepotUploadTick(AFGCentralStorageContainer* Self, float DeltaTime, float Progress)
 {
 	// runs inside the uploader's factory tick, which the game runs on worker threads (ParallelFor). Uploading touches
 	// the player's shopping list and timers (game thread only, crash otherwise): here only the count is worked out,
-	// the uploads themselves run on the game thread.
+	// the uploads themselves run on the game thread. The part of an item already counted is kept in the uploader's
+	// own timer (seconds, like the game keeps it), so nothing is shared between threads and nothing needs a lock.
 	const float Time = GPTDepotUploadTime;
 	if (Time <= 0.f) return;
-	int32 Due = 0;
-	float Progress = 0.f;
-	{
-		FScopeLock Lock(&GPTDepotOwedLock);
-		float& Owed = GPTDepotOwed.FindOrAdd(Self);
-		Owed += FMath::Max(DeltaTime, 0.f) / Time;
-		Due = FMath::Min(FMath::FloorToInt(Owed), 100);
-		Owed = FMath::Clamp(Owed - (float)Due, 0.f, 0.999f);
-		Progress = Owed;
-		// dismantled uploaders: drop their entries now and then
-		if (GPTDepotOwed.Num() > 256) { for (auto It = GPTDepotOwed.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent(); }
-	}
+	float Owed = FMath::Clamp(Progress / Time, 0.f, 0.999f) + FMath::Max(DeltaTime, 0.f) / Time;
+	const int32 Due = FMath::Min(FMath::FloorToInt(Owed), 100);
+	Owed = FMath::Clamp(Owed - (float)Due, 0.f, 0.999f);
+	Progress = Owed;
 	Self->mUploadTimer = Progress * Time; // progress bar of the uploader window, saved with the game as before
 	if (Due <= 0) return;
 	TWeakObjectPtr<AFGCentralStorageContainer> Weak(Self);
 	AsyncTask(ENamedThreads::GameThread, [Weak, Due]()
 	{
+		PTPerf::FScope PerfScope(PTPerf::HookDepot);
 		AFGCentralStorageContainer* Uploader = Weak.Get();
 		if (!Uploader || GPTDepotUploadTime <= 0.f) return;
 		// the game's own upload checks its timer: it is set to "due" for each item and given back afterwards.
 		// Nothing to upload (empty, or the item is full in the depot): those items are simply not due any more.
-		const float Progress = Uploader->mUploadTimer;
+		const float SavedTimer = Uploader->mUploadTimer;
 		for (int32 i = 0; i < Due && !Uploader->IsUploadInventoryEmpty(); ++i)
 		{
 			Uploader->mUploadTimer = Uploader->mTimeToUpload + 1.f;
 			if (!Uploader->CanUploadItem()) break;
 			Uploader->TryUploadItem();
 		}
-		Uploader->mUploadTimer = Progress;
+		Uploader->mUploadTimer = SavedTimer;
 	});
 }

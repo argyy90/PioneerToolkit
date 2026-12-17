@@ -49,7 +49,8 @@ namespace PTPerf
 	X(PerfGraph,      "Performance graph",         UI,    true) \
 	X(HookAmmo,       "Hook: no ammo",             Hooks, true) \
 	X(HookDamage,     "Hook: damage",              Hooks, true) \
-	X(HookTrash,      "Hook: trash outputs",       Hooks, true)
+	X(HookTrash,      "Hook: trash outputs",       Hooks, true) \
+	X(HookDepot,      "Hook: depot upload",        Hooks, true)
 
 #define PT_PERF_ENUM(Id, Name, Cat, Top) Id,
 	enum EId : int32 { PT_PERF_IDS(PT_PERF_ENUM) Count };
