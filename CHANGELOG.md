@@ -11,7 +11,8 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Playtime popup: click the time bar (with the cursor shown, e.g. while the toolkit menu is open) and a small window in the same look slides in under it with the total playtime of this save and your whole Satisfactory playtime on Steam (Steam only), time since loading, last save and next autosave, Space Elevator phase, unlocked milestones and number of buildings; times are real time (Game speed does not make them run faster); its darkness follows the time bar background slider; click again to close, it also closes by itself after 15 seconds
+- Playtime popup: click the time bar (with the cursor shown, e.g. while the toolkit menu is open) and a small window in the same look slides in under it: total playtime of this save, time since loading, last save, next autosave, Space Elevator phase, unlocked milestones and number of buildings. Times are real time (Game speed does not make them run faster), its darkness follows the time bar background slider; click again to close, it also closes by itself after 15 seconds
+- Steam playtime: the popup also shows your whole Satisfactory playtime on Steam, next to the save playtime (Steam version only)
 
 **Improvements**
 
