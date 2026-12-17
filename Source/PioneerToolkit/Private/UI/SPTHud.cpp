@@ -109,7 +109,7 @@ namespace
 {
 	constexpr float ToastInTime = 0.22f;
 	constexpr float ToastOutTime = 0.16f;
-	constexpr double ToastShowSeconds = 15.0; // closes by itself after this, like a notification
+	constexpr double ToastShowSeconds = 5.0; // closes by itself after this, like a notification
 	float ToastEaseOut(float T) { T = 1.f - FMath::Clamp(T, 0.f, 1.f); return 1.f - T * T * T; }
 	/** 1:02:03 */
 	FText FormatHms(int32 Seconds)

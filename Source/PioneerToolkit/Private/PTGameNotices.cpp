@@ -59,11 +59,19 @@ namespace
 		return S.Contains(TEXT("<")) ? FText::FromString(StripTags(S)) : In;
 	}
 
+	/** the editor's default text of a text widget nobody filled in */
+	bool IsPlaceholder(const FText& Text)
+	{
+		const FString& S = Text.ToString();
+		return S.Equals(TEXT("Text Block")) || S.Equals(TEXT("Rich Text Block"));
+	}
+
 	FText WidgetText(const UObject* Obj)
 	{
-		if (const UTextBlock* Text = Cast<UTextBlock>(Obj)) return Text->GetText();
-		if (const URichTextBlock* Rich = Cast<URichTextBlock>(Obj)) return Rich->GetText();
-		return FText::GetEmpty();
+		FText Text;
+		if (const UTextBlock* Block = Cast<UTextBlock>(Obj)) Text = Block->GetText();
+		else if (const URichTextBlock* Rich = Cast<URichTextBlock>(Obj)) Text = Rich->GetText();
+		return IsPlaceholder(Text) ? FText::GetEmpty() : Text;
 	}
 
 	/** a text variable of the box (FText, string, or a text widget) */
@@ -303,6 +311,7 @@ void APTSubsystem::TickNoticeStingers(bool bPoll)
 		if (!bPoll) continue;
 
 		UObject* Schematic = ReadObject(Banner, TEXT("mSchematic"));
+		if (!Schematic) continue; // the banner waits empty (placeholder texts) until the game gives it an unlock
 		FNoticeStinger* State = NoticeStingers.Find(Key);
 		if (!State || State->Schematic.Get() != Schematic)
 		{

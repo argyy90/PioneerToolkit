@@ -11,7 +11,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Playtime popup: click the time bar (with the cursor shown, e.g. while the toolkit menu is open) and a small window in the same look slides in under it: total playtime of this save, time since loading, last save, next autosave, Space Elevator phase, unlocked milestones and number of buildings. Times are real time (Game speed does not make them run faster), its darkness follows the time bar background slider; click again to close, it also closes by itself after 15 seconds
+- Playtime popup: click the time bar (with the cursor shown, e.g. while the toolkit menu is open) and a small window in the same look slides in under it: total playtime of this save, time since loading, last save, next autosave, Space Elevator phase, unlocked milestones and number of buildings. Times are real time (Game speed does not make them run faster), its darkness follows the time bar background slider; click again to close, it also closes by itself after 5 seconds
 - Steam playtime: the popup also shows your whole Satisfactory playtime on Steam, next to the save playtime (Steam version only)
 - Easter egg: the surprise behind the logo has learned a few new tricks, and once found it may now and then drop by in the game too
 - Depot upload (Factory page, Production): the dimensional depot uploads at the speed of a belt, from Mk.1 (60 / min) to Mk.6 (1200 / min), chosen with the Speed button and the belt icons. Works for uploaders in the world and for the upload from your inventory; off gives the game's own speed back. An uploader can not be faster than its belt (host / single player)
