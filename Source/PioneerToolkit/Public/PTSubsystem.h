@@ -422,6 +422,8 @@ public:
 	/** seconds since the game saved last in this session (-1 = not yet), until the next autosave (-1 = off) */
 	float GetSecondsSinceSave() const;
 	float GetSecondsToAutosave() const;
+	/** whole Steam playtime of Satisfactory in seconds (Steam's file, read once, plus this run), -1 = not known (Epic, no Steam) */
+	int32 GetSteamPlaySeconds() const;
 	FSaveStats GetSaveStats() const;
 	/** a click the menu did not use (the menu lies above the time bar): true when it opened / closed the popup */
 	bool HandleTimeBarClick(const FVector2D& ScreenPos);
@@ -617,6 +619,8 @@ private:
 	double SpedUpPlaySeconds = 0.0;
 	/** playtime stored in the save when it was loaded (read on the first tick, before any Game speed correction) */
 	int32 PlayAtLoad = -1;
+	/** Steam playtime in minutes as Steam saved it: -2 = not read yet, -1 = not available */
+	mutable int32 SteamPlayMinutes = -2;
 	float FlyReapplyTimer = 0.f;
 	double LastSpacePressTime = 0.0;
 	float LastChatTimestamp = -1.f;

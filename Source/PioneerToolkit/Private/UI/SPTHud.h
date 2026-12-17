@@ -46,6 +46,7 @@ private:
 	FDelegateHandle PreTickHandle;
 	/** read once when the popup opens (counting buildings is not for every frame) */
 	FText StatPhase, StatMilestones, StatBuildings;
+	bool bSteamKnown = false;
 
 	TWeakObjectPtr<APTSubsystem> Subsystem;
 };

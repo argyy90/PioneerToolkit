@@ -172,10 +172,26 @@ TSharedRef<SWidget> SPTHud::MakePlaytimeToast()
 						SNew(STextBlock).Text(LOCTEXT("ToastSaveTitle", "PLAYTIME OF THIS SAVE")).Font(PTStyle::FontOutlined(9, true))
 						.ColorAndOpacity(FSlateColor(PTStyle::Hex(170, 170, 170)))
 					]
-					+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right).VAlign(VAlign_Center)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 					[
-						SNew(STextBlock).Font(PTStyle::FontOutlined(16, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))
+						SNew(STextBlock).Font(PTStyle::FontOutlined(15, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))
 						.Text_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return FormatHms(S ? S->GetSavePlaySeconds() : 0); })
+					]
+					// whole Steam playtime of the game, same row (hidden without Steam, e.g. Epic)
+					+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right).VAlign(VAlign_Center).Padding(14.f, 0.f, 0.f, 0.f)
+					[
+						SNew(SHorizontalBox)
+						.Visibility_Lambda([this]() { return bSteamKnown ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+						[
+							SNew(STextBlock).Text(LOCTEXT("ToastSteam", "STEAM")).Font(PTStyle::FontOutlined(9, true))
+							.ColorAndOpacity(FSlateColor(PTStyle::Hex(170, 170, 170)))
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+						[
+							SNew(STextBlock).Font(PTStyle::FontOutlined(15, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))
+							.Text_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return FormatHms(S ? S->GetSteamPlaySeconds() : 0); })
+						]
 					]
 				]
 				// 2 columns x 3 rows: times left, progress right
@@ -257,6 +273,7 @@ void SPTHud::TogglePlaytime()
 		StatPhase = Stats.Phase.IsEmpty() ? FText::FromString(TEXT("-")) : Stats.Phase;
 		StatMilestones = FText::AsNumber(Stats.Milestones);
 		StatBuildings = FText::AsNumber(Stats.Buildings);
+		bSteamKnown = S && S->GetSteamPlaySeconds() >= 0; // reads Steam's file the first time only
 		ToastCloseAt = FPlatformTime::Seconds() + ToastShowSeconds;
 		if (ToastAnim <= 0.f) ApplyToastVisual(); // shown at 0 opacity before the first frame moves it
 	}

@@ -31,6 +31,7 @@
 #include "FGLightweightBuildableSubsystem.h"
 #include "FGGamePhase.h"
 #include "PTGameAccess.h"
+#include "CoreGlobals.h"
 #include "FGInventoryComponent.h"
 #include "FGSchematic.h"
 #include "FGSchematicManager.h"
@@ -65,6 +66,7 @@
 #include "UObject/UObjectIterator.h"
 
 #include "PTGameAccess.h"
+#include "CoreGlobals.h"
 #include "PTNodeUpgrade.h"
 #include "PTMassUpgrade.h"
 #include "PTMassUpgradeUI.h"
@@ -997,6 +999,16 @@ int32 APTSubsystem::GetSavePlaySeconds() const
 int32 APTSubsystem::GetSessionPlaySeconds() const
 {
 	return FMath::FloorToInt(RealPlaySinceLoad);
+}
+
+int32 PT_ReadSteamPlayMinutes(); // PTSteamPlaytime.cpp
+
+int32 APTSubsystem::GetSteamPlaySeconds() const
+{
+	if (SteamPlayMinutes == -2) SteamPlayMinutes = PT_ReadSteamPlayMinutes(); // once, when the popup opens first
+	if (SteamPlayMinutes < 0) return -1;
+	// Steam adds this run when the game quits: until then it is added here (real time since the game started)
+	return SteamPlayMinutes * 60 + FMath::FloorToInt(FPlatformTime::Seconds() - GStartTime);
 }
 
 float APTSubsystem::GetSecondsSinceSave() const
