@@ -130,6 +130,7 @@
  "PioneerToolkit|ChatSaveLog": "再起動後もチャットを保持（最新 100 行）",
  "PioneerToolkit|ChatTime": "タイムスタンプを表示",
  "PioneerToolkit|ChatWidth": "幅",
+ "PioneerToolkit|ClearSearch": "検索をクリア",
  "PioneerToolkit|ClickItem": "アイテムをクリックすると選択した数を入手します。",
  "PioneerToolkit|ClickToUnlock": "クリックして解除",
  "PioneerToolkit|ClickToUnresearch": "クリックして研究を取り消す",

@@ -148,12 +148,8 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
 		[
-			SNew(SEditableTextBox)
-			.HintText(LOCTEXT("Search", "Type to search"))
-			.Font(Font(FontSize::Body))
-			.BackgroundColor(FSlateColor(ControlBg))
-			.ForegroundColor(FSlateColor(TextTitle))
-			.OnTextChanged_Lambda([this](const FText& T) { ItemFilter = T.ToString().TrimStartAndEnd().ToLower(); bItemGridDirty = true; })
+			MakeSearchBox(LOCTEXT("Search", "Type to search"),
+				[this](const FText& T) { ItemFilter = T.ToString().TrimStartAndEnd().ToLower(); bItemGridDirty = true; })
 		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[

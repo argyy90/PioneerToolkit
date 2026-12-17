@@ -119,6 +119,8 @@ private:
 	TSharedRef<SWidget> MakeBarSizeSliders(float FPTSettings::* Width, float FPTSettings::* Height);
 	TSharedRef<SWidget> MakeSlider(const FText& Label, float Min, float Max, TFunction<float()> Getter, TFunction<void(float)> Setter, TFunction<FText(float)> Format);
 	TSharedRef<SWidget> MakeInfo(const FText& Text);
+	/** search field with a small X on the left that clears it (X only shown while there is text) */
+	TSharedRef<SWidget> MakeSearchBox(const FText& Hint, TFunction<void(const FText&)> OnChanged);
 	/** Button that needs two clicks ("Sure?") before it runs Action; result goes to Status */
 	TSharedRef<SWidget> MakeConfirmButton(const FText& Label, const FText& ButtonText, TFunction<FText()> Action, FText* Status);
 	TSharedRef<SWidget> MakeChoiceRow(const TArray<int32>& Values, TFunction<int32()> Getter, TFunction<void(int32)> Setter, const FString& Prefix);

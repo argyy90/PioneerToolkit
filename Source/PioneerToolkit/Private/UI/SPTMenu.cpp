@@ -984,6 +984,42 @@ TSharedRef<SWidget> SPTMenu::MakeSlider(const FText& Label, float Min, float Max
 		];
 }
 
+TSharedRef<SWidget> SPTMenu::MakeSearchBox(const FText& Hint, TFunction<void(const FText&)> OnChanged)
+{
+	// room for the X on the left: keep the style's padding, only widen the left side
+	FMargin TextPadding = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox").Padding;
+	TextPadding.Left += 18.f;
+
+	TSharedPtr<SEditableTextBox> Box;
+	TSharedRef<SBox> ClearSlot = SNew(SBox).Visibility(EVisibility::Collapsed);
+	TWeakPtr<SBox> WeakClear = ClearSlot;
+	SAssignNew(Box, SEditableTextBox)
+		.HintText(Hint)
+		.Font(Font(FontSize::Body))
+		.Padding(TextPadding)
+		.BackgroundColor(FSlateColor(ControlBg))
+		.ForegroundColor(FSlateColor(TextTitle))
+		.OnTextChanged_Lambda([OnChanged, WeakClear](const FText& T)
+		{
+			// X shown only while there is something to clear (set here, no per-frame binding)
+			if (const TSharedPtr<SBox> Clear = WeakClear.Pin())
+			{
+				Clear->SetVisibility(T.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible);
+			}
+			if (OnChanged) OnChanged(T);
+		});
+	TWeakPtr<SEditableTextBox> WeakBox = Box;
+	ClearSlot->SetContent(MakeCloseButton([WeakBox]()
+	{
+		// SetText fires OnTextChanged: filter and X follow by themselves
+		if (const TSharedPtr<SEditableTextBox> B = WeakBox.Pin()) B->SetText(FText::GetEmpty());
+	}, LOCTEXT("ClearSearch", "Clear search"), FontSize::Body));
+
+	return SNew(SOverlay)
+		+ SOverlay::Slot()[Box.ToSharedRef()]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(2.f, 0.f, 0.f, 0.f)[ClearSlot];
+}
+
 TSharedRef<SWidget> SPTMenu::MakeInfo(const FText& Text)
 {
 	// help text of a card: not shown in the card, the next MakeGroup puts it behind its "i" button

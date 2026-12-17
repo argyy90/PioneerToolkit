@@ -226,12 +226,8 @@ TSharedRef<SWidget> SPTMenu::MakeResearchBrowser(bool bUnlockedList)
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
 		[
-			SNew(SEditableTextBox)
-			.HintText(LOCTEXT("SearchResearch", "Search, e.g. Miner Mk.3"))
-			.Font(Font(FontSize::Body))
-			.BackgroundColor(FSlateColor(ControlBg))
-			.ForegroundColor(FSlateColor(TextTitle))
-			.OnTextChanged_Lambda([Filter](const FText& T) { *Filter = T.ToString().TrimStartAndEnd().ToLower(); }) // lists follow in Tick
+			MakeSearchBox(LOCTEXT("SearchResearch", "Search, e.g. Miner Mk.3"),
+				[Filter](const FText& T) { *Filter = T.ToString().TrimStartAndEnd().ToLower(); }) // lists follow in Tick
 		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
