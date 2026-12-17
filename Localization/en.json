@@ -472,6 +472,7 @@
  "PioneerToolkit|SI_MeasuringLeft": "Change: measuring ({0})...",
  "PioneerToolkit|SI_Minutes": "{0} min",
  "PioneerToolkit|SI_MoreTrains": "... and {0} more",
+ "PioneerToolkit|SI_NoFuelHere": "No fuel at this station (vehicles refuel at another one)",
  "PioneerToolkit|SI_NoTrainDocked": "No train docked",
  "PioneerToolkit|SI_NoTrains": "No train has this station in its timetable",
  "PioneerToolkit|SI_Seconds": "{0} s",

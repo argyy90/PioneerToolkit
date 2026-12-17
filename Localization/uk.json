@@ -472,6 +472,7 @@
  "PioneerToolkit|SI_MeasuringLeft": "Зміна: вимірюється ({0})...",
  "PioneerToolkit|SI_Minutes": "{0} хв",
  "PioneerToolkit|SI_MoreTrains": "... і ще {0}",
+ "PioneerToolkit|SI_NoFuelHere": "На цій станції немає пального (машини заправляються на іншій)",
  "PioneerToolkit|SI_NoTrainDocked": "Потяг не пристикований",
  "PioneerToolkit|SI_NoTrains": "Жоден потяг не має цієї станції в розкладі",
  "PioneerToolkit|SI_Seconds": "{0} с",

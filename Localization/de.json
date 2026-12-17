@@ -472,6 +472,7 @@
  "PioneerToolkit|SI_MeasuringLeft": "Änderung: wird gemessen ({0})...",
  "PioneerToolkit|SI_Minutes": "{0} min",
  "PioneerToolkit|SI_MoreTrains": "... und {0} weitere",
+ "PioneerToolkit|SI_NoFuelHere": "Kein Treibstoff an dieser Station (Fahrzeuge tanken an einer anderen)",
  "PioneerToolkit|SI_NoTrainDocked": "Kein Zug angedockt",
  "PioneerToolkit|SI_NoTrains": "Kein Zug hat diesen Bahnhof im Fahrplan",
  "PioneerToolkit|SI_Seconds": "{0} s",

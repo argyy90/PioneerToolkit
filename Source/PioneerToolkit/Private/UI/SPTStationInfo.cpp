@@ -279,7 +279,11 @@ void SPTStationInfo::AddTruckLines(TArray<FText>& Lines)
 		Fuel->GetInventoryStacks(Stacks);
 		for (const FInventoryStack& Stack : Stacks) FuelItems += Stack.NumItems;
 		const float FuelPerSecond = Station->GetVehicleFuelConsumptionRate();
-		if (FuelPerSecond > KINDA_SMALL_NUMBER)
+		if (FuelItems <= 0)
+		{
+			Lines.Add(LOCTEXT("SI_NoFuelHere", "No fuel at this station (vehicles refuel at another one)"));
+		}
+		else if (FuelPerSecond > KINDA_SMALL_NUMBER)
 		{
 			Lines.Add(FText::Format(LOCTEXT("SI_FuelLastsShort", "Fuel lasts about {0}"), Duration(FuelItems / FuelPerSecond)));
 		}

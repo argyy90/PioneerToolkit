@@ -472,6 +472,7 @@
  "PioneerToolkit|SI_MeasuringLeft": "Zmiana: pomiar ({0})...",
  "PioneerToolkit|SI_Minutes": "{0} min",
  "PioneerToolkit|SI_MoreTrains": "... i {0} więcej",
+ "PioneerToolkit|SI_NoFuelHere": "Brak paliwa na tej stacji (pojazdy tankują na innej)",
  "PioneerToolkit|SI_NoTrainDocked": "Brak zadokowanego pociągu",
  "PioneerToolkit|SI_NoTrains": "Żaden pociąg nie ma tej stacji w rozkładzie",
  "PioneerToolkit|SI_Seconds": "{0} s",

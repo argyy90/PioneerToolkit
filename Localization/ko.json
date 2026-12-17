@@ -472,6 +472,7 @@
  "PioneerToolkit|SI_MeasuringLeft": "변화: 측정 중 ({0})...",
  "PioneerToolkit|SI_Minutes": "{0}분",
  "PioneerToolkit|SI_MoreTrains": "... 외 {0}대",
+ "PioneerToolkit|SI_NoFuelHere": "이 정거장에 연료 없음 (차량은 다른 곳에서 급유)",
  "PioneerToolkit|SI_NoTrainDocked": "정차한 열차 없음",
  "PioneerToolkit|SI_NoTrains": "이 역이 시간표에 있는 열차 없음",
  "PioneerToolkit|SI_Seconds": "{0}초",

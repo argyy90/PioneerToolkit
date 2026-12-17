@@ -472,6 +472,7 @@
  "PioneerToolkit|SI_MeasuringLeft": "Variazione: misurazione ({0})...",
  "PioneerToolkit|SI_Minutes": "{0} min",
  "PioneerToolkit|SI_MoreTrains": "... e altri {0}",
+ "PioneerToolkit|SI_NoFuelHere": "Nessun carburante in questa stazione (i veicoli fanno rifornimento altrove)",
  "PioneerToolkit|SI_NoTrainDocked": "Nessun treno attraccato",
  "PioneerToolkit|SI_NoTrains": "Nessun treno ha questa stazione nel suo orario",
  "PioneerToolkit|SI_Seconds": "{0} s",

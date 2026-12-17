@@ -472,6 +472,7 @@
  "PioneerToolkit|SI_MeasuringLeft": "Cambio: midiendo ({0})...",
  "PioneerToolkit|SI_Minutes": "{0} min",
  "PioneerToolkit|SI_MoreTrains": "... y {0} más",
+ "PioneerToolkit|SI_NoFuelHere": "Sin combustible en esta estación (los vehículos repostan en otra)",
  "PioneerToolkit|SI_NoTrainDocked": "Ningún tren acoplado",
  "PioneerToolkit|SI_NoTrains": "Ningún tren tiene esta estación en su horario",
  "PioneerToolkit|SI_Seconds": "{0} s",

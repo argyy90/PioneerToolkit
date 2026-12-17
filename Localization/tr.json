@@ -472,6 +472,7 @@
  "PioneerToolkit|SI_MeasuringLeft": "Değişim: ölçülüyor ({0})...",
  "PioneerToolkit|SI_Minutes": "{0} dk",
  "PioneerToolkit|SI_MoreTrains": "... ve {0} tane daha",
+ "PioneerToolkit|SI_NoFuelHere": "Bu istasyonda yakıt yok (araçlar başka yerde yakıt alıyor)",
  "PioneerToolkit|SI_NoTrainDocked": "Yanaşmış tren yok",
  "PioneerToolkit|SI_NoTrains": "Hiçbir trenin tarifesinde bu istasyon yok",
  "PioneerToolkit|SI_Seconds": "{0} sn",

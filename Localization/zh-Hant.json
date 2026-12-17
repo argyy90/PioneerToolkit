@@ -472,6 +472,7 @@
  "PioneerToolkit|SI_MeasuringLeft": "變化：測量中（{0}）...",
  "PioneerToolkit|SI_Minutes": "{0} 分鐘",
  "PioneerToolkit|SI_MoreTrains": "... 還有 {0} 列",
+ "PioneerToolkit|SI_NoFuelHere": "此站沒有燃料（車輛在其他站加油）",
  "PioneerToolkit|SI_NoTrainDocked": "沒有列車停靠",
  "PioneerToolkit|SI_NoTrains": "沒有列車的時刻表包含此車站",
  "PioneerToolkit|SI_Seconds": "{0} 秒",

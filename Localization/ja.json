@@ -472,6 +472,7 @@
  "PioneerToolkit|SI_MeasuringLeft": "変化：計測中（{0}）...",
  "PioneerToolkit|SI_Minutes": "{0} 分",
  "PioneerToolkit|SI_MoreTrains": "... 他 {0} 本",
+ "PioneerToolkit|SI_NoFuelHere": "このステーションに燃料はない（車両は別の場所で給油）",
  "PioneerToolkit|SI_NoTrainDocked": "列車はドッキングしていない",
  "PioneerToolkit|SI_NoTrains": "この駅を時刻表に入れている列車はない",
  "PioneerToolkit|SI_Seconds": "{0} 秒",

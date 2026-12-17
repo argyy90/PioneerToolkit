@@ -472,6 +472,7 @@
  "PioneerToolkit|SI_MeasuringLeft": "Изменение: измеряется ({0})...",
  "PioneerToolkit|SI_Minutes": "{0} мин",
  "PioneerToolkit|SI_MoreTrains": "... и ещё {0}",
+ "PioneerToolkit|SI_NoFuelHere": "На этой станции нет топлива (машины заправляются на другой)",
  "PioneerToolkit|SI_NoTrainDocked": "Поезд не пристыкован",
  "PioneerToolkit|SI_NoTrains": "Ни у одного поезда нет этой станции в расписании",
  "PioneerToolkit|SI_Seconds": "{0} с",
