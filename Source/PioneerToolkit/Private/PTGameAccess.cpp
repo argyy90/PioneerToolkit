@@ -41,6 +41,7 @@
 #include "FGCentralStorageSubsystem.h"
 #include "FGUnlockSubsystem.h"
 #include "Buildables/FGCentralStorageContainer.h"
+#include "Async/Async.h"
 #include "TimerManager.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/WorldSettings.h"
@@ -519,31 +520,31 @@ namespace
 
 void FPTGameAccess::DepotUploadTopUp(AFGCentralStorageContainer* Self, float DeltaTime, float TimerBefore)
 {
+	// runs inside the uploader's factory tick, which the game runs on worker threads (ParallelFor). Uploading touches
+	// the player's shopping list and timers (game thread only, crash otherwise): here only the count is worked out,
+	// the uploads themselves run on the game thread.
 	const float Time = GPTDepotUploadTime;
 	if (Time <= 0.f || DeltaTime <= 0.f || !Self->HasAuthority()) return;
-	// the game's tick uploaded one item when its timer did not simply grow by DeltaTime
+	// the game's tick uploaded (or started) one item when its timer did not simply grow by DeltaTime
 	const bool bGameUploaded = Self->mUploadTimer < TimerBefore + DeltaTime * 0.5f;
-	float Owed;
-	{
-		FScopeLock Lock(&GPTDepotOwedLock);
-		float& Entry = GPTDepotOwed.FindOrAdd(Self);
-		Entry += DeltaTime / Time - (bGameUploaded ? 1.f : 0.f);
-		Owed = Entry;
-	}
 	int32 Extra = 0;
-	while (Owed >= 1.f && Extra < 50 && !Self->IsUploadInventoryEmpty() && Self->CanUploadItem())
-	{
-		Self->TryUploadItem();
-		Owed -= 1.f;
-		++Extra;
-	}
-	// nothing (or nothing allowed) to upload: no debt piles up for later bursts; a tiny lead is fine
-	Owed = FMath::Clamp(Owed, -1.f, 1.f);
-	if (Extra > 0) Self->mUploadTimer = 0.f; // the game counts its next item from now
 	{
 		FScopeLock Lock(&GPTDepotOwedLock);
-		GPTDepotOwed.FindOrAdd(Self) = Owed;
+		float& Owed = GPTDepotOwed.FindOrAdd(Self);
+		Owed += DeltaTime / Time - (bGameUploaded ? 1.f : 0.f);
+		Extra = FMath::Min(FMath::FloorToInt(Owed), 50);
+		if (Extra > 0) Owed -= (float)Extra;
+		// no debt piles up for later bursts (e.g. while the uploader has nothing); a tiny lead is fine
+		Owed = FMath::Clamp(Owed, -1.f, 1.f);
 		// dismantled uploaders: drop their entries now and then
 		if (GPTDepotOwed.Num() > 256) { for (auto It = GPTDepotOwed.CreateIterator(); It; ++It) if (!It.Key().IsValid()) It.RemoveCurrent(); }
 	}
+	if (Extra <= 0) return;
+	TWeakObjectPtr<AFGCentralStorageContainer> Weak(Self);
+	AsyncTask(ENamedThreads::GameThread, [Weak, Extra]()
+	{
+		AFGCentralStorageContainer* Uploader = Weak.Get();
+		if (!Uploader || GPTDepotUploadTime <= 0.f) return;
+		for (int32 i = 0; i < Extra && !Uploader->IsUploadInventoryEmpty() && Uploader->CanUploadItem(); ++i) Uploader->TryUploadItem();
+	});
 }
