@@ -1,6 +1,7 @@
 // Developer / test tools in the menu: only for the mod author (PTDev::IsDeveloper, see Dev/PTDev.h).
 // Put every test button here, not in the normal pages, so it is all gated in one place.
-// This file can be deleted before a release: it registers itself (SPTMenu::IrisDevButtons), nothing else calls into it.
+// This file can be deleted before a release: it registers itself (SPTMenu::DevTools), nothing else calls into it.
+// The menu shows it in its own window, opened by a click on the player name (developer only).
 #include "UI/SPTMenuInternal.h"
 #include "UI/SPTIrisBuddy.h"
 #include "Dev/PTDev.h"
@@ -12,6 +13,7 @@ using namespace PTMenuUtil;
 
 struct FPTMenuDev
 {
+	static TSharedRef<SWidget> Tools(SPTMenu& Menu);
 	static TSharedRef<SWidget> IrisButtons(SPTMenu& Menu);
 };
 
@@ -19,19 +21,28 @@ namespace
 {
 	struct FRegisterDevTools
 	{
-		FRegisterDevTools() { SPTMenu::IrisDevButtons = &FPTMenuDev::IrisButtons; }
+		FRegisterDevTools() { SPTMenu::DevTools = &FPTMenuDev::Tools; }
 	} GRegisterDevTools;
+}
+
+TSharedRef<SWidget> FPTMenuDev::Tools(SPTMenu& Menu)
+{
+	// one section per topic, scrolls when it gets long
+	return SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
+		+ SScrollBox::Slot()
+		[
+			IrisButtons(Menu)
+		];
 }
 
 TSharedRef<SWidget> FPTMenuDev::IrisButtons(SPTMenu& Menu)
 {
 	SPTMenu* M = &Menu;
 	// plays Iris' animations right away (to try them out); in the game she picks her moments herself
-	TSharedRef<SVerticalBox> List = SNew(SVerticalBox)
-		.Visibility_Lambda([]() { return PTDev::IsDeveloper() ? EVisibility::Visible : EVisibility::Collapsed; });
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
 	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
 	[
-		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("IrisTestAnims", "Animations"))
+		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("IrisTestTitle", "Iris"))
 	];
 	auto Add = [M, &List](const FText& Label, TFunction<void(APTSubsystem*, SPTIrisBuddy*)> Play)
 	{

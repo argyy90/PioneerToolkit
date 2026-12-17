@@ -289,7 +289,7 @@
  "PioneerToolkit|IrisPowerOut": "Iii! Nie ma prądu! Gdzieś wywalił bezpiecznik.",
  "PioneerToolkit|IrisTestClap": "Świętuj (gra ukończona)",
  "PioneerToolkit|IrisTestDoor": "Drzwi, potem spacer",
- "PioneerToolkit|IrisTestInfo": "Od razu odtwarza jej animacje w jej miejscu na ekranie.\n\nW grze sama wybiera swoje chwile (przełącznik \"W grze\" powyżej): mniej więcej co pół godziny porada, radość z kamieni milowych, badań i faz windy kosmicznej, czasem spacer wzdłuż dolnej krawędzi ekranu (czasem z drzwi), zmęczenie po długich sesjach, po północy lub gdy cię nie ma, i potknięcie przy obrażeniach od upadku. Nigdy przy otwartym menu, poza brakiem prądu (przestrach) i ukończeniem gry (świętowanie).\n\n\"Ustaw na ekranie\" pokazuje ramkę z miejscem, którego potrzebuje: przeciągnij ją tam, gdzie ma stać.",
+ "PioneerToolkit|IrisTestInfo": "W grze sama wybiera swoje chwile (przełącznik \"W grze\" powyżej): mniej więcej co pół godziny porada, radość z kamieni milowych, badań i faz windy kosmicznej, czasem spacer wzdłuż dolnej krawędzi ekranu (czasem z drzwi), zmęczenie po długich sesjach, po północy lub gdy cię nie ma, i potknięcie przy obrażeniach od upadku. Nigdy przy otwartym menu, poza brakiem prądu (przestrach) i ukończeniem gry (świętowanie).\n\n\"Ustaw na ekranie\" pokazuje ramkę z miejscem, którego potrzebuje: przeciągnij ją tam, gdzie ma stać.",
  "PioneerToolkit|IrisTestJoy": "Skacz z radości",
  "PioneerToolkit|IrisTestPlace": "Ustaw na ekranie (wł. / wył.)",
  "PioneerToolkit|IrisTestPlaceReset": "Domyślne miejsce",
@@ -591,6 +591,5 @@
  "PioneerToolkit|VehiclesInfo": "Zakręty (pojazdy): autonomiczne ciężarówki, traktory i eksploratory utrzymują prędkość na zakrętach (jadą po trasie, nie przewracają się).\nZakręty (pociągi): bez dodatkowego tarcia na zakrętach torów.\nPod górę: silnik oraz opór powietrza / toczenia razem 5x silniejsze: ta sama prędkość maksymalna na płaskim, pod górę tylko jedna piąta spowolnienia.\nNadal hamują: na skrzyżowaniach, za innymi pojazdami i przy dojeździe do stacji (potrzebne, by stanąć i zadokować).\nJazda samemu: pojazdy jeżdżą normalnie, pociągi dostają te same wartości.",
  "PioneerToolkit|WeatherInfo": "Pogoda: zostaje, dopóki nie wybierzesz Domyślne gry.\nZmiana: przejście w ciągu kilku sekund.",
  "PioneerToolkit|Welcome": "Witaj, ",
- "PioneerToolkit|IrisTestAnims": "Animacje",
  "PioneerToolkit|RoseBarIrisSize": "Rozmiar"
 }

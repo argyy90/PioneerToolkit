@@ -289,7 +289,7 @@
  "PioneerToolkit|IrisPowerOut": "Iiih! Der Strom ist weg! Irgendwo ist eine Sicherung rausgeflogen.",
  "PioneerToolkit|IrisTestClap": "Feiern (Spiel geschafft)",
  "PioneerToolkit|IrisTestDoor": "Tür, dann gehen",
- "PioneerToolkit|IrisTestInfo": "Spielt ihre Animationen sofort ab, an ihrem Platz auf dem Bildschirm.\n\nIm Spiel sucht sie sich ihre Momente selbst aus (Schalter \"Im Spiel\" oben): etwa jede halbe Stunde ein Tipp, Freude über Meilensteine, Forschung und Weltraumaufzug-Phasen, ab und zu ein Spaziergang am unteren Bildrand (manchmal aus einer Tür), müde nach langen Sitzungen, nach Mitternacht oder wenn du weg bist, und ein Stolpern bei Fallschaden. Nie, solange ein Menü offen ist, außer bei Stromausfall (Erschrecken) und wenn das Spiel geschafft ist (Feier).\n\n\"Auf dem Bildschirm platzieren\" zeigt einen Rahmen für den Platz, den sie braucht: zieh ihn dorthin, wo sie stehen soll.",
+ "PioneerToolkit|IrisTestInfo": "Im Spiel sucht sie sich ihre Momente selbst aus (Schalter \"Im Spiel\" oben): etwa jede halbe Stunde ein Tipp, Freude über Meilensteine, Forschung und Weltraumaufzug-Phasen, ab und zu ein Spaziergang am unteren Bildrand (manchmal aus einer Tür), müde nach langen Sitzungen, nach Mitternacht oder wenn du weg bist, und ein Stolpern bei Fallschaden. Nie, solange ein Menü offen ist, außer bei Stromausfall (Erschrecken) und wenn das Spiel geschafft ist (Feier).\n\n\"Auf dem Bildschirm platzieren\" zeigt einen Rahmen für den Platz, den sie braucht: zieh ihn dorthin, wo sie stehen soll.",
  "PioneerToolkit|IrisTestJoy": "Vor Freude hüpfen",
  "PioneerToolkit|IrisTestPlace": "Auf dem Bildschirm platzieren (an / aus)",
  "PioneerToolkit|IrisTestPlaceReset": "Standardplatz",
@@ -591,6 +591,5 @@
  "PioneerToolkit|VehiclesInfo": "Kurven (Fahrzeuge): selbstfahrende Trucks, Traktoren und Explorer behalten in Kurven ihr Tempo (sie folgen dem Pfad, sie kippen nicht um).\nKurven (Züge): keine zusätzliche Reibung auf kurvigen Gleisen.\nBergauf: Motor und Luft- / Rollwiderstand zusammen 5x stärker: gleiche Höchstgeschwindigkeit in der Ebene, bergauf nur ein Fünftel der Verlangsamung.\nBremsen weiterhin: an Kreuzungen, hinter anderen Fahrzeugen und beim Ankommen an einer Station (nötig zum Anhalten und Andocken).\nSelbst fahren: Fahrzeuge fahren wie normal, Züge bekommen dieselben Werte.",
  "PioneerToolkit|WeatherInfo": "Wetter: bleibt, bis du Spielstandard wählst.\nWechsel: blendet innerhalb weniger Sekunden über.",
  "PioneerToolkit|Welcome": "Willkommen ",
- "PioneerToolkit|IrisTestAnims": "Animationen",
  "PioneerToolkit|RoseBarIrisSize": "Größe"
 }

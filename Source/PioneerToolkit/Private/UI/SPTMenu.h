@@ -20,8 +20,8 @@ struct FPTSavedSorting;
 class SPTMenu : public SCompoundWidget
 {
 public:
-	/** set by UI/SPTMenu_Dev.cpp when it is built in (null without it): Iris animation test buttons */
-	static TSharedRef<SWidget> (*IrisDevButtons)(SPTMenu& Menu);
+	/** set by UI/SPTMenu_Dev.cpp when it is built in (null without it): content of the dev tools window */
+	static TSharedRef<SWidget> (*DevTools)(SPTMenu& Menu);
 	SLATE_BEGIN_ARGS(SPTMenu) {}
 		SLATE_ARGUMENT(APTSubsystem*, Subsystem)
 	SLATE_END_ARGS()
@@ -223,6 +223,13 @@ private:
 	TSharedRef<SWidget> MakeIrisTestPanel();
 	// developer / test tools: UI/SPTMenu_Dev.cpp registers them itself, so that file can be left out of a release
 	friend struct FPTMenuDev;
+	// the dev tools window: opened by a click on the player name (developer only), floats on its own, draggable
+	TSharedRef<SWidget> MakeDevWindow();
+	TSharedPtr<SBox> DevWindow;
+	bool bDevWindowOpen = false;
+	bool bDraggingDev = false;
+	FVector2D DevOffset = FVector2D::ZeroVector;
+	bool bDevPlaced = false;
 	bool bIrisTestPanelOpen = false;
 	TSharedPtr<class SVerticalBox> InfList;
 	/** machine type dropdown above the list (All + every type that has jobs) and the stop button of the chosen type.

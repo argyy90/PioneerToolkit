@@ -289,7 +289,7 @@
  "PioneerToolkit|IrisPowerOut": "Iiih ! Plus de courant ! Un fusible a sauté quelque part.",
  "PioneerToolkit|IrisTestClap": "Fêter (jeu terminé)",
  "PioneerToolkit|IrisTestDoor": "Porte, puis marche",
- "PioneerToolkit|IrisTestInfo": "Joue ses animations tout de suite, à sa place à l'écran.\n\nEn jeu, elle choisit ses moments elle-même (interrupteur \"En jeu\" ci-dessus) : un conseil environ toutes les demi-heures, de la joie pour les paliers, les recherches et les phases de l'ascenseur spatial, de temps en temps une promenade en bas de l'écran (parfois en sortant d'une porte), fatiguée après de longues sessions, après minuit ou quand tu es absent, et une chute quand tu prends des dégâts de chute. Jamais quand un menu est ouvert, sauf en cas de panne de courant (frayeur) et quand le jeu est terminé (fête).\n\n\"Placer à l'écran\" montre un cadre pour la place dont elle a besoin : fais-le glisser là où elle doit se tenir.",
+ "PioneerToolkit|IrisTestInfo": "En jeu, elle choisit ses moments elle-même (interrupteur \"En jeu\" ci-dessus) : un conseil environ toutes les demi-heures, de la joie pour les paliers, les recherches et les phases de l'ascenseur spatial, de temps en temps une promenade en bas de l'écran (parfois en sortant d'une porte), fatiguée après de longues sessions, après minuit ou quand tu es absent, et une chute quand tu prends des dégâts de chute. Jamais quand un menu est ouvert, sauf en cas de panne de courant (frayeur) et quand le jeu est terminé (fête).\n\n\"Placer à l'écran\" montre un cadre pour la place dont elle a besoin : fais-le glisser là où elle doit se tenir.",
  "PioneerToolkit|IrisTestJoy": "Sauter de joie",
  "PioneerToolkit|IrisTestPlace": "Placer à l'écran (oui / non)",
  "PioneerToolkit|IrisTestPlaceReset": "Place par défaut",
@@ -591,6 +591,5 @@
  "PioneerToolkit|VehiclesInfo": "Virages (véhicules) : camions, tracteurs et explorateurs autonomes gardent leur vitesse dans les virages (ils suivent le chemin, ils ne se renversent pas).\nVirages (trains) : pas de frottement en plus dans les voies courbes.\nMontée : moteur et résistance de l'air / au roulement ensemble 5x plus forts : même vitesse max sur le plat, en montée seulement un cinquième du ralentissement.\nRalentissent encore : aux intersections, derrière d'autres véhicules et en arrivant à une gare (nécessaire pour s'arrêter et s'amarrer).\nConduite manuelle : les véhicules roulent normalement, les trains reçoivent les mêmes valeurs.",
  "PioneerToolkit|WeatherInfo": "Météo : gardée jusqu'à ce que tu choisisses Défaut du jeu.\nChangement : fondu en quelques secondes.",
  "PioneerToolkit|Welcome": "Bienvenue ",
- "PioneerToolkit|IrisTestAnims": "Animations",
  "PioneerToolkit|RoseBarIrisSize": "Taille"
 }

@@ -3,6 +3,7 @@
 // Items, Panels = side panels, World = World / Display / Chat, Settings), shared helpers in SPTMenuInternal.h.
 #include "UI/SPTMenu.h"
 #include "UI/SPTMenuInternal.h"
+#include "Dev/PTDev.h"
 // SPTDoggo.h holds TStrongObjectPtr members of these types: complete them for non-unity builds
 #include "AkAudioEvent.h"
 #include "Animation/AnimSequenceBase.h"
@@ -321,11 +322,21 @@ void SPTMenu::Construct(const FArguments& InArgs)
 									]
 									+ SHorizontalBox::Slot().AutoWidth()
 									[
-										SNew(STextBlock)
-										.Visibility(EVisibility::HitTestInvisible)
-										.Font(Font(FontSize::Large, true))
-										.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
-										.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? S->GetLocalPlayerName() : FString()); })
+										// developer: a click on the name opens the dev tools window (nothing to see or click for anybody else)
+										SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBorder")).Padding(0.f)
+										.Visibility_Lambda([]() { return DevTools && PTDev::IsDeveloper() ? EVisibility::Visible : EVisibility::HitTestInvisible; })
+										.OnMouseButtonDown_Lambda([this](const FGeometry&, const FPointerEvent& E)
+										{
+											if (E.GetEffectingButton() != EKeys::LeftMouseButton || !DevTools || !PTDev::IsDeveloper()) return FReply::Unhandled();
+											bDevWindowOpen = !bDevWindowOpen;
+											return FReply::Handled();
+										})
+										[
+											SNew(STextBlock)
+											.Font(Font(FontSize::Large, true))
+											.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
+											.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? S->GetLocalPlayerName() : FString()); })
+										]
 									]
 								]
 								+ SOverlay::Slot()
@@ -390,6 +401,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 					]
 				]
 			]
+		]
+		// dev tools window (developer only, UI/SPTMenu_Dev.cpp), floats on its own above everything
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeDevWindow()
 		]
 	];
 	Took(TEXT("window and side panels"));
@@ -539,6 +555,14 @@ FReply SPTMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEve
 			if (S->HandleTimeBarClick(MouseEvent.GetScreenSpacePosition())) return Reply;
 		}
 	}
+	// the dev tools window lies above the menu window: drag it first
+	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && bDevWindowOpen && DevWindow.IsValid()
+		&& DevWindow->GetPaintSpaceGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition()))
+	{
+		bDraggingDev = true;
+		Reply.CaptureMouse(SharedThis(this));
+		return Reply;
+	}
 	// clicks that no control used land here: drag the window if they are on it
 	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && Window.IsValid()
 		&& Window->GetPaintSpaceGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition()))
@@ -551,6 +575,11 @@ FReply SPTMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEve
 
 FReply SPTMenu::OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
+	if (bDraggingDev && HasMouseCapture())
+	{
+		DevOffset += MouseEvent.GetCursorDelta() / FMath::Max(MyGeometry.Scale, 0.01f);
+		return FReply::Handled();
+	}
 	if (bDragging && HasMouseCapture())
 	{
 		const float Scale = FMath::Max(MyGeometry.Scale, 0.01f);
@@ -562,6 +591,11 @@ FReply SPTMenu::OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& Mo
 
 FReply SPTMenu::OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
+	if (bDraggingDev)
+	{
+		bDraggingDev = false;
+		return FReply::Handled().ReleaseMouseCapture();
+	}
 	if (bDragging)
 	{
 		bDragging = false;
@@ -1130,6 +1164,7 @@ void SPTMenu::OnMenuHidden()
 	FinishAnims(); // no half-faded page or lit icon when the menu opens again
 	CapturingBinding = -1; // a key capture must not survive closing
 	bDragging = false;
+	bDraggingDev = false;
 }
 
 void SPTMenu::CloseInfoPopup()
@@ -1341,6 +1376,26 @@ TSharedRef<SWidget> SPTMenu::MakeSidePanelSlot(TFunction<bool()> IsOpen, TShared
 		})
 		[
 			Panel
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeDevWindow()
+{
+	// developer only: test tools from UI/SPTMenu_Dev.cpp (without that file there is no window); starts where the side
+	// panels open (on top of them), then stays where it was dragged until the game is closed
+	if (!DevTools) return SNullWidget::NullWidget;
+	return SAssignNew(DevWindow, SBox)
+		.WidthOverride(SidePanelWidth)
+		.MaxDesiredHeight(WindowHeight)
+		.Visibility_Lambda([this]() { return bDevWindowOpen && PTDev::IsDeveloper() ? EVisibility::Visible : EVisibility::Collapsed; })
+		.RenderTransform_Lambda([this]()
+		{
+			if (!bDevPlaced) { bDevPlaced = true; DevOffset = WindowOffset + FVector2D((WindowWidth + SidePanelWidth) * 0.5f + SidePanelGap, 0.f); }
+			return TOptional<FSlateRenderTransform>(FSlateRenderTransform(DevOffset));
+		})
+		[
+			MakeSidePanel(INVTEXT("Dev tools"), INVTEXT("Only for the developer (Steam account, Dev/PTDev.cpp). Opened by a click on the player name. Drag it anywhere."),
+				[this]() { bDevWindowOpen = false; }, DevTools(*this))
 		];
 }
 

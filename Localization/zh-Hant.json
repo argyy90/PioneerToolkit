@@ -289,7 +289,7 @@
  "PioneerToolkit|IrisPowerOut": "呀！停電了！哪裡的保險絲燒斷了。",
  "PioneerToolkit|IrisTestClap": "慶祝（遊戲完成）",
  "PioneerToolkit|IrisTestDoor": "出門後走路",
- "PioneerToolkit|IrisTestInfo": "立即在她的畫面位置播放她的動畫。\n\n在遊戲中她會自己選擇時機（上方的「遊戲中」開關）：大約每半小時一個提示，為里程碑、研究和太空電梯階段而高興，偶爾沿畫面底部散步（有時從一扇門裡出來），長時間遊戲後、午夜之後或你離開時會累得坐下，受到摔落傷害時會絆倒。選單開啟時從不出現，停電（受驚）和遊戲完成（慶祝）除外。\n\n「在畫面上放置」會顯示她所需空間的框：把它拖到她應該站的地方。",
+ "PioneerToolkit|IrisTestInfo": "在遊戲中她會自己選擇時機（上方的「遊戲中」開關）：大約每半小時一個提示，為里程碑、研究和太空電梯階段而高興，偶爾沿畫面底部散步（有時從一扇門裡出來），長時間遊戲後、午夜之後或你離開時會累得坐下，受到摔落傷害時會絆倒。選單開啟時從不出現，停電（受驚）和遊戲完成（慶祝）除外。\n\n「在畫面上放置」會顯示她所需空間的框：把它拖到她應該站的地方。",
  "PioneerToolkit|IrisTestJoy": "高興得跳起來",
  "PioneerToolkit|IrisTestPlace": "在畫面上放置（開 / 關）",
  "PioneerToolkit|IrisTestPlaceReset": "預設位置",
@@ -591,6 +591,5 @@
  "PioneerToolkit|VehiclesInfo": "轉彎（車輛）：自動駕駛的卡車、曳引機與探險車在轉彎時保持速度（沿路線行駛，不會翻車）。\n轉彎（火車）：彎曲軌道上沒有額外摩擦。\n上坡：引擎與空氣 / 滾動阻力同時強化 5 倍：平地最高速度相同，上坡減速只剩五分之一。\n仍會減速：在路口、其他車輛後方以及抵達車站時（停車與停靠所需）。\n自己駕駛：車輛照常，火車套用相同數值。",
  "PioneerToolkit|WeatherInfo": "天氣：會保持到你選擇遊戲預設為止。\n切換：在幾秒內淡入淡出。",
  "PioneerToolkit|Welcome": "歡迎，",
- "PioneerToolkit|IrisTestAnims": "動畫",
  "PioneerToolkit|RoseBarIrisSize": "大小"
 }

@@ -289,7 +289,7 @@
  "PioneerToolkit|IrisPowerOut": "¡Iiih! ¡Se fue la luz! Saltó un fusible en algún sitio.",
  "PioneerToolkit|IrisTestClap": "Celebrar (juego completado)",
  "PioneerToolkit|IrisTestDoor": "Puerta y caminar",
- "PioneerToolkit|IrisTestInfo": "Reproduce sus animaciones al instante, en su lugar de la pantalla.\n\nEn el juego ella elige sus momentos (interruptor \"En el juego\" arriba): un consejo cada media hora más o menos, alegría por hitos, investigaciones y fases del ascensor espacial, de vez en cuando un paseo por la parte inferior de la pantalla (a veces saliendo de una puerta), cansada tras sesiones largas, después de medianoche o cuando no estás, y un tropiezo cuando recibes daño por caída. Nunca con un menú abierto, salvo en un apagón (susto) y al completar el juego (celebración).\n\n\"Colocar en pantalla\" muestra un marco con el espacio que necesita: arrástralo adonde deba estar.",
+ "PioneerToolkit|IrisTestInfo": "En el juego ella elige sus momentos (interruptor \"En el juego\" arriba): un consejo cada media hora más o menos, alegría por hitos, investigaciones y fases del ascensor espacial, de vez en cuando un paseo por la parte inferior de la pantalla (a veces saliendo de una puerta), cansada tras sesiones largas, después de medianoche o cuando no estás, y un tropiezo cuando recibes daño por caída. Nunca con un menú abierto, salvo en un apagón (susto) y al completar el juego (celebración).\n\n\"Colocar en pantalla\" muestra un marco con el espacio que necesita: arrástralo adonde deba estar.",
  "PioneerToolkit|IrisTestJoy": "Saltar de alegría",
  "PioneerToolkit|IrisTestPlace": "Colocar en pantalla (sí / no)",
  "PioneerToolkit|IrisTestPlaceReset": "Lugar por defecto",
@@ -591,6 +591,5 @@
  "PioneerToolkit|VehiclesInfo": "Curvas (vehículos): camiones, tractores y exploradores autónomos mantienen su velocidad en las curvas (siguen la ruta, no vuelcan).\nCurvas (trenes): sin fricción extra en vías curvas.\nCuesta arriba: motor y resistencia del aire / rodadura juntos 5x más fuertes: misma velocidad máxima en llano, cuesta arriba solo una quinta parte del frenado.\nSiguen frenando: en cruces, detrás de otros vehículos y al llegar a una estación (necesario para parar y acoplarse).\nConducción manual: los vehículos van normal, los trenes reciben los mismos valores.",
  "PioneerToolkit|WeatherInfo": "Clima: se mantiene hasta que elijas Predeterminado del juego.\nCambio: transición en pocos segundos.",
  "PioneerToolkit|Welcome": "Bienvenido ",
- "PioneerToolkit|IrisTestAnims": "Animaciones",
  "PioneerToolkit|RoseBarIrisSize": "Tamaño"
 }

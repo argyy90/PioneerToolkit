@@ -289,7 +289,7 @@
  "PioneerToolkit|IrisPowerOut": "Iiih! Elektrik gitti! Bir yerde sigorta attı.",
  "PioneerToolkit|IrisTestClap": "Kutla (oyun bitti)",
  "PioneerToolkit|IrisTestDoor": "Kapı, sonra yürü",
- "PioneerToolkit|IrisTestInfo": "Animasyonlarını hemen, ekrandaki yerinde oynatır.\n\nOyunda anlarını kendisi seçer (yukarıdaki \"Oyunda\" anahtarı): yaklaşık yarım saatte bir ipucu, kilometre taşları, araştırmalar ve uzay asansörü aşamalarında sevinç, arada bir ekranın altında yürüyüş (bazen bir kapıdan çıkarak), uzun oturumlardan sonra, gece yarısından sonra ya da sen yokken yorgun oturma ve düşme hasarı aldığında tökezleme. Bir menü açıkken asla, elektrik kesintisi (korku) ve oyunun bitişi (kutlama) hariç.\n\n\"Ekrana yerleştir\" ihtiyaç duyduğu alan için bir çerçeve gösterir: onu durması gereken yere sürükle.",
+ "PioneerToolkit|IrisTestInfo": "Oyunda anlarını kendisi seçer (yukarıdaki \"Oyunda\" anahtarı): yaklaşık yarım saatte bir ipucu, kilometre taşları, araştırmalar ve uzay asansörü aşamalarında sevinç, arada bir ekranın altında yürüyüş (bazen bir kapıdan çıkarak), uzun oturumlardan sonra, gece yarısından sonra ya da sen yokken yorgun oturma ve düşme hasarı aldığında tökezleme. Bir menü açıkken asla, elektrik kesintisi (korku) ve oyunun bitişi (kutlama) hariç.\n\n\"Ekrana yerleştir\" ihtiyaç duyduğu alan için bir çerçeve gösterir: onu durması gereken yere sürükle.",
  "PioneerToolkit|IrisTestJoy": "Sevinçten zıpla",
  "PioneerToolkit|IrisTestPlace": "Ekrana yerleştir (açık / kapalı)",
  "PioneerToolkit|IrisTestPlaceReset": "Varsayılan yer",
@@ -591,6 +591,5 @@
  "PioneerToolkit|VehiclesInfo": "Virajlar (araçlar): otonom kamyonlar, traktörler ve kaşifler virajlarda hızlarını korur (rotayı izlerler, devrilmezler).\nVirajlar (trenler): virajlı raylarda ek sürtünme yok.\nYokuş: motor ve hava / yuvarlanma direnci birlikte 5 kat güçlü: düzlükte aynı en yüksek hız, yokuşta yavaşlamanın sadece beşte biri.\nHâlâ yavaşlarlar: kavşaklarda, diğer araçların arkasında ve bir istasyona varırken (durmak ve yanaşmak için gerekli).\nKendin sürersen: araçlar normal gider, trenler aynı değerleri alır.",
  "PioneerToolkit|WeatherInfo": "Hava: Oyun varsayılanını seçene kadar korunur.\nDeğişim: birkaç saniye içinde geçiş yapar.",
  "PioneerToolkit|Welcome": "Hoş geldin, ",
- "PioneerToolkit|IrisTestAnims": "Animasyonlar",
  "PioneerToolkit|RoseBarIrisSize": "Boyut"
 }
