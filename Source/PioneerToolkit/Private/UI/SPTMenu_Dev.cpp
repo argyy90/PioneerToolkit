@@ -1,5 +1,6 @@
 // Developer / test tools in the menu: only for the mod author (PTDev::IsDeveloper, see Dev/PTDev.h).
-// Part of SPTMenu. Put every test button here, not in the normal pages, so it is all gated in one place.
+// Put every test button here, not in the normal pages, so it is all gated in one place.
+// This file can be deleted before a release: it registers itself (SPTMenu::IrisDevButtons), nothing else calls into it.
 #include "UI/SPTMenuInternal.h"
 #include "UI/SPTIrisBuddy.h"
 #include "Dev/PTDev.h"
@@ -9,8 +10,22 @@
 using namespace PTStyle;
 using namespace PTMenuUtil;
 
-TSharedRef<SWidget> SPTMenu::MakeIrisDevButtons()
+struct FPTMenuDev
 {
+	static TSharedRef<SWidget> IrisButtons(SPTMenu& Menu);
+};
+
+namespace
+{
+	struct FRegisterDevTools
+	{
+		FRegisterDevTools() { SPTMenu::IrisDevButtons = &FPTMenuDev::IrisButtons; }
+	} GRegisterDevTools;
+}
+
+TSharedRef<SWidget> FPTMenuDev::IrisButtons(SPTMenu& Menu)
+{
+	SPTMenu* M = &Menu;
 	// plays Iris' animations right away (to try them out); in the game she picks her moments herself
 	TSharedRef<SVerticalBox> List = SNew(SVerticalBox)
 		.Visibility_Lambda([]() { return PTDev::IsDeveloper() ? EVisibility::Visible : EVisibility::Collapsed; });
@@ -18,26 +33,26 @@ TSharedRef<SWidget> SPTMenu::MakeIrisDevButtons()
 	[
 		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("IrisTestAnims", "Animations"))
 	];
-	auto Add = [this, &List](const FText& Label, TFunction<void(APTSubsystem*, SPTIrisBuddy*)> Play)
+	auto Add = [M, &List](const FText& Label, TFunction<void(APTSubsystem*, SPTIrisBuddy*)> Play)
 	{
 		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
 		[
 			SNew(SBox).HeightOverride(28.f)
 			[
-				MakeButton(Label, [this, Play]()
+				M->MakeButton(Label, [M, Play]()
 				{
 					if (!PTDev::IsDeveloper()) return;
-					APTSubsystem* S = Sub();
+					APTSubsystem* S = M->Sub();
 					SPTIrisBuddy* B = S ? S->GetIrisBuddy() : nullptr;
 					if (S && B) Play(S, B);
 				})
 			]
 		];
 	};
-	Add(LOCTEXT("IrisTestWave", "Wave"), [this](APTSubsystem*, SPTIrisBuddy* B)
+	Add(LOCTEXT("IrisTestWave", "Wave"), [M](APTSubsystem*, SPTIrisBuddy* B)
 	{
 		// next to the window when she stands there, otherwise in the game
-		if (Iris.IsValid() && Iris->IsShown()) Iris->Wave();
+		if (M->Iris.IsValid() && M->Iris->IsShown()) M->Iris->Wave();
 		else B->PlayWave(LOCTEXT("IrisHello", "Hello, pioneer!"));
 	});
 	Add(LOCTEXT("IrisTestTalk", "Talk (tip)"), [](APTSubsystem* S, SPTIrisBuddy* B) { B->PlayTalk(S->NextIrisTip()); });

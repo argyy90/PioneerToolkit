@@ -697,6 +697,9 @@ TSharedRef<SWidget> SPTMenu::MakeResourceFilterPanel()
 		]);
 }
 
+// the test buttons register themselves from UI/SPTMenu_Dev.cpp; without that file the panel just has no test buttons
+TSharedRef<SWidget> (*SPTMenu::IrisDevButtons)(SPTMenu& Menu) = nullptr;
+
 TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
 {
 	// easter egg reward: Iris settings and where she stands in the game (the animation test buttons: SPTMenu_Dev.cpp)
@@ -724,11 +727,11 @@ TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
 	Add(LOCTEXT("IrisTestPlaceReset", "Default place"), [](APTSubsystem* S, SPTIrisBuddy*) { S->ResetIrisSpot(); });
 	List->AddSlot().AutoHeight().Padding(0.f, Spacing::Section - Spacing::Block, 0.f, 0.f)
 	[
-		MakeIrisDevButtons()
+		IrisDevButtons ? IrisDevButtons(*this) : SNullWidget::NullWidget
 	];
 
 	FText Info = LOCTEXT("IrisTestInfo", "Plays her animations right away, at her place on the screen.\n\nIn the game she picks her moments herself (switch \"In game\" above): a tip about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen now and then (sometimes out of a door), tired after long sessions, after midnight or while you are away, and a trip when you take fall damage. Never while a menu is open, except for a power outage (fright) and the completed game (celebration).\n\n\"Place on screen\" shows a frame for the room she needs: drag it where she should stand.");
-	if (!PTDev::IsDeveloper())
+	if (!IrisDevButtons || !PTDev::IsDeveloper())
 	{
 		// the first paragraph is about the test buttons
 		const FString Full = Info.ToString();

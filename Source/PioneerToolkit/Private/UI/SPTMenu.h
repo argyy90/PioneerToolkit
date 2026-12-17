@@ -20,6 +20,8 @@ struct FPTSavedSorting;
 class SPTMenu : public SCompoundWidget
 {
 public:
+	/** set by UI/SPTMenu_Dev.cpp when it is built in (null without it): Iris animation test buttons */
+	static TSharedRef<SWidget> (*IrisDevButtons)(SPTMenu& Menu);
 	SLATE_BEGIN_ARGS(SPTMenu) {}
 		SLATE_ARGUMENT(APTSubsystem*, Subsystem)
 	SLATE_END_ARGS()
@@ -219,8 +221,8 @@ private:
 	bool bInfListPanelOpen = false;
 	/** easter egg: test buttons for Iris' animations (button in the rose bar) */
 	TSharedRef<SWidget> MakeIrisTestPanel();
-	// developer / test tools (SPTMenu_Dev.cpp, only for the mod author)
-	TSharedRef<SWidget> MakeIrisDevButtons();
+	// developer / test tools: UI/SPTMenu_Dev.cpp registers them itself, so that file can be left out of a release
+	friend struct FPTMenuDev;
 	bool bIrisTestPanelOpen = false;
 	TSharedPtr<class SVerticalBox> InfList;
 	/** machine type dropdown above the list (All + every type that has jobs) and the stop button of the chosen type.
