@@ -36,8 +36,8 @@ namespace
 {
 	constexpr float BoxWidth = 300.f;
 	constexpr double SampleEvery = 0.5;
-	constexpr double SampleSpan = 60.0;  // the change per minute is measured over the last minute at most
-	constexpr double MinMeasure = 8.0;   // shown after this many seconds with the window open
+	constexpr double SampleSpan = 120.0; // the change per minute is measured over the last two minutes at most
+	constexpr double MinMeasure = 30.0;  // vehicles and trains move whole stacks at once: shorter spans jump wildly
 	constexpr int32 MaxTrainLines = 10;
 
 	FText Number(double Value, int32 MaxDecimals = 0)
@@ -203,6 +203,19 @@ void SPTStationInfo::AddStorageLines(TArray<FText>& Lines, UFGInventoryComponent
 	if (Samples.Num() == 0 || Now - Samples.Last().Time >= SampleEvery - 0.05) Samples.Add({ Now, Amount });
 	while (Samples.Num() > 2 && Now - Samples[0].Time > SampleSpan) Samples.RemoveAt(0, 1, EAllowShrinking::No);
 
+	// fill / trash on this inventory (toolkit buttons): the content is held by the toolkit, a change means nothing
+	if (const APTSubsystem* S = Subsystem.Get())
+	{
+		EPTInfMode Mode = S->GetInfMode(Inventory, -1);
+		for (int32 i = 0; Mode == EPTInfMode::None && i < Size; ++i) Mode = S->GetInfMode(Inventory, i);
+		if (Mode != EPTInfMode::None)
+		{
+			Lines.Add(Mode == EPTInfMode::Fill ? LOCTEXT("SI_KeptFull", "Kept full by Fill (toolkit)") : LOCTEXT("SI_KeptEmpty", "Emptied by Trash (toolkit)"));
+			Samples.Reset();
+			return;
+		}
+	}
+
 	if (Capacity > 0.0)
 	{
 		const FText Unit = bFluid ? LOCTEXT("SI_UnitM3", "m³") : FText::GetEmpty();
@@ -213,7 +226,7 @@ void SPTStationInfo::AddStorageLines(TArray<FText>& Lines, UFGInventoryComponent
 	const double Span = Samples.Num() >= 2 ? Samples.Last().Time - Samples[0].Time : 0.0;
 	if (Span < MinMeasure)
 	{
-		Lines.Add(LOCTEXT("SI_Measuring", "Change: measuring..."));
+		Lines.Add(FText::Format(LOCTEXT("SI_MeasuringLeft", "Change: measuring ({0})..."), Duration(MinMeasure - Span)));
 		return;
 	}
 	const double PerMinute = (Samples.Last().Amount - Samples[0].Amount) / Span * 60.0;
@@ -252,18 +265,15 @@ void SPTStationInfo::AddTruckLines(TArray<FText>& Lines)
 	if (!Station) return;
 	AddStorageLines(Lines, Station->GetInventory());
 
-	const float ItemsPerSecond = Station->GetItemTransferRate();
-	if (ItemsPerSecond > KINDA_SMALL_NUMBER)
+	// items per minute and fuel per minute: the game's window shows them itself
+	if (UFGInventoryComponent* Fuel = Station->GetFuelInventory())
 	{
-		Lines.Add(FText::Format(LOCTEXT("SI_TruckRate", "Vehicles moved: about {0} items / min"), Number(ItemsPerSecond * 60.0, 1)));
-	}
-	else
-	{
-		Lines.Add(LOCTEXT("SI_TruckNoRate", "No vehicle has used this station yet"));
-	}
-
-	if (const UFGInventoryComponent* Fuel = Station->GetFuelInventory())
-	{
+		const APTSubsystem* S = Subsystem.Get();
+		if (S && (S->GetInfMode(Fuel, 0) == EPTInfMode::Fill || S->GetInfMode(Fuel, -1) == EPTInfMode::Fill))
+		{
+			Lines.Add(LOCTEXT("SI_FuelUnlimited", "Fuel: unlimited (Fill)"));
+			return;
+		}
 		int32 FuelItems = 0;
 		TArray<FInventoryStack> Stacks;
 		Fuel->GetInventoryStacks(Stacks);
@@ -271,12 +281,11 @@ void SPTStationInfo::AddTruckLines(TArray<FText>& Lines)
 		const float FuelPerSecond = Station->GetVehicleFuelConsumptionRate();
 		if (FuelPerSecond > KINDA_SMALL_NUMBER)
 		{
-			Lines.Add(FText::Format(LOCTEXT("SI_FuelLasts", "Fuel: {0}, lasts about {1} (vehicles use {2} / min)"),
-				Number(FuelItems), Duration(FuelItems / FuelPerSecond), Number(FuelPerSecond * 60.0, 1)));
+			Lines.Add(FText::Format(LOCTEXT("SI_FuelLastsShort", "Fuel lasts about {0}"), Duration(FuelItems / FuelPerSecond)));
 		}
 		else
 		{
-			Lines.Add(FText::Format(LOCTEXT("SI_FuelNoUse", "Fuel: {0} (no fuel use known yet)"), Number(FuelItems)));
+			Lines.Add(LOCTEXT("SI_FuelNoUseShort", "Fuel lasts: no fuel use known yet"));
 		}
 	}
 }
@@ -356,12 +365,12 @@ void SPTStationInfo::Place(const FGeometry& AllottedGeometry)
 	const FVector2D Screen = AllottedGeometry.GetLocalSize();
 	const float Height = Box->GetDesiredSize().Y;
 
-	// above the window, at its right edge; no room: below it; else right of it
-	FVector2D Want(Pos.X + Size.X - BoxWidth, Pos.Y - Height - 8.f);
-	if (Want.Y < 4.f)
+	// right of the window, at its top; no room: left of it; else below it (the top of the screen holds the time bar)
+	FVector2D Want(Pos.X + Size.X + 10.f, Pos.Y);
+	if (Want.X + BoxWidth > Screen.X - 4.f)
 	{
-		Want.Y = Pos.Y + Size.Y + 8.f;
-		if (Want.Y + Height > Screen.Y - 4.f) Want = FVector2D(Pos.X + Size.X + 10.f, Pos.Y);
+		Want.X = Pos.X - BoxWidth - 10.f;
+		if (Want.X < 4.f) Want = FVector2D(Pos.X + Size.X - BoxWidth, Pos.Y + Size.Y + 8.f);
 	}
 	Want.X = FMath::Clamp(Want.X, 4.0, FMath::Max(4.0, Screen.X - BoxWidth - 4.0));
 	Want.Y = FMath::Clamp(Want.Y, 4.0, FMath::Max(4.0, Screen.Y - Height - 4.0));

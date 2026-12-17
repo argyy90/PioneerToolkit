@@ -11,7 +11,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Station info (Display → On screen): a box above freight platform, truck station and train station windows. Freight platform and truck station: fill level, change per minute, full or empty in. Truck station: items per minute and how long the fuel lasts. Train station: the trains with this stop and their status
+- Station info (Display → On screen): a box above freight platform, truck station and train station windows. Freight platform and truck station: fill level, change per minute, full or empty in. Truck station: how long the fuel lasts. Train station: the trains with this stop and their status
 
 ## 1.1.6 – live (2026-12-17)
 
