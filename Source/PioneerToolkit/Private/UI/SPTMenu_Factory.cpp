@@ -121,6 +121,12 @@ TSharedRef<SWidget> SPTMenu::MakeVehSpeedPanel(int32 Kind)
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
 		[
+			MakeLegend({
+				{ LOCTEXT("VehSpeedVehicles", "Tractor, truck, explorer"), bCurves ? LOCTEXT("TipVehCurves", "Self-driving vehicles do not slow down in curves") : LOCTEXT("TipVehSlopes", "Self-driving vehicles barely slow down uphill") },
+				{ LOCTEXT("VehTrains", "Trains"), bCurves ? LOCTEXT("TipTrainCurves", "No extra friction on curved track") : LOCTEXT("TipTrainSlopes", "Trains barely slow down uphill") } })
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
 			MakeNote(LOCTEXT("VehSpeedPanelNote", "Both unchecked: the switch turns off. Turning it on again checks both."))
 		]);
 }
@@ -467,20 +473,47 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("SinkEverything", "Sink everything (AWESOME Sink)"), PT_SUB_CALL(S->GetSinkEverything(), false), PT_SUB_SET(SetSinkEverything), LOCTEXT("TipSetSinkEverything", "The AWESOME Sink takes every item"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("SinkEverythingInfo", "Sink everything: the AWESOME Sink also takes power shards, somersloops, hard drives, power slugs, creature parts and so on."))]);
 
-	// "All nodes: Pure" etc.: the label follows the purity picked in the side panel (set by state visuals, no binding)
-	TSharedPtr<STextBlock> AllNodesLabel;
+	// "All nodes: Pure" etc.: the purity word follows the side panel's pick, in the colors of the Node Upgrade window
+	// (impure red, normal yellow, pure green); text and color are set by state visuals, no binding
+	TFunction<bool()> AllNodesOn = PT_SUB_CALL(S->GetAllNodesPurity() >= 0, false);
+	TFunction<void(bool)> SetAllNodes = [this](bool b) { if (APTSubsystem* S = Sub()) S->SetAllNodesPurity(b ? S->GetNodePurityChoice() : S->GetAllNodesPurity(), b); };
+	const FText AllNodesTip = LOCTEXT("TipAllNodesPurity", "Every resource node gets the purity chosen under Purity");
+	TSharedPtr<STextBlock> PurityWord;
+	TSharedRef<SWidget> AllNodesRow = SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			MakeToggle(LOCTEXT("AllNodesPrefix", "All nodes:"), AllNodesOn, SetAllNodes, AllNodesTip)
+		]
+		// the word belongs to the switch: clicking it switches too
+		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.ContentPadding(FMargin(4.f, 4.f, 0.f, 4.f))
+			.ToolTipText(AllNodesTip)
+			.OnClicked_Lambda([this, AllNodesOn, SetAllNodes]()
+			{
+				SetAllNodes(!AllNodesOn());
+				RefreshStateVisuals();
+				return FReply::Handled();
+			})
+			[
+				SAssignNew(PurityWord, STextBlock).Font(Font(FontSize::Body, true))
+			]
+		];
 	const FText PurityNames[3] = { LOCTEXT("PurityImpure", "Impure"), LOCTEXT("PurityNormal", "Normal"), LOCTEXT("PurityPure", "Pure") };
-	auto AllNodesText = [PurityNames](int32 Purity) { return FText::Format(LOCTEXT("AllNodesPurityLabel", "All nodes: {0}"), PurityNames[FMath::Clamp(Purity, 0, 2)]); };
-	TSharedRef<SWidget> AllNodesToggle = MakeToggle(AllNodesText(2),
-		PT_SUB_CALL(S->GetAllNodesPurity() >= 0, false),
-		[this](bool b) { if (APTSubsystem* S = Sub()) S->SetAllNodesPurity(b ? S->GetNodePurityChoice() : S->GetAllNodesPurity(), b); },
-		LOCTEXT("TipAllNodesPurity", "Every resource node gets the purity chosen under Purity"), &AllNodesLabel);
+	const FLinearColor PurityColors[3] = { Danger, Hex(245, 190, 65), Good };
 	for (int32 Purity = 0; Purity < 3; ++Purity)
 	{
-		TWeakPtr<STextBlock> WeakLabel = AllNodesLabel;
-		const FText Label = AllNodesText(Purity);
+		TWeakPtr<STextBlock> WeakWord = PurityWord;
+		const FText Name = PurityNames[Purity];
+		const FLinearColor Color = PurityColors[Purity];
 		AddStateVisual([this, Purity]() { const APTSubsystem* S = Sub(); return S ? S->GetNodePurityChoice() == Purity : Purity == 2; },
-			[WeakLabel, Label](bool bOn, const FLinearColor&) { if (bOn) if (TSharedPtr<STextBlock> T = WeakLabel.Pin()) T->SetText(Label); });
+			[WeakWord, Name, Color](bool bOn, const FLinearColor&)
+			{
+				if (!bOn) return;
+				if (TSharedPtr<STextBlock> T = WeakWord.Pin()) { T->SetText(Name); T->SetColorAndOpacity(FSlateColor(Color)); }
+			});
 	}
 
 	TSharedRef<SWidget> Nodes = MakeGroup(LOCTEXT("GrpNodes", "Resource nodes"),
@@ -488,7 +521,7 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[AllNodesToggle]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[AllNodesRow]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[MakePanelButton(LOCTEXT("NodePurityBtn", "Purity"), LOCTEXT("TipNodePurityBtn", "Choose impure, normal or pure"), &bNodePurityPanelOpen)]
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NodeUpgradeToggle", "Node Upgrade"), PT_SUB_CALL(S->GetNodeUpgradeEnabled(), true), PT_SUB_SET(SetNodeUpgradeEnabled), LOCTEXT("TipSetNodeUpgradeEnabled", "Upgrade node purity with the Node Upgrade key"))]

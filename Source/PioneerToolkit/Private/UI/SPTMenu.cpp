@@ -1207,6 +1207,27 @@ FVector2D SPTMenu::GetInfoPopupPosition() const
 	return Pos;
 }
 
+TSharedRef<SWidget> SPTMenu::MakeLegend(std::initializer_list<TPair<FText, FText>> Entries)
+{
+	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	for (const TPair<FText, FText>& Entry : Entries)
+	{
+		Box->AddSlot().AutoHeight().Padding(0.f, 3.f)
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(STextBlock).Text(Entry.Key).Font(Font(FontSize::Small, true)).ColorAndOpacity(FSlateColor(TextNormal)).AutoWrapText(true)
+			]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(STextBlock).Text(Entry.Value).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+			]
+		];
+	}
+	return Box;
+}
+
 TSharedRef<SWidget> SPTMenu::MakeNote(const FText& Text)
 {
 	// always visible small text (lists, command overview)

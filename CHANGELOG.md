@@ -20,7 +20,8 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Smoother menu: the page fades and slides in softly when you switch tabs, sidebar icons light up and grow a little when the mouse is over them, and the selected tab blends in (short animations, nothing runs while the menu is still)
 - Cleaner menu look: the same colors, spacing and text sizes everywhere, all side panels share one frame, and the close buttons (X) light up when the mouse is over them
 - Vehicles card is shorter: "Full speed in curves" and "Full speed uphill" are one row each, the Types button next to them picks vehicles and / or trains (both by default; unchecking both turns the row off, turning it on again checks both)
-- Resource nodes: one "All nodes" switch instead of three; the Purity button next to it picks impure, normal or pure, and the switch always shows the chosen one (e.g. "All nodes: Pure")
+- Resource nodes: one "All nodes" switch instead of three; the Purity button next to it picks impure, normal or pure, and the switch always shows the chosen one in its color (e.g. "All nodes: Pure" in green, like in the Node Upgrade window)
+- Side panels with check boxes (unlimited length, time bar, vehicles): the tiny text under each name is gone, the explanations are listed readable below the list (and shown as tooltip)
 - Unlimited length panel: belts, pipes, lifts, power wires, vehicle paths and railways show the game's icons, like the other lists
 - Search fields (items, research) have a small X on the left that clears the search with one click
 - Settings: the Info box is gone (the version is shown at the top left of the menu, fly speeds are edited in the game)

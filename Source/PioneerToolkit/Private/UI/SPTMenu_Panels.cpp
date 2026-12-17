@@ -432,6 +432,7 @@ TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& 
 	TSharedRef<SWidget> Row = SNew(SButton)
 		.ButtonStyle(&FlatButton())
 		.ContentPadding(0.f)
+		.ToolTipText(Desc.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Desc))
 		.OnClicked_Lambda([this, Toggle]()
 		{
 			Toggle();
@@ -462,15 +463,8 @@ TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& 
 				]
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						FitText(SAssignNew(NameText, STextBlock).Text(Name).Font(Font(FontSize::Body)), HAlign_Left)
-					]
-					+ SVerticalBox::Slot().AutoHeight()
-					[
-						FitText(SNew(STextBlock).Text(Desc).Font(Font(FontSize::Tiny)).ColorAndOpacity(FSlateColor(TextDim)), HAlign_Left)
-					]
+					// the description is the tooltip (too small to read under the name); panels list it below with MakeLegend
+					FitText(SAssignNew(NameText, STextBlock).Text(Name).Font(Font(FontSize::Body)), HAlign_Left)
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
 				[
@@ -534,6 +528,13 @@ TSharedRef<SWidget> SPTMenu::MakeLengthPanel()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(5, LOCTEXT("LengthRails", "Railways"), LOCTEXT("LengthRailsDesc", "Built as normal track pieces"), { TEXT("Desc_RailroadTrack_C") })]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
 		[
+			MakeLegend({
+				{ LOCTEXT("LengthWires", "Power wires"), LOCTEXT("LengthWiresDesc", "Between poles and power towers") },
+				{ LOCTEXT("LengthPaths", "Vehicle paths"), LOCTEXT("LengthPathsDesc", "Paths for tractors, trucks and explorers") },
+				{ LOCTEXT("LengthRails", "Railways"), LOCTEXT("LengthRailsDesc", "Built as normal track pieces") } })
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
 			MakeNote(LOCTEXT("LengthNote", "At least one always stays checked, so \"Unlimited length\" always does something."))
 		]);
 }
@@ -553,6 +554,13 @@ TSharedRef<SWidget> SPTMenu::MakeTimeBarPanel()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
 		[
 			MakeTimeBarPartRow(2, LOCTEXT("TimeBarLocal", "Local time"), LOCTEXT("TimeBarLocalDesc", "Clock of your PC"))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			MakeLegend({
+				{ LOCTEXT("TimeBarSession", "Session"), LOCTEXT("TimeBarSessionDesc", "Time since the game was started") },
+				{ LOCTEXT("TimeBarIngame", "In-game time"), LOCTEXT("TimeBarIngameDesc", "Time of day in your world") },
+				{ LOCTEXT("TimeBarLocal", "Local time"), LOCTEXT("TimeBarLocalDesc", "Clock of your PC") } })
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
 		[

@@ -72,6 +72,8 @@ private:
 	TSharedRef<SWidget> MakeGroup(const FText& Title, TSharedRef<SWidget> Content, TSharedPtr<SWidget> HeaderExtra = nullptr);
 	/** always visible small text; MakeInfo texts go behind the card's "i" button */
 	TSharedRef<SWidget> MakeNote(const FText& Text);
+	/** name + explanation pairs under the rows of a side panel (name normal, explanation dim below it) */
+	TSharedRef<SWidget> MakeLegend(std::initializer_list<TPair<FText, FText>> Entries);
 	TSharedRef<SWidget> MakeHeaderButton(const FText& Label, const FLinearColor& Color, TFunction<bool()> IsActive, TFunction<void()> OnClick, const FText& Tooltip);
 	/** help texts made since the last card, claimed by the next MakeGroup */
 	TArray<FText> PendingInfoTexts;
