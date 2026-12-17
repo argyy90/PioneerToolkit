@@ -11,7 +11,7 @@
 namespace
 {
 	// Steam friend codes (the 32-bit account id, Steam > Friends > Add a friend) of the developers
-	constexpr uint32 DeveloperAccounts[] = { 0u };
+	constexpr uint32 DeveloperAccounts[] = { 1842488587u }; // argyy90
 
 	/** account id of the Steam user that is signed in right now, 0 when Steam does not run (or not Windows) */
 	uint32 ReadSteamAccount()
