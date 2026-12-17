@@ -21,7 +21,6 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **Improvements**
 
-- Photo mode: the toolkit's overlays hide by themselves and come back afterwards
 - Smoother menu: soft page fade when switching tabs, sidebar icons light up on hover
 - Cleaner menu look: the same colors, spacing and text sizes everywhere, one frame for all side panels
 - Vehicles: one row each for "Full speed in curves" and "uphill", a Types button picks vehicles and / or trains
@@ -30,7 +29,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - MAM: "Unlock research tree" button in locked research trees
 - Search fields (items, research): X clears the search
 - Settings: Info box removed
-- Help popups ("i") for the new features, Items, Saved locations and the Menu card
+- Help popups ("i") for Items, Saved locations and the Menu card
 
 **Bug fixes**
 
