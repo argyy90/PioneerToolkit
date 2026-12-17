@@ -203,10 +203,12 @@ private:
 	TSharedRef<SWidget> MakeTimeBarPanel();
 	TSharedRef<SWidget> MakeTimeBarPartRow(int32 Part, const FText& Name, const FText& Desc);
 	/** check box row of the side panels where the last checked one can not be unchecked (time bar, unlimited length) */
-	TSharedRef<SWidget> MakeLockedCheckRow(const FText& Name, const FText& Desc, TFunction<bool()> IsOn, TFunction<bool()> IsLast, TFunction<void()> Toggle);
+	/** IconClasses: item descriptor class names (first one the game has loaded wins), the game's icon is shown before the name */
+	TSharedRef<SWidget> MakeLockedCheckRow(const FText& Name, const FText& Desc, TFunction<bool()> IsOn, TFunction<bool()> IsLast, TFunction<void()> Toggle,
+		const TArray<FString>& IconClasses = TArray<FString>());
 	/** unlimited length (Factory page): belts, pipes, lifts, power wires, vehicle paths one by one, at least one stays on */
 	TSharedRef<SWidget> MakeLengthPanel();
-	TSharedRef<SWidget> MakeLengthTypeRow(int32 Type, const FText& Name, const FText& Desc);
+	TSharedRef<SWidget> MakeLengthTypeRow(int32 Type, const FText& Name, const FText& Desc, const TArray<FString>& IconClasses);
 	bool bLengthPanelOpen = false;
 	/** fill / trash list (Factory page), display only. Rows are built when the panel opens and when the subsystem's list
 	    changes (revision, checked in OnSlatePreTick only while it is open), never per frame. */

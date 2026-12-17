@@ -7,6 +7,21 @@
 using namespace PTStyle;
 using namespace PTMenuUtil;
 
+namespace
+{
+	// small game icon of the first of these item descriptor classes that is loaded (nullptr while none is)
+	UTexture2D* FindDescriptorIcon(const TArray<FString>& ClassNames)
+	{
+		for (const FString& Name : ClassNames)
+		{
+			UClass* Class = FindFirstObject<UClass>(*Name, EFindFirstObjectOptions::None);
+			if (!Class || !Class->IsChildOf(UFGItemDescriptor::StaticClass())) continue;
+			if (UTexture2D* Icon = UFGItemDescriptor::GetSmallIcon(TSubclassOf<UFGItemDescriptor>(Class))) return Icon;
+		}
+		return nullptr;
+	}
+}
+
 void SPTMenu::RebuildResourceFilter()
 {
 	APTSubsystem* S = Sub();
@@ -382,8 +397,33 @@ TSharedRef<SWidget> SPTMenu::MakeCollectibleFilterPanel()
 		]);
 }
 
-TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& Desc, TFunction<bool()> IsOn, TFunction<bool()> IsLast, TFunction<void()> Toggle)
+TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& Desc, TFunction<bool()> IsOn, TFunction<bool()> IsLast, TFunction<void()> Toggle,
+	const TArray<FString>& IconClasses)
 {
+	// game icon (like the resource and collectible filters). The menu is built while loading, before the game may have
+	// loaded the building: the icon is looked up when the row is drawn, once a second until it is found, then kept.
+	TSharedPtr<SImage> IconImage;
+	TSharedRef<SWidget> IconSlot = SNullWidget::NullWidget;
+	if (IconClasses.Num() > 0)
+	{
+		TSharedRef<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+		Brush->ImageSize = FVector2D(26.f, 26.f);
+		TSharedRef<double> NextTry = MakeShared<double>(0.0);
+		IconSlot = SNew(SBox).WidthOverride(26.f).HeightOverride(26.f)
+			[
+				SAssignNew(IconImage, SImage)
+				.Image_Lambda([Brush, NextTry, IconClasses]() -> const FSlateBrush*
+				{
+					if (!Brush->GetResourceObject() && FPlatformTime::Seconds() >= *NextTry)
+					{
+						*NextTry = FPlatformTime::Seconds() + 1.0;
+						if (UTexture2D* Icon = FindDescriptorIcon(IconClasses)) Brush->SetResourceObject(Icon);
+					}
+					return Brush->GetResourceObject() ? &Brush.Get() : nullptr;
+				})
+			];
+	}
+
 	// check box row like the collectible filter; colors only change through RefreshStateVisuals.
 	// IsLast: the only one still checked, it can not be unchecked (Toggle refuses it) and shows "last one"
 	TSharedPtr<SBorder> Box;
@@ -415,6 +455,10 @@ TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& 
 						]
 					]
 				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, IconImage.IsValid() ? 8.f : 0.f, 0.f)
+				[
+					IconSlot
+				]
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
 					SNew(SVerticalBox)
@@ -441,11 +485,14 @@ TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& 
 	TWeakPtr<SBorder> WeakBox = Box;
 	TWeakPtr<STextBlock> WeakName = NameText;
 	TWeakPtr<STextBlock> WeakLocked = LockedText;
+	TWeakPtr<SImage> WeakIcon = IconImage;
 	AddStateVisual(MoveTemp(IsOn),
-		[WeakBox, WeakName](bool bOn, const FLinearColor& Accent)
+		[WeakBox, WeakName, WeakIcon](bool bOn, const FLinearColor& Accent)
 		{
 			if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
 			if (TSharedPtr<STextBlock> T = WeakName.Pin()) T->SetColorAndOpacity(FSlateColor(bOn ? TextTitle : TextDim));
+			// unchecked: icon faded like in the other filter lists
+			if (TSharedPtr<SImage> I = WeakIcon.Pin()) I->SetColorAndOpacity(FSlateColor(FLinearColor(1.f, 1.f, 1.f, bOn ? 1.f : 0.35f)));
 		});
 	// "last one": this is the only value left, it can not be unchecked (Hidden keeps the row layout as it is)
 	AddStateVisual(MoveTemp(IsLast),
@@ -465,24 +512,25 @@ TSharedRef<SWidget> SPTMenu::MakeTimeBarPartRow(int32 Part, const FText& Name, c
 		[this, Part]() { if (APTSubsystem* Sx = Sub()) Sx->SetTimeBarPartShown(Part, !Sx->IsTimeBarPartShown(Part)); });
 }
 
-TSharedRef<SWidget> SPTMenu::MakeLengthTypeRow(int32 Type, const FText& Name, const FText& Desc)
+TSharedRef<SWidget> SPTMenu::MakeLengthTypeRow(int32 Type, const FText& Name, const FText& Desc, const TArray<FString>& IconClasses)
 {
 	return MakeLockedCheckRow(Name, Desc,
 		[this, Type]() { const APTSubsystem* Sx = Sub(); return !Sx || Sx->IsLengthTypeShown(Type); },
 		[this, Type]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsLengthTypeShown(Type) && Sx->GetLengthTypeCount() <= 1; },
-		[this, Type]() { if (APTSubsystem* Sx = Sub()) Sx->SetLengthTypeShown(Type, !Sx->IsLengthTypeShown(Type)); });
+		[this, Type]() { if (APTSubsystem* Sx = Sub()) Sx->SetLengthTypeShown(Type, !Sx->IsLengthTypeShown(Type)); },
+		IconClasses);
 }
 
 TSharedRef<SWidget> SPTMenu::MakeLengthPanel()
 {
 	return MakeSidePanel(LOCTEXT("LengthPanelTitle", "Unlimited length"), LOCTEXT("LengthPanelInfo", "Checked: these get no length limit while \"Unlimited length\" is on. Unchecked ones keep the normal limit of the game.\nAt least one always stays checked."), [this]() { bLengthPanelOpen = false; },
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(0, LOCTEXT("LengthBelts", "Belts"), LOCTEXT("LengthBeltsDesc", "All conveyor belts"))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(1, LOCTEXT("LengthPipes", "Pipes"), LOCTEXT("LengthPipesDesc", "All pipelines"))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(2, LOCTEXT("LengthLifts", "Conveyor lifts"), LOCTEXT("LengthLiftsDesc", "All conveyor lifts"))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(3, LOCTEXT("LengthWires", "Power wires"), LOCTEXT("LengthWiresDesc", "Between poles and power towers"))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(4, LOCTEXT("LengthPaths", "Vehicle paths"), LOCTEXT("LengthPathsDesc", "Paths for tractors, trucks and explorers"))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(5, LOCTEXT("LengthRails", "Railways"), LOCTEXT("LengthRailsDesc", "Built as normal track pieces"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(0, LOCTEXT("LengthBelts", "Belts"), LOCTEXT("LengthBeltsDesc", "All conveyor belts"), { TEXT("Desc_ConveyorBeltMk1_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(1, LOCTEXT("LengthPipes", "Pipes"), LOCTEXT("LengthPipesDesc", "All pipelines"), { TEXT("Desc_Pipeline_C"), TEXT("Desc_PipelineMK2_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(2, LOCTEXT("LengthLifts", "Conveyor lifts"), LOCTEXT("LengthLiftsDesc", "All conveyor lifts"), { TEXT("Desc_ConveyorLiftMk1_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(3, LOCTEXT("LengthWires", "Power wires"), LOCTEXT("LengthWiresDesc", "Between poles and power towers"), { TEXT("Desc_PowerLine_C"), TEXT("Desc_Wire_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(4, LOCTEXT("LengthPaths", "Vehicle paths"), LOCTEXT("LengthPathsDesc", "Paths for tractors, trucks and explorers"), { TEXT("Desc_Truck_C"), TEXT("Desc_Tractor_C"), TEXT("Desc_Explorer_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(5, LOCTEXT("LengthRails", "Railways"), LOCTEXT("LengthRailsDesc", "Built as normal track pieces"), { TEXT("Desc_RailroadTrack_C") })]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
 		[
 			MakeNote(LOCTEXT("LengthNote", "At least one always stays checked, so \"Unlimited length\" always does something."))
