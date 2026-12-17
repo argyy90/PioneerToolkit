@@ -662,5 +662,7 @@
  "PioneerToolkit|AltClose": "Закрыть",
  "PioneerToolkit|AltRecipesTip": "Закрытые альтернативные рецепты в отдельном окне, по категориям",
  "PioneerToolkit|AltUnlock": "Открыть",
- "PioneerToolkit|AltUnlockedCount": "Открыто {0} из {1}"
+ "PioneerToolkit|AltUnlockedCount": "Открыто {0} из {1}",
+ "PioneerToolkit|AltUnlockAll": "Открыть все",
+ "PioneerToolkit|AltPerMin": "{0} в минуту"
 }

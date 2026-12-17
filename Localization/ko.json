@@ -662,5 +662,7 @@
  "PioneerToolkit|AltClose": "닫기",
  "PioneerToolkit|AltRecipesTip": "잠긴 대체 레시피를 별도 창에서 카테고리별로 표시",
  "PioneerToolkit|AltUnlock": "잠금 해제",
- "PioneerToolkit|AltUnlockedCount": "{1}개 중 {0}개 잠금 해제"
+ "PioneerToolkit|AltUnlockedCount": "{1}개 중 {0}개 잠금 해제",
+ "PioneerToolkit|AltUnlockAll": "모두 잠금 해제",
+ "PioneerToolkit|AltPerMin": "분당 {0}"
 }

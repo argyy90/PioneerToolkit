@@ -51,6 +51,10 @@ private:
 		FText Machine;
 		/** upgrades without a recipe (inventory / hand slots): their icon and what they give */
 		TSharedPtr<FSlateBrush> Icon;
+		/** big picture of the main product (or the upgrade's icon), the card's eye-catcher like in the game's recipe view */
+		TSharedPtr<FSlateBrush> Hero;
+		FText HeroName;
+		FText HeroRate;
 		FText Info;
 		TSharedPtr<SWidget> Card;
 	};
@@ -81,6 +85,8 @@ private:
 	FString Filter;
 	int32 NumOwned = 0;
 	int32 NumTotal = 0;
+	/** "Unlock all": first click arms, second unlocks */
+	bool bUnlockAllArmed = false;
 	int32 SeenRevision = -1;
 	FText Status;
 	double StatusTime = -100.0;

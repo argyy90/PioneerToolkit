@@ -4,6 +4,7 @@
 #include "Framework/Application/SlateUser.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
+#include "Styling/CoreStyle.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -68,10 +69,13 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 
 	auto Accent = [this]() { const APTSubsystem* S = Subsystem.Get(); return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent); };
 
-	// search box (same look as the menu's)
+	// search box (same look as the menu's: room for the X on the left)
+	FMargin SearchPadding = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox").Padding;
+	SearchPadding.Left += 18.f;
 	SAssignNew(SearchBox, SEditableTextBox)
 		.HintText(LOCTEXT("SearchHdd", "Search recipe, product or ingredient"))
 		.Font(Font(11))
+		.Padding(SearchPadding)
 		.BackgroundColor(FSlateColor(ControlBg))
 		.ForegroundColor(FSlateColor(TextTitle))
 		.OnTextChanged_Lambda([this](const FText& T)
@@ -84,7 +88,7 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 
 	// X to clear the search, shown only while there is something to clear (set on change, no per-frame binding)
 	TSharedRef<SBox> ClearSlot = SNew(SBox).Visibility(EVisibility::Collapsed);
-	ClearSlot->SetContent(MakeCloseButton([this]() { if (SearchBox.IsValid()) SearchBox->SetText(FText::GetEmpty()); }, LOCTEXT("ClearSearch", "Clear search"), FontSize::Large));
+	ClearSlot->SetContent(MakeCloseButton([this]() { if (SearchBox.IsValid()) SearchBox->SetText(FText::GetEmpty()); }, LOCTEXT("ClearSearch", "Clear search"), FontSize::Body));
 	SearchClear = ClearSlot;
 
 	SAssignNew(CategoryBox, SVerticalBox);
@@ -117,18 +121,42 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 						SNew(STextBlock).Font(Font(11)).ColorAndOpacity(FSlateColor(TextNormal)).OverflowPolicy(ETextOverflowPolicy::Ellipsis)
 						.Text_Lambda([this]() { return FPlatformTime::Seconds() - StatusTime < 6.0 ? Status : FText::GetEmpty(); })
 					]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
-					[
-						SNew(SBox).WidthOverride(300.f)
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+						[
+							SNew(SBox).HeightOverride(28.f).MinDesiredWidth(140.f)
+							[
+								SNew(SButton)
+								.ButtonStyle(&DarkButton())
+								.IsFocusable(false)
+								.HAlign(HAlign_Center)
+								.VAlign(VAlign_Center)
+								.ContentPadding(FMargin(10.f, 0.f))
+								.OnClicked_Lambda([this]()
+								{
+									if (!bUnlockAllArmed) { bUnlockAllArmed = true; return FReply::Handled(); }
+									bUnlockAllArmed = false;
+									if (APTSubsystem* S = Subsystem.Get()) { Status = S->UnlockAllAlternates(); StatusTime = FPlatformTime::Seconds(); }
+									return FReply::Handled();
+								})
+								[
+									SNew(STextBlock).Font(Font(11, true))
+									.Text_Lambda([this]() { return bUnlockAllArmed ? NSLOCTEXT("PioneerToolkit", "T_Sure_Click_again", "Sure? Click again") : LOCTEXT("AltUnlockAll", "Unlock all"); })
+									.ColorAndOpacity_Lambda([this]() { return FSlateColor(bUnlockAllArmed ? Warning : TextNormal); })
+								]
+							]
+						]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+						[
+							SNew(SBox).WidthOverride(300.f)
 						[
 							SNew(SOverlay)
 							+ SOverlay::Slot()[SearchBox.ToSharedRef()]
-							+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)[ClearSlot]
+							+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(2.f, 0.f, 0.f, 0.f)[ClearSlot]
 						]
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 					[
-						MakeCloseButton([this]() { Close(); }, LOCTEXT("AltClose", "Close"), FontSize::Title)
+						MakeCloseButton([this]() { if (APTSubsystem* S = Subsystem.Get()) S->CloseAltRecipes(); else Close(); }, LOCTEXT("AltClose", "Close"), FontSize::Title)
 					]
 				]
 				// categories | cards
@@ -169,6 +197,7 @@ void SPTAltRecipes::Open()
 {
 	bOpen = true;
 	bOffersDirty = true;
+	bUnlockAllArmed = false;
 	bScrollTop = true;
 	SetVisibility(EVisibility::SelfHitTestInvisible); // only the window takes clicks
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Alternate recipes: opened"));
@@ -293,7 +322,14 @@ void SPTAltRecipes::BuildOffers()
 			Add(UFGRecipe::GetIngredients(S, Recipe), Offer.In);
 			const TArray<FItemAmount> Products = UFGRecipe::GetProducts(Recipe);
 			Add(Products, Offer.Out);
-			if (Products.Num() > 0 && Products[0].ItemClass) Category = UFGItemDescriptor::GetCategory(Products[0].ItemClass).Get();
+			if (Products.Num() > 0 && Products[0].ItemClass)
+			{
+				Category = UFGItemDescriptor::GetCategory(Products[0].ItemClass).Get();
+				Offer.Hero = MakeShared<FSlateBrush>();
+				Offer.Hero->SetResourceObject(UFGItemDescriptor::GetBigIcon(Products[0].ItemClass));
+				Offer.Hero->ImageSize = FVector2D(96.f, 96.f);
+				if (Offer.Out.Num() > 0) { Offer.HeroName = Offer.Out[0].ItemName; Offer.HeroRate = Offer.Out[0].Rate; }
+			}
 			for (const TSubclassOf<UObject>& Producer : UFGRecipe::GetProducedIn(Recipe))
 			{
 				const FText Machine = AltMachineName(Producer.Get());
@@ -317,7 +353,9 @@ void SPTAltRecipes::BuildOffers()
 			}
 			Offer.Icon = MakeShared<FSlateBrush>();
 			Offer.Icon->SetResourceObject(Entry.Icon);
-			Offer.Icon->ImageSize = FVector2D(40.f, 40.f);
+			Offer.Icon->ImageSize = FVector2D(96.f, 96.f);
+			Offer.Hero = Offer.Icon;
+			Offer.HeroName = Offer.Info;
 		}
 
 		// category: the game's item category of the main product (in the game's language); upgrades; else "Other"
@@ -448,30 +486,44 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 {
 	const FOffer& Offer = Offers[Index];
 	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 		[
 			SNew(STextBlock).Font(Font(12, true)).ColorAndOpacity(FSlateColor(TextTitle)).Text(Offer.Name).AutoWrapText(true)
-		]
-		;
-	if (Offer.Icon.IsValid())
+		];
+
+	// the main product big, like the game's own recipe view: picture, name, how much per minute
+	if (Offer.Hero.IsValid())
 	{
-		// upgrade: its icon and what it gives
-		Body->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+		TSharedRef<SVerticalBox> Hero = SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 			[
-				SNew(SImage).Image(Offer.Icon.Get()).DesiredSizeOverride(FVector2D(40.f, 40.f))
+				SNew(SImage).Image(Offer.Hero.Get()).DesiredSizeOverride(FVector2D(96.f, 96.f))
 			]
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 0.f)
 			[
-				SNew(STextBlock).Font(Font(11)).ColorAndOpacity(FSlateColor(TextNormal)).Text(Offer.Info).AutoWrapText(true)
+				SNew(STextBlock).Font(Font(11, true)).ColorAndOpacity(FSlateColor(TextNormal)).Text(Offer.HeroName).Justification(ETextJustify::Center).AutoWrapText(true)
+			];
+		if (!Offer.HeroRate.IsEmpty())
+		{
+			Hero->AddSlot().AutoHeight().HAlign(HAlign_Center)
+			[
+				SNew(STextBlock).Font(Font(10, true))
+				.ColorAndOpacity_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent); })
+				.Text(FText::Format(LOCTEXT("AltPerMin", "{0} per minute"), Offer.HeroRate))
+			];
+		}
+		Body->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
+		[
+			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(8.f, 10.f))
+			[
+				SNew(SBox).HeightOverride(152.f).VAlign(VAlign_Center)[Hero]
 			]
 		];
 	}
-	else
+
+	// ingredients -> products, per minute (small, as in the game's recipe line)
+	if (Offer.In.Num() > 0 || Offer.Out.Num() > 0)
 	{
-		// ingredients -> products, per minute
 		Body->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 		[
 			SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(0.f, 4.f))
@@ -491,16 +543,15 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 			.Text(FText::Format(LOCTEXT("HddPerMin", "{0} · per minute"), Offer.Machine))
 		];
 	}
-	Body->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0.f, 8.f, 0.f, 0.f)
+	Body->AddSlot().AutoHeight().Padding(0.f, 10.f, 0.f, 0.f)
 	[
-		SNew(SBox).HeightOverride(30.f).MinDesiredWidth(150.f)
+		SNew(SBox).HeightOverride(32.f)
 		[
 			SNew(SButton)
 			.ButtonStyle(&DarkButton())
+			.IsFocusable(false)
 			.HAlign(HAlign_Center)
 			.VAlign(VAlign_Center)
-			.ContentPadding(FMargin(10.f, 0.f))
-			.IsFocusable(false)
 			.OnClicked(this, &SPTAltRecipes::OnUnlock, Index)
 			[
 				SNew(STextBlock).Font(Font(11, true)).Text(LOCTEXT("AltUnlock", "Unlock"))

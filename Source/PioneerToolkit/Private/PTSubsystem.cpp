@@ -2488,6 +2488,9 @@ void APTSubsystem::OpenAltRecipes()
 void APTSubsystem::CloseAltRecipes()
 {
 	if (AltRecipes.IsValid()) AltRecipes->Close();
+	// the keyboard focus was in the window: back to the menu, else the focus check takes the menu for a game popup
+	// and closes it without giving the game its input back (cursor stays)
+	if (bMenuOpen) ApplyMenuInputMode(GetLocalPC());
 }
 
 bool APTSubsystem::IsAltRecipesOpen() const

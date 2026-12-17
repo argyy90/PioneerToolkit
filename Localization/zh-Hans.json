@@ -662,5 +662,7 @@
  "PioneerToolkit|AltClose": "关闭",
  "PioneerToolkit|AltRecipesTip": "未解锁的替代配方在单独窗口中，按类别排序",
  "PioneerToolkit|AltUnlock": "解锁",
- "PioneerToolkit|AltUnlockedCount": "已解锁 {0} / {1}"
+ "PioneerToolkit|AltUnlockedCount": "已解锁 {0} / {1}",
+ "PioneerToolkit|AltUnlockAll": "全部解锁",
+ "PioneerToolkit|AltPerMin": "每分钟 {0}"
 }

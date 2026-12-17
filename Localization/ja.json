@@ -662,5 +662,7 @@
  "PioneerToolkit|AltClose": "閉じる",
  "PioneerToolkit|AltRecipesTip": "未解放の代替レシピを専用ウィンドウでカテゴリ別に表示",
  "PioneerToolkit|AltUnlock": "解放",
- "PioneerToolkit|AltUnlockedCount": "{1} 個中 {0} 個解放済み"
+ "PioneerToolkit|AltUnlockedCount": "{1} 個中 {0} 個解放済み",
+ "PioneerToolkit|AltUnlockAll": "すべて解放",
+ "PioneerToolkit|AltPerMin": "毎分 {0}"
 }

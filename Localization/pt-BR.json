@@ -662,5 +662,7 @@
  "PioneerToolkit|AltClose": "Fechar",
  "PioneerToolkit|AltRecipesTip": "Receitas alternativas bloqueadas em uma janela própria, ordenadas por categoria",
  "PioneerToolkit|AltUnlock": "Desbloquear",
- "PioneerToolkit|AltUnlockedCount": "{0} de {1} desbloqueadas"
+ "PioneerToolkit|AltUnlockedCount": "{0} de {1} desbloqueadas",
+ "PioneerToolkit|AltUnlockAll": "Desbloquear tudo",
+ "PioneerToolkit|AltPerMin": "{0} por minuto"
 }

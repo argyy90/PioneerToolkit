@@ -662,5 +662,7 @@
  "PioneerToolkit|AltClose": "Zamknij",
  "PioneerToolkit|AltRecipesTip": "Zablokowane receptury alternatywne we własnym oknie, posortowane według kategorii",
  "PioneerToolkit|AltUnlock": "Odblokuj",
- "PioneerToolkit|AltUnlockedCount": "Odblokowano {0} z {1}"
+ "PioneerToolkit|AltUnlockedCount": "Odblokowano {0} z {1}",
+ "PioneerToolkit|AltUnlockAll": "Odblokuj wszystko",
+ "PioneerToolkit|AltPerMin": "{0} na minutę"
 }

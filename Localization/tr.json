@@ -662,5 +662,7 @@
  "PioneerToolkit|AltClose": "Kapat",
  "PioneerToolkit|AltRecipesTip": "Kilitli alternatif tarifler kendi penceresinde, kategoriye göre sıralı",
  "PioneerToolkit|AltUnlock": "Kilidi aç",
- "PioneerToolkit|AltUnlockedCount": "{1} tariften {0} tanesi açık"
+ "PioneerToolkit|AltUnlockedCount": "{1} tariften {0} tanesi açık",
+ "PioneerToolkit|AltUnlockAll": "Hepsinin kilidini aç",
+ "PioneerToolkit|AltPerMin": "dakikada {0}"
 }
