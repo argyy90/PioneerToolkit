@@ -104,6 +104,8 @@ namespace
 	constexpr float BuddyFadeOut = 0.45f;
 	constexpr float BuddyWalkSpeed = 110.f; // Slate units per second (a little faster than her steps, the walk is long)
 	constexpr float BuddyDoorRight = 230.f; // door scene: her feet this far from the right edge when she is out
+	constexpr float BuddyDefaultTop = 230.f; // default place: top left, below the game's messages there (power out, ...)
+	constexpr float BuddyFloor = 6.f;       // walks: her feet this far above the bottom of the screen
 }
 
 void SPTIrisBuddy::Construct(const FArguments& InArgs)
@@ -131,7 +133,7 @@ void SPTIrisBuddy::Construct(const FArguments& InArgs)
 			.OnMouseButtonUp(FPointerEventHandler::CreateSP(this, &SPTIrisBuddy::OnFrameUp))
 			.RenderTransform_Lambda([this]()
 			{
-				return TOptional<FSlateRenderTransform>(FSlateRenderTransform(FVector2f(StandX() - BuddyHeight * 0.36f, -float(Spot.Y))));
+				return TOptional<FSlateRenderTransform>(FSlateRenderTransform(FVector2f(StandX() - BuddyHeight * 0.36f, -Lift())));
 			})
 			[
 				SNew(SBorder).BorderImage(White()).Padding(FMargin(8.f, 6.f)).HAlign(HAlign_Right).VAlign(VAlign_Top)
@@ -156,7 +158,7 @@ void SPTIrisBuddy::Construct(const FArguments& InArgs)
 			.RenderTransform_Lambda([this]()
 			{
 				// right of her head, the bubble's bottom at her shoulders
-				return TOptional<FSlateRenderTransform>(FSlateRenderTransform(FVector2f(CurX + BuddyHeight * 0.26f, -(float(Spot.Y) + BuddyHeight * 0.66f))));
+				return TOptional<FSlateRenderTransform>(FSlateRenderTransform(FVector2f(CurX + BuddyHeight * 0.26f, -(Lift() + BuddyHeight * 0.66f))));
 			})
 			[
 				SNew(SVerticalBox)
@@ -183,6 +185,7 @@ float SPTIrisBuddy::Now() const
 void SPTIrisBuddy::Start(TArray<FSeg>&& InSegs, const FText& InBubble, float InBubbleFrom, float InBubbleTo, float InStartX)
 {
 	Segs = MoveTemp(InSegs);
+	bOnFloor = false;
 	EndTime = 0.f;
 	bWaitForInput = false;
 	for (const FSeg& S : Segs)
@@ -243,6 +246,7 @@ void SPTIrisBuddy::PlayStroll(bool bHappy, bool bTrip, bool bFromDoor)
 	Start(MoveTemp(Walks), FText::GetEmpty(), 0.f, 0.f, From);
 	bInterruptible = !bTrip && !bFromDoor;
 	bWalkOff = !bTrip;
+	bOnFloor = true;
 }
 
 void SPTIrisBuddy::PlayCelebrate(const FText& InBubble)
@@ -255,6 +259,14 @@ void SPTIrisBuddy::PlayCelebrate(const FText& InBubble)
 float SPTIrisBuddy::StandX() const
 {
 	return float(Spot.X) * LastWidth;
+}
+
+float SPTIrisBuddy::Lift() const
+{
+	// feet above the bottom of the screen: walks along the bottom; Spot.Y < 0 is the default place (top left)
+	if (bOnFloor && StartTime >= 0.0) return BuddyFloor;
+	if (Spot.Y < 0.0) return FMath::Max(0.f, LastHeight - BuddyDefaultTop - BuddyHeight);
+	return float(Spot.Y);
 }
 
 void SPTIrisBuddy::UpdateVisibility()
@@ -280,7 +292,7 @@ FReply SPTIrisBuddy::OnFrameDown(const FGeometry& Geometry, const FPointerEvent&
 	if (Event.GetEffectingButton() != EKeys::LeftMouseButton || !Frame.IsValid()) return FReply::Unhandled();
 	bDragging = true;
 	DragStartMouse = GetCachedGeometry().AbsoluteToLocal(Event.GetScreenSpacePosition());
-	DragStartSpot = Spot;
+	DragStartSpot = FVector2D(Spot.X, Lift()); // the default place (Y < 0) becomes a real one
 	return FReply::Handled().CaptureMouse(Frame.ToSharedRef());
 }
 
@@ -414,7 +426,7 @@ int32 SPTIrisBuddy::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeo
 	{
 		if (!bPlacing) return LayerId;
 		// placing while she is away: her (first talk picture) inside the frame
-		PTIrisAnim::Paint(EPTIrisClip::Talk, 0, AllottedGeometry, OutDrawElements, LayerId, FVector2f(StandX(), Area.Y - float(Spot.Y)), BuddyHeight,
+		PTIrisAnim::Paint(EPTIrisClip::Talk, 0, AllottedGeometry, OutDrawElements, LayerId, FVector2f(StandX(), Area.Y - Lift()), BuddyHeight,
 			FLinearColor(1.f, 1.f, 1.f, 0.9f * InWidgetStyle.GetColorAndOpacityTint().A));
 		return SCompoundWidget::OnPaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId + 2, InWidgetStyle, bParentEnabled);
 	}
@@ -424,7 +436,7 @@ int32 SPTIrisBuddy::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeo
 	if (Alpha > 0.f)
 	{
 		const float Rise = (1.f - FMath::Clamp(T / BuddyFadeIn, 0.f, 1.f)) * 10.f; // comes up a little while fading in
-		const float FeetY = Area.Y - float(Spot.Y) + Rise;
+		const float FeetY = Area.Y - Lift() + Rise;
 		if (Pose.PrevAlpha > 0.f)
 		{
 			// the part before fades out where it ended (the door stays a moment while she starts walking)

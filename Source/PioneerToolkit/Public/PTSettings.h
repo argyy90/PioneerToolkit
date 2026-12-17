@@ -181,7 +181,7 @@ struct FPTSettings
 	bool bIrisUnlocked = false;
 	bool bIrisInGame = true;
 	/** where she stands in the game: X = feet as a fraction of the screen width, Y = feet above the bottom edge (Slate units) */
-	FVector2D IrisPos = FVector2D(0.08, 6.0);
+	FVector2D IrisPos = FVector2D(0.04, -1.0); // Y < 0: default place, top left
 	FVector2D WindowOffset = FVector2D::ZeroVector; // session only, menu opens centered after a restart
 
 	void SetDefaults();

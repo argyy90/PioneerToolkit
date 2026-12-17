@@ -97,6 +97,7 @@ private:
 		float PrevAlpha = 0.f; // 0: no blend
 	};
 
+	float Lift() const;
 	void Start(TArray<FSeg>&& InSegs, const FText& Bubble, float BubbleFrom, float BubbleTo, float StartX);
 	EActiveTimerReturnType OnTimer(double InCurrentTime, float InDeltaTime);
 	/** where she is in the scene at time T: clip, frame, feet x (from StartX), opacity */
@@ -130,6 +131,7 @@ private:
 	float StartX = 0.f;          // feet x at the start (Slate units from the left edge)
 	float CurX = 0.f;            // feet x now (for the bubble)
 	mutable float LastWidth = 1920.f; // screen width seen in the last paint
+	bool bOnFloor = false;       // walk / door: along the bottom of the screen, wherever she was placed
 	bool bWalkOff = false;       // walk: the scene ends once she has left the screen on the left
 	bool bTimerActive = false;
 };
