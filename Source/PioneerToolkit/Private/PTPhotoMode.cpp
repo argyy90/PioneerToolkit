@@ -90,6 +90,17 @@ void APTSubsystem::UpdateOverlayVisibility()
 	{
 		const TSharedPtr<SWidget> Container = It->Key.Pin();
 		if (!Container.IsValid()) { It.RemoveCurrent(); continue; }
-		Container->SetVisibility(bHide ? EVisibility::Collapsed : EVisibility::Visible);
+		if (bHide)
+		{
+			OverlayVisBeforeHide.Add(It->Key, Container->GetVisibility());
+			Container->SetVisibility(EVisibility::Collapsed);
+		}
+		else
+		{
+			// back to its own visibility: "Visible" would make full-screen layers (Iris, bars) catch every click
+			const EVisibility* Before = OverlayVisBeforeHide.Find(It->Key);
+			Container->SetVisibility(Before ? *Before : EVisibility::SelfHitTestInvisible);
+		}
 	}
+	if (!bHide) OverlayVisBeforeHide.Reset();
 }

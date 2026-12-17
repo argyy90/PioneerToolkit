@@ -692,6 +692,8 @@ private:
 	bool bHideHudForShots = false;
 	bool bPhotoModePending = false;
 	bool bOverlaysHidden = false;
+	/** each widget's own visibility from before it was hidden (most let clicks through: SelfHitTestInvisible) */
+	TMap<TWeakPtr<SWidget>, EVisibility> OverlayVisBeforeHide;
 	float PhotoBindTimer = 0.f;
 	TWeakObjectPtr<class UFGPhotoModeComponent> BoundPhotoMode;
 	TWeakObjectPtr<class AFGHUD> BoundHud;

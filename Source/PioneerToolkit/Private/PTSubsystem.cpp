@@ -578,7 +578,11 @@ void APTSubsystem::AddOverlay(UGameViewportClient* Viewport, const TSharedRef<SW
 {
 	if (!Viewport) return;
 	OverlayZOrder.Add(Container, ZOrder);
-	if (bOverlaysHidden) Container->SetVisibility(EVisibility::Collapsed); // added during photo mode / hidden HUD
+	if (bOverlaysHidden) // added during photo mode / hidden HUD
+	{
+		OverlayVisBeforeHide.Add(Container, Container->GetVisibility());
+		Container->SetVisibility(EVisibility::Collapsed);
+	}
 	ULocalPlayer* LocalPlayer = GetLocalPC() ? GetLocalPC()->GetLocalPlayer() : nullptr;
 	const TSharedPtr<IGameLayerManager> LayerManager = Viewport->GetGameLayerManager();
 	if (bBehindPauseMenu && LocalPlayer && LayerManager.IsValid()) LayerManager->AddWidgetForPlayer(LocalPlayer, Container, PauseMenuLayer);
