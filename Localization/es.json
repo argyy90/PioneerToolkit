@@ -264,7 +264,6 @@
  "PioneerToolkit|HddClose": "Cerrar la tienda",
  "PioneerToolkit|HddCount": "Discos duros: {0}",
  "PioneerToolkit|HddInfo": "Se aplica a: investigaciones iniciadas después.\nDiscos duros: siempre usan este control, incluso con «Sin tiempo de investigación».",
- "PioneerToolkit|HddItems": "También del inventario y el depósito",
  "PioneerToolkit|HddMissing": "Requisitos aún no cumplidos",
  "PioneerToolkit|HddNoMatch": "Ninguna receta coincide.",
  "PioneerToolkit|HddOther": "Otros",
@@ -500,7 +499,6 @@
  "PioneerToolkit|T_GameSpeedHud": "Velocidad del juego {0}x",
  "PioneerToolkit|T_Hard_Drives": "Discos duros",
  "PioneerToolkit|T_Hdd_bought_N": "Disco duro gastado: {0}",
- "PioneerToolkit|T_Hdd_failed": "El juego no lo aceptó, no se gastó nada.",
  "PioneerToolkit|T_Hdd_none": "No hay disco duro para gastar.",
  "PioneerToolkit|T_HostOnly": "En multijugador solo el anfitrión puede hacer esto",
  "PioneerToolkit|T_Location_not_found": "Lugar no encontrado",
@@ -569,7 +567,6 @@
  "PioneerToolkit|TipDepotTierRow": "El depósito sube {0} objetos por minuto, como una cinta Mk.{1}",
  "PioneerToolkit|TipDepotUpload": "El depósito dimensional sube a la velocidad elegida en Velocidad",
  "PioneerToolkit|TipDepotUploadBtn": "Elige la velocidad: cinta Mk.1 a Mk.6",
- "PioneerToolkit|TipHddItems": "Los discos duros de tu inventario o del depósito dimensional también se pueden gastar, sin analizarlos en el MAM",
  "PioneerToolkit|TipHideHud": "Oculta el HUD del juego y todo lo del toolkit en pantalla",
  "PioneerToolkit|TipHostDefault": "Las criaturas se comportan con normalidad",
  "PioneerToolkit|TipHostPassive": "Las criaturas te ignoran",
@@ -665,5 +662,10 @@
  "PioneerToolkit|VehTrains": "Trenes",
  "PioneerToolkit|VehiclesInfo2": "Tipos: elige vehículos (tractores, camiones, exploradores autónomos) y / o trenes. Activar marca ambos, desmarcar ambos lo desactiva.\nCurvas (vehículos): camiones, tractores y exploradores autónomos mantienen su velocidad en las curvas (siguen la ruta, no vuelcan).\nCurvas (trenes): sin fricción extra en vías curvas.\nCuesta arriba: motor y resistencia del aire / rodadura juntos 5x más fuertes: misma velocidad máxima en llano, cuesta arriba solo una quinta parte del frenado.\nSiguen frenando: en cruces, detrás de otros vehículos y al llegar a una estación (necesario para parar y acoplarse).\nConducción manual: los vehículos van normal, los trenes reciben los mismos valores.",
  "PioneerToolkit|WeatherInfo": "Clima: se mantiene hasta que elijas Predeterminado del juego.\nCambio: transición en pocos segundos.",
- "PioneerToolkit|Welcome": "Bienvenido "
+ "PioneerToolkit|Welcome": "Bienvenido ",
+ "PioneerToolkit|HddArmSlots": "+{0} ranuras de mano",
+ "PioneerToolkit|HddInvSlots": "+{0} ranuras de inventario",
+ "PioneerToolkit|HddShopToggle": "Tienda de discos duros en el MAM",
+ "PioneerToolkit|HddUpgrades": "Mejoras",
+ "PioneerToolkit|TipHddShopToggle": "Elige tú mismo la receta alternativa de un disco duro. Oculta la pestaña Hard Drive Library"
 }

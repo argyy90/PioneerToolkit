@@ -373,13 +373,15 @@ public:
 	FText UnlockSchematic(TSubclassOf<UFGSchematic> Schematic);
 	/** Takes a schematic back (also removes the recipes it gave, unless another unlocked schematic gives them too) */
 	FText UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic);
-	/** Hard drive shop (PTHardDriveShop.cpp): hard drives that can be spent (MAM analyzed + inventory/depot if switched on) */
+	/** Hard drive shop (PTHardDriveShop.cpp): hard drives that can be spent (analyzed in the MAM + inventory + depot) */
 	int32 GetHardDriveCount() const;
 	/** spends one hard drive on this alternate recipe: a drive analyzed in the MAM first (claimed through the game, as if
-	 *  it had offered this recipe), else one from the inventory or the depot (if switched on); host only */
+	 *  it had offered this recipe), else one from the inventory, then the depot; host only */
 	FText BuyWithHardDrive(TSubclassOf<UFGSchematic> Schematic);
-	bool GetHardDriveShopItems() const { return Settings.bHardDriveShopItems; }
-	void SetHardDriveShopItems(bool bEnable) { Settings.bHardDriveShopItems = bEnable; Settings.Save(); }
+	bool GetHardDriveShop() const { return Settings.bHardDriveShop; }
+	void SetHardDriveShop(bool bEnable);
+	/** active tab of the shown MAM window (0 = research, 1 = Hard Drive Library), INDEX_NONE = unknown */
+	int32 GetMamActiveTab() const;
 	/** the shop window over the MAM (UI/SPTHddShop), opened by our entry in the MAM's list */
 	void OpenHddShop();
 	void CloseHddShop();
@@ -660,6 +662,9 @@ private:
 	TSet<TWeakObjectPtr<class UUserWidget>> HddInjectFailed;
 	void TickHddShopMam();
 	void InjectHddShopEntry(class UUserWidget* Mam);
+	/** entry shown / Hard Drive Library tab hidden while the shop is on (and the other way round) */
+	void ApplyHddShopVisibility(class UUserWidget* Mam);
+	TMap<TWeakObjectPtr<class UWidget>, ESlateVisibility> HddHiddenTabs;
 	TSharedPtr<class SPTHddShop> HddShop;
 	TSharedPtr<SWidget> HddShopContainer;
 

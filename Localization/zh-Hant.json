@@ -264,7 +264,6 @@
  "PioneerToolkit|HddClose": "關閉商店",
  "PioneerToolkit|HddCount": "硬碟：{0}",
  "PioneerToolkit|HddInfo": "適用：之後開始的研究。\n硬碟：即使「無研究時間」開啟，也一律使用此滑桿。",
- "PioneerToolkit|HddItems": "也使用物品欄和倉庫中的",
  "PioneerToolkit|HddMissing": "尚未滿足前置條件",
  "PioneerToolkit|HddNoMatch": "沒有符合的配方。",
  "PioneerToolkit|HddOther": "其他",
@@ -500,7 +499,6 @@
  "PioneerToolkit|T_GameSpeedHud": "遊戲速度 {0}x",
  "PioneerToolkit|T_Hard_Drives": "硬碟",
  "PioneerToolkit|T_Hdd_bought_N": "已花費硬碟：{0}",
- "PioneerToolkit|T_Hdd_failed": "遊戲未接受，未花費任何東西。",
  "PioneerToolkit|T_Hdd_none": "沒有可花費的硬碟。",
  "PioneerToolkit|T_HostOnly": "多人遊戲中只有房主可以執行此操作",
  "PioneerToolkit|T_Location_not_found": "找不到地點",
@@ -569,7 +567,6 @@
  "PioneerToolkit|TipDepotTierRow": "倉庫每分鐘上傳 {0} 個物品，相當於 Mk.{1} 輸送帶",
  "PioneerToolkit|TipDepotUpload": "維度倉庫以「速度」中選擇的速度上傳",
  "PioneerToolkit|TipDepotUploadBtn": "選擇速度：Mk.1 到 Mk.6 輸送帶",
- "PioneerToolkit|TipHddItems": "物品欄或維度倉庫中的硬碟也可以花費，無需在 MAM 中分析",
  "PioneerToolkit|TipHideHud": "隱藏遊戲的 HUD 和工具包在畫面上的所有內容",
  "PioneerToolkit|TipHostDefault": "生物行為正常",
  "PioneerToolkit|TipHostPassive": "生物無視你",
@@ -665,5 +662,10 @@
  "PioneerToolkit|VehTrains": "火車",
  "PioneerToolkit|VehiclesInfo2": "類型：選擇車輛（自動駕駛的曳引機、卡車、探險車）和 / 或火車。開啟時兩個都勾選，兩個都取消則關閉。\n轉彎（車輛）：自動駕駛的卡車、曳引機與探險車在轉彎時保持速度（沿路線行駛，不會翻車）。\n轉彎（火車）：彎曲軌道上沒有額外摩擦。\n上坡：引擎與空氣 / 滾動阻力同時強化 5 倍：平地最高速度相同，上坡減速只剩五分之一。\n仍會減速：在路口、其他車輛後方以及抵達車站時（停車與停靠所需）。\n自己駕駛：車輛照常，火車套用相同數值。",
  "PioneerToolkit|WeatherInfo": "天氣：會保持到你選擇遊戲預設為止。\n切換：在幾秒內淡入淡出。",
- "PioneerToolkit|Welcome": "歡迎，"
+ "PioneerToolkit|Welcome": "歡迎，",
+ "PioneerToolkit|HddArmSlots": "+{0} 個手部欄位",
+ "PioneerToolkit|HddInvSlots": "+{0} 個物品欄位",
+ "PioneerToolkit|HddShopToggle": "MAM 中的硬碟商店",
+ "PioneerToolkit|HddUpgrades": "升級",
+ "PioneerToolkit|TipHddShopToggle": "自己為硬碟選擇替代配方。隱藏 Hard Drive Library 分頁"
 }

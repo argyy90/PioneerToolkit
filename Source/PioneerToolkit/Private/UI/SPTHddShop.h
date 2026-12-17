@@ -47,6 +47,9 @@ private:
 		TArray<FAmount> In;
 		TArray<FAmount> Out;
 		FText Machine;
+		/** upgrades without a recipe (inventory / hand slots): their icon and what they give */
+		TSharedPtr<FSlateBrush> Icon;
+		FText Info;
 		bool bMissing = false;
 		TSharedPtr<SWidget> Card;
 	};
@@ -81,6 +84,15 @@ private:
 	double StatusTime = -100.0;
 
 	TSharedPtr<SWrapBox> CardBox;
+	TSharedPtr<class SScrollBox> CardScroll;
+	TSharedPtr<class SEditableTextBox> SearchBox;
+	TWeakPtr<class SBox> SearchClear;
+	bool bScrollTop = false;
+	int32 TabAtOpen = INDEX_NONE;
+	/** the tree area relative to the MAM's list, remembered once seen (before a tree is picked it is not shown) */
+	FVector2D TreeOffset = FVector2D::ZeroVector;
+	FVector2D TreeSizeSeen = FVector2D::ZeroVector;
+	bool bHaveTreeOffset = false;
 	TSharedPtr<SVerticalBox> CategoryBox;
 
 	/** where the window is drawn: the MAM's tree area */

@@ -264,7 +264,6 @@
  "PioneerToolkit|HddClose": "关闭商店",
  "PioneerToolkit|HddCount": "硬盘：{0}",
  "PioneerToolkit|HddInfo": "适用于：之后开始的研究。\n硬盘：始终使用此滑块，即使开启了“无研究时间”。",
- "PioneerToolkit|HddItems": "也使用物品栏和仓库中的",
  "PioneerToolkit|HddMissing": "尚未满足前置条件",
  "PioneerToolkit|HddNoMatch": "没有匹配的配方。",
  "PioneerToolkit|HddOther": "其他",
@@ -500,7 +499,6 @@
  "PioneerToolkit|T_GameSpeedHud": "游戏速度 {0}x",
  "PioneerToolkit|T_Hard_Drives": "硬盘",
  "PioneerToolkit|T_Hdd_bought_N": "已花费硬盘：{0}",
- "PioneerToolkit|T_Hdd_failed": "游戏未接受，未花费任何东西。",
  "PioneerToolkit|T_Hdd_none": "没有可花费的硬盘。",
  "PioneerToolkit|T_HostOnly": "多人游戏中只有房主可以执行此操作",
  "PioneerToolkit|T_Location_not_found": "未找到地点",
@@ -569,7 +567,6 @@
  "PioneerToolkit|TipDepotTierRow": "仓库每分钟上传 {0} 个物品，相当于 Mk.{1} 传送带",
  "PioneerToolkit|TipDepotUpload": "维度仓库以“速度”中选择的速度上传",
  "PioneerToolkit|TipDepotUploadBtn": "选择速度：Mk.1 到 Mk.6 传送带",
- "PioneerToolkit|TipHddItems": "物品栏或维度仓库中的硬盘也可以花费，无需在 MAM 中分析",
  "PioneerToolkit|TipHideHud": "隐藏游戏的 HUD 和工具包在屏幕上的所有内容",
  "PioneerToolkit|TipHostDefault": "生物行为正常",
  "PioneerToolkit|TipHostPassive": "生物无视你",
@@ -665,5 +662,10 @@
  "PioneerToolkit|VehTrains": "火车",
  "PioneerToolkit|VehiclesInfo2": "类型：选择载具（自动驾驶的拖拉机、卡车、探索者）和 / 或火车。开启时两个都勾选，两个都取消则关闭。\n弯道（载具）：自动驾驶的卡车、拖拉机和探索者在弯道保持速度（它们沿路径行驶，不会翻车）。\n弯道（火车）：弯道轨道上没有额外摩擦。\n上坡：引擎与空气 / 滚动阻力一起增强 5 倍：平地最高速度不变，上坡只有五分之一的减速。\n仍会减速：在路口、跟在其他载具后面以及到达车站时（停车和停靠需要）。\n手动驾驶：载具正常行驶，火车获得相同的数值。",
  "PioneerToolkit|WeatherInfo": "天气：保持不变，直到你选择游戏默认。\n切换：几秒内渐变。",
- "PioneerToolkit|Welcome": "欢迎，"
+ "PioneerToolkit|Welcome": "欢迎，",
+ "PioneerToolkit|HddArmSlots": "+{0} 个手部栏位",
+ "PioneerToolkit|HddInvSlots": "+{0} 个物品栏位",
+ "PioneerToolkit|HddShopToggle": "MAM 中的硬盘商店",
+ "PioneerToolkit|HddUpgrades": "升级",
+ "PioneerToolkit|TipHddShopToggle": "自己为硬盘选择替代配方。隐藏 Hard Drive Library 标签页"
 }

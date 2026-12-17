@@ -264,7 +264,6 @@
  "PioneerToolkit|HddClose": "Fermer la boutique",
  "PioneerToolkit|HddCount": "Disques durs : {0}",
  "PioneerToolkit|HddInfo": "S'applique à : recherches lancées ensuite.\nDisques durs : utilisent toujours ce curseur, même avec « Pas de temps de recherche ».",
- "PioneerToolkit|HddItems": "Aussi depuis l'inventaire et le dépôt",
  "PioneerToolkit|HddMissing": "Prérequis pas encore remplis",
  "PioneerToolkit|HddNoMatch": "Aucune recette ne correspond.",
  "PioneerToolkit|HddOther": "Autres",
@@ -500,7 +499,6 @@
  "PioneerToolkit|T_GameSpeedHud": "Vitesse du jeu {0}x",
  "PioneerToolkit|T_Hard_Drives": "Disques durs",
  "PioneerToolkit|T_Hdd_bought_N": "Disque dur dépensé : {0}",
- "PioneerToolkit|T_Hdd_failed": "Le jeu ne l'a pas accepté, rien n'a été dépensé.",
  "PioneerToolkit|T_Hdd_none": "Aucun disque dur à dépenser.",
  "PioneerToolkit|T_HostOnly": "En multijoueur, seul l'hôte peut faire cela",
  "PioneerToolkit|T_Location_not_found": "Lieu introuvable",
@@ -569,7 +567,6 @@
  "PioneerToolkit|TipDepotTierRow": "Le dépôt envoie {0} objets par minute, comme un convoyeur Mk.{1}",
  "PioneerToolkit|TipDepotUpload": "Le dépôt dimensionnel envoie à la vitesse choisie sous Vitesse",
  "PioneerToolkit|TipDepotUploadBtn": "Choisir la vitesse : convoyeur Mk.1 à Mk.6",
- "PioneerToolkit|TipHddItems": "Les disques durs dans ton inventaire ou le dépôt dimensionnel peuvent aussi être dépensés, sans les analyser dans le MAM",
  "PioneerToolkit|TipHideHud": "Masque le HUD du jeu et tout ce que le toolkit affiche à l'écran",
  "PioneerToolkit|TipHostDefault": "Les créatures se comportent normalement",
  "PioneerToolkit|TipHostPassive": "Les créatures vous ignorent",
@@ -665,5 +662,10 @@
  "PioneerToolkit|VehTrains": "Trains",
  "PioneerToolkit|VehiclesInfo2": "Types : choisir véhicules (tracteurs, camions, explorateurs autonomes) et / ou trains. Activer coche les deux, décocher les deux désactive.\nVirages (véhicules) : camions, tracteurs et explorateurs autonomes gardent leur vitesse dans les virages (ils suivent le chemin, ils ne se renversent pas).\nVirages (trains) : pas de frottement en plus dans les voies courbes.\nMontée : moteur et résistance de l'air / au roulement ensemble 5x plus forts : même vitesse max sur le plat, en montée seulement un cinquième du ralentissement.\nRalentissent encore : aux intersections, derrière d'autres véhicules et en arrivant à une gare (nécessaire pour s'arrêter et s'amarrer).\nConduite manuelle : les véhicules roulent normalement, les trains reçoivent les mêmes valeurs.",
  "PioneerToolkit|WeatherInfo": "Météo : gardée jusqu'à ce que tu choisisses Défaut du jeu.\nChangement : fondu en quelques secondes.",
- "PioneerToolkit|Welcome": "Bienvenue "
+ "PioneerToolkit|Welcome": "Bienvenue ",
+ "PioneerToolkit|HddArmSlots": "+{0} emplacements de main",
+ "PioneerToolkit|HddInvSlots": "+{0} emplacements d'inventaire",
+ "PioneerToolkit|HddShopToggle": "Boutique de disques durs dans le MAM",
+ "PioneerToolkit|HddUpgrades": "Améliorations",
+ "PioneerToolkit|TipHddShopToggle": "Choisissez vous-même la recette alternative d'un disque dur. Masque l'onglet Hard Drive Library"
 }

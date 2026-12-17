@@ -264,7 +264,6 @@
  "PioneerToolkit|HddClose": "Dükkânı kapat",
  "PioneerToolkit|HddCount": "Sabit diskler: {0}",
  "PioneerToolkit|HddInfo": "Geçerli: sonradan başlatılan araştırmalar.\nSabit diskler: \"Araştırma süresi yok\" açık olsa bile her zaman bu kaydırıcıyı kullanır.",
- "PioneerToolkit|HddItems": "Envanter ve depodan da",
  "PioneerToolkit|HddMissing": "Gereksinimler henüz karşılanmadı",
  "PioneerToolkit|HddNoMatch": "Aramaya uyan tarif yok.",
  "PioneerToolkit|HddOther": "Diğer",
@@ -500,7 +499,6 @@
  "PioneerToolkit|T_GameSpeedHud": "Oyun hızı {0}x",
  "PioneerToolkit|T_Hard_Drives": "Sabit diskler",
  "PioneerToolkit|T_Hdd_bought_N": "Sabit disk harcandı: {0}",
- "PioneerToolkit|T_Hdd_failed": "Oyun kabul etmedi, hiçbir şey harcanmadı.",
  "PioneerToolkit|T_Hdd_none": "Harcanacak sabit disk yok.",
  "PioneerToolkit|T_HostOnly": "Çok oyunculu modda bunu yalnızca sunucu sahibi yapabilir",
  "PioneerToolkit|T_Location_not_found": "Konum bulunamadı",
@@ -569,7 +567,6 @@
  "PioneerToolkit|TipDepotTierRow": "Depo dakikada {0} eşya yükler, Mk.{1} bant gibi",
  "PioneerToolkit|TipDepotUpload": "Boyutsal depo, Hız altında seçilen hızda yükler",
  "PioneerToolkit|TipDepotUploadBtn": "Hızı seç: Mk.1 ile Mk.6 arası bant",
- "PioneerToolkit|TipHddItems": "Envanterindeki veya boyutsal depodaki sabit diskler de MAM'da analiz edilmeden harcanabilir",
  "PioneerToolkit|TipHideHud": "Oyunun HUD'unu ve toolkit'in ekrandaki her şeyini gizler",
  "PioneerToolkit|TipHostDefault": "Yaratıklar normal davranır",
  "PioneerToolkit|TipHostPassive": "Yaratıklar seni görmezden gelir",
@@ -665,5 +662,10 @@
  "PioneerToolkit|VehTrains": "Trenler",
  "PioneerToolkit|VehiclesInfo2": "Türler: araçları (otonom traktörler, kamyonlar, kaşifler) ve / veya trenleri seç. Açmak ikisini de işaretler, ikisini kaldırmak kapatır.\nVirajlar (araçlar): otonom kamyonlar, traktörler ve kaşifler virajlarda hızlarını korur (rotayı izlerler, devrilmezler).\nVirajlar (trenler): virajlı raylarda ek sürtünme yok.\nYokuş: motor ve hava / yuvarlanma direnci birlikte 5 kat güçlü: düzlükte aynı en yüksek hız, yokuşta yavaşlamanın sadece beşte biri.\nHâlâ yavaşlarlar: kavşaklarda, diğer araçların arkasında ve bir istasyona varırken (durmak ve yanaşmak için gerekli).\nKendin sürersen: araçlar normal gider, trenler aynı değerleri alır.",
  "PioneerToolkit|WeatherInfo": "Hava: Oyun varsayılanını seçene kadar korunur.\nDeğişim: birkaç saniye içinde geçiş yapar.",
- "PioneerToolkit|Welcome": "Hoş geldin, "
+ "PioneerToolkit|Welcome": "Hoş geldin, ",
+ "PioneerToolkit|HddArmSlots": "+{0} el yuvası",
+ "PioneerToolkit|HddInvSlots": "+{0} envanter yuvası",
+ "PioneerToolkit|HddShopToggle": "MAM'de sabit disk mağazası",
+ "PioneerToolkit|HddUpgrades": "Yükseltmeler",
+ "PioneerToolkit|TipHddShopToggle": "Bir sabit disk için alternatif tarifi kendin seç. Hard Drive Library sekmesini gizler"
 }

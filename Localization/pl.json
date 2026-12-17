@@ -264,7 +264,6 @@
  "PioneerToolkit|HddClose": "Zamknij sklep",
  "PioneerToolkit|HddCount": "Dyski twarde: {0}",
  "PioneerToolkit|HddInfo": "Dotyczy: badań rozpoczętych później.\nDyski twarde: zawsze używają tego suwaka, nawet z „Bez czasu badań”.",
- "PioneerToolkit|HddItems": "Także z ekwipunku i magazynu",
  "PioneerToolkit|HddMissing": "Wymagania jeszcze niespełnione",
  "PioneerToolkit|HddNoMatch": "Żadna receptura nie pasuje.",
  "PioneerToolkit|HddOther": "Inne",
@@ -500,7 +499,6 @@
  "PioneerToolkit|T_GameSpeedHud": "Prędkość gry {0}x",
  "PioneerToolkit|T_Hard_Drives": "Dyski twarde",
  "PioneerToolkit|T_Hdd_bought_N": "Wydano dysk twardy: {0}",
- "PioneerToolkit|T_Hdd_failed": "Gra tego nie przyjęła, nic nie wydano.",
  "PioneerToolkit|T_Hdd_none": "Brak dysku twardego do wydania.",
  "PioneerToolkit|T_HostOnly": "W trybie wieloosobowym może to zrobić tylko host",
  "PioneerToolkit|T_Location_not_found": "Nie znaleziono miejsca",
@@ -569,7 +567,6 @@
  "PioneerToolkit|TipDepotTierRow": "Magazyn wysyła {0} przedmiotów na minutę, jak taśma Mk.{1}",
  "PioneerToolkit|TipDepotUpload": "Magazyn wymiarowy wysyła z prędkością wybraną pod Prędkość",
  "PioneerToolkit|TipDepotUploadBtn": "Wybierz prędkość: taśma Mk.1 do Mk.6",
- "PioneerToolkit|TipHddItems": "Dyski twarde z ekwipunku lub magazynu wymiarowego też można wydać, bez badania ich w MAM",
  "PioneerToolkit|TipHideHud": "Ukrywa HUD gry i wszystko z toolkitu na ekranie",
  "PioneerToolkit|TipHostDefault": "Stworzenia zachowują się normalnie",
  "PioneerToolkit|TipHostPassive": "Stworzenia cię ignorują",
@@ -665,5 +662,10 @@
  "PioneerToolkit|VehTrains": "Pociągi",
  "PioneerToolkit|VehiclesInfo2": "Typy: wybierz pojazdy (autonomiczne traktory, ciężarówki, eksploratory) i / lub pociągi. Włączenie zaznacza oba, odznaczenie obu wyłącza.\nZakręty (pojazdy): autonomiczne ciężarówki, traktory i eksploratory utrzymują prędkość na zakrętach (jadą po trasie, nie przewracają się).\nZakręty (pociągi): bez dodatkowego tarcia na zakrętach torów.\nPod górę: silnik oraz opór powietrza / toczenia razem 5x silniejsze: ta sama prędkość maksymalna na płaskim, pod górę tylko jedna piąta spowolnienia.\nNadal hamują: na skrzyżowaniach, za innymi pojazdami i przy dojeździe do stacji (potrzebne, by stanąć i zadokować).\nJazda samemu: pojazdy jeżdżą normalnie, pociągi dostają te same wartości.",
  "PioneerToolkit|WeatherInfo": "Pogoda: zostaje, dopóki nie wybierzesz Domyślne gry.\nZmiana: przejście w ciągu kilku sekund.",
- "PioneerToolkit|Welcome": "Witaj, "
+ "PioneerToolkit|Welcome": "Witaj, ",
+ "PioneerToolkit|HddArmSlots": "+{0} miejsc na dłonie",
+ "PioneerToolkit|HddInvSlots": "+{0} miejsc w ekwipunku",
+ "PioneerToolkit|HddShopToggle": "Sklep z dyskami twardymi w MAM",
+ "PioneerToolkit|HddUpgrades": "Ulepszenia",
+ "PioneerToolkit|TipHddShopToggle": "Sam wybierz alternatywną recepturę za dysk twardy. Ukrywa kartę Hard Drive Library"
 }

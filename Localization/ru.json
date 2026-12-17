@@ -264,7 +264,6 @@
  "PioneerToolkit|HddClose": "Закрыть магазин",
  "PioneerToolkit|HddCount": "Жёсткие диски: {0}",
  "PioneerToolkit|HddInfo": "Действует на: исследования, начатые позже.\nЖёсткие диски: всегда используют этот ползунок, даже с «Без времени исследований».",
- "PioneerToolkit|HddItems": "Также из инвентаря и хранилища",
  "PioneerToolkit|HddMissing": "Требования ещё не выполнены",
  "PioneerToolkit|HddNoMatch": "Нет подходящих рецептов.",
  "PioneerToolkit|HddOther": "Прочее",
@@ -500,7 +499,6 @@
  "PioneerToolkit|T_GameSpeedHud": "Скорость игры {0}x",
  "PioneerToolkit|T_Hard_Drives": "Жёсткие диски",
  "PioneerToolkit|T_Hdd_bought_N": "Жёсткий диск потрачен: {0}",
- "PioneerToolkit|T_Hdd_failed": "Игра не приняла это, ничего не потрачено.",
  "PioneerToolkit|T_Hdd_none": "Нет жёсткого диска.",
  "PioneerToolkit|T_HostOnly": "В мультиплеере это может только хост",
  "PioneerToolkit|T_Location_not_found": "Место не найдено",
@@ -569,7 +567,6 @@
  "PioneerToolkit|TipDepotTierRow": "Хранилище загружает {0} предметов в минуту, как конвейер Mk.{1}",
  "PioneerToolkit|TipDepotUpload": "Пространственное хранилище загружает со скоростью, выбранной в «Скорость»",
  "PioneerToolkit|TipDepotUploadBtn": "Выбрать скорость: конвейер Mk.1–Mk.6",
- "PioneerToolkit|TipHddItems": "Жёсткие диски в инвентаре или пространственном хранилище тоже можно тратить, без исследования в MAM",
  "PioneerToolkit|TipHideHud": "Скрывает HUD игры и всё, что тулкит показывает на экране",
  "PioneerToolkit|TipHostDefault": "Существа ведут себя как обычно",
  "PioneerToolkit|TipHostPassive": "Существа вас игнорируют",
@@ -665,5 +662,10 @@
  "PioneerToolkit|VehTrains": "Поезда",
  "PioneerToolkit|VehiclesInfo2": "Типы: выбери транспорт (самоходные тракторы, грузовики, вездеходы) и / или поезда. Включение отмечает оба, снятие обеих отметок выключает.\nПовороты (транспорт): самоходные грузовики, тракторы и вездеходы сохраняют скорость в поворотах (они едут по маршруту и не опрокидываются).\nПовороты (поезда): без лишнего трения на изогнутых путях.\nВ гору: двигатель и сопротивление воздуха / качения вместе в 5 раз сильнее: та же максимальная скорость на ровном, в гору лишь пятая часть замедления.\nВсё ещё тормозят: на перекрёстках, за другим транспортом и при прибытии на станцию (нужно, чтобы остановиться и пристыковаться).\nСвоё вождение: транспорт едет как обычно, поезда получают те же значения.",
  "PioneerToolkit|WeatherInfo": "Погода: сохраняется, пока не выберешь «По умолчанию».\nСмена: плавный переход за несколько секунд.",
- "PioneerToolkit|Welcome": "Добро пожаловать, "
+ "PioneerToolkit|Welcome": "Добро пожаловать, ",
+ "PioneerToolkit|HddArmSlots": "+{0} слотов для рук",
+ "PioneerToolkit|HddInvSlots": "+{0} слотов инвентаря",
+ "PioneerToolkit|HddShopToggle": "Магазин жёстких дисков в MAM",
+ "PioneerToolkit|HddUpgrades": "Улучшения",
+ "PioneerToolkit|TipHddShopToggle": "Выбирайте альтернативный рецепт для жёсткого диска сами. Скрывает вкладку Hard Drive Library"
 }

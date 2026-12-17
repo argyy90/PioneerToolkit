@@ -264,7 +264,6 @@
  "PioneerToolkit|HddClose": "Shop schließen",
  "PioneerToolkit|HddCount": "Festplatten: {0}",
  "PioneerToolkit|HddInfo": "Gilt für: neu gestartete Forschung.\nFestplatten: nutzen immer diesen Regler, auch mit „Keine Forschungszeit“.",
- "PioneerToolkit|HddItems": "Auch aus Inventar und Depot",
  "PioneerToolkit|HddMissing": "Voraussetzungen noch nicht erfüllt",
  "PioneerToolkit|HddNoMatch": "Kein Rezept passt zur Suche.",
  "PioneerToolkit|HddOther": "Sonstige",
@@ -500,7 +499,6 @@
  "PioneerToolkit|T_GameSpeedHud": "Spieltempo {0}x",
  "PioneerToolkit|T_Hard_Drives": "Festplatten",
  "PioneerToolkit|T_Hdd_bought_N": "Festplatte ausgegeben: {0}",
- "PioneerToolkit|T_Hdd_failed": "Das Spiel hat es nicht angenommen, nichts wurde ausgegeben.",
  "PioneerToolkit|T_Hdd_none": "Keine Festplatte zum Ausgeben.",
  "PioneerToolkit|T_HostOnly": "Im Mehrspieler kann das nur der Host",
  "PioneerToolkit|T_Location_not_found": "Ort nicht gefunden",
@@ -569,7 +567,6 @@
  "PioneerToolkit|TipDepotTierRow": "Das Depot lädt {0} Items pro Minute hoch, wie ein Mk.{1}-Band",
  "PioneerToolkit|TipDepotUpload": "Das Dimensionsdepot lädt im Tempo hoch, das unter Tempo gewählt ist",
  "PioneerToolkit|TipDepotUploadBtn": "Tempo wählen: Mk.1- bis Mk.6-Band",
- "PioneerToolkit|TipHddItems": "Festplatten in deinem Inventar oder im Dimensionsdepot können auch ausgegeben werden, ohne sie im MAM zu analysieren",
  "PioneerToolkit|TipHideHud": "Blendet das HUD des Spiels und alles vom Toolkit auf dem Bildschirm aus",
  "PioneerToolkit|TipHostDefault": "Kreaturen verhalten sich normal",
  "PioneerToolkit|TipHostPassive": "Kreaturen ignorieren dich",
@@ -665,5 +662,10 @@
  "PioneerToolkit|VehTrains": "Züge",
  "PioneerToolkit|VehiclesInfo2": "Typen: Fahrzeuge (selbstfahrende Traktoren, Trucks, Explorer) und / oder Züge wählen. Einschalten hakt beide an, beide abhaken schaltet aus.\nKurven (Fahrzeuge): selbstfahrende Trucks, Traktoren und Explorer behalten in Kurven ihr Tempo (sie folgen dem Pfad, sie kippen nicht um).\nKurven (Züge): keine zusätzliche Reibung auf kurvigen Gleisen.\nBergauf: Motor und Luft- / Rollwiderstand zusammen 5x stärker: gleiche Höchstgeschwindigkeit in der Ebene, bergauf nur ein Fünftel der Verlangsamung.\nBremsen weiterhin: an Kreuzungen, hinter anderen Fahrzeugen und beim Ankommen an einer Station (nötig zum Anhalten und Andocken).\nSelbst fahren: Fahrzeuge fahren wie normal, Züge bekommen dieselben Werte.",
  "PioneerToolkit|WeatherInfo": "Wetter: bleibt, bis du Spielstandard wählst.\nWechsel: blendet innerhalb weniger Sekunden über.",
- "PioneerToolkit|Welcome": "Willkommen "
+ "PioneerToolkit|Welcome": "Willkommen ",
+ "PioneerToolkit|HddArmSlots": "+{0} Handplätze",
+ "PioneerToolkit|HddInvSlots": "+{0} Inventarplätze",
+ "PioneerToolkit|HddShopToggle": "Festplatten-Shop im MAM",
+ "PioneerToolkit|HddUpgrades": "Upgrades",
+ "PioneerToolkit|TipHddShopToggle": "Wähle das Alt-Rezept für eine Festplatte selbst. Blendet den Reiter Hard Drive Library aus"
 }

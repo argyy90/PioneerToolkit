@@ -19,6 +19,8 @@
 #include "FGRecipe.h"
 #include "FGCategory.h"
 #include "Unlocks/FGUnlockRecipe.h"
+#include "Unlocks/FGUnlockInventorySlot.h"
+#include "Unlocks/FGUnlockArmEquipmentSlot.h"
 #include "Resources/FGItemDescriptor.h"
 #include "Buildables/FGBuildable.h"
 
@@ -74,38 +76,24 @@ void SPTHddShop::Construct(const FArguments& InArgs)
 	auto Accent = [this]() { const APTSubsystem* S = Subsystem.Get(); return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent); };
 
 	// search box (same look as the menu's)
-	TSharedRef<SEditableTextBox> Search = SNew(SEditableTextBox)
+	SAssignNew(SearchBox, SEditableTextBox)
 		.HintText(LOCTEXT("SearchHdd", "Search recipe, product or ingredient"))
 		.Font(Font(11))
 		.BackgroundColor(FSlateColor(ControlBg))
 		.ForegroundColor(FSlateColor(TextTitle))
-		.OnTextChanged_Lambda([this](const FText& T) { Filter = T.ToString().TrimStartAndEnd().ToLower(); Armed = INDEX_NONE; bCardsDirty = true; });
+		.OnTextChanged_Lambda([this](const FText& T)
+		{
+			Filter = T.ToString().TrimStartAndEnd().ToLower();
+			Armed = INDEX_NONE;
+			bCardsDirty = true;
+			bScrollTop = true;
+			if (const TSharedPtr<SBox> Clear = SearchClear.Pin()) Clear->SetVisibility(T.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible);
+		});
 
-	// "also from inventory and depot": check box like the menu toggles
-	auto IsItemsOn = [this]() { const APTSubsystem* S = Subsystem.Get(); return S && S->GetHardDriveShopItems(); };
-	TSharedRef<SWidget> ItemsToggle = SNew(SButton)
-		.ButtonStyle(&FlatButton())
-		.ContentPadding(FMargin(4.f, 2.f))
-		.ToolTipText(LOCTEXT("TipHddItems", "Hard drives in your inventory or the Dimensional Depot can be spent too, without researching them in the MAM"))
-		.OnClicked_Lambda([this, IsItemsOn]() { if (APTSubsystem* S = Subsystem.Get()) S->SetHardDriveShopItems(!IsItemsOn()); return FReply::Handled(); })
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
-			[
-				SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
-				[
-					SNew(SBorder).BorderImage(White())
-					.BorderBackgroundColor_Lambda([IsItemsOn, Accent]() { return IsItemsOn() ? Accent() : FSlateColor(ControlBg); })
-					[
-						SNew(SBox).WidthOverride(11.f).HeightOverride(11.f)
-					]
-				]
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[
-				SNew(STextBlock).Font(Font(11)).ColorAndOpacity(FSlateColor(TextNormal)).Text(LOCTEXT("HddItems", "Also from inventory and depot"))
-			]
-		];
+	// X to clear the search, shown only while there is something to clear (set on change, no per-frame binding)
+	TSharedRef<SBox> ClearSlot = SNew(SBox).Visibility(EVisibility::Collapsed);
+	ClearSlot->SetContent(MakeCloseButton([this]() { if (SearchBox.IsValid()) SearchBox->SetText(FText::GetEmpty()); }, LOCTEXT("ClearSearch", "Clear search"), FontSize::Large));
+	SearchClear = ClearSlot;
 
 	SAssignNew(CategoryBox, SVerticalBox);
 	SAssignNew(CardBox, SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(Spacing::Card, Spacing::Card));
@@ -137,10 +125,14 @@ void SPTHddShop::Construct(const FArguments& InArgs)
 						SNew(STextBlock).Font(Font(11)).ColorAndOpacity(FSlateColor(TextNormal)).OverflowPolicy(ETextOverflowPolicy::Ellipsis)
 						.Text_Lambda([this]() { return FPlatformTime::Seconds() - StatusTime < 6.0 ? Status : FText::GetEmpty(); })
 					]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)[ItemsToggle]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
 					[
-						SNew(SBox).WidthOverride(260.f)[Search]
+						SNew(SBox).WidthOverride(300.f)
+						[
+							SNew(SOverlay)
+							+ SOverlay::Slot()[SearchBox.ToSharedRef()]
+							+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)[ClearSlot]
+						]
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 					[
@@ -161,7 +153,7 @@ void SPTHddShop::Construct(const FArguments& InArgs)
 					]
 					+ SHorizontalBox::Slot().FillWidth(1.f)
 					[
-						SNew(SScrollBox).ScrollBarThickness(FVector2D(5.f, 5.f))
+						SAssignNew(CardScroll, SScrollBox).ScrollBarThickness(FVector2D(5.f, 5.f))
 						+ SScrollBox::Slot().Padding(0.f, 0.f, 8.f, 0.f)[CardBox.ToSharedRef()]
 					]
 				]
@@ -187,6 +179,8 @@ void SPTHddShop::Open()
 	Armed = INDEX_NONE;
 	bOffersDirty = true;
 	TreeAtOpen = HddReadProp(Subsystem.IsValid() ? Subsystem->GetHddShopMam() : nullptr, TEXT("mCurrentTree"));
+	TabAtOpen = Subsystem.IsValid() ? Subsystem->GetMamActiveTab() : INDEX_NONE;
+	bScrollTop = true;
 	SetVisibility(EVisibility::SelfHitTestInvisible); // only the window takes clicks, the MAM's list stays usable
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Hard drive shop: opened"));
 }
@@ -209,6 +203,8 @@ void SPTHddShop::Tick(const FGeometry& AllottedGeometry, const double InCurrentT
 	if (!Mam || !PTWidgetUtil::IsShown(Mam)) { Close(); return; }
 	// another tree picked in the MAM's list: the player wants to see it
 	if (UObject* Tree = HddReadProp(Mam, TEXT("mCurrentTree")); Tree && Tree != TreeAtOpen.Get()) { Close(); return; }
+	// the other tab on top of the MAM (Hard Drive Library)
+	if (const int32 Tab = S->GetMamActiveTab(); Tab != INDEX_NONE && TabAtOpen != INDEX_NONE && Tab != TabAtOpen) { Close(); return; }
 	if (S->GetPurchasedRevision() != SeenRevision) bOffersDirty = true; // something unlocked (here, in the MAM or by the toolkit)
 
 	// the MAM's tree area: right of its list, as high as the list
@@ -220,13 +216,30 @@ void SPTHddShop::Tick(const FGeometry& AllottedGeometry, const double InCurrentT
 	const bool bList = PTWidgetUtil::IsShown(List) && PTWidgetUtil::GetLocalRect(List, AllottedGeometry, ListPos, ListSize);
 	if (PTWidgetUtil::IsShown(TreeBox) && PTWidgetUtil::GetLocalRect(TreeBox, AllottedGeometry, Pos, Size) && Size.X > 400.f && Size.Y > 300.f)
 	{
+		// remember where the tree area is next to the list: before a tree is picked it is not shown
+		if (bList) { TreeOffset = Pos - ListPos; TreeSizeSeen = Size; bHaveTreeOffset = true; }
 		Source = TEXT("tree area");
+	}
+	else if (bList && bHaveTreeOffset)
+	{
+		Pos = ListPos + TreeOffset;
+		Size = TreeSizeSeen;
+		Source = TEXT("tree area (remembered)");
 	}
 	else if (bList)
 	{
+		// first time, no tree picked yet: the tall column the list sits in gives top and bottom
 		const FVector2D Screen = AllottedGeometry.GetLocalSize();
-		Pos = FVector2D(ListPos.X + ListSize.X + 12.f, ListPos.Y);
-		Size = FVector2D(FMath::Min(1300.f, Screen.X - Pos.X - 40.f), ListSize.Y);
+		FVector2D ColPos = ListPos, ColSize = ListSize;
+		int32 Guard = 0;
+		for (TSharedPtr<SWidget> It = List->GetCachedWidget(); It.IsValid() && Guard++ < 30; It = It->GetParentWidget())
+		{
+			if (It->Advanced_IsWindow()) break;
+			FVector2D P = FVector2D::ZeroVector, Sz = FVector2D::ZeroVector;
+			if (PTWidgetUtil::GetLocalRect(It, AllottedGeometry, P, Sz) && Sz.Y >= Screen.Y * 0.55f && Sz.X < Screen.X * 0.5f) { ColPos = P; ColSize = Sz; break; }
+		}
+		Pos = FVector2D(ColPos.X + ColSize.X + 14.f, ColPos.Y);
+		Size = FVector2D((Screen.X - Pos.X) * 0.7f, ColSize.Y);
 		Source = TEXT("beside the list");
 	}
 	else if (PTWidgetUtil::GetLocalRect(Mam, AllottedGeometry, Pos, Size))
@@ -267,6 +280,9 @@ void SPTHddShop::OnPreTick(float DeltaTime)
 	{
 		bCardsDirty = false;
 		SlotCards();
+		// new category or search: from the top (a purchase keeps the place)
+		if (bScrollTop && CardScroll.IsValid()) CardScroll->ScrollToStart();
+		bScrollTop = false;
 	}
 }
 
@@ -282,6 +298,7 @@ void SPTHddShop::BuildOffers()
 
 	TMap<UClass*, int32> CategoryIndex;
 	int32 OtherIndex = INDEX_NONE;
+	int32 UpgradeIndex = INDEX_NONE;
 	for (const FPTSchematicEntry& Entry : S->GetSchematicList())
 	{
 		if (Entry.Type != (uint8)ESchematicType::EST_Alternate || !Entry.Class || S->IsSchematicUnlocked(Entry.Class)) continue;
@@ -331,9 +348,33 @@ void SPTHddShop::BuildOffers()
 			}
 		}
 
-		// category: the game's item category of the main product (in the game's language), else "Other"
+		else
+		{
+			// no recipe: upgrades such as Inflated Pocket Dimension (inventory / hand slots)
+			for (UFGUnlock* Unlock : UFGSchematic::GetUnlocks(Entry.Class))
+			{
+				if (const UFGUnlockInventorySlot* Slots = Cast<UFGUnlockInventorySlot>(Unlock))
+				{
+					Offer.Info = FText::Format(LOCTEXT("HddInvSlots", "+{0} inventory slots"), FText::AsNumber(Slots->GetNumInventorySlotsToUnlock()));
+				}
+				else if (const UFGUnlockArmEquipmentSlot* Arm = Cast<UFGUnlockArmEquipmentSlot>(Unlock))
+				{
+					Offer.Info = FText::Format(LOCTEXT("HddArmSlots", "+{0} hand slots"), FText::AsNumber(Arm->GetNumArmEquipmentSlotsToUnlock()));
+				}
+			}
+			Offer.Icon = MakeShared<FSlateBrush>();
+			Offer.Icon->SetResourceObject(Entry.Icon);
+			Offer.Icon->ImageSize = FVector2D(40.f, 40.f);
+		}
+
+		// category: the game's item category of the main product (in the game's language); upgrades; else "Other"
 		const FText CategoryName = Category ? UFGCategory::GetCategoryName(Category) : FText::GetEmpty();
-		if (Category && !CategoryName.IsEmpty())
+		if (!Recipe && !Offer.Info.IsEmpty())
+		{
+			if (UpgradeIndex == INDEX_NONE) UpgradeIndex = Categories.Add({ LOCTEXT("HddUpgrades", "Upgrades"), 0 });
+			Offer.Category = UpgradeIndex;
+		}
+		else if (Category && !CategoryName.IsEmpty())
 		{
 			if (const int32* Found = CategoryIndex.Find(Category)) Offer.Category = *Found;
 			else Offer.Category = CategoryIndex.Add(Category, Categories.Add({ CategoryName, 0 }));
@@ -381,7 +422,7 @@ void SPTHddShop::BuildCategoryList()
 			SNew(SButton)
 			.ButtonStyle(&FlatButton())
 			.ContentPadding(0.f)
-			.OnClicked_Lambda([this, i]() { SelectedCategory = i; Armed = INDEX_NONE; bCardsDirty = true; return FReply::Handled(); })
+			.OnClicked_Lambda([this, i]() { SelectedCategory = i; Armed = INDEX_NONE; bCardsDirty = true; bScrollTop = true; return FReply::Handled(); })
 			[
 				SNew(SBorder)
 				.BorderImage(White())
@@ -457,8 +498,27 @@ TSharedRef<SWidget> SPTHddShop::MakeCard(int32 Index)
 		[
 			SNew(STextBlock).Font(Font(12, true)).ColorAndOpacity(FSlateColor(TextTitle)).Text(Offer.Name).AutoWrapText(true)
 		]
+		;
+	if (Offer.Icon.IsValid())
+	{
+		// upgrade: its icon and what it gives
+		Body->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+			[
+				SNew(SImage).Image(Offer.Icon.Get()).DesiredSizeOverride(FVector2D(40.f, 40.f))
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				SNew(STextBlock).Font(Font(11)).ColorAndOpacity(FSlateColor(TextNormal)).Text(Offer.Info).AutoWrapText(true)
+			]
+		];
+	}
+	else
+	{
 		// ingredients -> products, per minute
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
+		Body->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 		[
 			SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(0.f, 4.f))
 			+ SWrapBox::Slot()[MakeAmounts(Offer.In)]
@@ -468,6 +528,7 @@ TSharedRef<SWidget> SPTHddShop::MakeCard(int32 Index)
 			]
 			+ SWrapBox::Slot()[MakeAmounts(Offer.Out)]
 		];
+	}
 	if (!Offer.Machine.IsEmpty())
 	{
 		Body->AddSlot().AutoHeight()

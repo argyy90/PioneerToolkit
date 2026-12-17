@@ -12,6 +12,7 @@ TSharedRef<SWidget> SPTMenu::MakeResearchPage()
 	TSharedRef<SWidget> Times = MakeGroup(LOCTEXT("GrpResearchTime", "Research time"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoResearchTime", "No research time (MAM + HUB)"), PT_SUB_CALL(S->GetNoResearchTime(), false), PT_SUB_SET(SetNoResearchTime), LOCTEXT("TipSetNoResearchTime", "MAM research and HUB milestones finish at once"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HddShopToggle", "Hard drive shop in the MAM"), PT_SUB_CALL(S->GetHardDriveShop(), false), PT_SUB_SET(SetHardDriveShop), LOCTEXT("TipHddShopToggle", "Pick the alternate recipe for a hard drive yourself. Hides the Hard Drive Library tab"))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
 		[
 			MakeSlider(LOCTEXT("HddTime", "Hard drive research time"), 3.f, 600.f,

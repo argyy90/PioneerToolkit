@@ -264,7 +264,6 @@
  "PioneerToolkit|HddClose": "ショップを閉じる",
  "PioneerToolkit|HddCount": "ハードドライブ：{0}",
  "PioneerToolkit|HddInfo": "対象：このあと開始した研究。\nハードドライブ：「研究時間なし」がオンでも常にこのスライダーを使います。",
- "PioneerToolkit|HddItems": "インベントリとデポからも使う",
  "PioneerToolkit|HddMissing": "前提条件が未達成",
  "PioneerToolkit|HddNoMatch": "一致するレシピがありません。",
  "PioneerToolkit|HddOther": "その他",
@@ -500,7 +499,6 @@
  "PioneerToolkit|T_GameSpeedHud": "ゲーム速度 {0}x",
  "PioneerToolkit|T_Hard_Drives": "ハードドライブ",
  "PioneerToolkit|T_Hdd_bought_N": "ハードドライブを使用：{0}",
- "PioneerToolkit|T_Hdd_failed": "ゲームが受け付けなかったため、何も消費されていません。",
  "PioneerToolkit|T_Hdd_none": "使えるハードドライブがありません。",
  "PioneerToolkit|T_HostOnly": "マルチプレイではホストのみ実行できます",
  "PioneerToolkit|T_Location_not_found": "場所が見つかりません",
@@ -569,7 +567,6 @@
  "PioneerToolkit|TipDepotTierRow": "デポは毎分 {0} 個アップロードします（Mk.{1} ベルトと同じ）",
  "PioneerToolkit|TipDepotUpload": "次元デポが「速度」で選んだ速度でアップロードします",
  "PioneerToolkit|TipDepotUploadBtn": "速度を選択：Mk.1～Mk.6 ベルト",
- "PioneerToolkit|TipHddItems": "インベントリや次元デポのハードドライブも、MAMで解析せずに使えます",
  "PioneerToolkit|TipHideHud": "ゲームのHUDと画面上のツールキット表示をすべて隠します",
  "PioneerToolkit|TipHostDefault": "生物は通常どおりに行動します",
  "PioneerToolkit|TipHostPassive": "生物があなたを無視します",
@@ -665,5 +662,10 @@
  "PioneerToolkit|VehTrains": "列車",
  "PioneerToolkit|VehiclesInfo2": "種類：車両（自動運転のトラクター、トラック、エクスプローラー）と / または列車を選びます。オンにすると両方にチェック、両方外すとオフ。\nカーブ（車両）：自動運転のトラック、トラクター、エクスプローラーはカーブでも速度を保ちます（経路をたどり、転倒しません）。\nカーブ（列車）：曲線の線路で追加の摩擦なし。\n上り坂：エンジンと空気 / 転がり抵抗を合わせて 5 倍に：平地の最高速度は同じ、上り坂の減速は 5 分の 1 だけ。\nそれでも減速する場面：交差点、他の車両の後ろ、駅に到着するとき（停車とドッキングに必要）。\n自分で運転：車両は通常どおり、列車は同じ値になります。",
  "PioneerToolkit|WeatherInfo": "天気：「ゲームの既定」を選ぶまで維持されます。\n切り替え：数秒かけてフェードします。",
- "PioneerToolkit|Welcome": "ようこそ、"
+ "PioneerToolkit|Welcome": "ようこそ、",
+ "PioneerToolkit|HddArmSlots": "手スロット +{0}",
+ "PioneerToolkit|HddInvSlots": "インベントリスロット +{0}",
+ "PioneerToolkit|HddShopToggle": "MAMのハードドライブショップ",
+ "PioneerToolkit|HddUpgrades": "アップグレード",
+ "PioneerToolkit|TipHddShopToggle": "ハードドライブの代替レシピを自分で選べます。Hard Drive Library タブを非表示にします"
 }

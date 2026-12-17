@@ -264,7 +264,6 @@
  "PioneerToolkit|HddClose": "Закрити магазин",
  "PioneerToolkit|HddCount": "Жорсткі диски: {0}",
  "PioneerToolkit|HddInfo": "Діє на: дослідження, розпочаті пізніше.\nЖорсткі диски: завжди використовують цей повзунок, навіть із «Без часу досліджень».",
- "PioneerToolkit|HddItems": "Також з інвентарю та сховища",
  "PioneerToolkit|HddMissing": "Вимоги ще не виконано",
  "PioneerToolkit|HddNoMatch": "Немає відповідних рецептів.",
  "PioneerToolkit|HddOther": "Інше",
@@ -500,7 +499,6 @@
  "PioneerToolkit|T_GameSpeedHud": "Швидкість гри {0}x",
  "PioneerToolkit|T_Hard_Drives": "Жорсткі диски",
  "PioneerToolkit|T_Hdd_bought_N": "Жорсткий диск витрачено: {0}",
- "PioneerToolkit|T_Hdd_failed": "Гра не прийняла це, нічого не витрачено.",
  "PioneerToolkit|T_Hdd_none": "Немає жорсткого диска.",
  "PioneerToolkit|T_HostOnly": "У мультиплеєрі це може лише хост",
  "PioneerToolkit|T_Location_not_found": "Місце не знайдено",
@@ -569,7 +567,6 @@
  "PioneerToolkit|TipDepotTierRow": "Сховище завантажує {0} предметів за хвилину, як конвеєр Mk.{1}",
  "PioneerToolkit|TipDepotUpload": "Вимірне сховище завантажує зі швидкістю, обраною у «Швидкість»",
  "PioneerToolkit|TipDepotUploadBtn": "Обрати швидкість: конвеєр Mk.1–Mk.6",
- "PioneerToolkit|TipHddItems": "Жорсткі диски в інвентарі чи вимірному сховищі теж можна витрачати, без дослідження в MAM",
  "PioneerToolkit|TipHideHud": "Ховає HUD гри та все, що тулкіт показує на екрані",
  "PioneerToolkit|TipHostDefault": "Істоти поводяться як звичайно",
  "PioneerToolkit|TipHostPassive": "Істоти вас ігнорують",
@@ -665,5 +662,10 @@
  "PioneerToolkit|VehTrains": "Потяги",
  "PioneerToolkit|VehiclesInfo2": "Типи: обери транспорт (самохідні трактори, вантажівки, всюдиходи) і / або потяги. Увімкнення позначає обидва, зняття обох вимикає.\nПовороти (транспорт): самохідні вантажівки, трактори й всюдиходи зберігають швидкість на поворотах (вони їдуть маршрутом і не перекидаються).\nПовороти (потяги): без зайвого тертя на вигнутих коліях.\nУгору: двигун і опір повітря / кочення разом у 5 разів сильніші: та сама максимальна швидкість на рівному, вгору лише п'ята частина сповільнення.\nУсе ще гальмують: на перехрестях, за іншим транспортом і при прибутті на станцію (потрібно, щоб зупинитися й пристикуватися).\nКерування самому: транспорт їде як зазвичай, потяги отримують ті самі значення.",
  "PioneerToolkit|WeatherInfo": "Погода: зберігається, доки не обереш «За замовчуванням».\nЗміна: плавний перехід за кілька секунд.",
- "PioneerToolkit|Welcome": "Ласкаво просимо, "
+ "PioneerToolkit|Welcome": "Ласкаво просимо, ",
+ "PioneerToolkit|HddArmSlots": "+{0} слотів для рук",
+ "PioneerToolkit|HddInvSlots": "+{0} слотів інвентарю",
+ "PioneerToolkit|HddShopToggle": "Крамниця жорстких дисків у MAM",
+ "PioneerToolkit|HddUpgrades": "Покращення",
+ "PioneerToolkit|TipHddShopToggle": "Обирайте альтернативний рецепт для жорсткого диска самі. Приховує вкладку Hard Drive Library"
 }

@@ -47,7 +47,6 @@ static TSubclassOf<UFGItemDescriptor> PT_HardDriveItem()
 int32 APTSubsystem::GetHardDriveCount() const
 {
 	int32 Count = FPTGameAccess::NumUnclaimedHardDrives(AFGResearchManager::Get(GetWorld()));
-	if (!Settings.bHardDriveShopItems) return Count;
 	const TSubclassOf<UFGItemDescriptor> Item = PT_HardDriveItem();
 	if (!Item) return Count;
 	if (const AFGCharacterPlayer* Player = GetPlayer())
@@ -95,11 +94,9 @@ FText APTSubsystem::BuyWithHardDrive(TSubclassOf<UFGSchematic> Schematic)
 		// the game did not take it: the drive keeps its own offer
 		FPTGameAccess::SetHardDriveRewards(Research, DriveID, OldRewards);
 		UE_LOG(LogPioneerToolkit, Warning, TEXT("Hard drive shop: claiming MAM hard drive %d for %s failed"), DriveID, *Name.ToString());
-		if (!Settings.bHardDriveShopItems) return NSLOCTEXT("PioneerToolkit", "T_Hdd_failed", "The game did not accept it, nothing was spent.");
 	}
 
 	// 2. a hard drive item from the inventory, then the depot
-	if (Settings.bHardDriveShopItems)
 	{
 		const TSubclassOf<UFGItemDescriptor> Item = PT_HardDriveItem();
 		bool bPaid = false;
@@ -129,9 +126,73 @@ FText APTSubsystem::BuyWithHardDrive(TSubclassOf<UFGSchematic> Schematic)
 
 // ---- the MAM window: our entry in its list on the left, and the shop window over its tree area ----
 
+namespace
+{
+	UObject* PT_HddReadObject(const UObject* Obj, const TCHAR* Name)
+	{
+		const FObjectPropertyBase* Prop = Obj ? FindFProperty<FObjectPropertyBase>(Obj->GetClass(), Name) : nullptr;
+		return Prop ? Prop->GetObjectPropertyValue_InContainer(Obj) : nullptr;
+	}
+
+	/** the tabs on top of the MAM window (Widget_SlidingTabs): 0 = research, 1 = Hard Drive Library */
+	UUserWidget* PT_MamTabs(const UUserWidget* Mam) { return Cast<UUserWidget>(PT_HddReadObject(Mam, TEXT("mTabs"))); }
+
+	UWidget* PT_MamTabButton(const UUserWidget* Tabs, int32 Index)
+	{
+		const FArrayProperty* Prop = Tabs ? FindFProperty<FArrayProperty>(Tabs->GetClass(), TEXT("mButtons")) : nullptr;
+		const FObjectPropertyBase* Inner = Prop ? CastField<FObjectPropertyBase>(Prop->Inner) : nullptr;
+		if (!Inner) return nullptr;
+		FScriptArrayHelper Array(Prop, Prop->ContainerPtrToValuePtr<void>(Tabs));
+		return Array.IsValidIndex(Index) ? Cast<UWidget>(Inner->GetObjectPropertyValue(Array.GetRawPtr(Index))) : nullptr;
+	}
+}
+
+int32 APTSubsystem::GetMamActiveTab() const
+{
+	const UUserWidget* Tabs = PT_MamTabs(HddMam.Get());
+	const FIntProperty* Prop = Tabs ? FindFProperty<FIntProperty>(Tabs->GetClass(), TEXT("mActiveIndex")) : nullptr;
+	return Prop ? Prop->GetPropertyValue_InContainer(Tabs) : INDEX_NONE;
+}
+
+void APTSubsystem::SetHardDriveShop(bool bEnable)
+{
+	if (Settings.bHardDriveShop == bEnable) return;
+	Settings.bHardDriveShop = bEnable;
+	Settings.Save();
+	if (!bEnable) CloseHddShop();
+	for (const auto& Pair : HddInjected) { if (UUserWidget* Mam = Pair.Key.Get()) ApplyHddShopVisibility(Mam); }
+}
+
+void APTSubsystem::ApplyHddShopVisibility(UUserWidget* Mam)
+{
+	// our entry lies on top of the game's hard drive entry (same overlay): off = the game's entry is seen again
+	if (const TWeakObjectPtr<UWidget>* Host = HddInjected.Find(Mam); Host && Host->IsValid())
+	{
+		const ESlateVisibility Want = Settings.bHardDriveShop ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
+		if ((*Host)->GetVisibility() != Want) (*Host)->SetVisibility(Want);
+	}
+	// the Hard Drive Library tab: the shop spends those hard drives, the tab is hidden while the shop is on
+	UWidget* LibraryTab = PT_MamTabButton(PT_MamTabs(Mam), 1);
+	if (!LibraryTab) return;
+	if (Settings.bHardDriveShop)
+	{
+		if (LibraryTab->GetVisibility() != ESlateVisibility::Collapsed)
+		{
+			HddHiddenTabs.Add(LibraryTab, LibraryTab->GetVisibility());
+			LibraryTab->SetVisibility(ESlateVisibility::Collapsed);
+			UE_LOG(LogPioneerToolkit, Display, TEXT("Hard drive shop: Hard Drive Library tab hidden"));
+		}
+	}
+	else if (const ESlateVisibility* Before = HddHiddenTabs.Find(LibraryTab))
+	{
+		LibraryTab->SetVisibility(*Before);
+		HddHiddenTabs.Remove(LibraryTab);
+	}
+}
+
 void APTSubsystem::OpenHddShop()
 {
-	if (HddShop.IsValid() && HddMam.IsValid()) HddShop->Open();
+	if (HddShop.IsValid() && HddMam.IsValid() && Settings.bHardDriveShop) HddShop->Open();
 }
 
 void APTSubsystem::CloseHddShop()
@@ -164,11 +225,12 @@ void APTSubsystem::TickHddShopMam()
 			if (!Widget || Widget->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) || Widget->GetWorld() != GetWorld()) continue;
 			if (!Widget->GetCachedWidget().IsValid()) continue;
 			InjectHddShopEntry(Widget);
+			ApplyHddShopVisibility(Widget);
 			if (PTWidgetUtil::IsShown(Widget)) Shown = Widget;
 		}
 	}
 	HddMam = Shown;
-	if (!Shown && IsHddShopOpen()) CloseHddShop();
+	if ((!Shown || !Settings.bHardDriveShop) && IsHddShopOpen()) CloseHddShop();
 }
 
 void APTSubsystem::InjectHddShopEntry(UUserWidget* Mam)
