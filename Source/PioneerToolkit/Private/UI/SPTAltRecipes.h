@@ -30,6 +30,8 @@ public:
 	void Open();
 	void Close();
 	bool IsOpen() const { return bOpen; }
+	/** keyboard focus or mouse capture (scroll bar drag) is in this window: the menu must not take its input back */
+	bool OwnsInput() const;
 
 private:
 	struct FAmount
@@ -50,7 +52,6 @@ private:
 		/** upgrades without a recipe (inventory / hand slots): their icon and what they give */
 		TSharedPtr<FSlateBrush> Icon;
 		FText Info;
-		bool bMissing = false;
 		TSharedPtr<SWidget> Card;
 	};
 	struct FCategory

@@ -261,7 +261,6 @@
  "PioneerToolkit|HddAll": "全部",
  "PioneerToolkit|HddAllOwned": "你已拥有所有替代配方。",
  "PioneerToolkit|HddInfo": "适用于：之后开始的研究。\n硬盘：始终使用此滑块，即使开启了“无研究时间”。",
- "PioneerToolkit|HddMissing": "尚未满足前置条件",
  "PioneerToolkit|HddNoMatch": "没有匹配的配方。",
  "PioneerToolkit|HddOther": "其他",
  "PioneerToolkit|HddPerMin": "{0} · 每分钟",

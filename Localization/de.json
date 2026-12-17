@@ -261,7 +261,6 @@
  "PioneerToolkit|HddAll": "Alle",
  "PioneerToolkit|HddAllOwned": "Du hast jedes Alt-Rezept.",
  "PioneerToolkit|HddInfo": "Gilt für: neu gestartete Forschung.\nFestplatten: nutzen immer diesen Regler, auch mit „Keine Forschungszeit“.",
- "PioneerToolkit|HddMissing": "Voraussetzungen noch nicht erfüllt",
  "PioneerToolkit|HddNoMatch": "Kein Rezept passt zur Suche.",
  "PioneerToolkit|HddOther": "Sonstige",
  "PioneerToolkit|HddPerMin": "{0} · pro Minute",

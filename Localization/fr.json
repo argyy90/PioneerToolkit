@@ -261,7 +261,6 @@
  "PioneerToolkit|HddAll": "Tout",
  "PioneerToolkit|HddAllOwned": "Tu as toutes les recettes alternatives.",
  "PioneerToolkit|HddInfo": "S'applique à : recherches lancées ensuite.\nDisques durs : utilisent toujours ce curseur, même avec « Pas de temps de recherche ».",
- "PioneerToolkit|HddMissing": "Prérequis pas encore remplis",
  "PioneerToolkit|HddNoMatch": "Aucune recette ne correspond.",
  "PioneerToolkit|HddOther": "Autres",
  "PioneerToolkit|HddPerMin": "{0} · par minute",

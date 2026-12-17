@@ -261,7 +261,6 @@
  "PioneerToolkit|HddAll": "전체",
  "PioneerToolkit|HddAllOwned": "모든 대체 레시피를 가지고 있습니다.",
  "PioneerToolkit|HddInfo": "적용: 이후 시작한 연구.\n하드 드라이브: \"연구 시간 없음\"이 켜져 있어도 항상 이 슬라이더를 사용합니다.",
- "PioneerToolkit|HddMissing": "선행 조건 미충족",
  "PioneerToolkit|HddNoMatch": "일치하는 레시피가 없습니다.",
  "PioneerToolkit|HddOther": "기타",
  "PioneerToolkit|HddPerMin": "{0} · 분당",

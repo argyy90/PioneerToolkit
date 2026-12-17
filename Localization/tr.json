@@ -261,7 +261,6 @@
  "PioneerToolkit|HddAll": "Tümü",
  "PioneerToolkit|HddAllOwned": "Tüm alternatif tariflere sahipsin.",
  "PioneerToolkit|HddInfo": "Geçerli: sonradan başlatılan araştırmalar.\nSabit diskler: \"Araştırma süresi yok\" açık olsa bile her zaman bu kaydırıcıyı kullanır.",
- "PioneerToolkit|HddMissing": "Gereksinimler henüz karşılanmadı",
  "PioneerToolkit|HddNoMatch": "Aramaya uyan tarif yok.",
  "PioneerToolkit|HddOther": "Diğer",
  "PioneerToolkit|HddPerMin": "{0} · dakikada",

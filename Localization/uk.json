@@ -261,7 +261,6 @@
  "PioneerToolkit|HddAll": "Усі",
  "PioneerToolkit|HddAllOwned": "У тебе є всі альт. рецепти.",
  "PioneerToolkit|HddInfo": "Діє на: дослідження, розпочаті пізніше.\nЖорсткі диски: завжди використовують цей повзунок, навіть із «Без часу досліджень».",
- "PioneerToolkit|HddMissing": "Вимоги ще не виконано",
  "PioneerToolkit|HddNoMatch": "Немає відповідних рецептів.",
  "PioneerToolkit|HddOther": "Інше",
  "PioneerToolkit|HddPerMin": "{0} · за хвилину",

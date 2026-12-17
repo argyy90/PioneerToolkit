@@ -267,7 +267,6 @@
  "PioneerToolkit|HddArmSlots": "+{0} hand slots",
  "PioneerToolkit|HddInfo": "Applies to: newly started research.\nHard drives: always use this slider, even with \"No research time\" on.",
  "PioneerToolkit|HddInvSlots": "+{0} inventory slots",
- "PioneerToolkit|HddMissing": "Requirements not met yet",
  "PioneerToolkit|HddNoMatch": "No recipe matches the search.",
  "PioneerToolkit|HddOther": "Other",
  "PioneerToolkit|HddPerMin": "{0} · per minute",

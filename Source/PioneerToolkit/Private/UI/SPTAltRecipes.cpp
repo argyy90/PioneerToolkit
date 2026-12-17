@@ -1,6 +1,7 @@
 #include "UI/SPTAltRecipes.h"
 
 #include "Framework/Application/SlateApplication.h"
+#include "Framework/Application/SlateUser.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Images/SImage.h"
@@ -173,6 +174,19 @@ void SPTAltRecipes::Open()
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Alternate recipes: opened"));
 }
 
+bool SPTAltRecipes::OwnsInput() const
+{
+	if (!bOpen || !FSlateApplication::IsInitialized()) return false;
+	if (HasAnyUserFocusOrFocusedDescendants()) return true;
+	const TSharedPtr<FSlateUser> User = FSlateApplication::Get().GetCursorUser();
+	int32 Guard = 0;
+	for (TSharedPtr<SWidget> W = User.IsValid() ? User->GetCursorCaptor() : nullptr; W.IsValid() && Guard++ < 64; W = W->GetParentWidget())
+	{
+		if (W.Get() == this) return true;
+	}
+	return false;
+}
+
 void SPTAltRecipes::Close()
 {
 	if (!bOpen) return;
@@ -246,7 +260,6 @@ void SPTAltRecipes::BuildOffers()
 		Offer.Class = Entry.Class;
 		Offer.Name = Entry.Name;
 		Offer.Search = Entry.SearchText;
-		Offer.bMissing = !UFGSchematic::AreSchematicDependenciesMet(Entry.Class, S);
 
 		// the first recipe it unlocks: ingredients, products and machine
 		TSubclassOf<UFGRecipe> Recipe;
@@ -361,6 +374,7 @@ void SPTAltRecipes::BuildCategoryList()
 		[
 			SNew(SButton)
 			.ButtonStyle(&FlatButton())
+			.IsFocusable(false)
 			.ContentPadding(0.f)
 			.OnClicked_Lambda([this, i]() { SelectedCategory = i; bCardsDirty = true; bScrollTop = true; return FReply::Handled(); })
 			[
@@ -477,13 +491,6 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 			.Text(FText::Format(LOCTEXT("HddPerMin", "{0} · per minute"), Offer.Machine))
 		];
 	}
-	if (Offer.bMissing)
-	{
-		Body->AddSlot().AutoHeight().Padding(0.f, 2.f, 0.f, 0.f)
-		[
-			SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(Warning)).Text(LOCTEXT("HddMissing", "Requirements not met yet"))
-		];
-	}
 	Body->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0.f, 8.f, 0.f, 0.f)
 	[
 		SNew(SBox).HeightOverride(30.f).MinDesiredWidth(150.f)
@@ -493,6 +500,7 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 			.HAlign(HAlign_Center)
 			.VAlign(VAlign_Center)
 			.ContentPadding(FMargin(10.f, 0.f))
+			.IsFocusable(false)
 			.OnClicked(this, &SPTAltRecipes::OnUnlock, Index)
 			[
 				SNew(STextBlock).Font(Font(11, true)).Text(LOCTEXT("AltUnlock", "Unlock"))

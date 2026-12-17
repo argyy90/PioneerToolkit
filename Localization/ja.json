@@ -261,7 +261,6 @@
  "PioneerToolkit|HddAll": "すべて",
  "PioneerToolkit|HddAllOwned": "代替レシピはすべて入手済みです。",
  "PioneerToolkit|HddInfo": "対象：このあと開始した研究。\nハードドライブ：「研究時間なし」がオンでも常にこのスライダーを使います。",
- "PioneerToolkit|HddMissing": "前提条件が未達成",
  "PioneerToolkit|HddNoMatch": "一致するレシピがありません。",
  "PioneerToolkit|HddOther": "その他",
  "PioneerToolkit|HddPerMin": "{0} · 毎分",

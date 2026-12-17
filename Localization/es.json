@@ -261,7 +261,6 @@
  "PioneerToolkit|HddAll": "Todas",
  "PioneerToolkit|HddAllOwned": "Tienes todas las recetas alternativas.",
  "PioneerToolkit|HddInfo": "Se aplica a: investigaciones iniciadas después.\nDiscos duros: siempre usan este control, incluso con «Sin tiempo de investigación».",
- "PioneerToolkit|HddMissing": "Requisitos aún no cumplidos",
  "PioneerToolkit|HddNoMatch": "Ninguna receta coincide.",
  "PioneerToolkit|HddOther": "Otros",
  "PioneerToolkit|HddPerMin": "{0} · por minuto",

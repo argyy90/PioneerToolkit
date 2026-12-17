@@ -355,7 +355,9 @@ void APTSubsystem::Tick(float DeltaSeconds)
 			return;
 		}
 		// ...or switch back to game input (cursor hidden, character moves)
-		if (PC && FSlateApplication::IsInitialized() && (!PC->ShouldShowMouseCursor() || !Menu->HasAnyUserFocusOrFocusedDescendants()))
+		// the "Alternate recipes" window above the menu is part of it (its search box, its scroll bar drag)
+		const bool bAltHasInput = AltRecipes.IsValid() && AltRecipes->OwnsInput();
+		if (PC && FSlateApplication::IsInitialized() && !bAltHasInput && (!PC->ShouldShowMouseCursor() || !Menu->HasAnyUserFocusOrFocusedDescendants()))
 		{
 			FSlateApplication& App = FSlateApplication::Get();
 			const TSharedPtr<SWidget> Focused = App.GetUserFocusedWidget(0);
