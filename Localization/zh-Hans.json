@@ -290,7 +290,7 @@
  "PioneerToolkit|IrisPowerOut": "呀！停电了！哪里的保险丝烧断了。",
  "PioneerToolkit|IrisTestClap": "庆祝（游戏完成）",
  "PioneerToolkit|IrisTestDoor": "出门后走路",
- "PioneerToolkit|IrisTestInfo": "立即在她的屏幕位置播放她的动画。\n\n在游戏中她会自己选择时机（玫瑰栏中的“游戏中”开关）：大约每半小时一个提示，为里程碑、研究和太空电梯阶段而高兴，偶尔沿屏幕底部散步（有时从一扇门里出来），长时间游戏后、午夜之后或你离开时会累得坐下，受到摔落伤害时会绊倒。菜单打开时从不出现，停电（受惊）和游戏完成（庆祝）除外。\n\n“在屏幕上放置”会显示她所需空间的框：把它拖到她应该站的地方。",
+ "PioneerToolkit|IrisTestInfo": "立即在她的屏幕位置播放她的动画。\n\n在游戏中她会自己选择时机（上方的“游戏中”开关）：大约每半小时一个提示，为里程碑、研究和太空电梯阶段而高兴，偶尔沿屏幕底部散步（有时从一扇门里出来），长时间游戏后、午夜之后或你离开时会累得坐下，受到摔落伤害时会绊倒。菜单打开时从不出现，停电（受惊）和游戏完成（庆祝）除外。\n\n“在屏幕上放置”会显示她所需空间的框：把它拖到她应该站的地方。",
  "PioneerToolkit|IrisTestJoy": "高兴得跳起来",
  "PioneerToolkit|IrisTestPlace": "在屏幕上放置（开 / 关）",
  "PioneerToolkit|IrisTestPlaceReset": "默认位置",
@@ -298,7 +298,7 @@
  "PioneerToolkit|IrisTestStartle": "受惊（停电）",
  "PioneerToolkit|IrisTestStop": "停止",
  "PioneerToolkit|IrisTestTalk": "说话（提示）",
- "PioneerToolkit|IrisTestTitle": "Iris 动画",
+ "PioneerToolkit|IrisTestTitle": "Iris",
  "PioneerToolkit|IrisTestTrip": "绊倒摔跤",
  "PioneerToolkit|IrisTestWalk": "走路",
  "PioneerToolkit|IrisTestWalkHappy": "开心地走",
@@ -402,8 +402,8 @@
  "PioneerToolkit|RoseBarIrisGame": "游戏中",
  "PioneerToolkit|RoseBarIrisGameTip": "Iris 也会不时出现在游戏中：提示、为里程碑高兴、散步、深夜犯困",
  "PioneerToolkit|RoseBarIrisSizeTip": "Iris 的大小",
- "PioneerToolkit|RoseBarIrisTest": "动画",
- "PioneerToolkit|RoseBarIrisTestTip": "试看 Iris 的动画",
+ "PioneerToolkit|RoseBarIrisTest": "Iris",
+ "PioneerToolkit|RoseBarIrisTestTip": "Iris 的设置和动画",
  "PioneerToolkit|RoseBarIrisTip": "在窗口旁显示 Iris",
  "PioneerToolkit|RoseBarLook": "玫瑰外观",
  "PioneerToolkit|RoseBarLookTip": "关闭：菜单恢复原样（卡片后没有玫瑰，普通图标）",
@@ -592,5 +592,6 @@
  "PioneerToolkit|VehTrucks": "拖拉机、卡车、探索者（自动驾驶）",
  "PioneerToolkit|VehiclesInfo": "弯道（载具）：自动驾驶的卡车、拖拉机和探索者在弯道保持速度（它们沿路径行驶，不会翻车）。\n弯道（火车）：弯道轨道上没有额外摩擦。\n上坡：引擎与空气 / 滚动阻力一起增强 5 倍：平地最高速度不变，上坡只有五分之一的减速。\n仍会减速：在路口、跟在其他载具后面以及到达车站时（停车和停靠需要）。\n手动驾驶：载具正常行驶，火车获得相同的数值。",
  "PioneerToolkit|WeatherInfo": "天气：保持不变，直到你选择游戏默认。\n切换：几秒内渐变。",
- "PioneerToolkit|Welcome": "欢迎，"
+ "PioneerToolkit|Welcome": "欢迎，",
+ "PioneerToolkit|IrisTestAnims": "动画"
 }

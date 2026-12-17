@@ -263,15 +263,9 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										+ SOverlay::Slot()
 										[
 											SNew(SVerticalBox)
-											+ SVerticalBox::Slot().FillHeight(1.f)
-											.Padding(TAttribute<FMargin>::CreateLambda([]() { return FMargin(24.f, 30.f, 24.f, GRoseFound ? 6.f : 20.f); }))
+											+ SVerticalBox::Slot().FillHeight(1.f).Padding(24.f, 30.f, 24.f, 20.f)
 											[
 												Pages.ToSharedRef()
-											]
-											// easter egg reward: the player decides what of it stays (only there once the rose was found)
-											+ SVerticalBox::Slot().AutoHeight()
-											[
-												MakeRoseBar()
 											]
 										]
 									]
@@ -299,6 +293,17 @@ void SPTMenu::Construct(const FArguments& InArgs)
 									[
 										SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted))
 										.Text(TitleWithVersion())
+									]
+									// easter egg reward: Iris and rose settings in a side panel (only there once the rose was found)
+									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f, 0.f, 0.f)
+									[
+										SNew(SBox).WidthOverride(54.f).HeightOverride(20.f)
+										.Visibility_Lambda([]() { return GRoseFound ? EVisibility::Visible : EVisibility::Collapsed; })
+										.ToolTipText(LOCTEXT("RoseBarIrisTestTip", "Iris settings and animations"))
+										[
+											MakeButton(LOCTEXT("RoseBarIrisTest", "Iris"),
+												[this]() { const bool bOpen = !bIrisTestPanelOpen; CloseSidePanels(); bIrisTestPanelOpen = bOpen; CloseInfoPopup(); })
+										]
 									]
 								]
 								+ SOverlay::Slot()
@@ -1423,53 +1428,38 @@ TSharedRef<SWidget> SPTMenu::MakeRoseSlider(TFunction<float()> Get, TFunction<vo
 		];
 }
 
-TSharedRef<SWidget> SPTMenu::MakeRoseBar()
+TSharedRef<SWidget> SPTMenu::MakeRoseSettings()
 {
-	// easter egg reward, a row at the bottom of the window once the rose was found (until the game is closed, not saved):
-	// the player decides what stays, nothing is forced on them
+	// easter egg reward, top of the Iris side panel once the rose was found: the player decides what stays, nothing is forced on them
 	auto Label = [](const FText& T)
 	{
 		return SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)).Text(T);
 	};
+	auto Row = [](TSharedRef<SWidget> Left, TSharedRef<SWidget> Right)
+	{
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Left]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Right];
+	};
 	return SNew(SVerticalBox)
-		.Visibility_Lambda([]() { return GRoseFound ? EVisibility::Visible : EVisibility::Collapsed; })
-		+ SVerticalBox::Slot().AutoHeight().Padding(24.f, 0.f)
+		// how see-through the cards are
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
 		[
-			SNew(SBorder).BorderImage(White()).Padding(0.f).BorderBackgroundColor_Lambda([]() { return CardColor(GroupOutline); })
-			[
-				SNew(SBox).HeightOverride(1.f)
-			]
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(24.f, 3.f, 24.f, 5.f)
-		[
-			SNew(SHorizontalBox)
-			// how see-through the cards are
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
-			[
-				Label(LOCTEXT("RoseBarMenuAlpha", "Menu transparency"))
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[
+			Row(Label(LOCTEXT("RoseBarMenuAlpha", "Menu transparency")),
 				MakeRoseSlider([]() { return GCardSeeThrough; }, [](float V) { GCardSeeThrough = V; }, 0.f, CardMaxSeeThrough,
 					[]() { return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(GCardSeeThrough * 100.f))); },
-					LOCTEXT("CardSeeThroughTip", "How see-through the cards are"))
-			]
-			// Iris on/off and her size
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(22.f, 0.f, 0.f, 0.f)
-			[
-				SNew(SBox).WidthOverride(80.f)
-				[
-					MakeToggle(LOCTEXT("RoseBarIris", "Iris"), []() { return !GIrisHidden; },
-						[this](bool b)
-						{
-							GIrisHidden = !b;
-							if (Iris.IsValid()) { if (b) Iris->Show(true); else Iris->Hide(); }
-						},
-						LOCTEXT("RoseBarIrisTip", "Iris next to the window"))
-				]
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[
+					LOCTEXT("CardSeeThroughTip", "How see-through the cards are")))
+		]
+		// Iris on/off and her size
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		[
+			Row(MakeToggle(LOCTEXT("RoseBarIris", "Iris"), []() { return !GIrisHidden; },
+					[this](bool b)
+					{
+						GIrisHidden = !b;
+						if (Iris.IsValid()) { if (b) Iris->Show(true); else Iris->Hide(); }
+					},
+					LOCTEXT("RoseBarIrisTip", "Iris next to the window")),
 				MakeRoseSlider([]() { return GIrisHeight; },
 					[this](float V)
 					{
@@ -1478,45 +1468,26 @@ TSharedRef<SWidget> SPTMenu::MakeRoseBar()
 					},
 					IrisMinHeight, IrisMaxHeight,
 					[]() { return FText::AsNumber(FMath::RoundToInt(GIrisHeight)); },
-					LOCTEXT("RoseBarIrisSizeTip", "How tall Iris is"))
-			]
-			// Iris in the game (saved) and the test buttons for her animations
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(16.f, 0.f, 0.f, 0.f)
-			[
-				SNew(SBox).WidthOverride(100.f)
-				[
-					MakeToggle(LOCTEXT("RoseBarIrisGame", "In game"), [this]() { const APTSubsystem* S = Sub(); return S && S->GetIrisInGame(); },
-						[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisInGame(b); },
-						LOCTEXT("RoseBarIrisGameTip", "Iris also shows up in the game now and then: tips, joy over milestones, a walk, tired late at night"))
-				]
-			]
-			+ SHorizontalBox::Slot().FillWidth(1.f)
-			[
-				SNew(SSpacer)
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
-			[
-				SNew(SBox).WidthOverride(90.f).HeightOverride(22.f).ToolTipText(LOCTEXT("RoseBarIrisTestTip", "Try Iris' animations"))
-				[
-					MakeButton(LOCTEXT("RoseBarIrisTest", "Animations"),
-						[this]() { const bool bOpen = !bIrisTestPanelOpen; CloseSidePanels(); bIrisTestPanelOpen = bOpen; CloseInfoPopup(); })
-				]
-			]
-			// back to the normal look (the rose and Iris can still be switched back on here)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-			[
-				SNew(SBox).WidthOverride(130.f)
-				[
-					MakeToggle(LOCTEXT("RoseBarLook", "Rose look"), []() { return !GRoseLookOff; },
-						[this](bool b)
-						{
-							GRoseLookOff = !b;
-							if (RoseBack.IsValid()) { if (b) RoseBack->ShowAsBackdrop(); else RoseBack->HideBackdrop(); }
-							if (LogoImage.IsValid()) LogoImage->SetImage(Icon(b ? TEXT("rose_logo") : TEXT("logo")));
-						},
-						LOCTEXT("RoseBarLookTip", "Off: the menu looks like before (no rose behind the cards, normal logo)"))
-				]
-			]
+					LOCTEXT("RoseBarIrisSizeTip", "How tall Iris is")))
+		]
+		// Iris in the game (saved)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		[
+			MakeToggle(LOCTEXT("RoseBarIrisGame", "In game"), [this]() { const APTSubsystem* S = Sub(); return S && S->GetIrisInGame(); },
+				[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisInGame(b); },
+				LOCTEXT("RoseBarIrisGameTip", "Iris also shows up in the game now and then: tips, joy over milestones, a walk, tired late at night"))
+		]
+		// back to the normal look (the rose and Iris can still be switched back on here)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeToggle(LOCTEXT("RoseBarLook", "Rose look"), []() { return !GRoseLookOff; },
+				[this](bool b)
+				{
+					GRoseLookOff = !b;
+					if (RoseBack.IsValid()) { if (b) RoseBack->ShowAsBackdrop(); else RoseBack->HideBackdrop(); }
+					if (LogoImage.IsValid()) LogoImage->SetImage(Icon(b ? TEXT("rose_logo") : TEXT("logo")));
+				},
+				LOCTEXT("RoseBarLookTip", "Off: the menu looks like before (no rose behind the cards, normal logo)"))
 		];
 }
 

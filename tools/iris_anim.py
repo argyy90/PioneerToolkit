@@ -59,14 +59,28 @@ def cut_frames(gif, key, cache):
         if key in SCENES:
             if i == im.n_frames - 1: Image.fromarray((a * 255).astype(np.uint8), 'L').save(mask_path)
             import cv2
+            from scipy.ndimage import binary_fill_holes, label
             d = np.sqrt(((rgb - bg) ** 2).sum(-1))
             sat = rgb.max(-1) - rgb.min(-1)
             other = np.clip((d - 26) / 30, 0, 1) * np.clip((sat - 6) / 10 + (d > 60), 0, 1)
             other = cv2.morphologyEx(other.astype(np.float32), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
             fg = np.maximum(a, other)
+            # near-white, colourless bits outside Iris herself (streamers, light gaps) are background too
+            pale = np.clip((rgb.min(-1) - 200) / 25, 0, 1) * np.clip((22 - sat) / 10, 0, 1)
+            fg = np.maximum(a, fg * (1 - pale * (a < 0.5)))
+            # bigger patches that look exactly like the backdrop are backdrop, even where the anime mask grabbed them
+            bgish = label((d < 18) & (fg > 0.1))
+            if bgish[1]:
+                bs = np.bincount(bgish[0].ravel()); big = bs > 60; big[0] = False
+                fg = fg * (1 - big[bgish[0]])
             # light spots inside things (balloon highlights, white gloves) are not background: fill enclosed holes
-            from scipy.ndimage import binary_fill_holes
-            fg = np.maximum(fg, binary_fill_holes(fg > 0.5).astype(np.float32))
+            # only small holes: a big enclosed light area (open doorway, space between balloon strings) is background
+            holes = binary_fill_holes(fg > 0.5) & ~(fg > 0.5)
+            lab, n = label(holes)
+            if n:
+                sizes = np.bincount(lab.ravel())
+                small = sizes < 350; small[0] = False
+                fg = np.maximum(fg, small[lab].astype(np.float32))
             drop = np.clip((bg.mean() - rgb.mean(-1)) / bg.mean(), 0, 1)
             shadow = cv2.GaussianBlur((np.clip(drop * 2.2, 0, 0.45) * (1 - fg)).astype(np.float32), (5, 5), 0)
             alpha = fg + shadow * (1 - fg)

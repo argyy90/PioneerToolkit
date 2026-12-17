@@ -60,7 +60,7 @@ private:
 	double LastLogoClick = 0.0;
 	FReply OnLogoClicked();
 	/** easter egg: row at the bottom of the window once the rose was found (card see-through, Iris on/off + size, rose look on/off) */
-	TSharedRef<SWidget> MakeRoseBar();
+	TSharedRef<SWidget> MakeRoseSettings();
 	TSharedRef<SWidget> MakeRoseSlider(TFunction<float()> Get, TFunction<void(float)> Set, float Min, float Max,
 		TFunction<FText()> ValueText, const FText& Tooltip);
 

@@ -290,7 +290,7 @@
  "PioneerToolkit|IrisPowerOut": "Iiih! A energia acabou! Um fusível queimou em algum lugar.",
  "PioneerToolkit|IrisTestClap": "Comemorar (jogo concluído)",
  "PioneerToolkit|IrisTestDoor": "Porta e depois andar",
- "PioneerToolkit|IrisTestInfo": "Reproduz as animações dela na hora, no lugar dela na tela.\n\nNo jogo ela escolhe os momentos sozinha (interruptor \"No jogo\" na barra da rosa): uma dica a cada meia hora mais ou menos, alegria com marcos, pesquisas e fases do elevador espacial, de vez em quando um passeio pela parte de baixo da tela (às vezes saindo de uma porta), cansada após sessões longas, depois da meia-noite ou quando você está ausente, e um tropeço quando você sofre dano de queda. Nunca com um menu aberto, exceto numa falta de energia (susto) e quando o jogo é concluído (comemoração).\n\n\"Posicionar na tela\" mostra um quadro com o espaço que ela precisa: arraste-o para onde ela deve ficar.",
+ "PioneerToolkit|IrisTestInfo": "Reproduz as animações dela na hora, no lugar dela na tela.\n\nNo jogo ela escolhe os momentos sozinha (interruptor \"No jogo\" acima): uma dica a cada meia hora mais ou menos, alegria com marcos, pesquisas e fases do elevador espacial, de vez em quando um passeio pela parte de baixo da tela (às vezes saindo de uma porta), cansada após sessões longas, depois da meia-noite ou quando você está ausente, e um tropeço quando você sofre dano de queda. Nunca com um menu aberto, exceto numa falta de energia (susto) e quando o jogo é concluído (comemoração).\n\n\"Posicionar na tela\" mostra um quadro com o espaço que ela precisa: arraste-o para onde ela deve ficar.",
  "PioneerToolkit|IrisTestJoy": "Pular de alegria",
  "PioneerToolkit|IrisTestPlace": "Posicionar na tela (liga / desliga)",
  "PioneerToolkit|IrisTestPlaceReset": "Lugar padrão",
@@ -298,7 +298,7 @@
  "PioneerToolkit|IrisTestStartle": "Susto (falta de energia)",
  "PioneerToolkit|IrisTestStop": "Parar",
  "PioneerToolkit|IrisTestTalk": "Falar (dica)",
- "PioneerToolkit|IrisTestTitle": "Animações da Iris",
+ "PioneerToolkit|IrisTestTitle": "Iris",
  "PioneerToolkit|IrisTestTrip": "Tropeçar e cair",
  "PioneerToolkit|IrisTestWalk": "Andar",
  "PioneerToolkit|IrisTestWalkHappy": "Andar feliz",
@@ -402,8 +402,8 @@
  "PioneerToolkit|RoseBarIrisGame": "No jogo",
  "PioneerToolkit|RoseBarIrisGameTip": "Iris também aparece no jogo de vez em quando: dicas, alegria com marcos, um passeio, cansada tarde da noite",
  "PioneerToolkit|RoseBarIrisSizeTip": "Tamanho da Iris",
- "PioneerToolkit|RoseBarIrisTest": "Animações",
- "PioneerToolkit|RoseBarIrisTestTip": "Testar as animações da Iris",
+ "PioneerToolkit|RoseBarIrisTest": "Iris",
+ "PioneerToolkit|RoseBarIrisTestTip": "Configurações e animações da Iris",
  "PioneerToolkit|RoseBarIrisTip": "Iris ao lado da janela",
  "PioneerToolkit|RoseBarLook": "Visual rosa",
  "PioneerToolkit|RoseBarLookTip": "Desligado: o menu volta a ser como antes (sem rosa atrás dos cartões, logo normal)",
@@ -592,5 +592,6 @@
  "PioneerToolkit|VehTrucks": "Trator, caminhão, explorador (autônomos)",
  "PioneerToolkit|VehiclesInfo": "Curvas (veículos): caminhões, tratores e exploradores autônomos mantêm a velocidade nas curvas (seguem a rota, não tombam).\nCurvas (trens): sem atrito extra em trilhos curvos.\nSubida: motor e resistência do ar / rolamento juntos 5x mais fortes: mesma velocidade máxima no plano, na subida só um quinto da desaceleração.\nAinda freiam: em cruzamentos, atrás de outros veículos e ao chegar numa estação (necessário para parar e atracar).\nDirigindo você mesmo: veículos andam normal, trens recebem os mesmos valores.",
  "PioneerToolkit|WeatherInfo": "Clima: mantido até você escolher Padrão do jogo.\nTroca: transição em poucos segundos.",
- "PioneerToolkit|Welcome": "Bem-vindo, "
+ "PioneerToolkit|Welcome": "Bem-vindo, ",
+ "PioneerToolkit|IrisTestAnims": "Animações"
 }

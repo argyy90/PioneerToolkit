@@ -290,7 +290,7 @@
  "PioneerToolkit|IrisPowerOut": "Iii! Nie ma prądu! Gdzieś wywalił bezpiecznik.",
  "PioneerToolkit|IrisTestClap": "Świętuj (gra ukończona)",
  "PioneerToolkit|IrisTestDoor": "Drzwi, potem spacer",
- "PioneerToolkit|IrisTestInfo": "Od razu odtwarza jej animacje w jej miejscu na ekranie.\n\nW grze sama wybiera swoje chwile (przełącznik \"W grze\" na pasku róży): mniej więcej co pół godziny porada, radość z kamieni milowych, badań i faz windy kosmicznej, czasem spacer wzdłuż dolnej krawędzi ekranu (czasem z drzwi), zmęczenie po długich sesjach, po północy lub gdy cię nie ma, i potknięcie przy obrażeniach od upadku. Nigdy przy otwartym menu, poza brakiem prądu (przestrach) i ukończeniem gry (świętowanie).\n\n\"Ustaw na ekranie\" pokazuje ramkę z miejscem, którego potrzebuje: przeciągnij ją tam, gdzie ma stać.",
+ "PioneerToolkit|IrisTestInfo": "Od razu odtwarza jej animacje w jej miejscu na ekranie.\n\nW grze sama wybiera swoje chwile (przełącznik \"W grze\" powyżej): mniej więcej co pół godziny porada, radość z kamieni milowych, badań i faz windy kosmicznej, czasem spacer wzdłuż dolnej krawędzi ekranu (czasem z drzwi), zmęczenie po długich sesjach, po północy lub gdy cię nie ma, i potknięcie przy obrażeniach od upadku. Nigdy przy otwartym menu, poza brakiem prądu (przestrach) i ukończeniem gry (świętowanie).\n\n\"Ustaw na ekranie\" pokazuje ramkę z miejscem, którego potrzebuje: przeciągnij ją tam, gdzie ma stać.",
  "PioneerToolkit|IrisTestJoy": "Skacz z radości",
  "PioneerToolkit|IrisTestPlace": "Ustaw na ekranie (wł. / wył.)",
  "PioneerToolkit|IrisTestPlaceReset": "Domyślne miejsce",
@@ -298,7 +298,7 @@
  "PioneerToolkit|IrisTestStartle": "Przestrach (brak prądu)",
  "PioneerToolkit|IrisTestStop": "Stop",
  "PioneerToolkit|IrisTestTalk": "Mów (porada)",
- "PioneerToolkit|IrisTestTitle": "Animacje Iris",
+ "PioneerToolkit|IrisTestTitle": "Iris",
  "PioneerToolkit|IrisTestTrip": "Potknij się i upadnij",
  "PioneerToolkit|IrisTestWalk": "Idź",
  "PioneerToolkit|IrisTestWalkHappy": "Idź radośnie",
@@ -402,8 +402,8 @@
  "PioneerToolkit|RoseBarIrisGame": "W grze",
  "PioneerToolkit|RoseBarIrisGameTip": "Iris czasem pojawia się też w grze: porady, radość z kamieni milowych, spacer, zmęczenie późną nocą",
  "PioneerToolkit|RoseBarIrisSizeTip": "Wielkość Iris",
- "PioneerToolkit|RoseBarIrisTest": "Animacje",
- "PioneerToolkit|RoseBarIrisTestTip": "Wypróbuj animacje Iris",
+ "PioneerToolkit|RoseBarIrisTest": "Iris",
+ "PioneerToolkit|RoseBarIrisTestTip": "Ustawienia i animacje Iris",
  "PioneerToolkit|RoseBarIrisTip": "Iris obok okna",
  "PioneerToolkit|RoseBarLook": "Wygląd róży",
  "PioneerToolkit|RoseBarLookTip": "Wył.: menu wygląda jak wcześniej (bez róży za kartami, zwykłe logo)",
@@ -592,5 +592,6 @@
  "PioneerToolkit|VehTrucks": "Traktor, ciężarówka, eksplorator (autonomiczne)",
  "PioneerToolkit|VehiclesInfo": "Zakręty (pojazdy): autonomiczne ciężarówki, traktory i eksploratory utrzymują prędkość na zakrętach (jadą po trasie, nie przewracają się).\nZakręty (pociągi): bez dodatkowego tarcia na zakrętach torów.\nPod górę: silnik oraz opór powietrza / toczenia razem 5x silniejsze: ta sama prędkość maksymalna na płaskim, pod górę tylko jedna piąta spowolnienia.\nNadal hamują: na skrzyżowaniach, za innymi pojazdami i przy dojeździe do stacji (potrzebne, by stanąć i zadokować).\nJazda samemu: pojazdy jeżdżą normalnie, pociągi dostają te same wartości.",
  "PioneerToolkit|WeatherInfo": "Pogoda: zostaje, dopóki nie wybierzesz Domyślne gry.\nZmiana: przejście w ciągu kilku sekund.",
- "PioneerToolkit|Welcome": "Witaj, "
+ "PioneerToolkit|Welcome": "Witaj, ",
+ "PioneerToolkit|IrisTestAnims": "Animacje"
 }

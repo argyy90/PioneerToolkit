@@ -290,7 +290,7 @@
  "PioneerToolkit|IrisPowerOut": "きゃっ！停電だ！どこかでヒューズが飛んだみたい。",
  "PioneerToolkit|IrisTestClap": "お祝い（ゲームクリア）",
  "PioneerToolkit|IrisTestDoor": "ドアから出て歩く",
- "PioneerToolkit|IrisTestInfo": "彼女のアニメーションを画面上の彼女の位置ですぐに再生します。\n\nゲーム中は彼女が自分でタイミングを選びます（バラのバーの「ゲーム内」スイッチ）：だいたい30分ごとにヒント、マイルストーン・研究・宇宙エレベーターのフェーズで大喜び、ときどき画面下を散歩（ドアから出てくることも）、長時間のプレイ後・真夜中過ぎ・離席中は疲れて座り込み、落下ダメージを受けるとつまずきます。メニューが開いている間は出てきません。ただし停電（びっくり）とゲームクリア（お祝い）は例外です。\n\n「画面に配置」で彼女に必要なスペースの枠が表示されます：立たせたい場所までドラッグしてください。",
+ "PioneerToolkit|IrisTestInfo": "彼女のアニメーションを画面上の彼女の位置ですぐに再生します。\n\nゲーム中は彼女が自分でタイミングを選びます（上の「ゲーム内」スイッチ）：だいたい30分ごとにヒント、マイルストーン・研究・宇宙エレベーターのフェーズで大喜び、ときどき画面下を散歩（ドアから出てくることも）、長時間のプレイ後・真夜中過ぎ・離席中は疲れて座り込み、落下ダメージを受けるとつまずきます。メニューが開いている間は出てきません。ただし停電（びっくり）とゲームクリア（お祝い）は例外です。\n\n「画面に配置」で彼女に必要なスペースの枠が表示されます：立たせたい場所までドラッグしてください。",
  "PioneerToolkit|IrisTestJoy": "喜んでジャンプ",
  "PioneerToolkit|IrisTestPlace": "画面に配置（オン / オフ）",
  "PioneerToolkit|IrisTestPlaceReset": "初期位置",
@@ -298,7 +298,7 @@
  "PioneerToolkit|IrisTestStartle": "びっくり（停電）",
  "PioneerToolkit|IrisTestStop": "停止",
  "PioneerToolkit|IrisTestTalk": "話す（ヒント）",
- "PioneerToolkit|IrisTestTitle": "アイリスのアニメーション",
+ "PioneerToolkit|IrisTestTitle": "アイリス",
  "PioneerToolkit|IrisTestTrip": "つまずいて転ぶ",
  "PioneerToolkit|IrisTestWalk": "歩く",
  "PioneerToolkit|IrisTestWalkHappy": "楽しく歩く",
@@ -402,8 +402,8 @@
  "PioneerToolkit|RoseBarIrisGame": "ゲーム内",
  "PioneerToolkit|RoseBarIrisGameTip": "アイリスはときどきゲーム中にも現れます：ヒント、マイルストーンで大喜び、散歩、夜遅くには眠そうに",
  "PioneerToolkit|RoseBarIrisSizeTip": "アイリスの大きさ",
- "PioneerToolkit|RoseBarIrisTest": "アニメーション",
- "PioneerToolkit|RoseBarIrisTestTip": "アイリスのアニメーションを試す",
+ "PioneerToolkit|RoseBarIrisTest": "アイリス",
+ "PioneerToolkit|RoseBarIrisTestTip": "アイリスの設定とアニメーション",
  "PioneerToolkit|RoseBarIrisTip": "ウィンドウの横にアイリス",
  "PioneerToolkit|RoseBarLook": "バラの見た目",
  "PioneerToolkit|RoseBarLookTip": "オフ：メニューを元の見た目に戻す（カードの後ろのバラなし、通常のロゴ）",
@@ -592,5 +592,6 @@
  "PioneerToolkit|VehTrucks": "トラクター、トラック、エクスプローラー（自動運転）",
  "PioneerToolkit|VehiclesInfo": "カーブ（車両）：自動運転のトラック、トラクター、エクスプローラーはカーブでも速度を保ちます（経路をたどり、転倒しません）。\nカーブ（列車）：曲線の線路で追加の摩擦なし。\n上り坂：エンジンと空気 / 転がり抵抗を合わせて 5 倍に：平地の最高速度は同じ、上り坂の減速は 5 分の 1 だけ。\nそれでも減速する場面：交差点、他の車両の後ろ、駅に到着するとき（停車とドッキングに必要）。\n自分で運転：車両は通常どおり、列車は同じ値になります。",
  "PioneerToolkit|WeatherInfo": "天気：「ゲームの既定」を選ぶまで維持されます。\n切り替え：数秒かけてフェードします。",
- "PioneerToolkit|Welcome": "ようこそ、"
+ "PioneerToolkit|Welcome": "ようこそ、",
+ "PioneerToolkit|IrisTestAnims": "アニメーション"
 }
