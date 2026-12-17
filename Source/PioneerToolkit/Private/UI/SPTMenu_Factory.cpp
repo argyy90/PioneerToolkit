@@ -60,6 +60,94 @@ TSharedRef<SWidget> SPTMenu::MakeInfListPanel()
 		]);
 }
 
+TSharedRef<SWidget> SPTMenu::MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag)
+{
+	TSharedPtr<SBorder> Box;
+	TSharedPtr<STextBlock> Text;
+	TSharedRef<SWidget> Result = SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+		[
+			SAssignNew(Box, SBorder)
+			.BorderImage(White())
+			.Padding(1.f)
+			[
+				SNew(SButton)
+				.ButtonStyle(&DarkButton())
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(0.f)
+				.ToolTipText(Tooltip)
+				.OnClicked_Lambda([this, OpenFlag]()
+				{
+					const bool bOpen = !*OpenFlag; CloseSidePanels(); *OpenFlag = bOpen; CloseInfoPopup();
+					RefreshStateVisuals();
+					return FReply::Handled();
+				})
+				[
+					FitText(SAssignNew(Text, STextBlock).Text(Label).Font(Font(FontSize::Body, true)))
+				]
+			]
+		];
+	AddAccentOnOff(Box, Text, [OpenFlag]() { return *OpenFlag; });
+	return Result;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeVehSpeedPanel(int32 Kind)
+{
+	// one check box per group; unchecking the last one turns the row off (no "last one" lock here)
+	auto Row = [this](int32 Index, const FText& Name, const FText& Desc, const TArray<FString>& Icons)
+	{
+		return MakeLockedCheckRow(Name, Desc,
+			[this, Index]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->GetVehicleSpeedOption(Index); },
+			[]() { return false; },
+			[this, Index]() { if (APTSubsystem* Sx = Sub()) Sx->SetVehicleSpeedOption(Index, !Sx->GetVehicleSpeedOption(Index)); },
+			Icons);
+	};
+	const bool bCurves = Kind == 0;
+	return MakeSidePanel(bCurves ? LOCTEXT("VehCurves", "Full speed in curves") : LOCTEXT("VehSlopes", "Full speed uphill"),
+		LOCTEXT("VehSpeedPanelInfo", "Checked: these get it while the switch is on.\nUnchecking both turns the switch off. Turning it on again checks both."),
+		[this, Kind]() { bVehSpeedPanelOpen[Kind] = false; },
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
+		[
+			Row(bCurves ? 0 : 1, LOCTEXT("VehSpeedVehicles", "Tractor, truck, explorer"),
+				bCurves ? LOCTEXT("TipVehCurves", "Self-driving vehicles do not slow down in curves") : LOCTEXT("TipVehSlopes", "Self-driving vehicles barely slow down uphill"),
+				{ TEXT("Desc_Truck_C"), TEXT("Desc_Tractor_C") })
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
+		[
+			Row(bCurves ? 2 : 3, LOCTEXT("VehTrains", "Trains"),
+				bCurves ? LOCTEXT("TipTrainCurves", "No extra friction on curved track") : LOCTEXT("TipTrainSlopes", "Trains barely slow down uphill"),
+				{ TEXT("Desc_Locomotive_C") })
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			MakeNote(LOCTEXT("VehSpeedPanelNote", "Both unchecked: the switch turns off. Turning it on again checks both."))
+		]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeNodePurityPanel()
+{
+	// only one purity at a time: clicking a row picks it (the picked one stays checked)
+	auto Row = [this](int32 Purity, const FText& Name, const FText& Desc)
+	{
+		return MakeLockedCheckRow(Name, Desc,
+			[this, Purity]() { const APTSubsystem* Sx = Sub(); return Sx ? Sx->GetNodePurityChoice() == Purity : Purity == 2; },
+			[]() { return false; },
+			[this, Purity]() { if (APTSubsystem* Sx = Sub()) Sx->SetNodePurityChoice(Purity); });
+	};
+	return MakeSidePanel(LOCTEXT("NodePurityPanelTitle", "All nodes"),
+		LOCTEXT("NodePurityPanelInfo", "Pick the purity every resource node gets while \"All nodes\" is on. Only one at a time.\nWhile it is on, the nodes switch right away. While it is off, the pick is used the next time it is turned on."),
+		[this]() { bNodePurityPanelOpen = false; },
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[Row(0, LOCTEXT("PurityImpure", "Impure"), LOCTEXT("TipPurityImpure", "Every resource node becomes impure"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[Row(1, LOCTEXT("PurityNormal", "Normal"), LOCTEXT("TipPurityNormal", "Every resource node becomes normal"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[Row(2, LOCTEXT("PurityPure", "Pure"), LOCTEXT("TipPurityPure", "Every resource node becomes pure"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			MakeNote(LOCTEXT("NodePurityPanelNote", "Only one at a time. Turning \"All nodes\" off restores the original purity."))
+		]);
+}
+
 void SPTMenu::RebuildInfList()
 {
 	APTSubsystem* S = Sub();
@@ -379,13 +467,32 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("SinkEverything", "Sink everything (AWESOME Sink)"), PT_SUB_CALL(S->GetSinkEverything(), false), PT_SUB_SET(SetSinkEverything), LOCTEXT("TipSetSinkEverything", "The AWESOME Sink takes every item"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("SinkEverythingInfo", "Sink everything: the AWESOME Sink also takes power shards, somersloops, hard drives, power slugs, creature parts and so on."))]);
 
+	// "All nodes: Pure" etc.: the label follows the purity picked in the side panel (set by state visuals, no binding)
+	TSharedPtr<STextBlock> AllNodesLabel;
+	const FText PurityNames[3] = { LOCTEXT("PurityImpure", "Impure"), LOCTEXT("PurityNormal", "Normal"), LOCTEXT("PurityPure", "Pure") };
+	auto AllNodesText = [PurityNames](int32 Purity) { return FText::Format(LOCTEXT("AllNodesPurityLabel", "All nodes: {0}"), PurityNames[FMath::Clamp(Purity, 0, 2)]); };
+	TSharedRef<SWidget> AllNodesToggle = MakeToggle(AllNodesText(2),
+		PT_SUB_CALL(S->GetAllNodesPurity() >= 0, false),
+		[this](bool b) { if (APTSubsystem* S = Sub()) S->SetAllNodesPurity(b ? S->GetNodePurityChoice() : S->GetAllNodesPurity(), b); },
+		LOCTEXT("TipAllNodesPurity", "Every resource node gets the purity chosen under Purity"), &AllNodesLabel);
+	for (int32 Purity = 0; Purity < 3; ++Purity)
+	{
+		TWeakPtr<STextBlock> WeakLabel = AllNodesLabel;
+		const FText Label = AllNodesText(Purity);
+		AddStateVisual([this, Purity]() { const APTSubsystem* S = Sub(); return S ? S->GetNodePurityChoice() == Purity : Purity == 2; },
+			[WeakLabel, Label](bool bOn, const FLinearColor&) { if (bOn) if (TSharedPtr<STextBlock> T = WeakLabel.Pin()) T->SetText(Label); });
+	}
+
 	TSharedRef<SWidget> Nodes = MakeGroup(LOCTEXT("GrpNodes", "Resource nodes"),
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("AllNodesImpure", "All nodes impure"), PT_SUB_CALL(S->IsAllNodesPurity(0), false), [this](bool b) { if (APTSubsystem* S = Sub()) S->SetAllNodesPurity(0, b); }, LOCTEXT("TipSetAllNodesImpure", "Every resource node becomes impure (turns off the other two)"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("AllNodesNormal", "All nodes normal"), PT_SUB_CALL(S->IsAllNodesPurity(1), false), [this](bool b) { if (APTSubsystem* S = Sub()) S->SetAllNodesPurity(1, b); }, LOCTEXT("TipSetAllNodesNormal", "Every resource node becomes normal (turns off the other two)"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("AllNodesPure", "All nodes pure"), PT_SUB_CALL(S->IsAllNodesPurity(2), false), [this](bool b) { if (APTSubsystem* S = Sub()) S->SetAllNodesPurity(2, b); }, LOCTEXT("TipSetAllNodesPure2", "Every resource node becomes pure (turns off the other two)"))]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[AllNodesToggle]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[MakePanelButton(LOCTEXT("NodePurityBtn", "Purity"), LOCTEXT("TipNodePurityBtn", "Choose impure, normal or pure"), &bNodePurityPanelOpen)]
+		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NodeUpgradeToggle", "Node Upgrade"), PT_SUB_CALL(S->GetNodeUpgradeEnabled(), true), PT_SUB_SET(SetNodeUpgradeEnabled), LOCTEXT("TipSetNodeUpgradeEnabled", "Upgrade node purity with the Node Upgrade key"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("NodesInfo2", "All nodes impure / normal / pure: every node incl. oil, wells and geysers; only one at a time. Turning it off restores the original purity, also after switching between them. Node Upgrade is paused while one is on.\nNode Upgrade: look at a node or a machine on it and press its key (default Y, see Settings).\nPrices: Saved/PioneerToolkit_NodeCosts.json, 50 % back on downgrade. No cost makes it free."))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("NodesInfo3", "All nodes: every node incl. oil, wells and geysers gets the purity chosen under Purity (impure, normal or pure, one at a time). Turning it off restores the original purity, also after switching between them. Node Upgrade is paused while one is on.\nNode Upgrade: look at a node or a machine on it and press its key (default Y, see Settings).\nPrices: Saved/PioneerToolkit_NodeCosts.json, 50 % back on downgrade. No cost makes it free."))]);
 
 	TSharedRef<SWidget> FillTrash = MakeGroup(LOCTEXT("GrpFillTrash", "Fill / trash"),
 		SNew(SVerticalBox)
@@ -465,21 +572,27 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 			"To-do list: puts the needed parts on the game's to-do list.\n"
 			"Off: takes the tool away again."))]);
 
-	auto SpeedToggle = [this](int32 Index, const FText& Label, const FText& Tip)
+	// one row per kind, the side panel picks vehicles and / or trains
+	auto SpeedRow = [this](int32 Kind, const FText& Label, const FText& Tip)
 	{
-		return MakeToggle(Label,
-			[this, Index]() { const APTSubsystem* S = Sub(); return S && S->GetVehicleSpeedOption(Index); },
-			[this, Index](bool b) { if (APTSubsystem* S = Sub()) S->SetVehicleSpeedOption(Index, b); }, Tip);
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				MakeToggle(Label,
+					[this, Kind]() { const APTSubsystem* S = Sub(); return S && S->GetVehicleSpeedRow(Kind); },
+					[this, Kind](bool b) { if (APTSubsystem* S = Sub()) S->SetVehicleSpeedRow(Kind, b); }, Tip)
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				MakePanelButton(LOCTEXT("LengthTypes", "Types"), LOCTEXT("TipVehSpeedTypes", "Choose vehicles and / or trains"), &bVehSpeedPanelOpen[Kind])
+			];
 	};
 	TSharedRef<SWidget> Vehicles = MakeGroup(LOCTEXT("GrpVehicles", "Vehicles"),
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)[MakeNote(LOCTEXT("VehTrucks", "Tractor, truck, explorer (self-driving)"))]
-		+ SVerticalBox::Slot().AutoHeight()[SpeedToggle(0, LOCTEXT("VehCurves", "Full speed in curves"), LOCTEXT("TipVehCurves", "Self-driving vehicles do not slow down in curves"))]
-		+ SVerticalBox::Slot().AutoHeight()[SpeedToggle(1, LOCTEXT("VehSlopes", "Full speed uphill"), LOCTEXT("TipVehSlopes", "Self-driving vehicles barely slow down uphill"))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 6.f, 0.f, 0.f)[MakeNote(LOCTEXT("VehTrains", "Trains"))]
-		+ SVerticalBox::Slot().AutoHeight()[SpeedToggle(2, LOCTEXT("TrainCurves", "Full speed in curves"), LOCTEXT("TipTrainCurves", "No extra friction on curved track"))]
-		+ SVerticalBox::Slot().AutoHeight()[SpeedToggle(3, LOCTEXT("TrainSlopes", "Full speed uphill"), LOCTEXT("TipTrainSlopes", "Trains barely slow down uphill"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("VehiclesInfo",
+		+ SVerticalBox::Slot().AutoHeight()[SpeedRow(0, LOCTEXT("VehCurves", "Full speed in curves"), LOCTEXT("TipVehSpeedCurves", "Self-driving vehicles and trains do not slow down in curves"))]
+		+ SVerticalBox::Slot().AutoHeight()[SpeedRow(1, LOCTEXT("VehSlopes", "Full speed uphill"), LOCTEXT("TipVehSpeedSlopes", "Self-driving vehicles and trains barely slow down uphill"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("VehiclesInfo2",
+			"Types: choose vehicles (self-driving tractors, trucks, explorers) and / or trains. Switching it on checks both, unchecking both turns it off.\n"
 			"Curves (vehicles): self-driving trucks, tractors and explorers keep their speed in curves (they follow the path, they do not tip over).\n"
 			"Curves (trains): no extra friction on curved track.\n"
 			"Uphill: engine and air / rolling resistance 5x stronger together: same top speed on flat ground, uphill only a fifth of the slowdown.\n"

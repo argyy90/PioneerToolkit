@@ -2169,11 +2169,21 @@ void APTSubsystem::SetAllNodesPurity(int32 Purity, bool bEnable)
 	else if (Settings.AllNodesPurity == Purity) New = -1;
 	if (New == Settings.AllNodesPurity) return;
 	Settings.AllNodesPurity = New;
+	if (New >= 0) Settings.NodePurityChoice = New;
 	Settings.Save();
 	// Node Upgrade is paused while one is on (see APTNodeUpgradeSubsystem): close its window, update the hint
 	UPTNodeUpgradeWindow::CloseAny();
 	NodeHintTimer = 0.f;
 	ApplyNodePurity();
+}
+
+void APTSubsystem::SetNodePurityChoice(int32 Purity)
+{
+	if (Purity < 0 || Purity > 2) return;
+	if (Settings.AllNodesPurity >= 0) { SetAllNodesPurity(Purity, true); return; } // on: switch the nodes now
+	if (Settings.NodePurityChoice == Purity) return;
+	Settings.NodePurityChoice = Purity;
+	Settings.Save();
 }
 
 // The original purity overrides are kept in Saved/PioneerToolkit_NodePurity.json per save session while one of

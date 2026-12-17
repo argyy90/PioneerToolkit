@@ -192,6 +192,20 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		[
 			MakeSidePanelSlot([this]() { return bInfListPanelOpen && ActiveTab == 1; }, MakeInfListPanel())
 		]
+		// vehicles / trains for full speed in curves and uphill (Factory page), same place
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeSidePanelSlot([this]() { return bVehSpeedPanelOpen[0] && ActiveTab == 1; }, MakeVehSpeedPanel(0))
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeSidePanelSlot([this]() { return bVehSpeedPanelOpen[1] && ActiveTab == 1; }, MakeVehSpeedPanel(1))
+		]
+		// purity of "All nodes" (Factory page), same place
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeSidePanelSlot([this]() { return bNodePurityPanelOpen && ActiveTab == 1; }, MakeNodePurityPanel())
+		]
 		// time bar values (Display page), same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -829,7 +843,7 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 	];
 }
 
-TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip)
+TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip, TSharedPtr<STextBlock>* OutLabel)
 {
 	// no per-frame bindings: the colors are set by RefreshStateVisuals (click, menu shown, 4x per second while open)
 	TSharedPtr<SBorder> Box;
@@ -868,6 +882,7 @@ TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Ge
 				]
 			]
 		];
+	if (OutLabel) *OutLabel = Text;
 	TWeakPtr<SBorder> WeakBox = Box;
 	TWeakPtr<STextBlock> WeakText = Text;
 	AddStateVisual(Getter, [WeakBox, WeakText](bool bOn, const FLinearColor& Accent)
@@ -1359,6 +1374,8 @@ void SPTMenu::CloseSidePanels()
 	bTimeBarPanelOpen = false;
 	bLengthPanelOpen = false;
 	bInfListPanelOpen = false;
+	bVehSpeedPanelOpen[0] = bVehSpeedPanelOpen[1] = false;
+	bNodePurityPanelOpen = false;
 	bIrisTestPanelOpen = false;
 }
 

@@ -222,6 +222,10 @@ public:
 	/** Vehicles card: 0 vehicle curves, 1 vehicle uphill, 2 train curves, 3 train uphill */
 	bool GetVehicleSpeedOption(int32 Index) const;
 	void SetVehicleSpeedOption(int32 Index, bool bEnable);
+	/** menu row of the Vehicles card, Kind 0 curves, 1 uphill: on while vehicles or trains have it.
+	    Switching it on turns it on for both, off for both (which of them: side panel, SetVehicleSpeedOption). */
+	bool GetVehicleSpeedRow(int32 Kind) const { return GetVehicleSpeedOption(Kind) || GetVehicleSpeedOption(Kind + 2); }
+	void SetVehicleSpeedRow(int32 Kind, bool bEnable);
 	// Mass upgrade tool
 	bool GetMassUpgradeTool() const { return Settings.bMassUpgradeTool; }
 	/** off: the tool also leaves your inventory and hands */
@@ -278,6 +282,10 @@ public:
 	bool IsAllNodesPurity(int32 Purity) const { return Settings.AllNodesPurity == Purity; }
 	/** on: this purity replaces any other one that was on; off: only if this one is on (originals come back) */
 	void SetAllNodesPurity(int32 Purity, bool bEnable);
+	/** purity the menu's switch uses (side panel): the one that is on, else the last one picked */
+	int32 GetNodePurityChoice() const { return Settings.AllNodesPurity >= 0 ? Settings.AllNodesPurity : Settings.NodePurityChoice; }
+	/** picks the purity; if one is on, the nodes switch to it right away */
+	void SetNodePurityChoice(int32 Purity);
 	bool GetNodeUpgradeEnabled() const { return Settings.bNodeUpgradeEnabled; }
 	void SetNodeUpgradeEnabled(bool bEnable);
 

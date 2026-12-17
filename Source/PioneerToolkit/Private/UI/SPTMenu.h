@@ -97,7 +97,8 @@ private:
 	FText MassUpgradeResult;
 	double MassUpgradeResultTime = -100.0;
 	void ShowMassUpgradeResult(const FText& Text) { MassUpgradeResult = Text; MassUpgradeResultTime = FPlatformTime::Seconds(); }
-	TSharedRef<SWidget> MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip = FText::GetEmpty());
+	/** OutLabel: the label's text block, for a label that changes (set it through a state visual, not a binding) */
+	TSharedRef<SWidget> MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip = FText::GetEmpty(), TSharedPtr<class STextBlock>* OutLabel = nullptr);
 	/** colors that follow an on/off state (switches, tabs, choice rows, title buttons): set when the state changes
 	    instead of asked every frame; RefreshStateVisuals runs on clicks, when the menu opens and 4x per second while open */
 	struct FStateVisual
@@ -219,6 +220,15 @@ private:
 	TSharedRef<SWidget> MakeInfListPanel();
 	void RebuildInfList();
 	bool bInfListPanelOpen = false;
+	/** Vehicles card (Factory page): which of vehicles / trains get full speed in curves (Kind 0) or uphill (Kind 1).
+	    Both unchecked = the row is off; switching the row on again checks both. */
+	TSharedRef<SWidget> MakeVehSpeedPanel(int32 Kind);
+	bool bVehSpeedPanelOpen[2] = { false, false };
+	/** Resource nodes card (Factory page): which purity "All nodes" sets (impure / normal / pure, one at a time) */
+	TSharedRef<SWidget> MakeNodePurityPanel();
+	bool bNodePurityPanelOpen = false;
+	/** button right of a menu row that opens / closes one of the side panels (accent while open) */
+	TSharedRef<SWidget> MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag);
 	/** easter egg: test buttons for Iris' animations (button in the rose bar) */
 	TSharedRef<SWidget> MakeIrisTestPanel();
 	// developer / test tools: UI/SPTMenu_Dev.cpp registers them itself, so that file can be left out of a release

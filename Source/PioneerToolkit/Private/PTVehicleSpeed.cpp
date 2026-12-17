@@ -95,6 +95,17 @@ void APTSubsystem::SetVehicleSpeedOption(int32 Index, bool bEnable)
 	ApplyVehicleSpeed();
 }
 
+void APTSubsystem::SetVehicleSpeedRow(int32 Kind, bool bEnable)
+{
+	const int32 Row = Kind == 0 ? 0 : 1;
+	// on: vehicles and trains (the default), off: both
+	if (GetVehicleSpeedOption(Row) == bEnable && GetVehicleSpeedOption(Row + 2) == bEnable) return;
+	if (Row == 0) { Settings.bVehicleCurveFullSpeed = bEnable; Settings.bTrainCurveFullSpeed = bEnable; }
+	else { Settings.bVehicleSlopeFullSpeed = bEnable; Settings.bTrainSlopeFullSpeed = bEnable; }
+	Settings.Save();
+	ApplyVehicleSpeed();
+}
+
 bool APTSubsystem::GetVehicleSpeedOption(int32 Index) const
 {
 	switch (Index)

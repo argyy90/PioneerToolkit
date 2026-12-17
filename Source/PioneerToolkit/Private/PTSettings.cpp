@@ -128,6 +128,7 @@ void FPTSettings::SetDefaults()
 	bGod = false;
 	bTimeOfDayPaused = false;
 	AllNodesPurity = -1;
+	NodePurityChoice = 2;
 	bNodeUpgradeEnabled = true;
 	bNoFallDamage = false;
 	bNoAmmo = false;
@@ -307,6 +308,10 @@ void FPTSettings::Load()
 		if (Root->TryGetNumberField(TEXT("allNodesPurity"), Purity)) AllNodesPurity = (int32)Purity;
 		else AllNodesPurity = Root->TryGetBoolField(TEXT("allNodesPure"), bOldPure) && bOldPure ? 2 : -1;
 		if (AllNodesPurity < 0 || AllNodesPurity > 2) AllNodesPurity = -1; // broken value: off
+		double Choice = 2.0;
+		NodePurityChoice = Root->TryGetNumberField(TEXT("nodePurityChoice"), Choice) ? (int32)Choice : 2;
+		if (AllNodesPurity >= 0) NodePurityChoice = AllNodesPurity; // the one that is on wins
+		if (NodePurityChoice < 0 || NodePurityChoice > 2) NodePurityChoice = 2;
 	}
 	Root->TryGetBoolField(TEXT("nodeUpgradeEnabled"), bNodeUpgradeEnabled);
 	Root->TryGetBoolField(TEXT("noFallDamage"), bNoFallDamage);
@@ -481,6 +486,7 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("pauseTimeOfDay"), bTimeOfDayPaused);
 	Root->SetNumberField(TEXT("allNodesPurity"), AllNodesPurity);
 	Root->SetBoolField(TEXT("allNodesPure"), AllNodesPurity == 2); // for older versions of the toolkit
+	Root->SetNumberField(TEXT("nodePurityChoice"), NodePurityChoice);
 	Root->SetBoolField(TEXT("nodeUpgradeEnabled"), bNodeUpgradeEnabled);
 	Root->SetBoolField(TEXT("noFallDamage"), bNoFallDamage);
 	Root->SetBoolField(TEXT("noAmmo"), bNoAmmo);

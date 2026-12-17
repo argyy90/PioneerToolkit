@@ -91,6 +91,8 @@ struct FPTSettings
 	/** All nodes impure / normal / pure: the purity every node is forced to (0 impure, 1 normal, 2 pure), -1 = off.
 	    One value, so only one of the three can ever be on. */
 	int32 AllNodesPurity = -1;
+	/** purity picked in the menu's side panel (0 impure, 1 normal, 2 pure): what the switch turns on, kept while it is off */
+	int32 NodePurityChoice = 2;
 	bool bNodeUpgradeEnabled = true;
 	bool bNoFallDamage = false;
 	/** weapons (rifle, rebar gun, nobelisk detonator) never run out of ammo */
