@@ -529,7 +529,7 @@ TSharedRef<SWidget> SPTMenu::MakeLengthPanel()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(1, LOCTEXT("LengthPipes", "Pipes"), LOCTEXT("LengthPipesDesc", "All pipelines"), { TEXT("Desc_Pipeline_C"), TEXT("Desc_PipelineMK2_C") })]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(2, LOCTEXT("LengthLifts", "Conveyor lifts"), LOCTEXT("LengthLiftsDesc", "All conveyor lifts"), { TEXT("Desc_ConveyorLiftMk1_C") })]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(3, LOCTEXT("LengthWires", "Power wires"), LOCTEXT("LengthWiresDesc", "Between poles and power towers"), { TEXT("Desc_PowerLine_C"), TEXT("Desc_Wire_C") })]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(4, LOCTEXT("LengthPaths", "Vehicle paths"), LOCTEXT("LengthPathsDesc", "Paths for tractors, trucks and explorers"), { TEXT("Desc_Truck_C"), TEXT("Desc_Tractor_C"), TEXT("Desc_Explorer_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(4, LOCTEXT("LengthPaths", "Vehicle paths"), LOCTEXT("LengthPathsDesc", "Paths for tractors, trucks and explorers"), { TEXT("Desc_VehiclePath_Universal_C"), TEXT("Desc_VehiclePath_Truck_C"), TEXT("Desc_Truck_C") })]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(5, LOCTEXT("LengthRails", "Railways"), LOCTEXT("LengthRailsDesc", "Built as normal track pieces"), { TEXT("Desc_RailroadTrack_C") })]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
 		[
