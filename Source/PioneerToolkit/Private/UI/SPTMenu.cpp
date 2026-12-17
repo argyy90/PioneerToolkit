@@ -206,6 +206,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		[
 			MakeSidePanelSlot([this]() { return bNodePurityPanelOpen && ActiveTab == 1; }, MakeNodePurityPanel())
 		]
+		// belt tier of the depot upload (Factory page), same place
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeSidePanelSlot([this]() { return bDepotUploadPanelOpen && ActiveTab == 1; }, MakeDepotUploadPanel())
+		]
 		// time bar values (Display page), same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -1402,6 +1407,7 @@ void SPTMenu::CloseSidePanels()
 	bInfListPanelOpen = false;
 	bVehSpeedPanelOpen[0] = bVehSpeedPanelOpen[1] = false;
 	bNodePurityPanelOpen = false;
+	bDepotUploadPanelOpen = false;
 	bIrisTestPanelOpen = false;
 }
 

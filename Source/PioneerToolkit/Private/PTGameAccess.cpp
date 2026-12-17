@@ -38,6 +38,8 @@
 #include "FGGameState.h"
 #include "FGSaveSession.h"
 #include "FGCircuitSubsystem.h"
+#include "FGCentralStorageSubsystem.h"
+#include "FGUnlockSubsystem.h"
 #include "TimerManager.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/WorldSettings.h"
@@ -48,6 +50,7 @@ bool GPTNoRadiation = false;
 float GPTLongPathNormalMax = 0.f;
 bool GPTOwnChatActive = false; // set by the subsystem every frame
 double GPTLastSaveTime = 0.0;
+float GPTDepotUploadTime = 0.f; // seconds per item for the depot upload, 0 = the game's own (set by the subsystem)
 
 void FPTGameAccess::SetFlySpeeds(UFGCharacterMovementComponent* Movement, float SprintSpeed, float VerticalSpeed, float VerticalSprintSpeed)
 {
@@ -476,6 +479,22 @@ void FPTGameAccess::InstallFuseHook()
 	SUBSCRIBE_METHOD_AFTER(AFGCircuitSubsystem::PowerCircuit_OnFuseSet, [](AFGCircuitSubsystem* Self, const TArray<UFGPowerCircuit*>& Circuits)
 	{
 		if (APTSubsystem* Sub = Self ? APTSubsystem::Get(Self) : nullptr) Sub->OnIrisPowerOut();
+	});
+#endif
+}
+
+void FPTGameAccess::InstallDepotUploadHook()
+{
+#if !WITH_EDITOR
+	// dimensional depot upload: both getters of the upload time (uploaders in the world read the central storage one,
+	// which asks the unlock subsystem; the player's inventory upload reads one of them). Off (0): the game's value.
+	SUBSCRIBE_METHOD(AFGCentralStorageSubsystem::GetCentralStorageTimeToUpload, [](auto& Scope, const AFGCentralStorageSubsystem* Self)
+	{
+		if (GPTDepotUploadTime > 0.f) Scope.Override(GPTDepotUploadTime);
+	});
+	SUBSCRIBE_METHOD(AFGUnlockSubsystem::GetCentralStorageTimeToUpload, [](auto& Scope, const AFGUnlockSubsystem* Self)
+	{
+		if (GPTDepotUploadTime > 0.f) Scope.Override(GPTDepotUploadTime);
 	});
 #endif
 }

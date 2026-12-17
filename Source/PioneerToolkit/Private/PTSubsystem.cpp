@@ -109,6 +109,7 @@ void PT_CreateChat(APTSubsystem* Self, UGameViewportClient* Viewport, TSharedPtr
 #include "UI/SPTMenu.h"
 
 extern bool GPTOwnChatActive; // PTGameAccess.cpp
+extern float GPTDepotUploadTime; // PTGameAccess.cpp
 
 APTSubsystem::APTSubsystem()
 {
@@ -139,6 +140,7 @@ void APTSubsystem::BeginPlay()
 	LoadChatLog();
 	LoadTeleports();
 	if (Settings.bNoFog) ApplyFog(); // r.Fog 0 once after loading, nothing to check later
+	ApplyDepotUpload(); // before the uploaders of the save start uploading (they read the time in their BeginPlay)
 	// after every actor (and the game UI) ticked, right before drawing: keep the game's chat window hidden
 	PostActorTickHandle = FWorldDelegates::OnWorldPostActorTick.AddWeakLambda(this, [this](UWorld* World, ELevelTick, float)
 	{
@@ -182,6 +184,7 @@ void APTSubsystem::StartWhenLoaded()
 	CreateHud();
 	PrewarmMenu(); // ~80 ms, right after the loading screen
 	StartIris();
+	if (Settings.bDepotUploadFast) ApplyDepotUpload(true); // uploaders that read the time before the toolkit started
 	// blueprint categories of this world for "sorting from another world"; the blueprint subsystem needs a moment
 	FTimerHandle RememberTimer;
 	TWeakObjectPtr<APTSubsystem> WeakSelf = this;
@@ -205,6 +208,7 @@ void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	// class defaults outlive this world: belt length limit back
 	if (Settings.bBeltLengthUnlimited) { Settings.bBeltLengthUnlimited = false; ApplyBeltLength(); Settings.bBeltLengthUnlimited = true; }
 	RestoreVehicleSpeed(); // vehicle class templates outlive this world
+	GPTDepotUploadTime = 0.f; // the hook is global: game default until the next world sets it again
 	// give the item class defaults back their "can not be discarded" flag (they outlive this world)
 	if (const FBoolProperty* DiscardProp = FindFProperty<FBoolProperty>(UFGItemDescriptor::StaticClass(), TEXT("mCanBeDiscarded")))
 	{

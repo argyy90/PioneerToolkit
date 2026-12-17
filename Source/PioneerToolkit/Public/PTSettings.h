@@ -99,6 +99,10 @@ struct FPTSettings
 	bool bNoAmmo = false;
 	/** AWESOME Sink takes every item */
 	bool bSinkEverything = false;
+	/** Dimensional depot: uploaders in the world and the inventory upload run at the rate of a belt tier (DepotUploadTier) */
+	bool bDepotUploadFast = false;
+	/** belt tier whose rate the depot upload gets: 1..6 = Mk.1 (60/min) .. Mk.6 (1200/min); kept while the switch is off */
+	int32 DepotUploadTier = 6;
 	/** conveyor belts without the 56 m limit */
 	bool bBeltLengthUnlimited = false;
 	/** kinds raised by bBeltLengthUnlimited: [0] belts, [1] pipes, [2] lifts, [3] power wires, [4] vehicle paths, [5] railways; at least one stays on */

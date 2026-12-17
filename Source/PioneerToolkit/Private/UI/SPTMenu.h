@@ -229,6 +229,9 @@ private:
 	/** Resource nodes card (Factory page): which purity "All nodes" sets (impure / normal / pure, one at a time) */
 	TSharedRef<SWidget> MakeNodePurityPanel();
 	bool bNodePurityPanelOpen = false;
+	/** Production card (Factory page): belt tier whose rate the dimensional depot upload gets (Mk.1 .. Mk.6, one at a time) */
+	TSharedRef<SWidget> MakeDepotUploadPanel();
+	bool bDepotUploadPanelOpen = false;
 	/** button right of a menu row that opens / closes one of the side panels (accent while open) */
 	TSharedRef<SWidget> MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag);
 	/** easter egg: test buttons for Iris' animations (button in the rose bar) */

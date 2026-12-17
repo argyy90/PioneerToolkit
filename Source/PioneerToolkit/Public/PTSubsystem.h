@@ -200,6 +200,14 @@ public:
 	bool GetNoAmmo() const { return Settings.bNoAmmo; }
 	bool GetSinkEverything() const { return Settings.bSinkEverything; }
 	void SetSinkEverything(bool bEnable);
+	/** Dimensional depot upload at the rate of a belt tier (uploaders in the world and the inventory upload); host only */
+	bool GetDepotUploadFast() const { return Settings.bDepotUploadFast; }
+	void SetDepotUploadFast(bool bEnable);
+	/** 1..6 = Mk.1 .. Mk.6 */
+	int32 GetDepotUploadTier() const { return Settings.DepotUploadTier; }
+	void SetDepotUploadTier(int32 Tier);
+	/** items per minute of a belt tier (1..6): 60, 120, 270, 480, 780, 1200 */
+	static int32 GetBeltRate(int32 Tier);
 	/** adds / removes the items the AWESOME Sink normally refuses (PTSink.cpp) */
 	void ApplySinkEverything();
 	bool GetTrashEverything() const { return Settings.bTrashEverything; }
@@ -802,6 +810,8 @@ private:
 	TMap<TWeakObjectPtr<UObject>, FPTVehicleSpeedOriginal> VehicleSpeedOriginal;
 	int32 LastVehicleSpeedCount = -1;
 	void ApplyVehicleSpeed();
+	/** sets the upload time the game's getters return (hook) and lets every uploader read it again */
+	void ApplyDepotUpload(bool bForce = false);
 	void RestoreVehicleSpeed();
 	void KeepCurveAssetsAlive(const FPTVehicleSpeedOriginal& Orig);
 	/** curve assets of the originals (kept from the garbage collector while our copies are in use) */

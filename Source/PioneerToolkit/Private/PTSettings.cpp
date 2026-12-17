@@ -134,6 +134,8 @@ void FPTSettings::SetDefaults()
 	bNoFallDamage = false;
 	bNoAmmo = false;
 	bSinkEverything = false;
+	bDepotUploadFast = false;
+	DepotUploadTier = 6;
 	bBeltLengthUnlimited = false;
 	for (bool& b : bLengthType) b = true;
 	bStubbyLifts = false;
@@ -323,6 +325,12 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("noFallDamage"), bNoFallDamage);
 	Root->TryGetBoolField(TEXT("noAmmo"), bNoAmmo);
 	Root->TryGetBoolField(TEXT("sinkEverything"), bSinkEverything);
+	// added in 1.1.6: older files have neither, the defaults stay (off, Mk.6)
+	Root->TryGetBoolField(TEXT("depotUploadFast"), bDepotUploadFast);
+	{
+		double Tier = 6.0;
+		DepotUploadTier = Root->TryGetNumberField(TEXT("depotUploadTier"), Tier) ? FMath::Clamp((int32)Tier, 1, 6) : 6;
+	}
 	Root->TryGetBoolField(TEXT("beltLengthUnlimited"), bBeltLengthUnlimited);
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(bLengthType); ++i) Root->TryGetBoolField(FString::Printf(TEXT("lengthType%d"), i), bLengthType[i]);
 	// never "unlimited length" with nothing in it (e.g. all turned off by hand in the file): all on again
@@ -498,6 +506,8 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("noFallDamage"), bNoFallDamage);
 	Root->SetBoolField(TEXT("noAmmo"), bNoAmmo);
 	Root->SetBoolField(TEXT("sinkEverything"), bSinkEverything);
+	Root->SetBoolField(TEXT("depotUploadFast"), bDepotUploadFast);
+	Root->SetNumberField(TEXT("depotUploadTier"), DepotUploadTier);
 	Root->SetBoolField(TEXT("beltLengthUnlimited"), bBeltLengthUnlimited);
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(bLengthType); ++i) Root->SetBoolField(FString::Printf(TEXT("lengthType%d"), i), bLengthType[i]);
 	Root->SetBoolField(TEXT("stubbyLifts"), bStubbyLifts);

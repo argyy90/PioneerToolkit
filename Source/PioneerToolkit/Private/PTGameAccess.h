@@ -69,6 +69,8 @@ public:
 	static void InstallSaveTimeHook();
 	/** easter egg: Iris gets a fright when a power circuit's fuse blows (power outage) */
 	static void InstallFuseHook();
+	/** Dimensional depot upload: the game's upload time getters return GPTDepotUploadTime while it is above 0 */
+	static void InstallDepotUploadHook();
 };
 
 /** FPlatformTime::Seconds() of the last save started in this game session, 0 = none yet */

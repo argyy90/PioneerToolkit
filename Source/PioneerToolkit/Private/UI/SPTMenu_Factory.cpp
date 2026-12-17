@@ -154,6 +154,33 @@ TSharedRef<SWidget> SPTMenu::MakeNodePurityPanel()
 		]);
 }
 
+TSharedRef<SWidget> SPTMenu::MakeDepotUploadPanel()
+{
+	// only one tier at a time: clicking a row picks it (the picked one stays checked); belt icon, tier and its rate
+	TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
+	for (int32 Tier = 1; Tier <= 6; ++Tier)
+	{
+		const int32 Rate = APTSubsystem::GetBeltRate(Tier);
+		Rows->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
+		[
+			MakeLockedCheckRow(FText::Format(LOCTEXT("DepotTierRow", "Mk.{0}:  {1} / min"), FText::AsNumber(Tier), FText::AsNumber(Rate, &FNumberFormattingOptions::DefaultNoGrouping())),
+				FText::Format(LOCTEXT("TipDepotTierRow", "The depot uploads {0} items per minute, like a Mk.{1} belt"), FText::AsNumber(Rate, &FNumberFormattingOptions::DefaultNoGrouping()), FText::AsNumber(Tier)),
+				[this, Tier]() { const APTSubsystem* Sx = Sub(); return (Sx ? Sx->GetDepotUploadTier() : 6) == Tier; },
+				[]() { return false; },
+				[this, Tier]() { if (APTSubsystem* Sx = Sub()) Sx->SetDepotUploadTier(Tier); },
+				{ FString::Printf(TEXT("Desc_ConveyorBeltMk%d_C"), Tier) })
+		];
+	}
+	Rows->AddSlot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+	[
+		MakeNote(LOCTEXT("DepotUploadPanelNote", "Only one at a time. Turning \"Depot upload\" off gives the game's own speed back."))
+	];
+	return MakeSidePanel(LOCTEXT("DepotUploadPanelTitle", "Depot upload"),
+		LOCTEXT("DepotUploadPanelInfo", "Pick how fast the dimensional depot uploads while \"Depot upload\" is on: the uploaders in the world and the upload from your inventory.\nAn uploader can not upload faster than its belt brings the items."),
+		[this]() { bDepotUploadPanelOpen = false; },
+		Rows);
+}
+
 void SPTMenu::RebuildInfList()
 {
 	APTSubsystem* S = Sub();
@@ -466,12 +493,56 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 
 	AddAccentOnOff(LengthTypesBox, LengthTypesText, [this]() { return bLengthPanelOpen; });
 
+	// "Depot upload: 1200 / min": the rate follows the side panel's pick (text set by state visuals, no binding)
+	TFunction<bool()> DepotOn = PT_SUB_CALL(S->GetDepotUploadFast(), false);
+	TFunction<void(bool)> SetDepot = PT_SUB_SET(SetDepotUploadFast);
+	const FText DepotTip = LOCTEXT("TipDepotUpload", "The dimensional depot uploads at the speed chosen under Speed");
+	TSharedPtr<STextBlock> DepotRateWord;
+	TSharedRef<SWidget> DepotRow = SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			MakeToggle(LOCTEXT("DepotUploadPrefix", "Depot upload:"), DepotOn, SetDepot, DepotTip)
+		]
+		// the rate belongs to the switch: clicking it switches too
+		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.ContentPadding(FMargin(4.f, 4.f, 0.f, 4.f))
+			.ToolTipText(DepotTip)
+			.OnClicked_Lambda([this, DepotOn, SetDepot]()
+			{
+				SetDepot(!DepotOn());
+				RefreshStateVisuals();
+				return FReply::Handled();
+			})
+			[
+				TrackAccent(SAssignNew(DepotRateWord, STextBlock).Font(Font(FontSize::Body, true)))
+			]
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			MakePanelButton(LOCTEXT("DepotUploadBtn", "Speed"), LOCTEXT("TipDepotUploadBtn", "Choose the speed: Mk.1 to Mk.6 belt"), &bDepotUploadPanelOpen)
+		];
+	for (int32 Tier = 1; Tier <= 6; ++Tier)
+	{
+		TWeakPtr<STextBlock> WeakWord = DepotRateWord;
+		const FText Word = FText::Format(LOCTEXT("DepotRateWord", "{0} / min"), FText::AsNumber(APTSubsystem::GetBeltRate(Tier), &FNumberFormattingOptions::DefaultNoGrouping()));
+		AddStateVisual([this, Tier]() { const APTSubsystem* S = Sub(); return (S ? S->GetDepotUploadTier() : 6) == Tier; },
+			[WeakWord, Word](bool bOn, const FLinearColor&)
+			{
+				if (!bOn) return;
+				if (TSharedPtr<STextBlock> T = WeakWord.Pin()) T->SetText(Word);
+			});
+	}
+
 	TSharedRef<SWidget> Production = MakeGroup(LOCTEXT("GrpProduction", "Production"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoPower", "No power"), PT_SUB_CALL(S->GetNoPower(), false), PT_SUB_SET(SetNoPower), LOCTEXT("TipSetNoPower", "Machines run without power"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoFuel", "No fuel"), PT_SUB_CALL(S->GetNoFuel(), false), PT_SUB_SET(SetNoFuel), LOCTEXT("TipSetNoFuel", "Generators and vehicles run without fuel"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("SinkEverything", "Sink everything (AWESOME Sink)"), PT_SUB_CALL(S->GetSinkEverything(), false), PT_SUB_SET(SetSinkEverything), LOCTEXT("TipSetSinkEverything", "The AWESOME Sink takes every item"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("SinkEverythingInfo", "Sink everything: the AWESOME Sink also takes power shards, somersloops, hard drives, power slugs, creature parts and so on."))]);
+		+ SVerticalBox::Slot().AutoHeight()[DepotRow]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ProductionInfo2", "Sink everything: the AWESOME Sink also takes power shards, somersloops, hard drives, power slugs, creature parts and so on.\nDepot upload: dimensional depot uploaders and the upload from your inventory run at the speed of a belt (Mk.1 60 / min up to Mk.6 1200 / min, chosen under Speed). Off: the game's own speed (with its MAM upgrades). An uploader can not be faster than its belt. Host / single player only."))]);
 
 	// "All nodes: Pure" etc.: the purity word follows the side panel's pick, in the colors of the Node Upgrade window
 	// (impure red, normal yellow, pure green); text and color are set by state visuals, no binding
