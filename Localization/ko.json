@@ -665,5 +665,9 @@
  "PioneerToolkit|AltUnlockedCount": "{1}개 중 {0}개 잠금 해제",
  "PioneerToolkit|AltUnlockAll": "모두 잠금 해제",
  "PioneerToolkit|AltPerMin": "분당 {0}",
- "PioneerToolkit|AltByproduct": "부산물"
+ "PioneerToolkit|AltByproduct": "부산물",
+ "PioneerToolkit|AltNoneLearned": "아직 배운 대체 레시피가 없습니다.",
+ "PioneerToolkit|AltTabLearned": "배움 ({0})",
+ "PioneerToolkit|AltTabLocked": "잠김 ({0})",
+ "PioneerToolkit|AltUnresearch": "연구 취소"
 }

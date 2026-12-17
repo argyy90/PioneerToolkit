@@ -665,5 +665,9 @@
  "PioneerToolkit|AltUnlockedCount": "{1} tariften {0} tanesi açık",
  "PioneerToolkit|AltUnlockAll": "Hepsinin kilidini aç",
  "PioneerToolkit|AltPerMin": "dakikada {0}",
- "PioneerToolkit|AltByproduct": "Yan ürün"
+ "PioneerToolkit|AltByproduct": "Yan ürün",
+ "PioneerToolkit|AltNoneLearned": "Henüz alternatif tarif öğrenilmedi.",
+ "PioneerToolkit|AltTabLearned": "Öğrenilen ({0})",
+ "PioneerToolkit|AltTabLocked": "Kilitli ({0})",
+ "PioneerToolkit|AltUnresearch": "Geri al"
 }

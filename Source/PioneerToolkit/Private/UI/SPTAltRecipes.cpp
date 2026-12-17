@@ -124,6 +124,7 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
 						[
 							SNew(SBox).HeightOverride(28.f).MinDesiredWidth(140.f)
+							.Visibility_Lambda([this]() { return bLearnedTab ? EVisibility::Collapsed : EVisibility::Visible; })
 							[
 								SNew(SButton)
 								.ButtonStyle(&DarkButton())
@@ -165,10 +166,21 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 12.f, 0.f)
 					[
-						SNew(SBox).WidthOverride(AltCategoryWidth)
+					SNew(SBox).WidthOverride(AltCategoryWidth)
 						[
-							SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
-							+ SScrollBox::Slot()[CategoryBox.ToSharedRef()]
+							SNew(SVerticalBox)
+							// locked | learned
+							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 10.f)
+							[
+								SNew(SHorizontalBox)
+								+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[MakeTabButton(false)]
+								+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[MakeTabButton(true)]
+							]
+							+ SVerticalBox::Slot().FillHeight(1.f)
+							[
+								SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
+								+ SScrollBox::Slot()[CategoryBox.ToSharedRef()]
+							]
 						]
 					]
 					+ SHorizontalBox::Slot().FillWidth(1.f)
@@ -198,6 +210,7 @@ void SPTAltRecipes::Open()
 	bOpen = true;
 	bOffersDirty = true;
 	bUnlockAllArmed = false;
+	ArmedUnresearch = INDEX_NONE;
 	bScrollTop = true;
 	SetVisibility(EVisibility::SelfHitTestInvisible); // only the window takes clicks
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Alternate recipes: opened"));
@@ -284,10 +297,20 @@ void SPTAltRecipes::BuildOffers()
 	{
 		if (Entry.Type != (uint8)ESchematicType::EST_Alternate || !Entry.Class) continue;
 		++NumTotal;
-		if (S->IsSchematicUnlocked(Entry.Class)) { ++NumOwned; continue; }
+		const bool bOwned = S->IsSchematicUnlocked(Entry.Class);
+		if (bOwned) ++NumOwned;
+		if (bOwned != bLearnedTab) continue;
 		FOffer& Offer = Offers.AddDefaulted_GetRef();
 		Offer.Class = Entry.Class;
-		Offer.Name = Entry.Name;
+		// "Alternate: Silicon High-Speed Connector" -> "Alt: Silicon High-Speed Connector" (one line on the card)
+		{
+			const FString Full = Entry.Name.ToString();
+			int32 Colon = INDEX_NONE;
+			Offer.Name = Full.FindChar(TEXT(':'), Colon) && Colon > 0 && Colon <= 24
+				? FText::FromString(TEXT("Alt:") + Full.Mid(Colon + 1))
+				: Entry.Name;
+			Offer.FullName = Entry.Name;
+		}
 		Offer.Search = Entry.SearchText;
 
 		// the first recipe it unlocks: ingredients, products and machine
@@ -455,7 +478,7 @@ void SPTAltRecipes::SlotCards()
 		CardBox->AddSlot()
 		[
 			SNew(STextBlock).Font(Font(11)).ColorAndOpacity(FSlateColor(TextDim))
-			.Text(Offers.Num() == 0 ? LOCTEXT("HddAllOwned", "You have every alternate recipe.") : LOCTEXT("HddNoMatch", "No recipe matches the search."))
+			.Text(Offers.Num() > 0 ? LOCTEXT("HddNoMatch", "No recipe matches the search.") : bLearnedTab ? LOCTEXT("AltNoneLearned", "No alternate recipe learned yet.") : LOCTEXT("HddAllOwned", "You have every alternate recipe."))
 		];
 	}
 }
@@ -488,7 +511,7 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 		[
-			SNew(STextBlock).Font(Font(12, true)).ColorAndOpacity(FSlateColor(TextTitle)).Text(Offer.Name).AutoWrapText(true)
+			SNew(STextBlock).Font(Font(12, true)).ColorAndOpacity(FSlateColor(TextTitle)).Text(Offer.Name).ToolTipText(Offer.FullName).OverflowPolicy(ETextOverflowPolicy::Ellipsis)
 		];
 
 	// the main product big, like the game's own recipe view: picture, name, how much per minute
@@ -560,11 +583,17 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 			.IsFocusable(false)
 			.HAlign(HAlign_Center)
 			.VAlign(VAlign_Center)
-			.OnClicked(this, &SPTAltRecipes::OnUnlock, Index)
+			.OnClicked_Lambda([this, Index]() { return bLearnedTab ? OnUnresearch(Index) : OnUnlock(Index); })
 			[
-				SNew(STextBlock).Font(Font(11, true)).Text(LOCTEXT("AltUnlock", "Unlock"))
-				.ColorAndOpacity_Lambda([this]()
+				SNew(STextBlock).Font(Font(11, true))
+				.Text_Lambda([this, Index]()
 				{
+					if (!bLearnedTab) return LOCTEXT("AltUnlock", "Unlock");
+					return ArmedUnresearch == Index ? NSLOCTEXT("PioneerToolkit", "T_Sure_Click_again", "Sure? Click again") : LOCTEXT("AltUnresearch", "Unresearch");
+				})
+				.ColorAndOpacity_Lambda([this, Index]()
+				{
+					if (bLearnedTab) return FSlateColor(ArmedUnresearch == Index ? Warning : Danger);
 					const APTSubsystem* S = Subsystem.Get();
 					return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent);
 				})
@@ -579,6 +608,64 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupBg)).Padding(FMargin(12.f, 10.f))
 				[
 					Body
+				]
+			]
+		];
+}
+
+FReply SPTAltRecipes::OnUnresearch(int32 Index)
+{
+	if (!Offers.IsValidIndex(Index)) return FReply::Handled();
+	if (ArmedUnresearch != Index) { ArmedUnresearch = Index; return FReply::Handled(); }
+	ArmedUnresearch = INDEX_NONE;
+	if (APTSubsystem* S = Subsystem.Get())
+	{
+		Status = S->UnresearchSchematic(Offers[Index].Class);
+		StatusTime = FPlatformTime::Seconds();
+	}
+	return FReply::Handled();
+}
+
+TSharedRef<SWidget> SPTAltRecipes::MakeTabButton(bool bLearned)
+{
+	return SNew(SBox).HeightOverride(30.f)
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.IsFocusable(false)
+			.ContentPadding(0.f)
+			.OnClicked_Lambda([this, bLearned]()
+			{
+				if (bLearnedTab != bLearned)
+				{
+					bLearnedTab = bLearned;
+					ArmedUnresearch = INDEX_NONE;
+					bUnlockAllArmed = false;
+					bOffersDirty = true; // other recipes, other categories (built in OnPreTick)
+					bScrollTop = true;
+				}
+				return FReply::Handled();
+			})
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.BorderBackgroundColor_Lambda([this, bLearned]() { return FSlateColor(bLearnedTab == bLearned ? SidebarSelected : ControlBg); })
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Font(Font(11, true))
+					.Text_Lambda([this, bLearned]()
+					{
+						return bLearned
+							? FText::Format(LOCTEXT("AltTabLearned", "Learned ({0})"), FText::AsNumber(NumOwned))
+							: FText::Format(LOCTEXT("AltTabLocked", "Locked ({0})"), FText::AsNumber(NumTotal - NumOwned));
+					})
+					.ColorAndOpacity_Lambda([this, bLearned]()
+					{
+						if (bLearnedTab != bLearned) return FSlateColor(TextNormal);
+						const APTSubsystem* S = Subsystem.Get();
+						return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent);
+					})
 				]
 			]
 		];

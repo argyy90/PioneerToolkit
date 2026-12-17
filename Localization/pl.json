@@ -665,5 +665,9 @@
  "PioneerToolkit|AltUnlockedCount": "Odblokowano {0} z {1}",
  "PioneerToolkit|AltUnlockAll": "Odblokuj wszystko",
  "PioneerToolkit|AltPerMin": "{0} na minutę",
- "PioneerToolkit|AltByproduct": "Produkt uboczny"
+ "PioneerToolkit|AltByproduct": "Produkt uboczny",
+ "PioneerToolkit|AltNoneLearned": "Nie poznano jeszcze żadnej receptury alternatywnej.",
+ "PioneerToolkit|AltTabLearned": "Poznane ({0})",
+ "PioneerToolkit|AltTabLocked": "Zablokowane ({0})",
+ "PioneerToolkit|AltUnresearch": "Cofnij"
 }

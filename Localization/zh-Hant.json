@@ -665,5 +665,9 @@
  "PioneerToolkit|AltUnlockedCount": "已解鎖 {0} / {1}",
  "PioneerToolkit|AltUnlockAll": "全部解鎖",
  "PioneerToolkit|AltPerMin": "每分鐘 {0}",
- "PioneerToolkit|AltByproduct": "副產品"
+ "PioneerToolkit|AltByproduct": "副產品",
+ "PioneerToolkit|AltNoneLearned": "尚未學會任何替代配方。",
+ "PioneerToolkit|AltTabLearned": "已學會 ({0})",
+ "PioneerToolkit|AltTabLocked": "未解鎖 ({0})",
+ "PioneerToolkit|AltUnresearch": "撤銷研究"
 }

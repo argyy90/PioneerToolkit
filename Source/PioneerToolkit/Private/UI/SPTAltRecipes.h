@@ -44,6 +44,7 @@ private:
 	{
 		TSubclassOf<UFGSchematic> Class;
 		FText Name;
+		FText FullName;
 		FString Search;
 		int32 Category = 0;
 		TArray<FAmount> In;
@@ -71,6 +72,7 @@ private:
 	TSharedRef<SWidget> MakeCard(int32 Index);
 	TSharedRef<SWidget> MakeAmounts(const TArray<FAmount>& Amounts, float IconSize, int32 FontSize, float Gap);
 	FReply OnUnlock(int32 Index);
+	FReply OnUnresearch(int32 Index);
 
 	TWeakObjectPtr<APTSubsystem> Subsystem;
 	bool bOpen = false;
@@ -87,6 +89,11 @@ private:
 	int32 NumTotal = 0;
 	/** "Unlock all": first click arms, second unlocks */
 	bool bUnlockAllArmed = false;
+	/** false = locked recipes (unlock), true = learned ones (unresearch) */
+	bool bLearnedTab = false;
+	/** card whose "Unresearch" was clicked once */
+	int32 ArmedUnresearch = INDEX_NONE;
+	TSharedRef<SWidget> MakeTabButton(bool bLearned);
 	int32 SeenRevision = -1;
 	FText Status;
 	double StatusTime = -100.0;

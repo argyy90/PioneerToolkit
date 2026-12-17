@@ -665,5 +665,9 @@
  "PioneerToolkit|AltUnlockedCount": "{0} von {1} freigeschaltet",
  "PioneerToolkit|AltUnlockAll": "Alle freischalten",
  "PioneerToolkit|AltPerMin": "{0} pro Minute",
- "PioneerToolkit|AltByproduct": "Nebenprodukt"
+ "PioneerToolkit|AltByproduct": "Nebenprodukt",
+ "PioneerToolkit|AltNoneLearned": "Noch kein Alt-Rezept gelernt.",
+ "PioneerToolkit|AltTabLearned": "Gelernt ({0})",
+ "PioneerToolkit|AltTabLocked": "Gesperrt ({0})",
+ "PioneerToolkit|AltUnresearch": "Zurücknehmen"
 }

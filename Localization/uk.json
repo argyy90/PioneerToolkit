@@ -665,5 +665,9 @@
  "PioneerToolkit|AltUnlockedCount": "Відкрито {0} з {1}",
  "PioneerToolkit|AltUnlockAll": "Відкрити все",
  "PioneerToolkit|AltPerMin": "{0} за хвилину",
- "PioneerToolkit|AltByproduct": "Побічний продукт"
+ "PioneerToolkit|AltByproduct": "Побічний продукт",
+ "PioneerToolkit|AltNoneLearned": "Альтернативні рецепти ще не вивчено.",
+ "PioneerToolkit|AltTabLearned": "Вивчено ({0})",
+ "PioneerToolkit|AltTabLocked": "Закрито ({0})",
+ "PioneerToolkit|AltUnresearch": "Скасувати"
 }

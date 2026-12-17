@@ -11,7 +11,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Alternate recipes window (Research browser): all locked alternate recipes sorted by category, with ingredients and products per minute, one click unlocks
+- Alternate recipes window (Research browser): all locked alternate recipes sorted by category, one click unlocks, learned ones can be unresearched there
 
 ## 1.1.6 – live (2026-12-17)
 

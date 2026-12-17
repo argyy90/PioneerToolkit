@@ -665,5 +665,9 @@
  "PioneerToolkit|AltUnlockedCount": "{0} de {1} desbloqueadas",
  "PioneerToolkit|AltUnlockAll": "Desbloquear todo",
  "PioneerToolkit|AltPerMin": "{0} por minuto",
- "PioneerToolkit|AltByproduct": "Subproducto"
+ "PioneerToolkit|AltByproduct": "Subproducto",
+ "PioneerToolkit|AltNoneLearned": "Aún no has aprendido recetas alternativas.",
+ "PioneerToolkit|AltTabLearned": "Aprendidas ({0})",
+ "PioneerToolkit|AltTabLocked": "Bloqueadas ({0})",
+ "PioneerToolkit|AltUnresearch": "Deshacer"
 }

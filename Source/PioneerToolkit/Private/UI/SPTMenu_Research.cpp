@@ -127,8 +127,8 @@ void SPTMenu::UpdateSchematicRows()
 	for (int32 i = 0; i < All.Num(); ++i)
 	{
 		const bool bUnlocked = S->IsSchematicUnlocked(All[i].Class);
-		// locked alternate recipes live in their own window ("Alternate recipes" button in the title line)
-		if (!bUnlocked && All[i].Type == (uint8)ESchematicType::EST_Alternate) continue;
+		// alternate recipes (locked and learned) live in their own window ("Alternate recipes" button in the title line)
+		if (All[i].Type == (uint8)ESchematicType::EST_Alternate) continue;
 		const FString& Filter = bUnlocked ? UnresearchFilter : SchematicFilter;
 		if (!Filter.IsEmpty() && !All[i].SearchText.Contains(Filter)) continue;
 		SchematicRows[bUnlocked ? 1 : 0].Add(SchematicIndexPool[i]);
