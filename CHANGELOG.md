@@ -23,6 +23,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Resource nodes: one "All nodes" switch instead of three; the Purity button next to it picks impure, normal or pure, and the switch always shows the chosen one in its color (e.g. "All nodes: Pure" in green, like in the Node Upgrade window)
 - Side panels with check boxes (unlimited length, time bar, vehicles): the tiny text under each name is gone, the explanations are listed readable below the list (and shown as tooltip)
 - Unlimited length panel: belts, pipes, lifts, power wires, vehicle paths and railways show the game's icons, like the other lists
+- MAM: the "Unlock research" button also shows up in research trees that are still locked (next to the "Research tree locked" box); unlocking a node there unlocks its tree too
 - Search fields (items, research) have a small X on the left that clears the search with one click
 - Settings: the Info box is gone (the version is shown at the top left of the menu, fly speeds are edited in the game)
 

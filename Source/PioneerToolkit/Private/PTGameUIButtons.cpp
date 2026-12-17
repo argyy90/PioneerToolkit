@@ -47,6 +47,12 @@ bool APTSubsystem::HasMamButtonInjected(UUserWidget* NodeInfo) const
 	return Host && Host->IsValid() && (*Host)->GetParent() != nullptr;
 }
 
+UWidget* APTSubsystem::GetMamButtonHost(UUserWidget* NodeInfo) const
+{
+	if (!HasMamButtonInjected(NodeInfo)) return nullptr;
+	return MamInjected.Find(NodeInfo)->Get();
+}
+
 void APTSubsystem::InjectMamButton(UUserWidget* NodeInfo)
 {
 	if (!NodeInfo || !NodeInfo->WidgetTree || HasMamButtonInjected(NodeInfo) || MamInjectFailed.Contains(NodeInfo)) return;

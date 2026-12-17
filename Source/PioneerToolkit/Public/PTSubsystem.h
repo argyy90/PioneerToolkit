@@ -442,6 +442,8 @@ public:
 	const TArray<TWeakObjectPtr<class UUserWidget>>& GetGameUIWidgetsOfKind(int32 Kind) const { return GameUIWidgets[FMath::Clamp(Kind, 0, 3)]; }
 	/** MAM node info: our unlock button sits inside the game's box (between the costs and "missing materials") */
 	bool HasMamButtonInjected(class UUserWidget* NodeInfo) const;
+	/** our button inside the node info box (nullptr if none); hidden while the box shows "research tree locked" */
+	class UWidget* GetMamButtonHost(class UUserWidget* NodeInfo) const;
 
 	// Fill / trash buttons on machine and container windows (PTInfinite.cpp)
 	/** machine or container that may get the buttons */

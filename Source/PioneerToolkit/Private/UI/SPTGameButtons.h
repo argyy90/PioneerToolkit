@@ -44,6 +44,8 @@ private:
 	FText BlueprintResult;
 	double BlueprintResultTime = -100.0;
 	FString LastBlueprintState;
+	/** MAM node info: last logged state (locked tree / button inside the box), logged once per change */
+	FString LastMamState;
 	FText LastResult;
 	/** Position of the HUB button relative to the HUB window, taken from the "Select Milestone" tab */
 	FVector2D HubOffset = FVector2D::ZeroVector;

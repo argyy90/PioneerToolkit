@@ -416,7 +416,27 @@ void SPTGameButtons::Tick(const FGeometry& AllottedGeometry, const double InCurr
 		{
 			UUserWidget* Game = Weak.Get();
 			if (!Game || !IsShown(Game)) continue;
-			if (Kind == 0 && S->HasMamButtonInjected(Game)) continue; // our button is inside the box
+			bool bInsideShown = false;
+			if (Kind == 0)
+			{
+				// our button sits inside the box, but in a locked research tree the game hides that part and shows
+				// "Research tree locked" instead: then the floating button next to the box takes over
+				if (UWidget* Host = S->GetMamButtonHost(Game))
+				{
+					const TSharedPtr<SWidget> HostSlate = Host->GetCachedWidget();
+					const bool bNoSizeYet = !HostSlate.IsValid() || HostSlate->GetCachedGeometry().GetLocalSize().X < 2.f;
+					bInsideShown = IsShown(Host) || (bNoSizeYet && IsShown(Host->GetParent())); // just placed: no layout yet
+				}
+				const UClass* Schematic = Cast<UClass>(ReadObjectProp(Game, TEXT("mSchematic")));
+				const FString State = FString::Printf(TEXT("schematic %s, button inside the box %s"),
+					Schematic ? *Schematic->GetName() : TEXT("none"), bInsideShown ? TEXT("shown") : TEXT("hidden"));
+				if (State != LastMamState)
+				{
+					LastMamState = State;
+					UE_LOG(LogPioneerToolkit, Display, TEXT("MAM node info: %s"), *State);
+				}
+				if (bInsideShown) continue;
+			}
 
 			T.GameWidget = Game;
 			if (!GetSchematic(Kind)) continue;
