@@ -116,6 +116,8 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 
 ![On-screen bars](docs/screenshots/onscreen.png)
 
+![Toolkit notifications and playtime](docs/screenshots/notifications.png)
+
 ![Movement and player](docs/screenshots/movement.png)
 
 ![Items](docs/screenshots/items.png)

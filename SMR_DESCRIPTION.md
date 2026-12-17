@@ -121,6 +121,8 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 
 ![On-screen bars](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/onscreen.png)
 
+![Toolkit notifications and playtime](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/notifications.png)
+
 ![Movement and player](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/movement.png)
 
 ![Items](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/items.png)
