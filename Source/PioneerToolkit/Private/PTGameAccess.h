@@ -71,8 +71,8 @@ public:
 	static void InstallFuseHook();
 	/** Dimensional depot upload: the game's upload time getters return GPTDepotUploadTime while it is above 0 */
 	static void InstallDepotUploadHook();
-	/** after an uploader's factory tick: uploads the items the game's one-per-tick timer could not keep up with */
-	static void DepotUploadTopUp(class AFGCentralStorageContainer* Self, float DeltaTime, float TimerBefore);
+	/** uploader factory tick while the depot upload switch is on: counts the items due at the chosen rate, uploads them on the game thread */
+	static void DepotUploadTick(class AFGCentralStorageContainer* Self, float DeltaTime);
 };
 
 /** FPlatformTime::Seconds() of the last save started in this game session, 0 = none yet */
