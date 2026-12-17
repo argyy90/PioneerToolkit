@@ -21,6 +21,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Cleaner menu look: the same colors, spacing and text sizes everywhere, all side panels share one frame, and the close buttons (X) light up when the mouse is over them
 - Unlimited length panel: belts, pipes, lifts, power wires, vehicle paths and railways show the game's icons, like the other lists
 - Search fields (items, research) have a small X on the left that clears the search with one click
+- Settings: the Info box is gone (the version is shown at the top left of the menu, fly speeds are edited in the game)
 
 **Bug fixes**
 

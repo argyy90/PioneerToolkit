@@ -71,17 +71,6 @@ namespace PTMenuUtil
 		return FText::FromString(Version.IsEmpty() ? FString(TEXT("Pioneer Toolkit")) : FString::Printf(TEXT("Pioneer Toolkit %s"), *Version));
 	}
 
-	/** a path for display without the user's own folders: C:/Users/<name>/AppData/Local/... -> %LOCALAPPDATA%/... */
-	inline FString ShortPath(const FString& Path)
-	{
-		FString Full = FPaths::ConvertRelativePathToFull(Path);
-		FPaths::NormalizeFilename(Full);
-		FString Local = FPlatformMisc::GetEnvironmentVariable(TEXT("LOCALAPPDATA"));
-		FPaths::NormalizeFilename(Local);
-		if (!Local.IsEmpty() && Full.StartsWith(Local, ESearchCase::IgnoreCase)) return TEXT("%LOCALAPPDATA%") + Full.Mid(Local.Len());
-		return Full;
-	}
-
 	/** rows without hover / selection look: the row draws itself (item grid, research lists) */
 	inline const FTableRowStyle& PlainRowStyle()
 	{

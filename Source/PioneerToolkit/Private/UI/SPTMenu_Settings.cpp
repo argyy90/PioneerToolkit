@@ -439,11 +439,6 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 			SavedRow
 		]);
 
-	TSharedRef<SWidget> Info = MakeGroup(LOCTEXT("GrpInfo", "Info"),
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[MakeNote(TitleWithVersion())]
-		+ SVerticalBox::Slot().AutoHeight()[MakeNote(FText::Format(LOCTEXT("SettingsFile", "Settings and fly speeds: {0}"), FText::FromString(ShortPath(FPTSettings::GetFilePath()))))]);
-
 	TSharedRef<SWidget> Keys = MakeGroup(LOCTEXT("GrpKeys", "Key bindings"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(0, LOCTEXT("KeyMenu", "Open menu"))]
@@ -482,8 +477,7 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)[Keys]
 		+ SVerticalBox::Slot().AutoHeight()[MenuGroup],
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)[Perf]
-		+ SVerticalBox::Slot().AutoHeight()[Info]);
+		+ SVerticalBox::Slot().AutoHeight()[Perf]);
 }
 
 #undef LOCTEXT_NAMESPACE
