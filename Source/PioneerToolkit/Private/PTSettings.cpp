@@ -157,7 +157,6 @@ void FPTSettings::SetDefaults()
 	bCreatureNumbers[0] = bCreatureNumbers[1] = true;
 	bOwnChat = false;
 	bInfButtons = true;
-	bStationInfo = true;
 	ChatPosMode = 0;
 	ChatPos = FVector2D(24.f, 400.f);
 	bChatLocked = false;
@@ -381,7 +380,6 @@ void FPTSettings::Load()
 	}
 	Root->TryGetBoolField(TEXT("ownChat"), bOwnChat);
 	Root->TryGetBoolField(TEXT("infButtons"), bInfButtons);
-	Root->TryGetBoolField(TEXT("stationInfo"), bStationInfo); // missing in older files: stays on
 	Root->TryGetNumberField(TEXT("chatPosMode"), ChatPosMode);
 	double ChatX = ChatPos.X, ChatY = ChatPos.Y;
 	if (Root->TryGetNumberField(TEXT("chatX"), ChatX) && Root->TryGetNumberField(TEXT("chatY"), ChatY)) ChatPos = FVector2D(ChatX, ChatY);
@@ -550,7 +548,6 @@ void FPTSettings::Save() const
 	Root->SetArrayField(TEXT("hiddenCreatures"), HiddenCreatureValues);
 	Root->SetBoolField(TEXT("ownChat"), bOwnChat);
 	Root->SetBoolField(TEXT("infButtons"), bInfButtons);
-	Root->SetBoolField(TEXT("stationInfo"), bStationInfo);
 	Root->SetNumberField(TEXT("chatPosMode"), ChatPosMode);
 	Root->SetNumberField(TEXT("chatX"), ChatPos.X);
 	Root->SetNumberField(TEXT("chatY"), ChatPos.Y);

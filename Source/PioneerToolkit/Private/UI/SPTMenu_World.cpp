@@ -223,10 +223,6 @@ TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ShowFps", "Show FPS"), PT_SUB_CALL(S->GetShowFps(), false), PT_SUB_SET(SetShowFps), LOCTEXT("TipSetShowFps", "Frames per second at the top right"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("OwnNotices", "Toolkit notifications"), PT_SUB_CALL(S->GetOwnNotices(), false), PT_SUB_SET(SetOwnNotices), LOCTEXT("TipOwnNotices", "The game's messages at the top left (power out, unlocks, autosave, ...) as toolkit toasts"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("StationInfo", "Station info"),
-			[this]() { APTSubsystem* S = Sub(); return !S || S->GetSettings().bStationInfo; },
-			[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bStationInfo = b; S->SaveSettings(); } },
-			LOCTEXT("TipStationInfo", "Box above freight platform, truck station and train station windows: fill level, change per minute, fuel, trains with this stop"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("NoticesPlace", "Notification position"), LOCTEXT("NoticesMove", "Move"),
 			[this]() { if (APTSubsystem* S = Sub()) S->SetPlacingNotices(!S->IsPlacingNotices()); })]
 		+ SVerticalBox::Slot().AutoHeight()

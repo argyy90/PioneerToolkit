@@ -927,8 +927,6 @@ private:
 	void FillInf(FPTInfEntry& Entry);
 	TSharedPtr<class SPTInfButtons> InfButtons;
 	TSharedPtr<SWidget> InfButtonsContainer;
-	TSharedPtr<class SPTStationInfo> StationInfo;
-	TSharedPtr<SWidget> StationInfoContainer;
 	TSharedPtr<class SPTEnemyHealth> EnemyHealth;
 	TSharedPtr<SWidget> EnemyHealthContainer;
 	bool bChatPreview = false;
