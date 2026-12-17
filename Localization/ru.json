@@ -664,5 +664,6 @@
  "PioneerToolkit|AltUnlock": "Открыть",
  "PioneerToolkit|AltUnlockedCount": "Открыто {0} из {1}",
  "PioneerToolkit|AltUnlockAll": "Открыть все",
- "PioneerToolkit|AltPerMin": "{0} в минуту"
+ "PioneerToolkit|AltPerMin": "{0} в минуту",
+ "PioneerToolkit|AltByproduct": "Побочный продукт"
 }

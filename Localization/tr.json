@@ -664,5 +664,6 @@
  "PioneerToolkit|AltUnlock": "Kilidi aç",
  "PioneerToolkit|AltUnlockedCount": "{1} tariften {0} tanesi açık",
  "PioneerToolkit|AltUnlockAll": "Hepsinin kilidini aç",
- "PioneerToolkit|AltPerMin": "dakikada {0}"
+ "PioneerToolkit|AltPerMin": "dakikada {0}",
+ "PioneerToolkit|AltByproduct": "Yan ürün"
 }

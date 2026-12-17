@@ -460,22 +460,22 @@ void SPTAltRecipes::SlotCards()
 	}
 }
 
-TSharedRef<SWidget> SPTAltRecipes::MakeAmounts(const TArray<FAmount>& Amounts)
+TSharedRef<SWidget> SPTAltRecipes::MakeAmounts(const TArray<FAmount>& Amounts, float IconSize, int32 FontSize, float Gap)
 {
 	TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 	for (const FAmount& A : Amounts)
 	{
-		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+		Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, Gap, 0.f)
 		[
 			SNew(SHorizontalBox)
 			.ToolTipText(A.ItemName)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 3.f, 0.f)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 2.f, 0.f)
 			[
-				SNew(SImage).Image(A.Brush.Get()).DesiredSizeOverride(FVector2D(30.f, 30.f))
+				SNew(SImage).Image(A.Brush.Get()).DesiredSizeOverride(FVector2D(IconSize, IconSize))
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal)).Text(A.Rate)
+				SNew(STextBlock).Font(Font(FontSize)).ColorAndOpacity(FSlateColor(TextNormal)).Text(A.Rate)
 			]
 		];
 	}
@@ -512,27 +512,35 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 				.Text(FText::Format(LOCTEXT("AltPerMin", "{0} per minute"), Offer.HeroRate))
 			];
 		}
+		if (Offer.Out.Num() > 1)
+		{
+			// byproducts, small
+			TArray<FAmount> Byproducts(Offer.Out.GetData() + 1, Offer.Out.Num() - 1);
+			Hero->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f, 0.f, 0.f)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
+				[
+					SNew(STextBlock).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)).Text(LOCTEXT("AltByproduct", "Byproduct"))
+				]
+				+ SHorizontalBox::Slot().AutoWidth()[MakeAmounts(Byproducts, 20.f, 9, 6.f)]
+			];
+		}
 		Body->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 		[
 			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(8.f, 10.f))
 			[
-				SNew(SBox).HeightOverride(152.f).VAlign(VAlign_Center)[Hero]
+				SNew(SBox).HeightOverride(170.f).VAlign(VAlign_Center)[Hero]
 			]
 		];
 	}
 
-	// ingredients -> products, per minute (small, as in the game's recipe line)
-	if (Offer.In.Num() > 0 || Offer.Out.Num() > 0)
+	// ingredients per minute, small in one line (the products are in the big area above)
+	if (Offer.In.Num() > 0)
 	{
 		Body->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 		[
-			SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(0.f, 4.f))
-			+ SWrapBox::Slot()[MakeAmounts(Offer.In)]
-			+ SWrapBox::Slot().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
-			[
-				SNew(STextBlock).Font(Font(12, true)).ColorAndOpacity(FSlateColor(TextDim)).Text(FText::FromString(TEXT("→")))
-			]
-			+ SWrapBox::Slot()[MakeAmounts(Offer.Out)]
+			MakeAmounts(Offer.In, 22.f, 9, 7.f)
 		];
 	}
 	if (!Offer.Machine.IsEmpty())

@@ -664,5 +664,6 @@
  "PioneerToolkit|AltUnlock": "잠금 해제",
  "PioneerToolkit|AltUnlockedCount": "{1}개 중 {0}개 잠금 해제",
  "PioneerToolkit|AltUnlockAll": "모두 잠금 해제",
- "PioneerToolkit|AltPerMin": "분당 {0}"
+ "PioneerToolkit|AltPerMin": "분당 {0}",
+ "PioneerToolkit|AltByproduct": "부산물"
 }

@@ -664,5 +664,6 @@
  "PioneerToolkit|AltUnlock": "解锁",
  "PioneerToolkit|AltUnlockedCount": "已解锁 {0} / {1}",
  "PioneerToolkit|AltUnlockAll": "全部解锁",
- "PioneerToolkit|AltPerMin": "每分钟 {0}"
+ "PioneerToolkit|AltPerMin": "每分钟 {0}",
+ "PioneerToolkit|AltByproduct": "副产品"
 }

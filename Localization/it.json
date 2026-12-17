@@ -664,5 +664,6 @@
  "PioneerToolkit|AltUnlock": "Sblocca",
  "PioneerToolkit|AltUnlockedCount": "{0} di {1} sbloccate",
  "PioneerToolkit|AltUnlockAll": "Sblocca tutto",
- "PioneerToolkit|AltPerMin": "{0} al minuto"
+ "PioneerToolkit|AltPerMin": "{0} al minuto",
+ "PioneerToolkit|AltByproduct": "Sottoprodotto"
 }

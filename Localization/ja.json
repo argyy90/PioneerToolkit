@@ -664,5 +664,6 @@
  "PioneerToolkit|AltUnlock": "解放",
  "PioneerToolkit|AltUnlockedCount": "{1} 個中 {0} 個解放済み",
  "PioneerToolkit|AltUnlockAll": "すべて解放",
- "PioneerToolkit|AltPerMin": "毎分 {0}"
+ "PioneerToolkit|AltPerMin": "毎分 {0}",
+ "PioneerToolkit|AltByproduct": "副産物"
 }

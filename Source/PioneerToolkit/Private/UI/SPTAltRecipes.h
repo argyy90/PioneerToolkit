@@ -69,7 +69,7 @@ private:
 	void BuildCategoryList();
 	void SlotCards();
 	TSharedRef<SWidget> MakeCard(int32 Index);
-	TSharedRef<SWidget> MakeAmounts(const TArray<FAmount>& Amounts);
+	TSharedRef<SWidget> MakeAmounts(const TArray<FAmount>& Amounts, float IconSize, int32 FontSize, float Gap);
 	FReply OnUnlock(int32 Index);
 
 	TWeakObjectPtr<APTSubsystem> Subsystem;
