@@ -669,5 +669,7 @@
  "PioneerToolkit|AltNoneLearned": "Noch kein Alt-Rezept gelernt.",
  "PioneerToolkit|AltTabLearned": "Gelernt ({0})",
  "PioneerToolkit|AltTabLocked": "Gesperrt ({0})",
- "PioneerToolkit|AltUnresearch": "Zurücknehmen"
+ "PioneerToolkit|AltUnresearch": "Zurücknehmen",
+ "PioneerToolkit|AltLockAll": "Alle sperren",
+ "PioneerToolkit|AltLockedAll": "Wieder gesperrt: {0}"
 }

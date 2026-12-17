@@ -124,7 +124,6 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
 						[
 							SNew(SBox).HeightOverride(28.f).MinDesiredWidth(140.f)
-							.Visibility_Lambda([this]() { return bLearnedTab ? EVisibility::Collapsed : EVisibility::Visible; })
 							[
 								SNew(SButton)
 								.ButtonStyle(&DarkButton())
@@ -136,12 +135,23 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 								{
 									if (!bUnlockAllArmed) { bUnlockAllArmed = true; return FReply::Handled(); }
 									bUnlockAllArmed = false;
-									if (APTSubsystem* S = Subsystem.Get()) { Status = S->UnlockAllAlternates(); StatusTime = FPlatformTime::Seconds(); }
+									if (APTSubsystem* S = Subsystem.Get())
+									{
+										if (!bLearnedTab) Status = S->UnlockAllAlternates();
+										else
+										{
+											// "Lock all": every learned alternate recipe back (the cards of this tab)
+											int32 Done = 0;
+											for (const FOffer& Offer : Offers) { if (Offer.Class) { S->UnresearchSchematic(Offer.Class); ++Done; } }
+											Status = FText::Format(LOCTEXT("AltLockedAll", "Locked again: {0}"), FText::AsNumber(Done));
+										}
+										StatusTime = FPlatformTime::Seconds();
+									}
 									return FReply::Handled();
 								})
 								[
 									SNew(STextBlock).Font(Font(11, true))
-									.Text_Lambda([this]() { return bUnlockAllArmed ? NSLOCTEXT("PioneerToolkit", "T_Sure_Click_again", "Sure? Click again") : LOCTEXT("AltUnlockAll", "Unlock all"); })
+									.Text_Lambda([this]() { return bUnlockAllArmed ? NSLOCTEXT("PioneerToolkit", "T_Sure_Click_again", "Sure? Click again") : bLearnedTab ? LOCTEXT("AltLockAll", "Lock all") : LOCTEXT("AltUnlockAll", "Unlock all"); })
 									.ColorAndOpacity_Lambda([this]() { return FSlateColor(bUnlockAllArmed ? Warning : TextNormal); })
 								]
 							]
@@ -210,7 +220,6 @@ void SPTAltRecipes::Open()
 	bOpen = true;
 	bOffersDirty = true;
 	bUnlockAllArmed = false;
-	ArmedUnresearch = INDEX_NONE;
 	bScrollTop = true;
 	SetVisibility(EVisibility::SelfHitTestInvisible); // only the window takes clicks
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Alternate recipes: opened"));
@@ -586,14 +595,14 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 			.OnClicked_Lambda([this, Index]() { return bLearnedTab ? OnUnresearch(Index) : OnUnlock(Index); })
 			[
 				SNew(STextBlock).Font(Font(11, true))
-				.Text_Lambda([this, Index]()
+				.Text_Lambda([this]()
 				{
 					if (!bLearnedTab) return LOCTEXT("AltUnlock", "Unlock");
-					return ArmedUnresearch == Index ? NSLOCTEXT("PioneerToolkit", "T_Sure_Click_again", "Sure? Click again") : LOCTEXT("AltUnresearch", "Unresearch");
+					return LOCTEXT("AltUnresearch", "Unresearch");
 				})
-				.ColorAndOpacity_Lambda([this, Index]()
+				.ColorAndOpacity_Lambda([this]()
 				{
-					if (bLearnedTab) return FSlateColor(ArmedUnresearch == Index ? Warning : Danger);
+					if (bLearnedTab) return FSlateColor(Danger);
 					const APTSubsystem* S = Subsystem.Get();
 					return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent);
 				})
@@ -616,8 +625,6 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 FReply SPTAltRecipes::OnUnresearch(int32 Index)
 {
 	if (!Offers.IsValidIndex(Index)) return FReply::Handled();
-	if (ArmedUnresearch != Index) { ArmedUnresearch = Index; return FReply::Handled(); }
-	ArmedUnresearch = INDEX_NONE;
 	if (APTSubsystem* S = Subsystem.Get())
 	{
 		Status = S->UnresearchSchematic(Offers[Index].Class);
@@ -639,7 +646,6 @@ TSharedRef<SWidget> SPTAltRecipes::MakeTabButton(bool bLearned)
 				if (bLearnedTab != bLearned)
 				{
 					bLearnedTab = bLearned;
-					ArmedUnresearch = INDEX_NONE;
 					bUnlockAllArmed = false;
 					bOffersDirty = true; // other recipes, other categories (built in OnPreTick)
 					bScrollTop = true;

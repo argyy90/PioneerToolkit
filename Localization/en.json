@@ -73,6 +73,8 @@
  "PioneerToolkit|AllResearch": "All MAM researches",
  "PioneerToolkit|AltByproduct": "Byproduct",
  "PioneerToolkit|AltClose": "Close",
+ "PioneerToolkit|AltLockAll": "Lock all",
+ "PioneerToolkit|AltLockedAll": "Locked again: {0}",
  "PioneerToolkit|AltNoneLearned": "No alternate recipe learned yet.",
  "PioneerToolkit|AltPerMin": "{0} per minute",
  "PioneerToolkit|AltRecipesTip": "Locked alternate recipes in their own window, sorted by category",

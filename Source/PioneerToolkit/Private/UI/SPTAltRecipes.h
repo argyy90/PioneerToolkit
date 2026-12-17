@@ -87,12 +87,10 @@ private:
 	FString Filter;
 	int32 NumOwned = 0;
 	int32 NumTotal = 0;
-	/** "Unlock all": first click arms, second unlocks */
+	/** "Unlock all" / "Lock all" (Learned tab): first click arms, second acts */
 	bool bUnlockAllArmed = false;
 	/** false = locked recipes (unlock), true = learned ones (unresearch) */
 	bool bLearnedTab = false;
-	/** card whose "Unresearch" was clicked once */
-	int32 ArmedUnresearch = INDEX_NONE;
 	TSharedRef<SWidget> MakeTabButton(bool bLearned);
 	int32 SeenRevision = -1;
 	FText Status;

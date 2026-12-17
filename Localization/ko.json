@@ -669,5 +669,7 @@
  "PioneerToolkit|AltNoneLearned": "아직 배운 대체 레시피가 없습니다.",
  "PioneerToolkit|AltTabLearned": "배움 ({0})",
  "PioneerToolkit|AltTabLocked": "잠김 ({0})",
- "PioneerToolkit|AltUnresearch": "연구 취소"
+ "PioneerToolkit|AltUnresearch": "연구 취소",
+ "PioneerToolkit|AltLockAll": "모두 잠그기",
+ "PioneerToolkit|AltLockedAll": "다시 잠김: {0}"
 }

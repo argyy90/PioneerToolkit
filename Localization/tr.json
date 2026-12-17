@@ -669,5 +669,7 @@
  "PioneerToolkit|AltNoneLearned": "Henüz alternatif tarif öğrenilmedi.",
  "PioneerToolkit|AltTabLearned": "Öğrenilen ({0})",
  "PioneerToolkit|AltTabLocked": "Kilitli ({0})",
- "PioneerToolkit|AltUnresearch": "Geri al"
+ "PioneerToolkit|AltUnresearch": "Geri al",
+ "PioneerToolkit|AltLockAll": "Hepsini kilitle",
+ "PioneerToolkit|AltLockedAll": "Yeniden kilitlendi: {0}"
 }

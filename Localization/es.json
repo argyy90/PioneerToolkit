@@ -669,5 +669,7 @@
  "PioneerToolkit|AltNoneLearned": "Aún no has aprendido recetas alternativas.",
  "PioneerToolkit|AltTabLearned": "Aprendidas ({0})",
  "PioneerToolkit|AltTabLocked": "Bloqueadas ({0})",
- "PioneerToolkit|AltUnresearch": "Deshacer"
+ "PioneerToolkit|AltUnresearch": "Deshacer",
+ "PioneerToolkit|AltLockAll": "Bloquear todo",
+ "PioneerToolkit|AltLockedAll": "Bloqueadas de nuevo: {0}"
 }

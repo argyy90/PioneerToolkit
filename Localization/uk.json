@@ -669,5 +669,7 @@
  "PioneerToolkit|AltNoneLearned": "Альтернативні рецепти ще не вивчено.",
  "PioneerToolkit|AltTabLearned": "Вивчено ({0})",
  "PioneerToolkit|AltTabLocked": "Закрито ({0})",
- "PioneerToolkit|AltUnresearch": "Скасувати"
+ "PioneerToolkit|AltUnresearch": "Скасувати",
+ "PioneerToolkit|AltLockAll": "Закрити все",
+ "PioneerToolkit|AltLockedAll": "Знову закрито: {0}"
 }

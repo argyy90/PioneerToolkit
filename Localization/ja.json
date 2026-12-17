@@ -669,5 +669,7 @@
  "PioneerToolkit|AltNoneLearned": "まだ代替レシピを習得していません。",
  "PioneerToolkit|AltTabLearned": "習得済み ({0})",
  "PioneerToolkit|AltTabLocked": "未解放 ({0})",
- "PioneerToolkit|AltUnresearch": "研究を取り消す"
+ "PioneerToolkit|AltUnresearch": "研究を取り消す",
+ "PioneerToolkit|AltLockAll": "すべてロック",
+ "PioneerToolkit|AltLockedAll": "再ロック: {0}"
 }

@@ -669,5 +669,7 @@
  "PioneerToolkit|AltNoneLearned": "尚未学会任何替代配方。",
  "PioneerToolkit|AltTabLearned": "已学会 ({0})",
  "PioneerToolkit|AltTabLocked": "未解锁 ({0})",
- "PioneerToolkit|AltUnresearch": "撤销研究"
+ "PioneerToolkit|AltUnresearch": "撤销研究",
+ "PioneerToolkit|AltLockAll": "全部锁定",
+ "PioneerToolkit|AltLockedAll": "已重新锁定：{0}"
 }

@@ -669,5 +669,7 @@
  "PioneerToolkit|AltNoneLearned": "Aucune recette alternative apprise.",
  "PioneerToolkit|AltTabLearned": "Apprises ({0})",
  "PioneerToolkit|AltTabLocked": "Verrouillées ({0})",
- "PioneerToolkit|AltUnresearch": "Annuler"
+ "PioneerToolkit|AltUnresearch": "Annuler",
+ "PioneerToolkit|AltLockAll": "Tout verrouiller",
+ "PioneerToolkit|AltLockedAll": "Reverrouillées : {0}"
 }
