@@ -44,6 +44,7 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 - Unlimited length for belts, pipes, lifts, power wires, vehicle paths and railways (each type on or off; long paths and tracks are split into normal pieces automatically)
 - Stubby lifts: short lifts everywhere, not only between stacked splitters
 - Fill / trash buttons in machine, generator, container and vehicle windows, with a list of every running job
+- Blueprints: load new blueprint files without reloading the save (also with a button in the game's build menu), and take over blueprints and their categories from another world
 - All nodes pure, impure or normal, **Node Upgrade** (look at a node and press Y: upgrade or downgrade its purity)
 - **Mass upgrade tool**: upgrade (or downgrade) whole belt, pipe and power networks with one click, cost and refund shown first
 - AWESOME Sink takes everything, trash everything
@@ -149,7 +150,8 @@ Generative AI (Claude by Anthropic) was used for the following parts of this mod
   reported bugs and decided on all changes; the AI wrote and changed the code.
 - **Mod art assets:** all menu icons (sidebar icons, fill/trash icons, mass upgrade tool icon) were created with AI.
 - **Mod page assets:** the mod logo was created with AI.
-- **Easter egg art:** the picture used by the menu easter egg was generated with Adobe Firefly and edited with AI-written scripts.
+- **Easter egg art:** the pictures used by the menu easter egg were generated with Adobe Firefly and Google Gemini
+  and edited with AI-written scripts (cut out, layered, animated sparkles).
 - **Text:** the mod page description, the README and the patch notes were written with AI assistance and reviewed by me.
   The in-game menu texts and tooltips were also written by AI.
 - **Translations:** the menu texts in all 13 languages besides English were translated by AI.

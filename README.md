@@ -39,6 +39,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 - Unlimited length for belts, pipes, lifts, power wires, vehicle paths and railways (each type on or off; long paths and tracks are split into normal pieces automatically)
 - Stubby lifts: short lifts everywhere, not only between stacked splitters
 - Fill / trash buttons in machine, generator, container and vehicle windows, with a list of every running job
+- Blueprints: load new blueprint files without reloading the save (also with a button in the game's build menu), and take over blueprints and their categories from another world
 - All nodes pure, impure or normal, **Node Upgrade** (look at a node and press Y: upgrade or downgrade its purity)
 - **Mass upgrade tool**: upgrade (or downgrade) whole belt, pipe and power networks with one click, cost and refund shown first
 - AWESOME Sink takes everything, trash everything
@@ -131,7 +132,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 ## Made with AI assistance
 
 The source code, the menu icons, the logo, the texts and the translations were created with generative AI (Claude by Anthropic),
-directed, tested and reviewed by the author. The picture of the menu easter egg was generated with Adobe Firefly. Details: see the *AI Usage Transparency* section in `SMR_DESCRIPTION.md`.
+directed, tested and reviewed by the author. The pictures of the menu easter egg were generated with Adobe Firefly and Google Gemini. Details: see the *AI Usage Transparency* section in `SMR_DESCRIPTION.md`.
 
 ## Bugs, ideas
 
