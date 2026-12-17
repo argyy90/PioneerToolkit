@@ -13,6 +13,25 @@
 #include "FGInventoryComponent.h"
 #include "FGCentralStorageSubsystem.h"
 #include "Resources/FGItemDescriptor.h"
+#include "Blueprint/UserWidget.h"
+#include "Blueprint/WidgetTree.h"
+#include "Components/NativeWidgetHost.h"
+#include "Components/PanelWidget.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+#include "Components/ScrollBox.h"
+#include "Components/ScrollBoxSlot.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
+#include "UObject/UObjectHash.h"
+#include "UI/PTStyle.h"
+#include "UI/PTWidgetUtil.h"
+#include "UI/SPTHddShop.h"
 
 static TSubclassOf<UFGItemDescriptor> PT_HardDriveItem()
 {
@@ -106,4 +125,142 @@ FText APTSubsystem::BuyWithHardDrive(TSubclassOf<UFGSchematic> Schematic)
 		}
 	}
 	return NSLOCTEXT("PioneerToolkit", "T_Hdd_none", "No hard drive to spend.");
+}
+
+// ---- the MAM window: our entry in its list on the left, and the shop window over its tree area ----
+
+void APTSubsystem::OpenHddShop()
+{
+	if (HddShop.IsValid() && HddMam.IsValid()) HddShop->Open();
+}
+
+void APTSubsystem::CloseHddShop()
+{
+	if (HddShop.IsValid()) HddShop->Close();
+}
+
+bool APTSubsystem::IsHddShopOpen() const
+{
+	return HddShop.IsValid() && HddShop->IsOpen();
+}
+
+void APTSubsystem::TickHddShopMam()
+{
+	if (!bMamWindowClassLoaded)
+	{
+		bMamWindowClassLoaded = true;
+		MamWindowClass = StaticLoadClass(UUserWidget::StaticClass(), nullptr,
+			TEXT("/Game/FactoryGame/Buildable/-Shared/WorkBench/BPW_MAM.BPW_MAM_C"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Hard drive shop: MAM window widget %s"), MamWindowClass ? TEXT("found") : TEXT("NOT found"));
+	}
+	UUserWidget* Shown = nullptr;
+	if (MamWindowClass)
+	{
+		TArray<UObject*> Found;
+		GetObjectsOfClass(MamWindowClass, Found, true);
+		for (UObject* Obj : Found)
+		{
+			UUserWidget* Widget = Cast<UUserWidget>(Obj);
+			if (!Widget || Widget->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) || Widget->GetWorld() != GetWorld()) continue;
+			if (!Widget->GetCachedWidget().IsValid()) continue;
+			InjectHddShopEntry(Widget);
+			if (PTWidgetUtil::IsShown(Widget)) Shown = Widget;
+		}
+	}
+	HddMam = Shown;
+	if (!Shown && IsHddShopOpen()) CloseHddShop();
+}
+
+void APTSubsystem::InjectHddShopEntry(UUserWidget* Mam)
+{
+	if (!Mam || !Mam->WidgetTree || HddInjectFailed.Contains(Mam)) return;
+	if (const TWeakObjectPtr<UWidget>* Host = HddInjected.Find(Mam); Host && Host->IsValid() && (*Host)->GetParent()) return;
+
+	// right under the game's own hard drive entry, in the same list; else at the end of the list
+	auto FindWidget = [Mam](const TCHAR* Name) -> UWidget*
+	{
+		if (UWidget* W = Mam->WidgetTree->FindWidget(FName(Name))) return W;
+		const FObjectPropertyBase* Prop = FindFProperty<FObjectPropertyBase>(Mam->GetClass(), Name);
+		return Prop ? Cast<UWidget>(Prop->GetObjectPropertyValue_InContainer(Mam)) : nullptr;
+	};
+	UWidget* GameEntry = FindWidget(TEXT("mHardDriveListButton"));
+	UPanelWidget* List = GameEntry ? GameEntry->GetParent() : nullptr;
+	if (!List) List = Cast<UPanelWidget>(FindWidget(TEXT("mResearchListContainer")));
+	if (!List)
+	{
+		HddInjectFailed.Add(Mam);
+		UE_LOG(LogPioneerToolkit, Warning, TEXT("Hard drive shop: MAM list not found, no shop entry"));
+		return;
+	}
+	int32 Index = GameEntry ? List->GetChildIndex(GameEntry) + 1 : List->GetChildrenCount();
+	if (Index <= 0 || Index > List->GetChildrenCount()) Index = List->GetChildrenCount();
+
+	TWeakObjectPtr<APTSubsystem> WeakSelf = this;
+	TSharedPtr<FSlateBrush> Icon = MakeShared<FSlateBrush>();
+	{ const TSubclassOf<UFGItemDescriptor> Item = PT_HardDriveItem(); Icon->SetResourceObject(Item ? UFGItemDescriptor::GetSmallIcon(Item) : nullptr); }
+	Icon->ImageSize = FVector2D(28.f, 28.f);
+	TSharedRef<SWidget> Entry = SNew(SBox).HeightOverride(48.f)
+		[
+			SNew(SBorder).BorderImage(PTStyle::White()).Padding(1.f).BorderBackgroundColor(FSlateColor(PTStyle::WindowOutline))
+			[
+				SNew(SButton)
+				.ButtonStyle(&PTStyle::DarkButton())
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(10.f, 0.f))
+				.OnClicked_Lambda([WeakSelf]()
+				{
+					if (APTSubsystem* S = WeakSelf.Get()) { if (S->IsHddShopOpen()) S->CloseHddShop(); else S->OpenHddShop(); }
+					return FReply::Handled();
+				})
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+					[
+						SNew(SImage).Image_Lambda([Icon]() { return Icon.Get(); }).DesiredSizeOverride(FVector2D(28.f, 28.f))
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SNew(STextBlock).Font(PTStyle::Font(12, true))
+						.Text(NSLOCTEXT("PioneerToolkit", "HddShopTitle", "Hard drive shop"))
+						.ColorAndOpacity_Lambda([WeakSelf]() { const APTSubsystem* S = WeakSelf.Get(); return FSlateColor(S ? S->GetSettings().Accent : PTStyle::DefaultAccent); })
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f, 0.f, 0.f)
+					[
+						SNew(STextBlock).Font(PTStyle::Font(12, true)).ColorAndOpacity(FSlateColor(PTStyle::TextNormal))
+						.Text_Lambda([WeakSelf]() { const APTSubsystem* S = WeakSelf.Get(); return FText::AsNumber(S ? S->GetHardDriveCount() : 0); })
+					]
+				]
+			]
+		];
+
+	UNativeWidgetHost* Host = Mam->WidgetTree->ConstructWidget<UNativeWidgetHost>(UNativeWidgetHost::StaticClass());
+	Host->SetContent(Entry);
+	UPanelSlot* NewSlot = List->InsertChildAt(Index, Host);
+	// Slate only appends new slots: build the list again in the new order
+	const TSharedPtr<SWidget> Cached = List->GetCachedWidget();
+	if (UVerticalBoxSlot* VSlot = Cast<UVerticalBoxSlot>(NewSlot))
+	{
+		VSlot->SetHorizontalAlignment(HAlign_Fill);
+		VSlot->SetPadding(FMargin(0.f, 4.f, 0.f, 4.f));
+		if (Cached.IsValid() && Cached->GetType() == FName(TEXT("SVerticalBox")))
+		{
+			TSharedRef<SVerticalBox> Box = StaticCastSharedRef<SVerticalBox>(Cached.ToSharedRef());
+			Box->ClearChildren();
+			for (UPanelSlot* PanelSlot : List->GetSlots()) { if (UVerticalBoxSlot* S = Cast<UVerticalBoxSlot>(PanelSlot)) S->BuildSlot(Box); }
+		}
+	}
+	else if (UScrollBoxSlot* ScrollSlot = Cast<UScrollBoxSlot>(NewSlot))
+	{
+		ScrollSlot->SetHorizontalAlignment(HAlign_Fill);
+		ScrollSlot->SetPadding(FMargin(0.f, 4.f, 0.f, 4.f));
+		if (Cached.IsValid() && Cached->GetType() == FName(TEXT("SScrollBox")))
+		{
+			TSharedRef<SScrollBox> Box = StaticCastSharedRef<SScrollBox>(Cached.ToSharedRef());
+			Box->ClearChildren();
+			for (UPanelSlot* PanelSlot : List->GetSlots()) { if (UScrollBoxSlot* S = Cast<UScrollBoxSlot>(PanelSlot)) S->BuildSlot(Box); }
+		}
+	}
+	HddInjected.Add(Mam, Host);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Hard drive shop: entry placed in the MAM list (%s, slot %d of %d, game entry %s)"),
+		*List->GetClass()->GetName(), Index, List->GetChildrenCount(), GameEntry ? TEXT("found") : TEXT("not found"));
 }

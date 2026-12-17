@@ -205,17 +205,6 @@ private:
 	TSharedPtr<class SVerticalBox> CollectibleFilterList;
 	TArray<TSharedPtr<FSlateBrush>> CollectibleBrushes;
 	TSharedRef<SWidget> MakeRiskPanel();
-	/** hard drive shop (Research page): spend a hard drive on any alternate recipe */
-	TSharedRef<SWidget> MakeHddShopPanel();
-	TSharedRef<ITableRow> MakeHddRow(int32 Index, const TSharedRef<STableViewBase>& Owner);
-	bool bHddShopOpen = false;
-	TArray<TSharedPtr<int32>> HddRows;
-	TSharedPtr<SListView<TSharedPtr<int32>>> HddView;
-	FString HddFilter;
-	FString HddRowsFilter;
-	/** schematic list index clicked once ("Sure?"), INDEX_NONE = none */
-	int32 HddArmed = INDEX_NONE;
-	FText HddStatus;
 	/** time bar values (Display page): which of session / in-game / local time the bar shows, at least one stays on.
 	    Built once; check boxes follow the settings through RefreshStateVisuals (no rebuild). */
 	TSharedRef<SWidget> MakeTimeBarPanel();

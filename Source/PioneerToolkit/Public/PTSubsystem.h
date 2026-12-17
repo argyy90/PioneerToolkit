@@ -380,6 +380,12 @@ public:
 	FText BuyWithHardDrive(TSubclassOf<UFGSchematic> Schematic);
 	bool GetHardDriveShopItems() const { return Settings.bHardDriveShopItems; }
 	void SetHardDriveShopItems(bool bEnable) { Settings.bHardDriveShopItems = bEnable; Settings.Save(); }
+	/** the shop window over the MAM (UI/SPTHddShop), opened by our entry in the MAM's list */
+	void OpenHddShop();
+	void CloseHddShop();
+	bool IsHddShopOpen() const;
+	/** the MAM window the shop belongs to (null = none shown) */
+	class UUserWidget* GetHddShopMam() const { return HddMam.Get(); }
 
 	// Items
 	const TArray<FPTItemEntry>& GetItemList();
@@ -645,6 +651,17 @@ private:
 	/** MAM tree area (Widget_MAMTree_Grid): "Unlock research tree" in its top left corner while the shown tree is locked */
 	UPROPERTY(Transient)
 	TObjectPtr<UClass> MamGridClass;
+	/** the MAM window (BPW_MAM): our "Hard drive shop" entry in its list on the left (PTHardDriveShop.cpp) */
+	UPROPERTY(Transient)
+	TObjectPtr<UClass> MamWindowClass;
+	bool bMamWindowClassLoaded = false;
+	TWeakObjectPtr<class UUserWidget> HddMam;
+	TMap<TWeakObjectPtr<class UUserWidget>, TWeakObjectPtr<class UWidget>> HddInjected;
+	TSet<TWeakObjectPtr<class UUserWidget>> HddInjectFailed;
+	void TickHddShopMam();
+	void InjectHddShopEntry(class UUserWidget* Mam);
+	TSharedPtr<class SPTHddShop> HddShop;
+	TSharedPtr<SWidget> HddShopContainer;
 
 	APlayerController* GetLocalPC() const;
 	void RefreshPurchasedCache();

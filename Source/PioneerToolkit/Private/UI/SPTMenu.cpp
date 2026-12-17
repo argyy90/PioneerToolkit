@@ -177,11 +177,6 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		[
 			MakeSidePanelSlot([this]() { return bUnresearchRiskOpen && ActiveTab == 2; }, MakeRiskPanel(), false)
 		]
-		// hard drive shop (Research page), same place
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bHddShopOpen && ActiveTab == 2; }, MakeHddShopPanel())
-		]
 		// item favorites (Items page), same place: drag to sort the favorites bar
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -1405,8 +1400,6 @@ void SPTMenu::CloseSidePanels()
 	bCollectibleFilterOpen = false;
 	bCreatureFilterOpen[0] = bCreatureFilterOpen[1] = false;
 	bUnresearchRiskOpen = false;
-	bHddShopOpen = false;
-	HddArmed = INDEX_NONE;
 	bFlySpeedPanelOpen = false;
 	bFavoritesPanelOpen = false;
 	bTimeBarPanelOpen = false;

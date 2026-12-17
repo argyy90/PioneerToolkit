@@ -196,6 +196,7 @@ void APTSubsystem::TickGameUIButtons()
 			if (Kind == 0) InjectMamButton(Widget);
 		}
 	}
+	TickHddShopMam(); // the MAM window: "Hard drive shop" entry in its list (PTHardDriveShop.cpp)
 }
 
 void APTSubsystem::RefreshOpenMamTree()
