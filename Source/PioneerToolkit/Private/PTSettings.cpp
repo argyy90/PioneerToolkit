@@ -104,7 +104,7 @@ void FPTSettings::SetDefaults()
 	bIrisUnlocked = false;
 	bIrisInGame = true;
 	bRoseOnStart = false;
-	IrisPos = FVector2D(0.038, -1.0);
+	IrisPos = FVector2D(0.03, -1.0);
 	bPerfBarLocked = false;
 	PerfBarPos = FVector2D(40.f, 300.f);
 	Accent = FLinearColor::FromSRGBColor(FColor(0, 210, 225));
@@ -264,7 +264,7 @@ void FPTSettings::Load()
 	{
 		IrisPos = FVector2D(FMath::Clamp(IrisX, 0.0, 1.0), IrisY < 0.0 ? -1.0 : FMath::Min(IrisY, 2000.0));
 		// the first default place (bottom left, only in test builds) moves to the new default (top left)
-		if (FMath::IsNearlyEqual(IrisX, 0.08) && FMath::IsNearlyEqual(IrisY, 6.0)) IrisPos = FVector2D(0.038, -1.0);
+		if (FMath::IsNearlyEqual(IrisX, 0.08) && FMath::IsNearlyEqual(IrisY, 6.0)) IrisPos = FVector2D(0.03, -1.0);
 	}
 	Root->TryGetBoolField(TEXT("perfBarLocked"), bPerfBarLocked);
 	double PerfX = PerfBarPos.X, PerfY = PerfBarPos.Y;

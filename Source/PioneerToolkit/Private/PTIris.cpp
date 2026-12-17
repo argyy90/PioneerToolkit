@@ -89,7 +89,7 @@ FText APTSubsystem::IrisDoneText()
 
 void APTSubsystem::ResetIrisSpot()
 {
-	Settings.IrisPos = FVector2D(0.038, -1.0); // top left (SPTIrisBuddy::Lift)
+	Settings.IrisPos = FVector2D(0.03, -1.0); // top left (SPTIrisBuddy::Lift)
 	Settings.Save();
 	if (IrisBuddy.IsValid()) IrisBuddy->SetSpot(Settings.IrisPos);
 }
