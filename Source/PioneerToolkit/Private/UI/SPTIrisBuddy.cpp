@@ -104,7 +104,7 @@ namespace
 	constexpr float BuddyFadeOut = 0.45f;
 	constexpr float BuddyWalkSpeed = 110.f; // Slate units per second (a little faster than her steps, the walk is long)
 	constexpr float BuddyDoorRight = 230.f; // door scene: her feet this far from the right edge when she is out
-	constexpr float BuddyDefaultTop = 380.f; // default place: top left, she and her bubble (also the fright jump) below the game's messages there (power out, ...)
+	constexpr float BuddyDefaultTop = 307.f; // default place: top left, she and her bubble (also the fright jump) below the game's messages there (power out, ...)
 	constexpr float BuddyFloor = 6.f;       // walks: her feet this far above the bottom of the screen
 }
 
