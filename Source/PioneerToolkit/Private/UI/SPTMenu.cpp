@@ -38,6 +38,10 @@ namespace
 	bool GIrisHidden = false;   // Iris switched off
 	bool GRoseLookOff = false;  // back to the normal look: no rose behind the cards, normal logo
 	bool RoseLookOn() { return GRoseFound && !GRoseLookOff; }
+	/** Iris waves now and then when the menu opens (not every time) */
+	constexpr float IrisWaveChance = 0.25f;
+	constexpr double IrisWaveGap = 120.0;
+	double GLastIrisWave = -1.0e9;
 
 	FSlateColor CardColor(const FLinearColor& C)
 	{
@@ -196,6 +200,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
 			MakeSidePanelSlot([this]() { return bCollectibleFilterOpen && ActiveTab == 8; }, MakeCollectibleFilterPanel())
+		]
+		// easter egg: test buttons for Iris' animations (rose bar), same place as the other side panels
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeSidePanelSlot([this]() { return bIrisTestPanelOpen && GRoseFound; }, MakeIrisTestPanel())
 		]
 		// easter egg: Iris stands left of the window once the rose was found (feet on the window's bottom line, clicks go through)
 		+ SOverlay::Slot()
@@ -403,12 +412,14 @@ FReply SPTMenu::OnLogoClicked()
 			GRoseFound = true;
 			GRoseLookOff = false; // a new rose brings everything back
 			GIrisHidden = false;
+			if (APTSubsystem* S = Sub()) S->UnlockIris(); // from now on she also shows up in the game (saved)
+			GLastIrisWave = FPlatformTime::Seconds();
 			TWeakPtr<SImage> WeakLogo = LogoImage;
 			TWeakPtr<SPTRose> WeakBack = RoseBack;
 			TWeakPtr<SPTIris> WeakIris = Iris;
 			Rose->Bloom([WeakLogo, WeakBack, WeakIris]()
 			{
-				if (TSharedPtr<SPTIris> I = WeakIris.Pin()) I->Show(true);
+				if (TSharedPtr<SPTIris> I = WeakIris.Pin()) { I->Show(true); I->Wave(); } // waves right after her entrance
 				if (TSharedPtr<SPTRose> B = WeakBack.Pin()) B->ShowAsBackdrop();
 				if (TSharedPtr<SImage> L = WeakLogo.Pin()) L->SetImage(Icon(TEXT("rose_logo")));
 			});
@@ -1055,6 +1066,13 @@ bool SPTMenu::IsStale() const
 void SPTMenu::OnMenuShown()
 {
 	RefreshStateVisuals(); // switches can change while the menu is closed (keys, favorites bar)
+	// easter egg: now and then Iris waves when the menu opens
+	if (GRoseFound && !GIrisHidden && Iris.IsValid() && Iris->IsShown() && FPlatformTime::Seconds() - GLastIrisWave > IrisWaveGap
+		&& FMath::FRand() < IrisWaveChance)
+	{
+		GLastIrisWave = FPlatformTime::Seconds();
+		Iris->Wave();
+	}
 	NextToggleRefresh = FPlatformTime::Seconds() + 0.25;
 	// lists that can change while the menu is closed: the teleport list follows its revision in Tick,
 	// the item grid shows favorites first
@@ -1264,6 +1282,7 @@ void SPTMenu::CloseSidePanels()
 	bTimeBarPanelOpen = false;
 	bLengthPanelOpen = false;
 	bInfListPanelOpen = false;
+	bIrisTestPanelOpen = false;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeSidePanelSlot(TFunction<bool()> IsOpen, TSharedRef<SWidget> Panel, bool bFullHeight)
@@ -1425,9 +1444,27 @@ TSharedRef<SWidget> SPTMenu::MakeRoseBar()
 					[]() { return FText::AsNumber(FMath::RoundToInt(GIrisHeight)); },
 					LOCTEXT("RoseBarIrisSizeTip", "How tall Iris is"))
 			]
+			// Iris in the game (saved) and the test buttons for her animations
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(16.f, 0.f, 0.f, 0.f)
+			[
+				SNew(SBox).WidthOverride(100.f)
+				[
+					MakeToggle(LOCTEXT("RoseBarIrisGame", "In game"), [this]() { const APTSubsystem* S = Sub(); return S && S->GetIrisInGame(); },
+						[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisInGame(b); },
+						LOCTEXT("RoseBarIrisGameTip", "Iris also shows up in the game now and then: tips, joy over milestones, a walk, tired late at night"))
+				]
+			]
 			+ SHorizontalBox::Slot().FillWidth(1.f)
 			[
 				SNew(SSpacer)
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+			[
+				SNew(SBox).WidthOverride(90.f).HeightOverride(22.f).ToolTipText(LOCTEXT("RoseBarIrisTestTip", "Try Iris' animations"))
+				[
+					MakeButton(LOCTEXT("RoseBarIrisTest", "Animations"),
+						[this]() { const bool bOpen = !bIrisTestPanelOpen; CloseSidePanels(); bIrisTestPanelOpen = bOpen; CloseInfoPopup(); })
+				]
 			]
 			// back to the normal look (the rose and Iris can still be switched back on here)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)

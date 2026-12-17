@@ -215,6 +215,9 @@ private:
 	TSharedRef<SWidget> MakeInfListPanel();
 	void RebuildInfList();
 	bool bInfListPanelOpen = false;
+	/** easter egg: test buttons for Iris' animations (button in the rose bar) */
+	TSharedRef<SWidget> MakeIrisTestPanel();
+	bool bIrisTestPanelOpen = false;
 	TSharedPtr<class SVerticalBox> InfList;
 	/** machine type dropdown above the list (All + every type that has jobs) and the stop button of the chosen type.
 	    The dropdown is built once; its options are only refilled in RebuildInfList. */

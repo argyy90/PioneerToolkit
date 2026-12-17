@@ -1,0 +1,93 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Widgets/SCompoundWidget.h"
+
+class SBorder;
+class STextBlock;
+
+/** Iris animations (easter egg), made from GIFs (tools/iris_anim.py, sheets in PTIrisAnimData.h). Order = sheets in the data. */
+enum class EPTIrisClip : uint8 { Wave, Talk, Joy, Walk, WalkHappy, Sit, Trip, Count };
+
+namespace PTIrisAnim
+{
+	/** pictures per second of all clips (like the GIFs) */
+	constexpr float Fps = 10.f;
+	int32 NumFrames(EPTIrisClip Clip);
+	inline float Duration(EPTIrisClip Clip) { return NumFrames(Clip) / Fps; }
+	/** width / height of her figure (helmet to feet), for laying her out */
+	constexpr float FigureAspect = 0.62f;
+	/** draws one picture of a clip. Feet = where her feet stand (local to the geometry), Height = her height (helmet to feet).
+	    The sheet of a clip is decoded on its first use (a few ms) and kept for the session. */
+	void Paint(EPTIrisClip Clip, int32 Frame, const FGeometry& Geometry, FSlateWindowElementList& OutDrawElements, int32 LayerId,
+		const FVector2f& Feet, float Height, const FLinearColor& Tint);
+}
+
+/** Iris in the game (easter egg, after the rose was found once): a full-screen layer that is collapsed while she is away.
+    She shows up at the bottom left of the screen, plays one short scene (talks with a speech bubble, jumps for joy, walks
+    along the bottom of the screen, sits down tired, trips) and fades out again. Clicks go through.
+    Costs nothing while she is away: collapsed (not painted), the active timer runs only during a scene. */
+class SPTIrisBuddy : public SCompoundWidget
+{
+public:
+	SLATE_BEGIN_ARGS(SPTIrisBuddy) {}
+		/** color of her name in the speech bubble (menu color) */
+		SLATE_ATTRIBUTE(FLinearColor, Accent)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs);
+
+	/** talks (tip, note) with a speech bubble */
+	void PlayTalk(const FText& Bubble);
+	/** jumps for joy (milestone, phase, research done) */
+	void PlayJoy(const FText& Bubble);
+	/** walks along the bottom of the screen, left to right. bTrip: trips on the way (rare easter egg) */
+	void PlayStroll(bool bHappy, bool bTrip);
+	/** sits down tired. bUntilInput: stays (sitting) until the player touches mouse or keyboard again */
+	void PlaySit(const FText& Bubble, bool bUntilInput);
+	/** trips and falls (fall damage) */
+	void PlayTrip(const FText& Bubble);
+	/** waves (test window) */
+	void PlayWave(const FText& Bubble);
+	/** fades out now */
+	void Stop();
+	bool IsBusy() const { return StartTime >= 0.0; }
+	/** what she does right now is less important than something new (a walk, a tip): can be replaced */
+	bool IsInterruptible() const { return !IsBusy() || bInterruptible; }
+
+	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
+		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
+
+private:
+	/** one part of a scene: frames First..Last of a clip, looped until Time is over (Time < 0: until the player is back) */
+	struct FSeg
+	{
+		EPTIrisClip Clip;
+		int32 First;
+		int32 Last;
+		float Time;
+		float Speed = 0.f; // walks: Slate units per second to the right
+	};
+
+	void Start(TArray<FSeg>&& InSegs, const FText& Bubble, float BubbleFrom, float BubbleTo, float StartX);
+	EActiveTimerReturnType OnTimer(double InCurrentTime, float InDeltaTime);
+	/** where she is in the scene at time T: clip, frame, feet x (from StartX), opacity */
+	void Sample(float T, EPTIrisClip& OutClip, int32& OutFrame, float& OutX) const;
+	float Opacity(float T) const;
+	float Now() const;
+
+	TAttribute<FLinearColor> Accent;
+	TSharedPtr<SBorder> Bubble;
+	TSharedPtr<STextBlock> BubbleText;
+	TArray<FSeg> Segs;
+	double StartTime = -1.0;     // < 0: she is away
+	float EndTime = 0.f;         // scene length (s); grows while she waits for the player
+	bool bWaitForInput = false;
+	bool bInterruptible = false;
+	float BubbleFrom = 0.f, BubbleTo = 0.f;
+	float StartX = 0.f;          // feet x at the start (Slate units from the left edge)
+	float CurX = 0.f;            // feet x now (for the bubble)
+	mutable float LastWidth = 1920.f; // screen width seen in the last paint
+	bool bWalkOff = false;       // walk: the scene ends once she has left the screen on the right
+	bool bTimerActive = false;
+};

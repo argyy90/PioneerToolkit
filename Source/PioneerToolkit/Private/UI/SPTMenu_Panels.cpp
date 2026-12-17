@@ -1,6 +1,7 @@
 // Side panels next to the window: filters, unresearch risk, unlimited length, time bar, language.
 // Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
 #include "UI/SPTMenuInternal.h"
+#include "UI/SPTIrisBuddy.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -693,6 +694,46 @@ TSharedRef<SWidget> SPTMenu::MakeResourceFilterPanel()
 				ResourceFilterList.ToSharedRef()
 			]
 		]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
+{
+	// easter egg: plays Iris' animations right away (to try them out); in the game she picks her moments herself
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	auto Add = [this, &List](const FText& Label, TFunction<void(APTSubsystem*, SPTIrisBuddy*)> Play)
+	{
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		[
+			SNew(SBox).HeightOverride(28.f)
+			[
+				MakeButton(Label, [this, Play]()
+				{
+					APTSubsystem* S = Sub();
+					SPTIrisBuddy* B = S ? S->GetIrisBuddy() : nullptr;
+					if (S && B) Play(S, B);
+				})
+			]
+		];
+	};
+	Add(LOCTEXT("IrisTestWave", "Wave"), [this](APTSubsystem*, SPTIrisBuddy* B)
+	{
+		// next to the window when she stands there, otherwise in the game
+		if (Iris.IsValid() && Iris->IsShown()) Iris->Wave();
+		else B->PlayWave(LOCTEXT("IrisHello", "Hello, pioneer!"));
+	});
+	Add(LOCTEXT("IrisTestTalk", "Talk (tip)"), [](APTSubsystem* S, SPTIrisBuddy* B) { B->PlayTalk(S->NextIrisTip()); });
+	Add(LOCTEXT("IrisTestJoy", "Jump for joy"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayJoy(APTSubsystem::IrisJoyText(FMath::RandRange(0, 4))); });
+	Add(LOCTEXT("IrisTestWalk", "Walk"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStroll(false, false); });
+	Add(LOCTEXT("IrisTestWalkHappy", "Walk happily"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStroll(true, false); });
+	Add(LOCTEXT("IrisTestSit", "Sit down tired"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlaySit(APTSubsystem::IrisTiredText(FMath::RandRange(0, 1)), false); });
+	Add(LOCTEXT("IrisTestTrip", "Trip and fall"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayTrip(APTSubsystem::IrisFallText()); });
+	Add(LOCTEXT("IrisTestWalkTrip", "Walk and trip"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStroll(FMath::FRand() < 0.5f, true); });
+	Add(LOCTEXT("IrisTestStop", "Stop"), [](APTSubsystem*, SPTIrisBuddy* B) { B->Stop(); });
+
+	return MakeSidePanel(LOCTEXT("IrisTestTitle", "Iris animations"),
+		LOCTEXT("IrisTestInfo", "Plays her animations right away (bottom left of the screen), to try them out.\n\nIn the game she picks her moments herself (switch \"In game\" in the rose bar): a tip about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen now and then, tired after long sessions, after midnight or while you are away, and a trip when you take fall damage. Never while a menu is open."),
+		[this]() { bIrisTestPanelOpen = false; },
+		SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f)) + SScrollBox::Slot()[List]);
 }
 
 #undef LOCTEXT_NAMESPACE

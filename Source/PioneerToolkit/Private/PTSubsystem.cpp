@@ -77,6 +77,7 @@
 #include "FGInventoryComponentEquipment.h"
 #include "PTNodeUpgradeUI.h"
 #include "FGPlayerController.h"
+#include "UI/SPTIrisBuddy.h"
 #include "UI/SPTGameButtons.h"
 #include "UI/SPTInfButtons.h"
 #include "UI/SPTEnemyHealth.h"
@@ -180,6 +181,7 @@ void APTSubsystem::StartWhenLoaded()
 	UPTUpgradeToolDescriptor::Setup(PTStyle::IconTexture(TEXT("massupgrade")));
 	CreateHud();
 	PrewarmMenu(); // ~80 ms, right after the loading screen
+	StartIris();
 	// blueprint categories of this world for "sorting from another world"; the blueprint subsystem needs a moment
 	FTimerHandle RememberTimer;
 	TWeakObjectPtr<APTSubsystem> WeakSelf = this;
@@ -189,6 +191,7 @@ void APTSubsystem::StartWhenLoaded()
 void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (bDedicatedServer) { Super::EndPlay(EndPlayReason); return; }
+	StopIris();
 	GPTOwnChatActive = false; // main menu and the next world: game chat key works until our chat says otherwise
 	if (bMenuOpen) CloseMenu();
 	FInternationalization::Get().OnCultureChanged().Remove(CultureChangedHandle);
@@ -743,6 +746,11 @@ void APTSubsystem::CreateHud()
 	SAssignNew(PerfBar, SPTPerfBar).Subsystem(this);
 	PerfBarContainer = SNew(SWeakWidget).PossiblyNullContent(PerfBar.ToSharedRef());
 	AddOverlay(Viewport, PerfBarContainer.ToSharedRef(), 1014);
+
+	// easter egg: Iris in the game (collapsed while she is away); above the menu, so the test buttons can be seen working
+	SAssignNew(IrisBuddy, SPTIrisBuddy).Accent_Lambda([this]() { return Settings.Accent; });
+	IrisBuddyContainer = SNew(SWeakWidget).PossiblyNullContent(IrisBuddy.ToSharedRef());
+	AddOverlay(Viewport, IrisBuddyContainer.ToSharedRef(), 1005);
 }
 
 void APTSubsystem::RemoveHud()
@@ -761,7 +769,10 @@ void APTSubsystem::RemoveHud()
 		if (TpBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(TpBarContainer.ToSharedRef());
 		if (StopwatchBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(StopwatchBarContainer.ToSharedRef());
 		if (PerfBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(PerfBarContainer.ToSharedRef());
+		if (IrisBuddyContainer.IsValid()) Viewport->RemoveViewportWidgetContent(IrisBuddyContainer.ToSharedRef());
 	}
+	IrisBuddyContainer.Reset();
+	IrisBuddy.Reset();
 	if (ChatInputProcessor.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().UnregisterInputPreProcessor(ChatInputProcessor);
 	ChatInputProcessor.Reset();
 	ChatContainer.Reset();

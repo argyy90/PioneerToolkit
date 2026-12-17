@@ -175,6 +175,9 @@ struct FPTSettings
 	float TpBarWidth = 1.f;
 	float TpBarHeight = 1.f;
 	int32 GiveAmount = 100;
+	/** easter egg: Iris shows up in the game (tips, joy, walks) once the rose was found; switch in the rose bar */
+	bool bIrisUnlocked = false;
+	bool bIrisInGame = true;
 	FVector2D WindowOffset = FVector2D::ZeroVector; // session only, menu opens centered after a restart
 
 	void SetDefaults();

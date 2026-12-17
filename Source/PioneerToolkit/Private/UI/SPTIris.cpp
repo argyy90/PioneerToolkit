@@ -1,6 +1,7 @@
 #include "UI/SPTIris.h"
 
 #include "UI/PTStyle.h"
+#include "UI/SPTIrisBuddy.h"
 #include "Engine/Texture2D.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Math/RandomStream.h"
@@ -19,6 +20,8 @@ namespace
 	constexpr float IrisFormEnd = 1.25f;        // fully there
 	constexpr float IrisTintEnd = 1.6f;         // blue tint gone
 	constexpr float IrisEntranceEnd = IrisSparkMaxDelay + IrisSparkFlight + IrisSparkAfter;
+	constexpr float IrisWaveBlend = 0.18f;      // her picture <-> the wave animation
+	constexpr float IrisWaveAfterEntrance = IrisEntranceEnd; // a wave asked for during the entrance starts right after it
 
 	const FLinearColor IrisDeepBlue(0.16f, 0.36f, 1.f);   // like the rose
 	const FLinearColor IrisPaleBlue(0.62f, 0.82f, 1.f);
@@ -77,28 +80,54 @@ void SPTIris::Show(bool bEntrance)
 	}
 
 	EntranceStart = FSlateApplication::Get().GetCurrentTime();
-	if (!bTimerActive)
-	{
-		bTimerActive = true;
-		RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SPTIris::OnTimer));
-	}
+	WaveStart = -1.0;
+	EnsureTimer();
 	Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+void SPTIris::EnsureTimer()
+{
+	if (bTimerActive) return;
+	bTimerActive = true;
+	RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SPTIris::OnTimer));
+}
+
+void SPTIris::Wave()
+{
+	if (!bShown) return;
+	const double Now = FSlateApplication::Get().GetCurrentTime();
+	if (IsWaving(Now)) return;
+	WaveStart = EntranceStart >= 0.0 ? EntranceStart + IrisWaveAfterEntrance : Now;
+	EnsureTimer();
+	Invalidate(EInvalidateWidgetReason::Paint);
+}
+
+bool SPTIris::IsWaving(double Now) const
+{
+	return WaveStart >= 0.0 && Now - WaveStart < PTIrisAnim::Duration(EPTIrisClip::Wave);
 }
 
 void SPTIris::Hide()
 {
 	bShown = false;
 	EntranceStart = -1.0;
+	WaveStart = -1.0;
 	Invalidate(EInvalidateWidgetReason::Paint);
 }
 
 EActiveTimerReturnType SPTIris::OnTimer(double InCurrentTime, float InDeltaTime)
 {
 	Invalidate(EInvalidateWidgetReason::Paint);
-	if (EntranceStart < 0.0 || FSlateApplication::Get().GetCurrentTime() - EntranceStart >= IrisEntranceEnd)
+	const double Now = FSlateApplication::Get().GetCurrentTime();
+	if (EntranceStart >= 0.0 && Now - EntranceStart >= IrisEntranceEnd)
 	{
 		EntranceStart = -1.0;
 		Sparks.Reset();
+	}
+	const bool bWaveLeft = WaveStart >= 0.0 && Now - WaveStart < PTIrisAnim::Duration(EPTIrisClip::Wave);
+	if (!bWaveLeft) WaveStart = -1.0;
+	if (EntranceStart < 0.0 && WaveStart < 0.0)
+	{
 		bTimerActive = false;
 		return EActiveTimerReturnType::Stop;
 	}
@@ -118,14 +147,34 @@ int32 SPTIris::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry
 	if (W > Area.X && W > 0.f) { H *= Area.X / W; W = Area.X; }
 	const FVector2f Pos((Area.X - W) * 0.5f, Area.Y - H);
 
-	if (EntranceStart < 0.0)
+	const double Now = FSlateApplication::Get().GetCurrentTime();
+	const bool bEntrance = EntranceStart >= 0.0 && Now - EntranceStart < IrisEntranceEnd;
+	const bool bWave = WaveStart >= 0.0 && Now >= WaveStart && IsWaving(Now);
+	if (bWave && !bEntrance)
+	{
+		// waving: her picture blends into the animation and back at the end (feet stay on the same line)
+		const float WT = float(Now - WaveStart);
+		const float Len = PTIrisAnim::Duration(EPTIrisClip::Wave);
+		const float A = Smooth(WT / IrisWaveBlend) * Smooth((Len - WT) / IrisWaveBlend);
+		if (A < 1.f)
+		{
+			FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(FVector2f(W, H), FSlateLayoutTransform(Pos)),
+				PTStyle::Icon(TEXT("iris")), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, (1.f - A) * Tint));
+		}
+		const int32 Frame = FMath::Clamp(FMath::FloorToInt(WT * PTIrisAnim::Fps), 0, PTIrisAnim::NumFrames(EPTIrisClip::Wave) - 1);
+		// her picture has a little room above the helmet and below the feet (crop padding): the figure is ~97 % of it
+		PTIrisAnim::Paint(EPTIrisClip::Wave, Frame, AllottedGeometry, OutDrawElements, LayerId + 1,
+			FVector2f(Pos.X + W * 0.5f, Pos.Y + H * 0.988f), H * 0.975f, FLinearColor(1.f, 1.f, 1.f, A * Tint));
+		return LayerId + 2;
+	}
+	if (!bEntrance)
 	{
 		FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(FVector2f(W, H), FSlateLayoutTransform(Pos)),
 			PTStyle::Icon(TEXT("iris")), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, Tint));
 		return LayerId + 1;
 	}
 
-	const float T = float(FSlateApplication::Get().GetCurrentTime() - EntranceStart);
+	const float T = float(Now - EntranceStart);
 	const FSlateBrush* Spark = PTStyle::Icon(TEXT("iris_spark"));
 	auto ToLocal = [&](const FVector2f& F) { return Pos + FVector2f(F.X * W, F.Y * H); };
 	auto DrawSpark = [&](int32 Layer, const FVector2f& Center, float Size, const FLinearColor& Color)

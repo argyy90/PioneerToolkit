@@ -21,6 +21,8 @@ public:
 	void Show(bool bEntrance);
 	/** hide her (player switched her off) */
 	void Hide();
+	/** she waves (animation from the GIFs, about 3 s, blends from her picture and back). During the entrance: right after it */
+	void Wave();
 	bool IsShown() const { return bShown; }
 	/** picture width for a height */
 	static float WidthFor(float InHeight);
@@ -47,6 +49,9 @@ private:
 	TAttribute<float> Height;
 	bool bShown = false;
 	double EntranceStart = -1.0; // < 0: no entrance running
+	double WaveStart = -1.0;     // < 0: not waving
+	bool IsWaving(double Now) const;
+	void EnsureTimer();
 	bool bTimerActive = false;
 	TArray<FSpark> Sparks;
 };

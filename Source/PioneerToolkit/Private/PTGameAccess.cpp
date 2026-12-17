@@ -1,6 +1,8 @@
 #include "PTGameAccess.h"
 #include "PTPerf.h"
 #include "PTLog.h"
+#include "PTSubsystem.h"
+#include "DamageTypes/FGDamageType.h"
 #include "FGPlayerController.h"
 
 #include "FGCharacterMovementComponent.h"
@@ -167,6 +169,18 @@ void FPTGameAccess::InstallOneHitKillHook()
 		{
 			Scope.Override(0.f);
 			return;
+		}
+		// easter egg: Iris trips along when the local player takes fall damage (checked inside, cheap)
+		if (DamageAmount > 0.f && DamageType)
+		{
+			if (const AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(DamagedActor))
+			{
+				const TSubclassOf<UFGDamageType> FallType = Player->GetFallDamageDamageType();
+				if (Player->IsLocallyControlled() && ((FallType && DamageType->IsA(FallType)) || DamageType->GetClass()->GetName().Contains(TEXT("Fall"))))
+				{
+					if (APTSubsystem* Sub = APTSubsystem::Get(Player)) Sub->OnIrisFallDamage();
+				}
+			}
 		}
 		if (!GPTOneHitKill || DamageAmount <= 0.f || !DamagedActor || !DamagedActor->IsA<AFGCreature>()) return;
 		bool bByPlayer = InstigatedBy && InstigatedBy->IsPlayerController();

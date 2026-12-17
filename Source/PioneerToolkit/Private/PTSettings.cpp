@@ -100,6 +100,8 @@ void FPTSettings::SetDefaults()
 	bStopwatchLocked = false;
 	StopwatchPos = FVector2D(40.f, 140.f);
 	bPerfBarOn = false;
+	bIrisUnlocked = false;
+	bIrisInGame = true;
 	bPerfBarLocked = false;
 	PerfBarPos = FVector2D(40.f, 300.f);
 	Accent = FLinearColor::FromSRGBColor(FColor(0, 210, 225));
@@ -246,6 +248,8 @@ void FPTSettings::Load()
 	double SwX = StopwatchPos.X, SwY = StopwatchPos.Y;
 	if (Root->TryGetNumberField(TEXT("stopwatchX"), SwX) && Root->TryGetNumberField(TEXT("stopwatchY"), SwY)) StopwatchPos = FVector2D(SwX, SwY);
 	Root->TryGetBoolField(TEXT("perfBarOn"), bPerfBarOn);
+	Root->TryGetBoolField(TEXT("irisUnlocked"), bIrisUnlocked);
+	Root->TryGetBoolField(TEXT("irisInGame"), bIrisInGame);
 	Root->TryGetBoolField(TEXT("perfBarLocked"), bPerfBarLocked);
 	double PerfX = PerfBarPos.X, PerfY = PerfBarPos.Y;
 	if (Root->TryGetNumberField(TEXT("perfBarX"), PerfX) && Root->TryGetNumberField(TEXT("perfBarY"), PerfY)) PerfBarPos = FVector2D(PerfX, PerfY);
@@ -446,6 +450,8 @@ void FPTSettings::Save() const
 	Root->SetNumberField(TEXT("stopwatchX"), StopwatchPos.X);
 	Root->SetNumberField(TEXT("stopwatchY"), StopwatchPos.Y);
 	Root->SetBoolField(TEXT("perfBarOn"), bPerfBarOn);
+	Root->SetBoolField(TEXT("irisUnlocked"), bIrisUnlocked);
+	Root->SetBoolField(TEXT("irisInGame"), bIrisInGame);
 	Root->SetBoolField(TEXT("perfBarLocked"), bPerfBarLocked);
 	Root->SetNumberField(TEXT("perfBarX"), PerfBarPos.X);
 	Root->SetNumberField(TEXT("perfBarY"), PerfBarPos.Y);

@@ -507,6 +507,27 @@ public:
 	const FPTSettings& GetSettings() const { return Settings; }
 	void SaveSettings() const { Settings.Save(); }
 
+	// ---- Iris in the game (easter egg, after the rose was found once; PTIris.cpp)
+	bool IsIrisUnlocked() const { return Settings.bIrisUnlocked; }
+	/** the rose was found: from now on (saved) she can show up in the game */
+	void UnlockIris();
+	bool GetIrisInGame() const { return Settings.bIrisInGame; }
+	void SetIrisInGame(bool bOn);
+	/** the in-game Iris layer (null before the world has started) */
+	class SPTIrisBuddy* GetIrisBuddy() const { return IrisBuddy.Get(); }
+	/** next tip in the round (a random start each session) */
+	FText NextIrisTip();
+	/** texts of her scenes, also used by the test buttons */
+	static FText IrisJoyText(int32 Kind); // 0 milestone, 1 research, 2 alternate recipe, 3 Space Elevator phase, 4 HUB upgrade
+	static FText IrisTiredText(int32 Kind); // 0 long session, 1 after midnight, 2 idle
+	static FText IrisFallText();
+	/** the local player took fall damage (damage hook) */
+	void OnIrisFallDamage();
+	UFUNCTION()
+	void OnIrisSchematicPurchased(TSubclassOf<UFGSchematic> Schematic);
+	UFUNCTION()
+	void OnIrisGamePhaseUpdated(class UFGGamePhase* Phase, bool bSuppressNarrativeMessages);
+
 private:
 	bool bWorldStarted = false; // StartWhenLoaded ran
 	/** waiting for the background loading: real seconds, and the give-up counter (frames count at most 0.1 s each) */
@@ -608,6 +629,26 @@ private:
 
 
 	bool bMenuOpen = false;
+	/** Iris in the game (PTIris.cpp): full-screen layer, collapsed while she is away; a check every few seconds decides
+	    when she shows up (tips, walks, tired), events (milestone, phase, fall damage) call her directly */
+	TSharedPtr<class SPTIrisBuddy> IrisBuddy;
+	TSharedPtr<SWidget> IrisBuddyContainer;
+	FTimerHandle IrisTimer;
+	double IrisStarted = 0.0;        // FPlatformTime seconds when the world started
+	double IrisLastScene = -1.0e9;   // last time she showed up (any scene)
+	double IrisNextTip = 0.0;
+	double IrisNextStroll = 0.0;
+	double IrisLastJoy = -1.0e9;
+	double IrisLastFall = -1.0e9;
+	int32 IrisTipIndex = -1;
+	int32 IrisTiredHours = 0;        // long session: hours she already said something about
+	bool bIrisMidnightDone = false;
+	bool bIrisIdleDone = false;
+	void StartIris();
+	void StopIris();
+	void CheckIris();
+	/** she may start a scene now (unlocked, switched on, menu and pause menu closed, nothing else playing) */
+	bool IrisMayShowUp(bool bInterrupt = false) const;
 	bool bPendingClose = false;
 	/** !menu: opened a few frames later, after the chat has closed and given the input back */
 	int32 PendingOpenFrames = 0;
