@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "Tipos",
  "PioneerToolkit|LengthWires": "Cables eléctricos",
  "PioneerToolkit|LengthWiresDesc": "Entre postes y torres eléctricas",
+ "PioneerToolkit|MamUnlockTree": "Desbloquear árbol de investigación",
+ "PioneerToolkit|MamUnlockTreeTip": "Desbloquea este árbol de investigación como si hubieras encontrado su objeto",
  "PioneerToolkit|MapInfo": "Revelar: sin niebla de guerra en el mapa (clic dos veces).\nFiltro: qué recursos / coleccionables se dibujan.",
  "PioneerToolkit|MassUpgradeGive": "Herramienta al inventario",
  "PioneerToolkit|MassUpgradeGiveBtn": "Dar",

@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "Tipos",
  "PioneerToolkit|LengthWires": "Fios de energia",
  "PioneerToolkit|LengthWiresDesc": "Entre postes e torres de energia",
+ "PioneerToolkit|MamUnlockTree": "Desbloquear árvore de pesquisa",
+ "PioneerToolkit|MamUnlockTreeTip": "Desbloqueia esta árvore de pesquisa como se você tivesse encontrado o item dela",
  "PioneerToolkit|MapInfo": "Revelar: sem névoa de guerra no mapa (clique duas vezes).\nFiltro: quais recursos / colecionáveis são desenhados.",
  "PioneerToolkit|MassUpgradeGive": "Colocar ferramenta no inventário",
  "PioneerToolkit|MassUpgradeGiveBtn": "Dar",

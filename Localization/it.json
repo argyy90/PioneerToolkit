@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "Tipi",
  "PioneerToolkit|LengthWires": "Cavi elettrici",
  "PioneerToolkit|LengthWiresDesc": "Tra pali e tralicci",
+ "PioneerToolkit|MamUnlockTree": "Sblocca albero di ricerca",
+ "PioneerToolkit|MamUnlockTreeTip": "Sblocca questo albero di ricerca come se avessi trovato il suo oggetto",
  "PioneerToolkit|MapInfo": "Rivela: niente più nebbia di guerra sulla mappa (clic due volte).\nFiltro: quali risorse / collezionabili vengono disegnati.",
  "PioneerToolkit|MassUpgradeGive": "Strumento nell’inventario",
  "PioneerToolkit|MassUpgradeGiveBtn": "Dai",

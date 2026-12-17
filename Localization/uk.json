@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "Типи",
  "PioneerToolkit|LengthWires": "Електродроти",
  "PioneerToolkit|LengthWiresDesc": "Між стовпами та опорами ЛЕП",
+ "PioneerToolkit|MamUnlockTree": "Відкрити дерево досліджень",
+ "PioneerToolkit|MamUnlockTreeTip": "Відкриває це дерево досліджень, ніби ви знайшли його предмет",
  "PioneerToolkit|MapInfo": "Відкрити: більше ніякого туману війни на мапі (клацнути двічі).\nФільтр: які ресурси / предмети малюються.",
  "PioneerToolkit|MassUpgradeGive": "Додати інструмент до інвентарю",
  "PioneerToolkit|MassUpgradeGiveBtn": "Дати",

@@ -439,11 +439,12 @@ public:
 	/** Game windows of one kind (0 = MAM node info, 1 = HUB) currently alive */
 	const TArray<TWeakObjectPtr<class UUserWidget>>& GetGameUIWidgets(bool bHub) const { return GameUIWidgets[bHub ? 1 : 0]; }
 	/** same by number: 0 = MAM node info, 1 = HUB, 2 = build menu, 3 = blueprint page of the build menu */
-	const TArray<TWeakObjectPtr<class UUserWidget>>& GetGameUIWidgetsOfKind(int32 Kind) const { return GameUIWidgets[FMath::Clamp(Kind, 0, 3)]; }
+	const TArray<TWeakObjectPtr<class UUserWidget>>& GetGameUIWidgetsOfKind(int32 Kind) const { return GameUIWidgets[FMath::Clamp(Kind, 0, 4)]; }
 	/** MAM node info: our unlock button sits inside the game's box (between the costs and "missing materials") */
 	bool HasMamButtonInjected(class UUserWidget* NodeInfo) const;
-	/** our button inside the node info box (nullptr if none); hidden while the box shows "research tree locked" */
-	class UWidget* GetMamButtonHost(class UUserWidget* NodeInfo) const;
+	/** MAM research tree: locked (its item not found yet)? Unlock it as if the item had been found */
+	bool IsResearchTreeLocked(TSubclassOf<class UFGResearchTree> Tree) const;
+	FText UnlockResearchTree(TSubclassOf<class UFGResearchTree> Tree);
 
 	// Fill / trash buttons on machine and container windows (PTInfinite.cpp)
 	/** machine or container that may get the buttons */
@@ -594,6 +595,9 @@ private:
 	TObjectPtr<UClass> BuildMenuClass;
 	UPROPERTY(Transient)
 	TObjectPtr<UClass> BlueprintMenuClass;
+	/** MAM tree area (Widget_MAMTree_Grid): "Unlock research tree" in its top left corner while the shown tree is locked */
+	UPROPERTY(Transient)
+	TObjectPtr<UClass> MamGridClass;
 
 	APlayerController* GetLocalPC() const;
 	void RefreshPurchasedCache();
@@ -872,7 +876,7 @@ private:
 	float PurchasedCacheTimer = 0.f;
 	float GameUITimer = 0.f;
 	bool bGameUIClassesLoaded = false;
-	TArray<TWeakObjectPtr<class UUserWidget>> GameUIWidgets[4];
+	TArray<TWeakObjectPtr<class UUserWidget>> GameUIWidgets[5];
 	TMap<TWeakObjectPtr<class UUserWidget>, TWeakObjectPtr<class UWidget>> MamInjected;
 	TSet<TWeakObjectPtr<class UUserWidget>> MamInjectFailed;
 	void InjectMamButton(class UUserWidget* NodeInfo);

@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "Typen",
  "PioneerToolkit|LengthWires": "Stromkabel",
  "PioneerToolkit|LengthWiresDesc": "Zwischen Masten und Stromtürmen",
+ "PioneerToolkit|MamUnlockTree": "Forschungsbaum freischalten",
+ "PioneerToolkit|MamUnlockTreeTip": "Schaltet diesen Forschungsbaum frei, als hättest du sein Item gefunden",
  "PioneerToolkit|MapInfo": "Aufdecken: kein Nebel des Krieges mehr auf der Karte (zweimal klicken).\nFilter: welche Ressourcen / Sammelobjekte gezeichnet werden.",
  "PioneerToolkit|MassUpgradeGive": "Werkzeug ins Inventar",
  "PioneerToolkit|MassUpgradeGiveBtn": "Geben",

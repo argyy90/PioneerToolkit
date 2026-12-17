@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "Typy",
  "PioneerToolkit|LengthWires": "Przewody elektryczne",
  "PioneerToolkit|LengthWiresDesc": "Między słupami i wieżami energetycznymi",
+ "PioneerToolkit|MamUnlockTree": "Odblokuj drzewo badań",
+ "PioneerToolkit|MamUnlockTreeTip": "Odblokowuje to drzewo badań, jakbyś znalazł jego przedmiot",
  "PioneerToolkit|MapInfo": "Odkryj: koniec mgły wojny na mapie (kliknij dwa razy).\nFiltr: które surowce / znajdźki są rysowane.",
  "PioneerToolkit|MassUpgradeGive": "Dodaj narzędzie do ekwipunku",
  "PioneerToolkit|MassUpgradeGiveBtn": "Daj",

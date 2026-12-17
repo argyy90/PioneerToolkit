@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "種類",
  "PioneerToolkit|LengthWires": "電線",
  "PioneerToolkit|LengthWiresDesc": "電柱と電力塔の間",
+ "PioneerToolkit|MamUnlockTree": "研究ツリーを解放",
+ "PioneerToolkit|MamUnlockTreeTip": "アイテムを見つけたときと同じように、この研究ツリーを解放します",
  "PioneerToolkit|MapInfo": "表示：マップの戦場の霧がなくなります（2 回クリック）。\nフィルター：どの資源 / 収集品を描くか。",
  "PioneerToolkit|MassUpgradeGive": "ツールをインベントリに入れる",
  "PioneerToolkit|MassUpgradeGiveBtn": "入手",

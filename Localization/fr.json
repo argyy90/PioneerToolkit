@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "Types",
  "PioneerToolkit|LengthWires": "Câbles électriques",
  "PioneerToolkit|LengthWiresDesc": "Entre poteaux et pylônes",
+ "PioneerToolkit|MamUnlockTree": "Débloquer l'arbre de recherche",
+ "PioneerToolkit|MamUnlockTreeTip": "Débloque cet arbre de recherche comme si tu avais trouvé son objet",
  "PioneerToolkit|MapInfo": "Révéler : plus de brouillard de guerre sur la carte (cliquer deux fois).\nFiltre : quelles ressources / collectables sont dessinés.",
  "PioneerToolkit|MassUpgradeGive": "Outil dans l'inventaire",
  "PioneerToolkit|MassUpgradeGiveBtn": "Donner",

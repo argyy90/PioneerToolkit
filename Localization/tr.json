@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "Türler",
  "PioneerToolkit|LengthWires": "Elektrik kabloları",
  "PioneerToolkit|LengthWiresDesc": "Direkler ve enerji kuleleri arasında",
+ "PioneerToolkit|MamUnlockTree": "Araştırma ağacının kilidini aç",
+ "PioneerToolkit|MamUnlockTreeTip": "Bu araştırma ağacının kilidini, eşyasını bulmuşsun gibi açar",
  "PioneerToolkit|MapInfo": "Göster: haritada artık savaş sisi yok (iki kez tıkla).\nFiltre: hangi kaynaklar / toplanabilirler çizilir.",
  "PioneerToolkit|MassUpgradeGive": "Aracı envantere koy",
  "PioneerToolkit|MassUpgradeGiveBtn": "Ver",

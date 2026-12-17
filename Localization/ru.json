@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "Типы",
  "PioneerToolkit|LengthWires": "Провода",
  "PioneerToolkit|LengthWiresDesc": "Между столбами и опорами ЛЭП",
+ "PioneerToolkit|MamUnlockTree": "Открыть древо исследований",
+ "PioneerToolkit|MamUnlockTreeTip": "Открывает это древо исследований, как будто вы нашли его предмет",
  "PioneerToolkit|MapInfo": "Открыть: больше никакого тумана войны на карте (кликнуть дважды).\nФильтр: какие ресурсы / предметы рисуются.",
  "PioneerToolkit|MassUpgradeGive": "Инструмент в инвентарь",
  "PioneerToolkit|MassUpgradeGiveBtn": "Дать",

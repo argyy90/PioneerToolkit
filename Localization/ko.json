@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "종류",
  "PioneerToolkit|LengthWires": "전선",
  "PioneerToolkit|LengthWiresDesc": "전신주와 송전탑 사이",
+ "PioneerToolkit|MamUnlockTree": "연구 트리 해금",
+ "PioneerToolkit|MamUnlockTreeTip": "아이템을 찾은 것처럼 이 연구 트리를 해금합니다",
  "PioneerToolkit|MapInfo": "공개: 지도에서 전장의 안개가 사라집니다 (두 번 클릭).\n필터: 어떤 자원 / 수집품을 그릴지.",
  "PioneerToolkit|MassUpgradeGive": "도구를 인벤토리에 넣기",
  "PioneerToolkit|MassUpgradeGiveBtn": "받기",

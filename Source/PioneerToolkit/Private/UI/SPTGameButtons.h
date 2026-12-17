@@ -44,8 +44,14 @@ private:
 	FText BlueprintResult;
 	double BlueprintResultTime = -100.0;
 	FString LastBlueprintState;
-	/** MAM node info: last logged state (locked tree / button inside the box), logged once per change */
-	FString LastMamState;
+	/** MAM: "Unlock research tree" in the top left corner of the tree area while the shown tree is locked */
+	TSharedRef<SWidget> MakeTreeButton();
+	void TickTreeButton(const FGeometry& AllottedGeometry);
+	FTarget TreeTarget;
+	TWeakObjectPtr<UClass> TreeShown;
+	FText TreeResult;
+	double TreeResultTime = -100.0;
+	FString LastTreeState;
 	FText LastResult;
 	/** Position of the HUB button relative to the HUB window, taken from the "Select Milestone" tab */
 	FVector2D HubOffset = FVector2D::ZeroVector;

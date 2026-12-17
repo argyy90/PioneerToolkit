@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "Types",
  "PioneerToolkit|LengthWires": "Power wires",
  "PioneerToolkit|LengthWiresDesc": "Between poles and power towers",
+ "PioneerToolkit|MamUnlockTree": "Unlock research tree",
+ "PioneerToolkit|MamUnlockTreeTip": "Unlocks this research tree as if you had found its item",
  "PioneerToolkit|MapInfo": "Reveal: no more fog of war on the map (click twice).\nFilter: which resources / collectibles are drawn.",
  "PioneerToolkit|MassUpgradeGive": "Tool into inventory",
  "PioneerToolkit|MassUpgradeGiveBtn": "Give",

@@ -18,6 +18,8 @@
 #include "Widgets/Text/STextBlock.h"
 #include "UI/PTStyle.h"
 #include "UObject/UObjectHash.h"
+#include "FGResearchManager.h"
+#include "FGResearchTree.h"
 
 namespace
 {
@@ -25,6 +27,27 @@ namespace
 	const TCHAR* HubWidgetPath = TEXT("/Game/FactoryGame/Buildable/Factory/TradingPost/UI/BPW_Hub.BPW_Hub_C");
 	const TCHAR* BuildMenuPath = TEXT("/Game/FactoryGame/Interface/UI/InGame/BuildMenu/Prototype/Widget_BuildMenu.Widget_BuildMenu_C");
 	const TCHAR* BlueprintMenuPath = TEXT("/Game/FactoryGame/Interface/UI/InGame/BuildMenu/Blueprints/BPW_BlueprintMenu.BPW_BlueprintMenu_C");
+	const TCHAR* MamGridPath = TEXT("/Game/FactoryGame/Interface/UI/InGame/MAMTree/Widget_MAMTree_Grid.Widget_MAMTree_Grid_C");
+}
+
+bool APTSubsystem::IsResearchTreeLocked(TSubclassOf<UFGResearchTree> Tree) const
+{
+	const AFGResearchManager* Research = Tree ? AFGResearchManager::Get(GetWorld()) : nullptr;
+	return Research && !Research->IsResesearchTreeUnlocked(Tree);
+}
+
+FText APTSubsystem::UnlockResearchTree(TSubclassOf<UFGResearchTree> Tree)
+{
+	if (IsJoinedClient()) return HostOnlyText();
+	AFGResearchManager* Research = AFGResearchManager::Get(GetWorld());
+	if (!Research || !Tree) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
+	const FText Name = UFGResearchTree::GetDisplayName(Tree);
+	if (Research->IsResesearchTreeUnlocked(Tree)) return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Already_unlocked_N", "Already unlocked: {0}"), Name);
+	// the same thing the game does when the tree's item is found
+	Research->UnlockResearchTree(Tree);
+	MamRefreshTimer = 0.15f; // the open MAM window shows the nodes right away
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Research tree unlocked (MAM button): %s"), *Name.ToString());
+	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Unlocked_N", "Unlocked: {0}"), Name);
 }
 
 namespace
@@ -45,12 +68,6 @@ bool APTSubsystem::HasMamButtonInjected(UUserWidget* NodeInfo) const
 {
 	const TWeakObjectPtr<UWidget>* Host = MamInjected.Find(NodeInfo);
 	return Host && Host->IsValid() && (*Host)->GetParent() != nullptr;
-}
-
-UWidget* APTSubsystem::GetMamButtonHost(UUserWidget* NodeInfo) const
-{
-	if (!HasMamButtonInjected(NodeInfo)) return nullptr;
-	return MamInjected.Find(NodeInfo)->Get();
 }
 
 void APTSubsystem::InjectMamButton(UUserWidget* NodeInfo)
@@ -154,14 +171,16 @@ void APTSubsystem::TickGameUIButtons()
 		HubWidgetClass = StaticLoadClass(UUserWidget::StaticClass(), nullptr, HubWidgetPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		BuildMenuClass = StaticLoadClass(UUserWidget::StaticClass(), nullptr, BuildMenuPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
 		BlueprintMenuClass = StaticLoadClass(UUserWidget::StaticClass(), nullptr, BlueprintMenuPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
-		UE_LOG(LogPioneerToolkit, Display, TEXT("MAM node info widget %s, HUB widget %s, build menu %s, blueprint page %s"),
+		MamGridClass = StaticLoadClass(UUserWidget::StaticClass(), nullptr, MamGridPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UE_LOG(LogPioneerToolkit, Display, TEXT("MAM node info widget %s, HUB widget %s, build menu %s, blueprint page %s, MAM tree grid %s"),
 			MamNodeInfoClass ? TEXT("found") : TEXT("NOT found"), HubWidgetClass ? TEXT("found") : TEXT("NOT found"),
-			BuildMenuClass ? TEXT("found") : TEXT("NOT found"), BlueprintMenuClass ? TEXT("found") : TEXT("NOT found"));
+			BuildMenuClass ? TEXT("found") : TEXT("NOT found"), BlueprintMenuClass ? TEXT("found") : TEXT("NOT found"),
+			MamGridClass ? TEXT("found") : TEXT("NOT found"));
 	}
 
-	for (int32 Kind = 0; Kind < 4; ++Kind)
+	for (int32 Kind = 0; Kind < 5; ++Kind)
 	{
-		UClass* const Classes[4] = { MamNodeInfoClass.Get(), HubWidgetClass.Get(), BuildMenuClass.Get(), BlueprintMenuClass.Get() };
+		UClass* const Classes[5] = { MamNodeInfoClass.Get(), HubWidgetClass.Get(), BuildMenuClass.Get(), BlueprintMenuClass.Get(), MamGridClass.Get() };
 		UClass* Class = Classes[Kind];
 		GameUIWidgets[Kind].Reset();
 		if (!Class) continue;

@@ -14,6 +14,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
+#include "FGResearchTree.h"
 #include "PTLog.h"
 #include "PTSubsystem.h"
 #include "PTPerf.h"
@@ -155,6 +156,12 @@ void SPTGameButtons::Construct(const FArguments& InArgs)
 		.Size(TAttribute<FVector2D>::CreateLambda([this]() { return Targets[1].Size; }))
 		[
 			MakeButton(1)
+		]
+		+ SCanvas::Slot()
+		.Position(TAttribute<FVector2D>::CreateLambda([this]() { return TreeTarget.Position; }))
+		.Size(TAttribute<FVector2D>::CreateLambda([this]() { return TreeTarget.Size; }))
+		[
+			MakeTreeButton()
 		]
 		+ SCanvas::Slot()
 		.Position(TAttribute<FVector2D>::CreateLambda([this]() { return BlueprintTarget.Position; }))
@@ -327,6 +334,103 @@ void SPTGameButtons::TickBlueprintButton(const FGeometry& AllottedGeometry)
 	T.bVisible = true;
 }
 
+TSharedRef<SWidget> SPTGameButtons::MakeTreeButton()
+{
+	return SNew(SBox)
+		.Visibility_Lambda([this]() { return TreeTarget.bVisible ? EVisibility::Visible : EVisibility::Collapsed; })
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(WindowOutline))
+			.Padding(1.f)
+			[
+				SNew(SButton)
+				.ButtonStyle(&DarkButton())
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(8.f, 0.f))
+				.ToolTipText(NSLOCTEXT("PioneerToolkit", "MamUnlockTreeTip", "Unlocks this research tree as if you had found its item"))
+				.OnClicked_Lambda([this]()
+				{
+					APTSubsystem* S = Subsystem.Get();
+					UClass* Tree = TreeShown.Get();
+					if (S && Tree)
+					{
+						TreeResult = S->UnlockResearchTree(Tree);
+						TreeResultTime = FPlatformTime::Seconds();
+					}
+					return FReply::Handled();
+				})
+				[
+					SNew(SScaleBox)
+					.Stretch(EStretch::ScaleToFit)
+					.StretchDirection(EStretchDirection::DownOnly)
+					[
+						SNew(STextBlock)
+						.Font(Font(13, true))
+						.ColorAndOpacity_Lambda([this]()
+						{
+							const APTSubsystem* S = Subsystem.Get();
+							return FSlateColor(S ? const_cast<APTSubsystem*>(S)->GetSettings().Accent : FLinearColor::White);
+						})
+						.Text_Lambda([this]()
+						{
+							if (FPlatformTime::Seconds() - TreeResultTime < 2.5) return TreeResult;
+							return NSLOCTEXT("PioneerToolkit", "MamUnlockTree", "Unlock research tree");
+						})
+					]
+				]
+			]
+		];
+}
+
+void SPTGameButtons::TickTreeButton(const FGeometry& AllottedGeometry)
+{
+	FTarget& T = TreeTarget;
+	const bool bShowingResult = FPlatformTime::Seconds() - TreeResultTime < 2.5;
+	T.bVisible = false;
+	APTSubsystem* S = Subsystem.Get();
+	if (!S) return;
+
+	for (const TWeakObjectPtr<UUserWidget>& Weak : S->GetGameUIWidgetsOfKind(4))
+	{
+		UUserWidget* Grid = Weak.Get();
+		if (!IsOnScreen(Grid)) continue;
+		UClass* Tree = Cast<UClass>(ReadObjectProp(Grid, TEXT("SelectedResearchTree")));
+		// locked tree only; after the click it stays a moment to show the result, then the game's own buttons take over
+		const bool bLocked = Tree && S->IsResearchTreeLocked(Tree);
+		if (!bLocked && !(bShowingResult && Tree == TreeShown.Get())) continue;
+
+		// top left corner of the visible tree area: the grid itself moves when the tree is dragged / zoomed,
+		// so take the first parent that clips (the frame the tree is seen through)
+		TSharedPtr<SWidget> Area = Grid->GetCachedWidget();
+		int32 Guard = 0;
+		for (TSharedPtr<SWidget> It = Area; It.IsValid() && Guard++ < 30; It = It->GetParentWidget())
+		{
+			if (It->Advanced_IsWindow()) break;
+			if (It->GetClipping() != EWidgetClipping::Inherit && It->GetCachedGeometry().GetLocalSize().X > 200.f) { Area = It; break; }
+		}
+		if (!Area.IsValid()) continue;
+		const FGeometry& Geo = Area->GetCachedGeometry();
+		const FVector2D AreaPos = AllottedGeometry.AbsoluteToLocal(FVector2D(Geo.GetAbsolutePosition()));
+		const FVector2D AreaSize = FVector2D(Geo.GetAbsoluteSize()) / FMath::Max(AllottedGeometry.Scale, 0.01f);
+
+		const FString State = FString::Printf(TEXT("tree %s %s, button area %s %.0f x %.0f at %.0f/%.0f"),
+			*Tree->GetName(), bLocked ? TEXT("locked") : TEXT("just unlocked"), *Area->GetType().ToString(), AreaSize.X, AreaSize.Y, AreaPos.X, AreaPos.Y);
+		if (State != LastTreeState)
+		{
+			LastTreeState = State;
+			UE_LOG(LogPioneerToolkit, Display, TEXT("MAM: %s"), *State);
+		}
+
+		TreeShown = Tree;
+		T.Size = FVector2D(FMath::Min(260.f, FMath::Max(AreaSize.X - 24.f, 120.f)), 40.f);
+		T.Position = AreaPos + FVector2D(12.f, 12.f);
+		T.bVisible = true;
+		return;
+	}
+}
+
 UClass* SPTGameButtons::GetSchematic(int32 Kind) const
 {
 	const UUserWidget* Game = Targets[Kind].GameWidget.Get();
@@ -404,6 +508,7 @@ void SPTGameButtons::Tick(const FGeometry& AllottedGeometry, const double InCurr
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 
 	TickBlueprintButton(AllottedGeometry);
+	TickTreeButton(AllottedGeometry);
 
 	APTSubsystem* S = Subsystem.Get();
 	for (int32 Kind = 0; Kind < 2; ++Kind)
@@ -416,27 +521,7 @@ void SPTGameButtons::Tick(const FGeometry& AllottedGeometry, const double InCurr
 		{
 			UUserWidget* Game = Weak.Get();
 			if (!Game || !IsShown(Game)) continue;
-			bool bInsideShown = false;
-			if (Kind == 0)
-			{
-				// our button sits inside the box, but in a locked research tree the game hides that part and shows
-				// "Research tree locked" instead: then the floating button next to the box takes over
-				if (UWidget* Host = S->GetMamButtonHost(Game))
-				{
-					const TSharedPtr<SWidget> HostSlate = Host->GetCachedWidget();
-					const bool bNoSizeYet = !HostSlate.IsValid() || HostSlate->GetCachedGeometry().GetLocalSize().X < 2.f;
-					bInsideShown = IsShown(Host) || (bNoSizeYet && IsShown(Host->GetParent())); // just placed: no layout yet
-				}
-				const UClass* Schematic = Cast<UClass>(ReadObjectProp(Game, TEXT("mSchematic")));
-				const FString State = FString::Printf(TEXT("schematic %s, button inside the box %s"),
-					Schematic ? *Schematic->GetName() : TEXT("none"), bInsideShown ? TEXT("shown") : TEXT("hidden"));
-				if (State != LastMamState)
-				{
-					LastMamState = State;
-					UE_LOG(LogPioneerToolkit, Display, TEXT("MAM node info: %s"), *State);
-				}
-				if (bInsideShown) continue;
-			}
+			if (Kind == 0 && S->HasMamButtonInjected(Game)) continue; // our button is inside the box
 
 			T.GameWidget = Game;
 			if (!GetSchematic(Kind)) continue;

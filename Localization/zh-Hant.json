@@ -344,6 +344,8 @@
  "PioneerToolkit|LengthTypes": "類型",
  "PioneerToolkit|LengthWires": "電線",
  "PioneerToolkit|LengthWiresDesc": "電線桿和電塔之間",
+ "PioneerToolkit|MamUnlockTree": "解鎖研究樹",
+ "PioneerToolkit|MamUnlockTreeTip": "解鎖此研究樹，就像你已找到它的物品一樣",
  "PioneerToolkit|MapInfo": "揭露：地圖不再有戰爭迷霧（按兩下）。\n篩選：要畫出哪些資源 / 收集品。",
  "PioneerToolkit|MassUpgradeGive": "將工具放入物品欄",
  "PioneerToolkit|MassUpgradeGiveBtn": "給予",
