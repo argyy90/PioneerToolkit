@@ -413,7 +413,6 @@ public:
 		FText Phase;          // space elevator phase (empty: unknown)
 		int32 Milestones = 0; // unlocked milestones
 		int32 Buildings = 0;  // built buildings, foundations and walls included
-		int32 Days = 0;       // in-game days passed (the game's own counter)
 	};
 	/** whole playtime of this save (also earlier sessions) and the part since it was loaded, in real seconds:
 	    the game counts its playtime in game time, which Game speed (time dilation) speeds up; the subsystem takes
@@ -616,6 +615,8 @@ private:
 	double RealPlaySinceLoad = 0.0;
 	/** Game speed: game seconds the time dilation added and that are not yet taken off the game's playtime counter */
 	double SpedUpPlaySeconds = 0.0;
+	/** playtime stored in the save when it was loaded (read on the first tick, before any Game speed correction) */
+	int32 PlayAtLoad = -1;
 	float FlyReapplyTimer = 0.f;
 	double LastSpacePressTime = 0.0;
 	float LastChatTimestamp = -1.f;

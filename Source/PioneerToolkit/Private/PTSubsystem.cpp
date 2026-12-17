@@ -222,6 +222,10 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	PTMassUpgrade::ProcessDeferredChainDestroys(GetWorld());
 	if (bDedicatedServer) return;
 	// playtime popup: real play time of this session (Game speed must not count double); a long loading frame counts 1 s at most
+	if (PlayAtLoad < 0)
+	{
+		if (const AFGGameState* GS = GetWorld()->GetGameState<AFGGameState>()) PlayAtLoad = FMath::Max(0, FPTGameAccess::GetPlayDurationWhenLoaded(GS));
+	}
 	if (!GetWorld()->IsPaused())
 	{
 		RealPlaySinceLoad += FMath::Min((double)FApp::GetDeltaTime(), 1.0);
@@ -985,9 +989,9 @@ float APTSubsystem::GetTimeOfDayHours() const
 
 int32 APTSubsystem::GetSavePlaySeconds() const
 {
-	const AFGGameState* GS = GetWorld() ? GetWorld()->GetGameState<AFGGameState>() : nullptr;
-	// the game's counter, corrected for Game speed in Tick
-	return GS ? FMath::Max(0, GS->GetTotalPlayDuration()) : 0;
+	// playtime at load + real time since: steady every second. The game's own counter runs in game time and is
+	// corrected for Game speed in whole seconds (Tick), so it would jump back and forth while Game speed is on.
+	return FMath::Max(0, PlayAtLoad) + GetSessionPlaySeconds();
 }
 
 int32 APTSubsystem::GetSessionPlaySeconds() const
@@ -1035,7 +1039,6 @@ APTSubsystem::FSaveStats APTSubsystem::GetSaveStats() const
 			}
 		}
 	}
-	if (const AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(World)) Stats.Days = Time->GetPassedDays();
 	return Stats;
 }
 

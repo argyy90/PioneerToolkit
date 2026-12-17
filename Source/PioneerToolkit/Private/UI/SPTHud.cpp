@@ -134,13 +134,13 @@ FSlateColor SPTHud::BarBackground() const
 TSharedRef<SWidget> SPTHud::MakeToastRow(const FText& Label, TFunction<FText()> Value)
 {
 	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 16.f, 0.f)
+		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 		[
 			SNew(STextBlock).Text(Label).Font(PTStyle::FontOutlined(9, true)).ColorAndOpacity(FSlateColor(PTStyle::Hex(170, 170, 170)))
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(STextBlock).Font(PTStyle::FontOutlined(11, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))
+			SNew(STextBlock).Font(PTStyle::FontOutlined(10, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))
 			.Text_Lambda([Value]() { return Value(); })
 		];
 }
@@ -148,54 +148,71 @@ TSharedRef<SWidget> SPTHud::MakeToastRow(const FText& Label, TFunction<FText()> 
 TSharedRef<SWidget> SPTHud::MakePlaytimeToast()
 {
 	// texts are only read while the popup is drawn; collapsed = nothing is evaluated
+	const auto Cell = [this](const FText& Label, TFunction<FText()> Value)
+	{
+		return SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(Label, MoveTemp(Value))];
+	};
 	return SAssignNew(Toast, SBox)
 		.Visibility(EVisibility::Collapsed)
-		.MinDesiredWidth(250.f)
+		// as wide as the time bar (wider only if the bar shows a single value and the texts need more room)
+		.MinDesiredWidth_Lambda([this]() { return FOptionalSize(BarPart.IsValid() ? BarPart->GetDesiredSize().X : 0.f); })
 		.RenderTransformPivot(FVector2D(0.5f, 0.f))
 		[
 			// same look as the time bar: black box, darkness from the time bar background slider, outlined text
 			SNew(SBorder).BorderImage(PTStyle::White())
 			.BorderBackgroundColor_Lambda([this]() { return BarBackground(); })
-			.Padding(0.f)
+			.Padding(FMargin(12.f, 5.f, 12.f, 7.f))
 			[
 				SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().Padding(12.f, 6.f, 12.f, 8.f)
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(STextBlock).Text(LOCTEXT("ToastSaveTitle", "PLAYTIME OF THIS SAVE")).Font(PTStyle::FontOutlined(9, true))
+						.ColorAndOpacity(FSlateColor(PTStyle::Hex(170, 170, 170)))
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right).VAlign(VAlign_Center)
+					[
+						SNew(STextBlock).Font(PTStyle::FontOutlined(16, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))
+						.Text_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return FormatHms(S ? S->GetSavePlaySeconds() : 0); })
+					]
+				]
+				// 2 columns x 3 rows: times left, progress right
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 9.f, 0.f)
 					[
 						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight()
-						[
-							SNew(STextBlock).Text(LOCTEXT("ToastSaveTitle", "PLAYTIME OF THIS SAVE")).Font(PTStyle::FontOutlined(9, true))
-							.ColorAndOpacity(FSlateColor(PTStyle::Hex(170, 170, 170)))
-						]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f, 0.f, 7.f)
-						[
-							SNew(STextBlock).Font(PTStyle::FontOutlined(18, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))
-							.Text_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return FormatHms(S ? S->GetSavePlaySeconds() : 0); })
-						]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastSession", "Since loading"), [this]()
+						+ Cell(LOCTEXT("ToastSession", "Since loading"), [this]()
 						{
 							const APTSubsystem* S = Subsystem.Get();
 							return FormatHms(S ? S->GetSessionPlaySeconds() : 0);
-						})]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastLastSave", "Last saved"), [this]()
+						})
+						+ Cell(LOCTEXT("ToastLastSave", "Last saved"), [this]()
 						{
 							const APTSubsystem* S = Subsystem.Get();
 							const float Ago = S ? S->GetSecondsSinceSave() : -1.f;
 							return Ago < 0.f ? LOCTEXT("ToastNotYet", "not yet this session")
 								: FText::Format(LOCTEXT("ToastAgo", "{0} ago"), FormatShort(FMath::FloorToInt(Ago)));
-						})]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastAutosave", "Next autosave"), [this]()
+						})
+						+ Cell(LOCTEXT("ToastAutosave", "Next autosave"), [this]()
 						{
 							const APTSubsystem* S = Subsystem.Get();
 							const float Left = S ? S->GetSecondsToAutosave() : -1.f;
 							return Left < 0.f ? LOCTEXT("ToastAutosaveOff", "off")
 								: FText::Format(LOCTEXT("ToastIn", "in {0}"), FormatShort(FMath::CeilToInt(Left)));
-						})]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastDays", "In-game days"), [this]() { return StatDays; })]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastPhase", "Space Elevator phase"), [this]() { return StatPhase; })]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastMilestones", "Milestones unlocked"), [this]() { return StatMilestones; })]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastBuildings", "Buildings"), [this]() { return StatBuildings; })]
+						})
 					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).Padding(9.f, 0.f, 0.f, 0.f)
+					[
+						SNew(SVerticalBox)
+						+ Cell(LOCTEXT("ToastPhase", "Phase"), [this]() { return StatPhase; })
+						+ Cell(LOCTEXT("ToastMilestones", "Milestones"), [this]() { return StatMilestones; })
+						+ Cell(LOCTEXT("ToastBuildings", "Buildings"), [this]() { return StatBuildings; })
+					]
+				]
 			]
 		];
 }
@@ -240,7 +257,6 @@ void SPTHud::TogglePlaytime()
 		StatPhase = Stats.Phase.IsEmpty() ? FText::FromString(TEXT("-")) : Stats.Phase;
 		StatMilestones = FText::AsNumber(Stats.Milestones);
 		StatBuildings = FText::AsNumber(Stats.Buildings);
-		StatDays = FText::AsNumber(Stats.Days);
 		ToastCloseAt = FPlatformTime::Seconds() + ToastShowSeconds;
 		if (ToastAnim <= 0.f) ApplyToastVisual(); // shown at 0 opacity before the first frame moves it
 	}
