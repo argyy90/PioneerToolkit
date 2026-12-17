@@ -11,34 +11,33 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Playtime popup: click the time bar (with the cursor shown, e.g. while the toolkit menu is open) and a small window in the same look slides in under it: total playtime of this save, time since loading, last save, next autosave, Space Elevator phase, unlocked milestones and number of buildings. Times are real time (Game speed does not make them run faster), its darkness follows the time bar background slider; click again to close, it also closes by itself after 5 seconds
-- Steam playtime: the popup also shows your whole Satisfactory playtime on Steam, next to the save playtime (Steam version only)
+- Playtime popup: click the time bar for the save's playtime (real time), last save, next autosave, Space Elevator phase, milestones and buildings; closes after 5 seconds
+- Steam playtime in the popup, next to the save playtime (Steam version only)
+- Depot upload (Factory → Production): the dimensional depot uploads at belt speed, Mk.1 (60 / min) to Mk.6 (1200 / min), for uploaders and the inventory upload (host / single player)
+- Toolkit notifications (Display → On screen): the game's messages, unlock banners and the autosave countdown as movable toasts in the toolkit's look (off by default)
+- Creatures (World page): creature hostility and Arachnophobia mode, the game's own options right in the menu
+- Screenshots (Display page): "Hide HUD for screenshots" (optional key) and a button for the game's photo mode
 - Easter egg: the surprise behind the logo has grown, and finding it may change more than just the menu
-- Depot upload (Factory page, Production): the dimensional depot uploads at the speed of a belt, from Mk.1 (60 / min) to Mk.6 (1200 / min), chosen with the Speed button and the belt icons. Works for uploaders in the world and for the upload from your inventory; off gives the game's own speed back. An uploader can not be faster than its belt (host / single player)
-- Toolkit notifications (Display page, On screen): the game's messages at the top left (power out and the rest), the milestone / research unlock banner with what it unlocks, and the autosave countdown show up as toasts in the toolkit's look instead, with the game's icon. Move puts them anywhere on screen (drag, right click: default place); off by default, only changes your own screen
-- Creatures (World page): creature hostility (Default, Passive, Retaliate) as a dropdown and Arachnophobia mode (Stingers become cats) right in the menu. These are the game's own options, so the toolkit and the game's options menu always show the same
-- Screenshots (Display page): "Hide HUD for screenshots" hides the game's HUD and everything of the toolkit (optional key), and a button opens the game's photo mode
 
 **Improvements**
 
-- Photo mode: the toolkit's time bar, bars, FPS, stopwatch, chat and the rest hide on their own while the game's photo mode is on, and come back afterwards
-- Smoother menu: the page fades and slides in softly when you switch tabs, sidebar icons light up and grow a little when the mouse is over them, and the selected tab blends in (short animations, nothing runs while the menu is still)
-- Cleaner menu look: the same colors, spacing and text sizes everywhere, all side panels share one frame, and the close buttons (X) light up when the mouse is over them
-- Vehicles card is shorter: "Full speed in curves" and "Full speed uphill" are one row each, the Types button next to them picks vehicles and / or trains (both by default; unchecking both turns the row off, turning it on again checks both)
-- Resource nodes: one "All nodes" switch instead of three; the Purity button next to it picks impure, normal or pure, and the switch always shows the chosen one in its color (e.g. "All nodes: Pure" in green, like in the Node Upgrade window)
-- Side panels with check boxes (unlimited length, time bar, vehicles): the tiny text under each name is gone, the explanations are listed readable below the list (and shown as tooltip)
-- Unlimited length panel: belts, pipes, lifts, power wires, vehicle paths and railways show the game's icons, like the other lists
-- MAM: a locked research tree shows an "Unlock research tree" button in the top left corner; it unlocks the tree as if you had found its item, after that the usual "Unlock research" buttons work there
-- Search fields (items, research) have a small X on the left that clears the search with one click
-- Settings: the Info box is gone (the version is shown at the top left of the menu, fly speeds are edited in the game)
-- Help popups ("i") explain the new features too: toolkit notifications and their position, time bar values, the fill / trash list, search fields, the MAM unlock button; Items, Saved locations and the Menu card got their own help
+- Photo mode: the toolkit's overlays hide by themselves and come back afterwards
+- Smoother menu: soft page fade when switching tabs, sidebar icons light up on hover
+- Cleaner menu look: the same colors, spacing and text sizes everywhere, one frame for all side panels
+- Vehicles: one row each for "Full speed in curves" and "uphill", a Types button picks vehicles and / or trains
+- Resource nodes: one "All nodes" switch, the Purity button picks impure, normal or pure
+- Side panels: explanations below the list instead of tiny text under each name; game icons in the Unlimited length panel
+- MAM: "Unlock research tree" button in locked research trees
+- Search fields (items, research): X clears the search
+- Settings: Info box removed
+- Help popups ("i") for the new features, Items, Saved locations and the Menu card
 
 **Bug fixes**
 
-- Game speed no longer inflates the playtime the game saves (at 2x, 5 minutes were saved as 10); time played with Game speed before 1.1.6 stays as it was
-- Saved menu colors show up again after loading a save (before, they only appeared after saving or removing a color)
-- Enter skips ADA's messages again while the toolkit chat is on (before, it opened the toolkit chat instead)
-- Help popups ("i") keep their dark background when the cards are see-through
+- Game speed no longer inflates the saved playtime (at 2x, 5 minutes were saved as 10)
+- Saved menu colors show up again after loading a save
+- Enter skips ADA's messages again while the toolkit chat is on
+- Help popups keep their dark background when the cards are see-through
 
 **Localization**
 
