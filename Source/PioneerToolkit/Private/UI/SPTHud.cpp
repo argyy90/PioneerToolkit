@@ -148,9 +148,10 @@ TSharedRef<SWidget> SPTHud::MakeToastRow(const FText& Label, TFunction<FText()> 
 TSharedRef<SWidget> SPTHud::MakePlaytimeToast()
 {
 	// texts are only read while the popup is drawn; collapsed = nothing is evaluated
-	const auto Cell = [this](const FText& Label, TFunction<FText()> Value)
+	const auto Cell = [this](const FText& Label, TFunction<FText()> Value) -> SVerticalBox::FSlot::FSlotArguments
 	{
-		return SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(Label, MoveTemp(Value))];
+		// the slot builders return a reference: moved out (slot arguments can not be copied)
+		return MoveTemp(SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(Label, MoveTemp(Value))]);
 	};
 	return SAssignNew(Toast, SBox)
 		.Visibility(EVisibility::Collapsed)
