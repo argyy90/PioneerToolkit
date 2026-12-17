@@ -9,6 +9,9 @@
 
 class APTSubsystem;
 class SWidgetSwitcher;
+class SBorder;
+class SButton;
+class SImage;
 struct FPTTeleport;
 struct FPTSavedSorting;
 
@@ -301,6 +304,28 @@ private:
 	TSharedPtr<SWidgetSwitcher> Pages;
 	TSharedPtr<SWidget> Window;
 	int32 ActiveTab = 0;
+
+	/** Menu animations (1.1.6): the page fades / slides in when the tab changes, sidebar icons light up and grow a little
+	    on hover, the selected tab blends in. Driven from OnSlatePreTick only while something moves (bAnimating),
+	    no bindings and nothing per frame when the menu is still. */
+	struct FTabAnim
+	{
+		int32 Index = 0;
+		TWeakPtr<SButton> Button;
+		TWeakPtr<SBorder> Box;
+		TWeakPtr<SImage> Image;
+		float Hover = 0.f;    // 0 = not hovered, 1 = hovered
+		float Selected = 0.f; // 0 = other tab, 1 = this tab is open
+	};
+	TArray<FTabAnim> TabAnims;
+	float PageFade = 1.f; // 0 = page just switched, 1 = fully shown
+	bool bAnimating = false;
+	void StartAnim() { bAnimating = true; }
+	/** steps all running animations; clears bAnimating once everything has arrived */
+	void TickAnim(float DeltaTime);
+	void ApplyTabVisual(const FTabAnim& Tab) const;
+	/** jumps every animation to its end (menu closed) */
+	void FinishAnims();
 	FVector2D WindowOffset = FVector2D::ZeroVector;
 	bool bDragging = false;
 

@@ -7,7 +7,13 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 ---
 
-## 1.1.5 – in preparation
+## 1.1.6 – in preparation
+
+**Improvements**
+
+- Smoother menu: the page fades and slides in softly when you switch tabs, sidebar icons light up and grow a little when the mouse is over them, and the selected tab blends in (short animations, nothing runs while the menu is still)
+
+## 1.1.5 – live (2026-12-17)
 
 **New features**
 

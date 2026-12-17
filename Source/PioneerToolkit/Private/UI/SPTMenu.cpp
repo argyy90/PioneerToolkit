@@ -97,6 +97,8 @@ void SPTMenu::OnSlatePreTick(float DeltaTime)
 	// a row is dragged by its grip: follow the cursor, move rows, save on release (all before layout and drawing)
 	if (TeleportDragId != INDEX_NONE) TickTeleportDrag(DeltaTime);
 	if (!FavoriteDragKey.IsEmpty()) TickFavoriteDrag(DeltaTime);
+	// tab change / hover animations: only while one runs
+	if (bAnimating) TickAnim(DeltaTime);
 	if (const APTSubsystem* S = Sub())
 	{
 		if (S->GetTeleportRevision() != TeleportBuiltRevision) SyncTeleportList(true);
@@ -707,6 +709,11 @@ FReply SPTMenu::OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent
 
 void SPTMenu::SetActiveTab(int32 Index)
 {
+	if (Index != ActiveTab)
+	{
+		PageFade = 0.f; // the new page fades and slides in
+		StartAnim();
+	}
 	ActiveTab = Index;
 	CloseInfoPopup();
 	if (APTSubsystem* S = Sub())
@@ -752,10 +759,14 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 {
 	TSharedPtr<SBorder> Box;
 	TSharedPtr<SImage> Image;
-	TSharedRef<SWidget> Result = SNew(SButton)
+	TSharedPtr<SButton> Button;
+	TSharedRef<SWidget> Result = SAssignNew(Button, SButton)
 		.ButtonStyle(&FlatButton())
 		.ToolTipText(Tooltip)
 		.OnClicked_Lambda([this, Index]() { SetActiveTab(Index); return FReply::Handled(); })
+		// hover: start the animation, it follows IsHovered() until it has arrived
+		.OnHovered_Lambda([this]() { StartAnim(); })
+		.OnUnhovered_Lambda([this]() { StartAnim(); })
 		[
 			SAssignNew(Box, SBorder)
 			.BorderImage(White())
@@ -772,14 +783,103 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 				]
 			]
 		];
-	TWeakPtr<SBorder> WeakBox = Box;
-	TWeakPtr<SImage> WeakImage = Image;
-	AddStateVisual([this, Index]() { return ActiveTab == Index; }, [WeakBox, WeakImage](bool bOn, const FLinearColor&)
-	{
-		if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? SidebarSelected : SidebarBg));
-		if (TSharedPtr<SImage> I = WeakImage.Pin()) I->SetColorAndOpacity(FSlateColor(bOn ? FLinearColor::White : Hex(90, 90, 90)));
-	});
+	// colors and size come from the tab animation (TickAnim), not from bindings
+	Image->SetRenderTransformPivot(FVector2D(0.5f, 0.5f));
+	FTabAnim& Tab = TabAnims.AddDefaulted_GetRef();
+	Tab.Index = Index;
+	Tab.Button = Button;
+	Tab.Box = Box;
+	Tab.Image = Image;
+	Tab.Selected = ActiveTab == Index ? 1.f : 0.f;
+	ApplyTabVisual(Tab);
 	return Result;
+}
+
+// ------------------------------------------------------------------ animations
+
+namespace
+{
+	// times in seconds: short, so the menu still feels instant
+	constexpr float PageFadeTime = 0.16f;
+	constexpr float TabSelectTime = 0.12f;
+	constexpr float HoverInTime = 0.08f;
+	constexpr float HoverOutTime = 0.18f;
+	float EaseOut(float T) { T = 1.f - FMath::Clamp(T, 0.f, 1.f); return 1.f - T * T * T; }
+	/** moves Value toward Target by DeltaTime / Time; true while it has not arrived */
+	bool StepToward(float& Value, float Target, float DeltaTime, float Time)
+	{
+		Value = FMath::FInterpConstantTo(Value, Target, DeltaTime, 1.f / Time);
+		return Value != Target;
+	}
+}
+
+void SPTMenu::ApplyTabVisual(const FTabAnim& Tab) const
+{
+	const float Sel = EaseOut(Tab.Selected);
+	const float Hov = EaseOut(Tab.Hover);
+	// background: selected tab a bit lighter, hovered tab halfway there
+	const float BackT = FMath::Max(Sel, Hov * 0.5f);
+	if (TSharedPtr<SBorder> B = Tab.Box.Pin())
+		B->SetBorderBackgroundColor(FSlateColor(FMath::Lerp(SidebarBg, SidebarSelected, BackT)));
+	if (TSharedPtr<SImage> I = Tab.Image.Pin())
+	{
+		// icon: gray -> white (hover brightens it most of the way), grows by 8 % on hover
+		const float IconT = FMath::Max(Sel, Hov * 0.65f);
+		I->SetColorAndOpacity(FSlateColor(FMath::Lerp(Hex(90, 90, 90), FLinearColor::White, IconT)));
+		if (Hov > 0.f) I->SetRenderTransform(FSlateRenderTransform(1.f + 0.08f * Hov));
+		else I->SetRenderTransform(TOptional<FSlateRenderTransform>());
+	}
+}
+
+void SPTMenu::TickAnim(float DeltaTime)
+{
+	DeltaTime = FMath::Min(DeltaTime, 0.05f); // a hitch must not skip the whole animation
+	bool bRunning = false;
+	for (FTabAnim& Tab : TabAnims)
+	{
+		const TSharedPtr<SButton> Button = Tab.Button.Pin();
+		const float HoverTarget = Button.IsValid() && Button->IsHovered() ? 1.f : 0.f;
+		const float SelTarget = ActiveTab == Tab.Index ? 1.f : 0.f;
+		if (Tab.Hover == HoverTarget && Tab.Selected == SelTarget) continue;
+		bool bTab = StepToward(Tab.Hover, HoverTarget, DeltaTime, HoverTarget > Tab.Hover ? HoverInTime : HoverOutTime);
+		bTab |= StepToward(Tab.Selected, SelTarget, DeltaTime, TabSelectTime);
+		bRunning |= bTab;
+		ApplyTabVisual(Tab);
+	}
+	if (PageFade < 1.f && Pages.IsValid())
+	{
+		PageFade = FMath::Min(1.f, PageFade + DeltaTime / PageFadeTime);
+		if (PageFade < 1.f)
+		{
+			const float T = EaseOut(PageFade);
+			Pages->SetRenderOpacity(T);
+			Pages->SetRenderTransform(FSlateRenderTransform(FVector2D(0.f, 10.f * (1.f - T)))); // rises 10 px into place
+			bRunning = true;
+		}
+		else
+		{
+			Pages->SetRenderOpacity(1.f);
+			Pages->SetRenderTransform(TOptional<FSlateRenderTransform>());
+		}
+	}
+	bAnimating = bRunning;
+}
+
+void SPTMenu::FinishAnims()
+{
+	for (FTabAnim& Tab : TabAnims)
+	{
+		Tab.Hover = 0.f;
+		Tab.Selected = ActiveTab == Tab.Index ? 1.f : 0.f;
+		ApplyTabVisual(Tab);
+	}
+	PageFade = 1.f;
+	if (Pages.IsValid())
+	{
+		Pages->SetRenderOpacity(1.f);
+		Pages->SetRenderTransform(TOptional<FSlateRenderTransform>());
+	}
+	bAnimating = false;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> Content, TSharedPtr<SWidget> HeaderExtra)
@@ -1116,6 +1216,7 @@ void SPTMenu::OnMenuShown()
 void SPTMenu::OnMenuHidden()
 {
 	CloseInfoPopup();
+	FinishAnims(); // no half-faded page or lit icon when the menu opens again
 	CapturingBinding = -1; // a key capture must not survive closing
 	bDragging = false;
 }
