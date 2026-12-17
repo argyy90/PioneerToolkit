@@ -24,6 +24,8 @@
 
 #include "FGChatManager.h"
 #include "FGPlayerController.h"
+#include "UI/FGGameUI.h"
+#include "FGPlayerController.h"
 #include "UI/SPTChat.h"
 
 extern bool GPTOwnChatActive; // PTGameAccess.cpp
@@ -90,6 +92,14 @@ bool APTSubsystem::TryOpenChatFromKey()
 	if (!Settings.bOwnChat || bChatOpen || bMenuOpen || !ChatWidget.IsValid()) return false;
 	APlayerController* PC = GetLocalPC();
 	if (!PC || PC->ShouldShowMouseCursor()) return false;
+	// an ADA message is playing: Enter is its "Skip" key, leave it to the game
+	if (AFGPlayerController* FGPC = Cast<AFGPlayerController>(PC))
+	{
+		if (UFGGameUI* GameUI = FGPC->GetGameUI())
+		{
+			if (GameUI->GetActiveAudioMessage()) return false;
+		}
+	}
 	// only while playing: the game viewport has the keyboard (no window, no text field)
 	FSlateApplication& App = FSlateApplication::Get();
 	const TSharedPtr<SWidget> Focused = App.GetKeyboardFocusedWidget();
