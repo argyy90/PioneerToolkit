@@ -3,11 +3,13 @@
     python tools/iris_anim.py <gif folder> [cache folder]
 
 The GIFs (640x360, 30 frames, 10 fps, light background) are named after what she does:
-    winken, Iris sprechen, spricht und huepft vor freude, gehen, gehen gluecklich, hinsetzen muede, stolpern hinfallen
+    winken, Iris sprechen, spricht und huepft vor freude, gehen, gehen gluecklich, hinsetzen muede, stolpern hinfallen,
+    erschrecken springt dabei, tuer iris kommt
 Each frame is cut out with rembg (model isnet-anime, pip install "rembg[cpu]"), the light fringe is taken off,
 then the frames of one animation go into one sheet (6 columns, 2 px gap so frames do not bleed into each other),
 reduced to 256 colors (palette PNG, ~270 KB per sheet) and embedded into
 Source/PioneerToolkit/Private/UI/PTIrisAnimData.h. Cut frames are kept in the cache folder (cutting takes minutes).
+Two scenes: she gets a fright and jumps (power outage), a door opens and she comes out.
 Wave is kept at full size (she waves next to the menu window, up to the window height); the others at 60 %.
 """
 import difflib, io, os, sys, glob, unicodedata
@@ -25,7 +27,12 @@ CLIPS = [  # key, GIF name (without umlauts, lower case), sheet scale
     ('walk_happy', 'gehen glucklich', 0.6),
     ('sit', 'hinsetzen mude', 0.6),
     ('trip', 'stolpern hinfallen', 0.6),
+    ('startle', 'erschrecken springt dabei', 0.6),
+    ('door', 'tur irs kommt', 0.6),  # scene: a door opens and she comes out (door kept, see SCENES)
 ]
+# GIFs with more than Iris in them: everything that differs from the light background stays (the door), the floor
+# shadow stays soft. Her feet are taken from her last frame (she walks on from there).
+SCENES = {'door'}
 
 def plain(s):
     s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().lower()
@@ -33,7 +40,8 @@ def plain(s):
 
 def cut_frames(gif, key, cache):
     paths = [os.path.join(cache, '%s_%02d.png' % (key, i)) for i in range(30)]
-    if all(os.path.exists(p) for p in paths):
+    mask_path = os.path.join(cache, '%s_iris_last.png' % key)  # scenes: Iris alone in the last frame
+    if all(os.path.exists(p) for p in paths) and (key not in SCENES or os.path.exists(mask_path)):
         return [Image.open(p) for p in paths]
     from rembg import remove, new_session
     session = new_session('isnet-anime')
@@ -47,8 +55,23 @@ def cut_frames(gif, key, cache):
         border = np.concatenate([rgb[:4].reshape(-1, 3), rgb[-4:].reshape(-1, 3), rgb[:, :4].reshape(-1, 3), rgb[:, -4:].reshape(-1, 3)])
         bg = np.median(border, axis=0)
         a = np.clip((a - 0.06) / 0.88, 0, 1)
-        am = np.maximum(a, 1e-3)[..., None]
-        dec = np.clip((rgb - (1 - am) * bg) / am, 0, 255)  # light fringe off
+        if key in SCENES:
+            if i == im.n_frames - 1: Image.fromarray((a * 255).astype(np.uint8), 'L').save(mask_path)
+            import cv2
+            d = np.sqrt(((rgb - bg) ** 2).sum(-1))
+            sat = rgb.max(-1) - rgb.min(-1)
+            other = np.clip((d - 26) / 30, 0, 1) * np.clip((sat - 6) / 10 + (d > 60), 0, 1)
+            other = cv2.morphologyEx(other.astype(np.float32), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+            fg = np.maximum(a, other)
+            drop = np.clip((bg.mean() - rgb.mean(-1)) / bg.mean(), 0, 1)
+            shadow = cv2.GaussianBlur((np.clip(drop * 2.2, 0, 0.45) * (1 - fg)).astype(np.float32), (5, 5), 0)
+            alpha = fg + shadow * (1 - fg)
+            fm = np.maximum(fg, 1e-3)[..., None]
+            dec = np.clip((rgb - (1 - fm) * bg) / fm, 0, 255) * (fg / np.maximum(alpha, 1e-3))[..., None]
+            a = alpha
+        else:
+            am = np.maximum(a, 1e-3)[..., None]
+            dec = np.clip((rgb - (1 - am) * bg) / am, 0, 255)  # light fringe off
         f = Image.fromarray(np.dstack([dec, a * 255]).astype(np.uint8), 'RGBA')
         if i < len(paths): f.save(paths[i])
         out.append(f)
@@ -68,10 +91,12 @@ def main():
         frames = cut_frames(gif, key, cache)
         bb = None
         for f in frames:
-            b = f.split()[3].point(lambda v: 255 if v > 8 else 0).getbbox()
+            cut = 40 if key in SCENES else 8  # scenes: faint floor shadow specks do not widen the frame
+            b = f.split()[3].point(lambda v, c=cut: 255 if v > c else 0).getbbox()
             bb = b if bb is None else (min(bb[0], b[0]), min(bb[1], b[1]), max(bb[2], b[2]), max(bb[3], b[3]))
-        # her feet in the first frame (standing): bottom of the solid part, middle of the figure
-        solid = frames[0].split()[3].point(lambda v: 255 if v > 128 else 0).getbbox()
+        # her feet in the first frame (standing; scenes: in the last frame): bottom of the solid part, middle of the figure
+        feet_from = Image.open(os.path.join(cache, '%s_iris_last.png' % key)) if key in SCENES else frames[0].split()[3]
+        solid = feet_from.point(lambda v: 255 if v > 128 else 0).getbbox()
         feet_x, feet_y = (solid[0] + solid[2]) / 2.0, float(solid[3])
         W, H = round(640 * sc), round(360 * sc)
         x0, y0 = int(bb[0] * sc), int(bb[1] * sc)

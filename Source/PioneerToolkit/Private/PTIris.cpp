@@ -1,6 +1,7 @@
 // Easter egg: Iris in the game, after the rose was found once (saved). She shows up now and then at the bottom left of
 // the screen: a tip with a speech bubble, joy over a milestone / research / Space Elevator phase, a walk along the bottom
-// of the screen, tired after a long session / after midnight / while the player is away, a trip on fall damage.
+// of the screen (sometimes out of a door), tired after a long session / after midnight / while the player is away,
+// a trip on fall damage, a fright when the power goes out.
 // Events (milestone, phase, fall damage) call her directly; one light check every 5 s handles the rest (tips, walks, tired).
 #include "PTSubsystem.h"
 #include "PTLog.h"
@@ -27,6 +28,8 @@ namespace
 	constexpr double IrisFallGap = 5.0 * 60.0;    // s between two trips on fall damage
 	constexpr double IrisEventsAfterLoad = 20.0;  // s after loading: the game replays unlocks / phases while loading
 	constexpr float IrisTripChance = 0.12f;       // a walk ends with a trip
+	constexpr float IrisDoorChance = 0.4f;        // a walk starts at a door
+	constexpr double IrisPowerGap = 60.0;         // s between two frights (several fuses in a row)
 
 	double Minutes(double Min, double Max) { return FMath::FRandRange(Min, Max) * 60.0; }
 }
@@ -77,6 +80,11 @@ FText APTSubsystem::IrisTiredText(int32 Kind)
 FText APTSubsystem::IrisFallText()
 {
 	return LOCTEXT("IrisFall", "Ouch! Careful with those falls, pioneer!");
+}
+
+FText APTSubsystem::IrisPowerText()
+{
+	return LOCTEXT("IrisPowerOut", "Eek! The power is out! A fuse blew somewhere.");
 }
 
 void APTSubsystem::UnlockIris()
@@ -185,7 +193,7 @@ void APTSubsystem::CheckIris()
 	{
 		IrisNextStroll = Now + Minutes(IrisWalkEveryMin, IrisWalkEveryMax);
 		IrisLastScene = Now;
-		IrisBuddy->PlayStroll(FMath::FRand() < 0.5f, FMath::FRand() < IrisTripChance);
+		IrisBuddy->PlayStroll(FMath::FRand() < 0.5f, FMath::FRand() < IrisTripChance, FMath::FRand() < IrisDoorChance);
 	}
 }
 
@@ -220,6 +228,14 @@ void APTSubsystem::OnIrisFallDamage()
 	if (Now - IrisLastFall < IrisFallGap || !IrisMayShowUp(true)) return;
 	IrisLastFall = IrisLastScene = Now;
 	IrisBuddy->PlayTrip(IrisFallText());
+}
+
+void APTSubsystem::OnIrisPowerOut()
+{
+	const double Now = FPlatformTime::Seconds();
+	if (Now - IrisStarted < IrisEventsAfterLoad || Now - IrisLastPowerOut < IrisPowerGap || !IrisMayShowUp(true)) return;
+	IrisLastPowerOut = IrisLastScene = Now;
+	IrisBuddy->PlayStartle(IrisPowerText());
 }
 
 #undef LOCTEXT_NAMESPACE

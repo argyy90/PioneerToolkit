@@ -50,6 +50,7 @@ private:
 	bool bShown = false;
 	double EntranceStart = -1.0; // < 0: no entrance running
 	double WaveStart = -1.0;     // < 0: not waving
+	bool bWaveFromEntrance = false; // the wave belongs to her entrance (she forms as the animation, no blend in)
 	bool IsWaving(double Now) const;
 	void EnsureTimer();
 	bool bTimerActive = false;

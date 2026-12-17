@@ -7,7 +7,7 @@ class SBorder;
 class STextBlock;
 
 /** Iris animations (easter egg), made from GIFs (tools/iris_anim.py, sheets in PTIrisAnimData.h). Order = sheets in the data. */
-enum class EPTIrisClip : uint8 { Wave, Talk, Joy, Walk, WalkHappy, Sit, Trip, Count };
+enum class EPTIrisClip : uint8 { Wave, Talk, Joy, Walk, WalkHappy, Sit, Trip, Startle, Door, Count };
 
 namespace PTIrisAnim
 {
@@ -41,8 +41,11 @@ public:
 	void PlayTalk(const FText& Bubble);
 	/** jumps for joy (milestone, phase, research done) */
 	void PlayJoy(const FText& Bubble);
-	/** walks along the bottom of the screen, left to right. bTrip: trips on the way (rare easter egg) */
-	void PlayStroll(bool bHappy, bool bTrip);
+	/** walks along the bottom of the screen, in from the right (the way the GIFs walk). bTrip: trips on the way (rare easter egg).
+	    bFromDoor: a door appears on the right, she comes out of it, waves and walks off to the left (the door fades) */
+	void PlayStroll(bool bHappy, bool bTrip, bool bFromDoor = false);
+	/** gets a fright and jumps (power outage) */
+	void PlayStartle(const FText& Bubble);
 	/** sits down tired. bUntilInput: stays (sitting) until the player touches mouse or keyboard again */
 	void PlaySit(const FText& Bubble, bool bUntilInput);
 	/** trips and falls (fall damage) */
@@ -66,13 +69,25 @@ private:
 		int32 First;
 		int32 Last;
 		float Time;
-		float Speed = 0.f; // walks: Slate units per second to the right
+		float Speed = 0.f; // walks: Slate units per second (negative: to the left)
+		float BlendIn = 0.f; // s: the last picture of the part before fades out over this one (where that part ended)
+	};
+	/** what to draw at time T: the picture of the part, and while it blends in, the last picture of the part before */
+	struct FPose
+	{
+		EPTIrisClip Clip = EPTIrisClip::Talk;
+		int32 Frame = 0;
+		float X = 0.f;
+		EPTIrisClip PrevClip = EPTIrisClip::Talk;
+		int32 PrevFrame = 0;
+		float PrevX = 0.f;
+		float PrevAlpha = 0.f; // 0: no blend
 	};
 
 	void Start(TArray<FSeg>&& InSegs, const FText& Bubble, float BubbleFrom, float BubbleTo, float StartX);
 	EActiveTimerReturnType OnTimer(double InCurrentTime, float InDeltaTime);
 	/** where she is in the scene at time T: clip, frame, feet x (from StartX), opacity */
-	void Sample(float T, EPTIrisClip& OutClip, int32& OutFrame, float& OutX) const;
+	FPose Sample(float T) const;
 	float Opacity(float T) const;
 	float Now() const;
 
@@ -88,6 +103,6 @@ private:
 	float StartX = 0.f;          // feet x at the start (Slate units from the left edge)
 	float CurX = 0.f;            // feet x now (for the bubble)
 	mutable float LastWidth = 1920.f; // screen width seen in the last paint
-	bool bWalkOff = false;       // walk: the scene ends once she has left the screen on the right
+	bool bWalkOff = false;       // walk: the scene ends once she has left the screen on the left
 	bool bTimerActive = false;
 };

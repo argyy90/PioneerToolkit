@@ -103,6 +103,7 @@ namespace
 	constexpr float BuddyFadeIn = 0.35f;
 	constexpr float BuddyFadeOut = 0.45f;
 	constexpr float BuddyWalkSpeed = 85.f;  // Slate units per second, matches her steps
+	constexpr float BuddyDoorRight = 230.f; // door scene: her feet this far from the right edge when she is out
 }
 
 void SPTIrisBuddy::Construct(const FArguments& InArgs)
@@ -186,22 +187,34 @@ void SPTIrisBuddy::PlayJoy(const FText& InBubble)
 	Start({ { EPTIrisClip::Joy, 0, 29, 3.f }, { EPTIrisClip::Talk, 0, 29, 2.5f } }, InBubble, 0.3f, 5.1f, BuddyStandX);
 }
 
-void SPTIrisBuddy::PlayStroll(bool bHappy, bool bTrip)
+void SPTIrisBuddy::PlayStroll(bool bHappy, bool bTrip, bool bFromDoor)
 {
+	// the GIFs show her walking to the left (from the viewer's right): she comes in on the right and leaves on the left
 	const EPTIrisClip Walk = bHappy ? EPTIrisClip::WalkHappy : EPTIrisClip::Walk;
-	const float From = -BuddyHeight * 0.5f;
-	const float Distance = LastWidth + BuddyHeight;
+	const float From = bFromDoor ? LastWidth - BuddyDoorRight : LastWidth + BuddyHeight * 0.5f;
 	TArray<FSeg> Walks;
+	if (bFromDoor)
+	{
+		// the door opens, she steps out and waves, then the door fades while she starts walking
+		Walks = { { EPTIrisClip::Door, 0, 29, 3.f }, { EPTIrisClip::Door, 29, 29, 0.5f },
+			{ Walk, 0, 0, 0.45f, 0.f, 0.45f } };
+	}
+	const float Distance = From + BuddyHeight * 0.5f;
 	if (bTrip)
 	{
-		// trips somewhere in the left half of the screen, stays down a moment, then she is gone
-		const float WalkTime = Distance * FMath::FRandRange(0.25f, 0.45f) / BuddyWalkSpeed;
-		Walks = { { Walk, 0, 29, WalkTime, BuddyWalkSpeed }, { EPTIrisClip::Trip, 0, 29, 3.f }, { EPTIrisClip::Trip, 29, 29, 1.6f } };
+		// trips somewhere on the way, stays down a moment, then she is gone
+		const float WalkTime = Distance * FMath::FRandRange(0.3f, 0.55f) / BuddyWalkSpeed;
+		Walks.Append({ { Walk, 0, 29, WalkTime, -BuddyWalkSpeed }, { EPTIrisClip::Trip, 0, 29, 3.f }, { EPTIrisClip::Trip, 29, 29, 1.6f } });
 	}
-	else Walks = { { Walk, 0, 29, 120.f, BuddyWalkSpeed } }; // ends when she is off the screen (any width)
+	else Walks.Add({ Walk, 0, 29, 120.f, -BuddyWalkSpeed }); // ends when she is off the screen (any width)
 	Start(MoveTemp(Walks), FText::GetEmpty(), 0.f, 0.f, From);
-	bInterruptible = !bTrip;
+	bInterruptible = !bTrip && !bFromDoor;
 	bWalkOff = !bTrip;
+}
+
+void SPTIrisBuddy::PlayStartle(const FText& InBubble)
+{
+	Start({ { EPTIrisClip::Startle, 0, 29, 3.f }, { EPTIrisClip::Startle, 29, 29, 1.8f } }, InBubble, 1.4f, 4.5f, BuddyStandX);
 }
 
 void SPTIrisBuddy::PlaySit(const FText& InBubble, bool bUntilInput)
@@ -230,11 +243,11 @@ void SPTIrisBuddy::Stop()
 	bWaitForInput = false;
 }
 
-void SPTIrisBuddy::Sample(float T, EPTIrisClip& OutClip, int32& OutFrame, float& OutX) const
+SPTIrisBuddy::FPose SPTIrisBuddy::Sample(float T) const
 {
-	OutX = StartX;
-	OutClip = Segs.Num() ? Segs[0].Clip : EPTIrisClip::Talk;
-	OutFrame = 0;
+	FPose Out;
+	Out.X = StartX;
+	if (Segs.Num()) Out.Clip = Segs[0].Clip;
 	float At = 0.f;
 	for (int32 i = 0; i < Segs.Num(); ++i)
 	{
@@ -246,14 +259,23 @@ void SPTIrisBuddy::Sample(float T, EPTIrisClip& OutClip, int32& OutFrame, float&
 		{
 			const float L = FMath::Clamp(Local, 0.f, Len);
 			const int32 Count = FMath::Max(1, S.Last - S.First + 1);
-			OutClip = S.Clip;
-			OutFrame = S.First + FMath::FloorToInt(L * PTIrisAnim::Fps) % Count;
-			OutX += S.Speed * L;
-			return;
+			if (i > 0 && S.BlendIn > 0.f && L < S.BlendIn)
+			{
+				const FSeg& P = Segs[i - 1];
+				Out.PrevClip = P.Clip;
+				Out.PrevFrame = P.Last;
+				Out.PrevX = Out.X;
+				Out.PrevAlpha = 1.f - L / S.BlendIn;
+			}
+			Out.Clip = S.Clip;
+			Out.Frame = S.First + FMath::FloorToInt(L * PTIrisAnim::Fps) % Count;
+			Out.X += S.Speed * L;
+			return Out;
 		}
-		OutX += S.Speed * Len;
+		Out.X += S.Speed * Len;
 		At += Len;
 	}
+	return Out;
 }
 
 float SPTIrisBuddy::Opacity(float T) const
@@ -268,7 +290,7 @@ EActiveTimerReturnType SPTIrisBuddy::OnTimer(double InCurrentTime, float InDelta
 	{
 		Stop(); // the player is back: she gets up and goes (fades out)
 	}
-	if (bWalkOff && CurX > LastWidth + BuddyHeight * 0.5f) EndTime = T; // walked off the screen on the right
+	if (bWalkOff && CurX < -BuddyHeight * 0.5f) EndTime = T; // walked off the screen on the left
 	if (StartTime < 0.0 || T >= EndTime)
 	{
 		StartTime = -1.0;
@@ -277,9 +299,7 @@ EActiveTimerReturnType SPTIrisBuddy::OnTimer(double InCurrentTime, float InDelta
 		bTimerActive = false;
 		return EActiveTimerReturnType::Stop;
 	}
-	EPTIrisClip Clip;
-	int32 Frame;
-	Sample(T, Clip, Frame, CurX);
+	CurX = Sample(T).X;
 	if (Bubble.IsValid())
 	{
 		const float B = BubbleTo < 0.f ? 0.f : FMath::Clamp((T - BubbleFrom) / 0.25f, 0.f, 1.f) * FMath::Clamp((BubbleTo - T) / 0.3f, 0.f, 1.f);
@@ -297,16 +317,20 @@ int32 SPTIrisBuddy::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeo
 	LastWidth = Area.X; // walks cross the whole screen
 	if (StartTime < 0.0) return LayerId;
 	const float T = Now();
-	EPTIrisClip Clip;
-	int32 Frame;
-	float X;
-	Sample(T, Clip, Frame, X);
+	const FPose Pose = Sample(T);
 	const float Alpha = Opacity(T) * InWidgetStyle.GetColorAndOpacityTint().A;
 	if (Alpha > 0.f)
 	{
 		const float Rise = (1.f - FMath::Clamp(T / BuddyFadeIn, 0.f, 1.f)) * 10.f; // comes up a little while fading in
-		PTIrisAnim::Paint(Clip, Frame, AllottedGeometry, OutDrawElements, LayerId, FVector2f(X, Area.Y - BuddyBottom + Rise), BuddyHeight,
-			FLinearColor(1.f, 1.f, 1.f, Alpha));
+		const float FeetY = Area.Y - BuddyBottom + Rise;
+		if (Pose.PrevAlpha > 0.f)
+		{
+			// the part before fades out where it ended (the door stays a moment while she starts walking)
+			PTIrisAnim::Paint(Pose.PrevClip, Pose.PrevFrame, AllottedGeometry, OutDrawElements, LayerId, FVector2f(Pose.PrevX, FeetY), BuddyHeight,
+				FLinearColor(1.f, 1.f, 1.f, Alpha * Pose.PrevAlpha));
+		}
+		PTIrisAnim::Paint(Pose.Clip, Pose.Frame, AllottedGeometry, OutDrawElements, LayerId + 1, FVector2f(Pose.X, FeetY), BuddyHeight,
+			FLinearColor(1.f, 1.f, 1.f, Alpha * (Pose.PrevAlpha > 0.f ? 1.f - Pose.PrevAlpha * 0.5f : 1.f)));
 	}
-	return SCompoundWidget::OnPaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId + 1, InWidgetStyle, bParentEnabled);
+	return SCompoundWidget::OnPaint(Args, AllottedGeometry, MyCullingRect, OutDrawElements, LayerId + 2, InWidgetStyle, bParentEnabled);
 }

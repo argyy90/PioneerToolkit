@@ -67,6 +67,8 @@ public:
 	static float GetSecondsToAutosave(UWorld* World);
 	/** playtime popup: remembers when the game saved last (GPTLastSaveTime, FPlatformTime seconds, 0 = not yet) */
 	static void InstallSaveTimeHook();
+	/** easter egg: Iris gets a fright when a power circuit's fuse blows (power outage) */
+	static void InstallFuseHook();
 };
 
 /** FPlatformTime::Seconds() of the last save started in this game session, 0 = none yet */

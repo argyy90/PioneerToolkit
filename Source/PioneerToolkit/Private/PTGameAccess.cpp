@@ -37,6 +37,7 @@
 #include "Equipment/FGJetPack.h"
 #include "FGGameState.h"
 #include "FGSaveSession.h"
+#include "FGCircuitSubsystem.h"
 #include "TimerManager.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/WorldSettings.h"
@@ -465,5 +466,16 @@ void FPTGameAccess::InstallSaveTimeHook()
 		GPTLastSaveTime = FPlatformTime::Seconds();
 	});
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Save time hook installed"));
+#endif
+}
+
+void FPTGameAccess::InstallFuseHook()
+{
+#if !WITH_EDITOR
+	// a fuse blew somewhere (the game calls this once for the circuits that lost power); Iris decides herself if she shows up
+	SUBSCRIBE_METHOD_AFTER(AFGCircuitSubsystem::PowerCircuit_OnFuseSet, [](AFGCircuitSubsystem* Self, const TArray<UFGPowerCircuit*>& Circuits)
+	{
+		if (APTSubsystem* Sub = Self ? APTSubsystem::Get(Self) : nullptr) Sub->OnIrisPowerOut();
+	});
 #endif
 }

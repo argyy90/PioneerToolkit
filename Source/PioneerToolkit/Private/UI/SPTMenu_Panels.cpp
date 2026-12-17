@@ -728,10 +728,12 @@ TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
 	Add(LOCTEXT("IrisTestSit", "Sit down tired"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlaySit(APTSubsystem::IrisTiredText(FMath::RandRange(0, 1)), false); });
 	Add(LOCTEXT("IrisTestTrip", "Trip and fall"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayTrip(APTSubsystem::IrisFallText()); });
 	Add(LOCTEXT("IrisTestWalkTrip", "Walk and trip"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStroll(FMath::FRand() < 0.5f, true); });
+	Add(LOCTEXT("IrisTestDoor", "Door, then walk"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStroll(FMath::FRand() < 0.5f, false, true); });
+	Add(LOCTEXT("IrisTestStartle", "Fright (power out)"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStartle(APTSubsystem::IrisPowerText()); });
 	Add(LOCTEXT("IrisTestStop", "Stop"), [](APTSubsystem*, SPTIrisBuddy* B) { B->Stop(); });
 
 	return MakeSidePanel(LOCTEXT("IrisTestTitle", "Iris animations"),
-		LOCTEXT("IrisTestInfo", "Plays her animations right away (bottom left of the screen), to try them out.\n\nIn the game she picks her moments herself (switch \"In game\" in the rose bar): a tip about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen now and then, tired after long sessions, after midnight or while you are away, and a trip when you take fall damage. Never while a menu is open."),
+		LOCTEXT("IrisTestInfo", "Plays her animations right away (bottom left of the screen), to try them out.\n\nIn the game she picks her moments herself (switch \"In game\" in the rose bar): a tip about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen now and then, tired after long sessions, after midnight or while you are away, and a trip when you take fall damage, a fright when the power goes out. Never while a menu is open."),
 		[this]() { bIrisTestPanelOpen = false; },
 		SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f)) + SScrollBox::Slot()[List]);
 }

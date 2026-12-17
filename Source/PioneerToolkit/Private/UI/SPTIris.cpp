@@ -22,6 +22,7 @@ namespace
 	constexpr float IrisEntranceEnd = IrisSparkMaxDelay + IrisSparkFlight + IrisSparkAfter;
 	constexpr float IrisWaveBlend = 0.18f;      // her picture <-> the wave animation
 	constexpr float IrisWaveAfterEntrance = IrisEntranceEnd; // a wave asked for during the entrance starts right after it
+	constexpr float IrisWaveInEntrance = IrisFormEnd;        // her entrance: she forms as the first wave picture and waves once she is there
 
 	const FLinearColor IrisDeepBlue(0.16f, 0.36f, 1.f);   // like the rose
 	const FLinearColor IrisPaleBlue(0.62f, 0.82f, 1.f);
@@ -80,7 +81,9 @@ void SPTIris::Show(bool bEntrance)
 	}
 
 	EntranceStart = FSlateApplication::Get().GetCurrentTime();
-	WaveStart = -1.0;
+	// she appears waving: the sparkles form the wave animation, which turns into her picture at its end
+	WaveStart = EntranceStart + IrisWaveInEntrance;
+	bWaveFromEntrance = true;
 	EnsureTimer();
 	Invalidate(EInvalidateWidgetReason::Paint);
 }
@@ -98,6 +101,7 @@ void SPTIris::Wave()
 	const double Now = FSlateApplication::Get().GetCurrentTime();
 	if (IsWaving(Now)) return;
 	WaveStart = EntranceStart >= 0.0 ? EntranceStart + IrisWaveAfterEntrance : Now;
+	bWaveFromEntrance = false;
 	EnsureTimer();
 	Invalidate(EInvalidateWidgetReason::Paint);
 }
@@ -150,18 +154,21 @@ int32 SPTIris::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry
 	const double Now = FSlateApplication::Get().GetCurrentTime();
 	const bool bEntrance = EntranceStart >= 0.0 && Now - EntranceStart < IrisEntranceEnd;
 	const bool bWave = WaveStart >= 0.0 && Now >= WaveStart && IsWaving(Now);
+	const int32 WaveFrames = PTIrisAnim::NumFrames(EPTIrisClip::Wave);
+	auto WaveFrame = [&]() { return FMath::Clamp(FMath::FloorToInt(float(Now - WaveStart) * PTIrisAnim::Fps), 0, WaveFrames - 1); };
 	if (bWave && !bEntrance)
 	{
 		// waving: her picture blends into the animation and back at the end (feet stay on the same line)
 		const float WT = float(Now - WaveStart);
 		const float Len = PTIrisAnim::Duration(EPTIrisClip::Wave);
-		const float A = Smooth(WT / IrisWaveBlend) * Smooth((Len - WT) / IrisWaveBlend);
+		// coming from the entrance she already is the animation: only the end blends into her picture
+		const float A = (bWaveFromEntrance ? 1.f : Smooth(WT / IrisWaveBlend)) * Smooth((Len - WT) / IrisWaveBlend);
 		if (A < 1.f)
 		{
 			FSlateDrawElement::MakeBox(OutDrawElements, LayerId, AllottedGeometry.ToPaintGeometry(FVector2f(W, H), FSlateLayoutTransform(Pos)),
 				PTStyle::Icon(TEXT("iris")), ESlateDrawEffect::None, FLinearColor(1.f, 1.f, 1.f, (1.f - A) * Tint));
 		}
-		const int32 Frame = FMath::Clamp(FMath::FloorToInt(WT * PTIrisAnim::Fps), 0, PTIrisAnim::NumFrames(EPTIrisClip::Wave) - 1);
+		const int32 Frame = WaveFrame();
 		// her picture has a little room above the helmet and below the feet (crop padding): the figure is ~97 % of it
 		PTIrisAnim::Paint(EPTIrisClip::Wave, Frame, AllottedGeometry, OutDrawElements, LayerId + 1,
 			FVector2f(Pos.X + W * 0.5f, Pos.Y + H * 0.988f), H * 0.975f, FLinearColor(1.f, 1.f, 1.f, A * Tint));
@@ -201,8 +208,17 @@ int32 SPTIris::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry
 		const FVector2f Size(W * Scale, H * Scale);
 		const FVector2f P(Pos.X + (W - Size.X) * 0.5f, Pos.Y + (H - Size.Y));
 		const FLinearColor C = FMath::Lerp(FLinearColor::White, IrisPaleBlue, Blue * 0.8f);
-		FSlateDrawElement::MakeBox(OutDrawElements, LayerId + 1, AllottedGeometry.ToPaintGeometry(Size, FSlateLayoutTransform(P)),
-			PTStyle::Icon(TEXT("iris")), ESlateDrawEffect::None, FLinearColor(C.R, C.G, C.B, Form * Tint));
+		if (bWaveFromEntrance && WaveStart >= 0.0)
+		{
+			// she forms as the wave animation (first picture until she is there, then she waves)
+			PTIrisAnim::Paint(EPTIrisClip::Wave, Now < WaveStart ? 0 : WaveFrame(), AllottedGeometry, OutDrawElements, LayerId + 1,
+				FVector2f(P.X + Size.X * 0.5f, P.Y + Size.Y * 0.988f), Size.Y * 0.975f, FLinearColor(C.R, C.G, C.B, Form * Tint));
+		}
+		else
+		{
+			FSlateDrawElement::MakeBox(OutDrawElements, LayerId + 1, AllottedGeometry.ToPaintGeometry(Size, FSlateLayoutTransform(P)),
+				PTStyle::Icon(TEXT("iris")), ESlateDrawEffect::None, FLinearColor(C.R, C.G, C.B, Form * Tint));
+		}
 	}
 
 	// 3) sparkles: swirl in, flash where they land, then drift up and fade like fireflies

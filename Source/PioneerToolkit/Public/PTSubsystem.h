@@ -521,8 +521,11 @@ public:
 	static FText IrisJoyText(int32 Kind); // 0 milestone, 1 research, 2 alternate recipe, 3 Space Elevator phase, 4 HUB upgrade
 	static FText IrisTiredText(int32 Kind); // 0 long session, 1 after midnight, 2 idle
 	static FText IrisFallText();
+	static FText IrisPowerText();
 	/** the local player took fall damage (damage hook) */
 	void OnIrisFallDamage();
+	/** a fuse blew (power outage, fuse hook) */
+	void OnIrisPowerOut();
 	UFUNCTION()
 	void OnIrisSchematicPurchased(TSubclassOf<UFGSchematic> Schematic);
 	UFUNCTION()
@@ -640,6 +643,7 @@ private:
 	double IrisNextStroll = 0.0;
 	double IrisLastJoy = -1.0e9;
 	double IrisLastFall = -1.0e9;
+	double IrisLastPowerOut = -1.0e9;
 	int32 IrisTipIndex = -1;
 	int32 IrisTiredHours = 0;        // long session: hours she already said something about
 	bool bIrisMidnightDone = false;
