@@ -1,4 +1,4 @@
-#include "UI/SPTHddShop.h"
+#include "UI/SPTAltRecipes.h"
 
 #include "Framework/Application/SlateApplication.h"
 #include "Widgets/Input/SButton.h"
@@ -12,7 +12,6 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
-#include "Blueprint/UserWidget.h"
 #include "UObject/UnrealType.h"
 
 #include "FGSchematic.h"
@@ -35,25 +34,18 @@ using namespace PTStyle;
 
 namespace
 {
-	constexpr float HddCardWidth = 300.f;
-	constexpr float HddCategoryWidth = 210.f;
-
-	UObject* HddReadProp(const UObject* Obj, const TCHAR* Name)
-	{
-		if (!Obj) return nullptr;
-		const FObjectPropertyBase* Prop = FindFProperty<FObjectPropertyBase>(Obj->GetClass(), Name);
-		return Prop ? Prop->GetObjectPropertyValue_InContainer(Obj) : nullptr;
-	}
+	constexpr float AltCardWidth = 300.f;
+	constexpr float AltCategoryWidth = 210.f;
 
 	/** display name of a machine class (mDisplayName of the buildable's defaults) */
-	FText HddMachineName(UClass* Class)
+	FText AltMachineName(UClass* Class)
 	{
 		if (!Class || !Class->IsChildOf(AFGBuildable::StaticClass())) return FText::GetEmpty();
 		const FTextProperty* Prop = FindFProperty<FTextProperty>(Class, TEXT("mDisplayName"));
 		return Prop ? Prop->GetPropertyValue_InContainer(Class->GetDefaultObject()) : FText::GetEmpty();
 	}
 
-	FText HddRateText(float PerMinute)
+	FText AltRateText(float PerMinute)
 	{
 		FNumberFormattingOptions Options;
 		Options.MinimumFractionalDigits = 0;
@@ -62,16 +54,16 @@ namespace
 	}
 }
 
-SPTHddShop::~SPTHddShop()
+SPTAltRecipes::~SPTAltRecipes()
 {
 	if (PreTickHandle.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().OnPreTick().Remove(PreTickHandle);
 }
 
-void SPTHddShop::Construct(const FArguments& InArgs)
+void SPTAltRecipes::Construct(const FArguments& InArgs)
 {
 	Subsystem = InArgs._Subsystem;
 	SetVisibility(EVisibility::Collapsed);
-	if (FSlateApplication::IsInitialized()) PreTickHandle = FSlateApplication::Get().OnPreTick().AddSP(this, &SPTHddShop::OnPreTick);
+	if (FSlateApplication::IsInitialized()) PreTickHandle = FSlateApplication::Get().OnPreTick().AddSP(this, &SPTAltRecipes::OnPreTick);
 
 	auto Accent = [this]() { const APTSubsystem* S = Subsystem.Get(); return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent); };
 
@@ -84,7 +76,6 @@ void SPTHddShop::Construct(const FArguments& InArgs)
 		.OnTextChanged_Lambda([this](const FText& T)
 		{
 			Filter = T.ToString().TrimStartAndEnd().ToLower();
-			Armed = INDEX_NONE;
 			bCardsDirty = true;
 			bScrollTop = true;
 			if (const TSharedPtr<SBox> Clear = SearchClear.Pin()) Clear->SetVisibility(T.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible);
@@ -100,25 +91,25 @@ void SPTHddShop::Construct(const FArguments& InArgs)
 
 	TSharedRef<SWidget> Window =
 		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
-		// clicks on the window stay here (not on the MAM below)
+		// clicks on the window stay here (not on the menu below)
 		.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 		[
 			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(0.f)
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()[MakeTopLine()]
-				// title line: name, hard drives, status, switch, search, close
+				// title line: name, how many unlocked, status, search, close
 				+ SVerticalBox::Slot().AutoHeight().Padding(16.f, 10.f, 12.f, 10.f)
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 14.f, 0.f)
 					[
-						SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(FSlateColor(TextTitle)).Text(LOCTEXT("HddShopTitle", "Hard drive shop"))
+						SNew(STextBlock).Font(Font(14, true)).ColorAndOpacity(FSlateColor(TextTitle)).Text(NSLOCTEXT("PioneerToolkit", "T_Alternate_recipes", "Alternate recipes"))
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 14.f, 0.f)
 					[
 						SNew(STextBlock).Font(Font(12, true)).ColorAndOpacity_Lambda(Accent)
-						.Text_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return FText::Format(LOCTEXT("HddCount", "Hard drives: {0}"), FText::AsNumber(S ? S->GetHardDriveCount() : 0)); })
+						.Text_Lambda([this]() { return FText::Format(LOCTEXT("AltUnlockedCount", "{0} of {1} unlocked"), FText::AsNumber(NumOwned), FText::AsNumber(NumTotal)); })
 					]
 					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
 					[
@@ -136,7 +127,7 @@ void SPTHddShop::Construct(const FArguments& InArgs)
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 					[
-						MakeCloseButton([this]() { Close(); }, LOCTEXT("HddClose", "Close the shop"), FontSize::Title)
+						MakeCloseButton([this]() { Close(); }, LOCTEXT("AltClose", "Close"), FontSize::Title)
 					]
 				]
 				// categories | cards
@@ -145,7 +136,7 @@ void SPTHddShop::Construct(const FArguments& InArgs)
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 12.f, 0.f)
 					[
-						SNew(SBox).WidthOverride(HddCategoryWidth)
+						SNew(SBox).WidthOverride(AltCategoryWidth)
 						[
 							SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
 							+ SScrollBox::Slot()[CategoryBox.ToSharedRef()]
@@ -173,92 +164,38 @@ void SPTHddShop::Construct(const FArguments& InArgs)
 	];
 }
 
-void SPTHddShop::Open()
+void SPTAltRecipes::Open()
 {
 	bOpen = true;
-	Armed = INDEX_NONE;
 	bOffersDirty = true;
-	TreeAtOpen = HddReadProp(Subsystem.IsValid() ? Subsystem->GetHddShopMam() : nullptr, TEXT("mCurrentTree"));
-	TabAtOpen = Subsystem.IsValid() ? Subsystem->GetMamActiveTab() : INDEX_NONE;
 	bScrollTop = true;
-	SetVisibility(EVisibility::SelfHitTestInvisible); // only the window takes clicks, the MAM's list stays usable
-	UE_LOG(LogPioneerToolkit, Display, TEXT("Hard drive shop: opened"));
+	SetVisibility(EVisibility::SelfHitTestInvisible); // only the window takes clicks
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Alternate recipes: opened"));
 }
 
-void SPTHddShop::Close()
+void SPTAltRecipes::Close()
 {
 	if (!bOpen) return;
 	bOpen = false;
-	Armed = INDEX_NONE;
 	SetVisibility(EVisibility::Collapsed);
 	bClearPending = true; // cards and their icon brushes go in OnPreTick (Close can come from Tick)
 }
 
-void SPTHddShop::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
+void SPTAltRecipes::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	SCompoundWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 	if (!bOpen) return;
 	APTSubsystem* S = Subsystem.Get();
-	UUserWidget* Mam = S ? S->GetHddShopMam() : nullptr;
-	if (!Mam || !PTWidgetUtil::IsShown(Mam)) { Close(); return; }
-	// another tree picked in the MAM's list: the player wants to see it
-	if (UObject* Tree = HddReadProp(Mam, TEXT("mCurrentTree")); Tree && Tree != TreeAtOpen.Get()) { Close(); return; }
-	// the other tab on top of the MAM (Hard Drive Library)
-	if (const int32 Tab = S->GetMamActiveTab(); Tab != INDEX_NONE && TabAtOpen != INDEX_NONE && Tab != TabAtOpen) { Close(); return; }
-	if (S->GetPurchasedRevision() != SeenRevision) bOffersDirty = true; // something unlocked (here, in the MAM or by the toolkit)
+	if (!S || !S->IsMenuOpen()) { Close(); return; } // closes with the toolkit menu
+	if (S->GetPurchasedRevision() != SeenRevision) bOffersDirty = true; // something unlocked (here, in the menu or in the game)
 
-	// the MAM's tree area: right of its list, as high as the list
-	FVector2D Pos = AreaPos, Size = AreaSize;
-	FString Source;
-	UWidget* TreeBox = Cast<UWidget>(HddReadProp(Mam, TEXT("mTreeScrollBox")));
-	UWidget* List = Cast<UWidget>(HddReadProp(Mam, TEXT("mResearchListContainer")));
-	FVector2D ListPos = FVector2D::ZeroVector, ListSize = FVector2D::ZeroVector;
-	const bool bList = PTWidgetUtil::IsShown(List) && PTWidgetUtil::GetLocalRect(List, AllottedGeometry, ListPos, ListSize);
-	if (PTWidgetUtil::IsShown(TreeBox) && PTWidgetUtil::GetLocalRect(TreeBox, AllottedGeometry, Pos, Size) && Size.X > 400.f && Size.Y > 300.f)
-	{
-		// remember where the tree area is next to the list: before a tree is picked it is not shown
-		if (bList) { TreeOffset = Pos - ListPos; TreeSizeSeen = Size; bHaveTreeOffset = true; }
-		Source = TEXT("tree area");
-	}
-	else if (bList && bHaveTreeOffset)
-	{
-		Pos = ListPos + TreeOffset;
-		Size = TreeSizeSeen;
-		Source = TEXT("tree area (remembered)");
-	}
-	else if (bList)
-	{
-		// first time, no tree picked yet: the tall column the list sits in gives top and bottom
-		const FVector2D Screen = AllottedGeometry.GetLocalSize();
-		FVector2D ColPos = ListPos, ColSize = ListSize;
-		int32 Guard = 0;
-		for (TSharedPtr<SWidget> It = List->GetCachedWidget(); It.IsValid() && Guard++ < 30; It = It->GetParentWidget())
-		{
-			if (It->Advanced_IsWindow()) break;
-			FVector2D P = FVector2D::ZeroVector, Sz = FVector2D::ZeroVector;
-			if (PTWidgetUtil::GetLocalRect(It, AllottedGeometry, P, Sz) && Sz.Y >= Screen.Y * 0.55f && Sz.X < Screen.X * 0.5f) { ColPos = P; ColSize = Sz; break; }
-		}
-		Pos = FVector2D(ColPos.X + ColSize.X + 14.f, ColPos.Y);
-		Size = FVector2D((Screen.X - Pos.X) * 0.7f, ColSize.Y);
-		Source = TEXT("beside the list");
-	}
-	else if (PTWidgetUtil::GetLocalRect(Mam, AllottedGeometry, Pos, Size))
-	{
-		Pos += Size * 0.1f;
-		Size *= 0.8f;
-		Source = TEXT("MAM window");
-	}
-	AreaSize = FVector2D(FMath::Max(Size.X, 720.f), FMath::Max(Size.Y, 420.f));
-	AreaPos = Pos;
-	const FString State = FString::Printf(TEXT("%s %.0f x %.0f at %.0f/%.0f"), *Source, AreaSize.X, AreaSize.Y, AreaPos.X, AreaPos.Y);
-	if (State != LastAreaState)
-	{
-		LastAreaState = State;
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Hard drive shop: window %s"), *State);
-	}
+	// centered over the screen, a bit bigger than the menu
+	const FVector2D Screen = AllottedGeometry.GetLocalSize();
+	AreaSize = FVector2D(FMath::Min(1240.f, Screen.X * 0.9f), FMath::Min(800.f, Screen.Y * 0.88f));
+	AreaPos = FVector2D(FMath::RoundToFloat((Screen.X - AreaSize.X) * 0.5f), FMath::RoundToFloat((Screen.Y - AreaSize.Y) * 0.5f));
 }
 
-void SPTHddShop::OnPreTick(float DeltaTime)
+void SPTAltRecipes::OnPreTick(float DeltaTime)
 {
 	if (bClearPending && !bOpen)
 	{
@@ -286,13 +223,14 @@ void SPTHddShop::OnPreTick(float DeltaTime)
 	}
 }
 
-void SPTHddShop::BuildOffers()
+void SPTAltRecipes::BuildOffers()
 {
 	APTSubsystem* S = Subsystem.Get();
 	const FText SelectedName = Categories.IsValidIndex(SelectedCategory) ? Categories[SelectedCategory].Name : FText::GetEmpty();
 	Offers.Reset();
 	Categories.Reset();
 	Categories.Add({ LOCTEXT("HddAll", "All"), 0 });
+	NumOwned = NumTotal = 0;
 	if (!S) return;
 	SeenRevision = S->GetPurchasedRevision();
 
@@ -301,7 +239,9 @@ void SPTHddShop::BuildOffers()
 	int32 UpgradeIndex = INDEX_NONE;
 	for (const FPTSchematicEntry& Entry : S->GetSchematicList())
 	{
-		if (Entry.Type != (uint8)ESchematicType::EST_Alternate || !Entry.Class || S->IsSchematicUnlocked(Entry.Class)) continue;
+		if (Entry.Type != (uint8)ESchematicType::EST_Alternate || !Entry.Class) continue;
+		++NumTotal;
+		if (S->IsSchematicUnlocked(Entry.Class)) { ++NumOwned; continue; }
 		FOffer& Offer = Offers.AddDefaulted_GetRef();
 		Offer.Class = Entry.Class;
 		Offer.Name = Entry.Name;
@@ -332,7 +272,7 @@ void SPTHddShop::BuildOffers()
 					A.Brush = MakeShared<FSlateBrush>();
 					A.Brush->SetResourceObject(UFGItemDescriptor::GetSmallIcon(Amount.ItemClass));
 					A.Brush->ImageSize = FVector2D(30.f, 30.f);
-					A.Rate = HddRateText(Amount.Amount * (bFluid ? 0.001f : 1.f) * 60.f / Duration);
+					A.Rate = AltRateText(Amount.Amount * (bFluid ? 0.001f : 1.f) * 60.f / Duration);
 					A.ItemName = UFGItemDescriptor::GetItemName(Amount.ItemClass);
 					Offer.Search += TEXT(" ") + A.ItemName.ToString().ToLower();
 				}
@@ -343,7 +283,7 @@ void SPTHddShop::BuildOffers()
 			if (Products.Num() > 0 && Products[0].ItemClass) Category = UFGItemDescriptor::GetCategory(Products[0].ItemClass).Get();
 			for (const TSubclassOf<UObject>& Producer : UFGRecipe::GetProducedIn(Recipe))
 			{
-				const FText Machine = HddMachineName(Producer.Get());
+				const FText Machine = AltMachineName(Producer.Get());
 				if (!Machine.IsEmpty()) { Offer.Machine = Machine; break; }
 			}
 		}
@@ -410,7 +350,7 @@ void SPTHddShop::BuildOffers()
 	for (int32 i = 0; i < Offers.Num(); ++i) Offers[i].Card = MakeCard(i);
 }
 
-void SPTHddShop::BuildCategoryList()
+void SPTAltRecipes::BuildCategoryList()
 {
 	if (!CategoryBox.IsValid()) return;
 	CategoryBox->ClearChildren();
@@ -422,7 +362,7 @@ void SPTHddShop::BuildCategoryList()
 			SNew(SButton)
 			.ButtonStyle(&FlatButton())
 			.ContentPadding(0.f)
-			.OnClicked_Lambda([this, i]() { SelectedCategory = i; Armed = INDEX_NONE; bCardsDirty = true; bScrollTop = true; return FReply::Handled(); })
+			.OnClicked_Lambda([this, i]() { SelectedCategory = i; bCardsDirty = true; bScrollTop = true; return FReply::Handled(); })
 			[
 				SNew(SBorder)
 				.BorderImage(White())
@@ -445,7 +385,7 @@ void SPTHddShop::BuildCategoryList()
 	}
 }
 
-void SPTHddShop::SlotCards()
+void SPTAltRecipes::SlotCards()
 {
 	if (!CardBox.IsValid()) return;
 	CardBox->ClearChildren();
@@ -468,7 +408,7 @@ void SPTHddShop::SlotCards()
 	}
 }
 
-TSharedRef<SWidget> SPTHddShop::MakeAmounts(const TArray<FAmount>& Amounts)
+TSharedRef<SWidget> SPTAltRecipes::MakeAmounts(const TArray<FAmount>& Amounts)
 {
 	TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 	for (const FAmount& A : Amounts)
@@ -490,7 +430,7 @@ TSharedRef<SWidget> SPTHddShop::MakeAmounts(const TArray<FAmount>& Amounts)
 	return Row;
 }
 
-TSharedRef<SWidget> SPTHddShop::MakeCard(int32 Index)
+TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 {
 	const FOffer& Offer = Offers[Index];
 	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox)
@@ -553,13 +493,11 @@ TSharedRef<SWidget> SPTHddShop::MakeCard(int32 Index)
 			.HAlign(HAlign_Center)
 			.VAlign(VAlign_Center)
 			.ContentPadding(FMargin(10.f, 0.f))
-			.OnClicked(this, &SPTHddShop::OnBuy, Index)
+			.OnClicked(this, &SPTAltRecipes::OnUnlock, Index)
 			[
-				SNew(STextBlock).Font(Font(11, true))
-				.Text_Lambda([this, Index]() { return Armed == Index ? NSLOCTEXT("PioneerToolkit", "T_Sure_Click_again", "Sure? Click again") : LOCTEXT("HddBuy", "Buy · 1 hard drive"); })
-				.ColorAndOpacity_Lambda([this, Index]()
+				SNew(STextBlock).Font(Font(11, true)).Text(LOCTEXT("AltUnlock", "Unlock"))
+				.ColorAndOpacity_Lambda([this]()
 				{
-					if (Armed == Index) return FSlateColor(Warning);
 					const APTSubsystem* S = Subsystem.Get();
 					return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent);
 				})
@@ -567,7 +505,7 @@ TSharedRef<SWidget> SPTHddShop::MakeCard(int32 Index)
 		]
 	];
 
-	return SNew(SBox).WidthOverride(HddCardWidth)
+	return SNew(SBox).WidthOverride(AltCardWidth)
 		[
 			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupOutline)).Padding(1.f)
 			[
@@ -579,16 +517,14 @@ TSharedRef<SWidget> SPTHddShop::MakeCard(int32 Index)
 		];
 }
 
-FReply SPTHddShop::OnBuy(int32 Index)
+FReply SPTAltRecipes::OnUnlock(int32 Index)
 {
 	if (!Offers.IsValidIndex(Index)) return FReply::Handled();
-	if (Armed != Index) { Armed = Index; return FReply::Handled(); }
-	Armed = INDEX_NONE;
 	if (APTSubsystem* S = Subsystem.Get())
 	{
-		Status = S->BuyWithHardDrive(Offers[Index].Class);
+		Status = S->UnlockSchematic(Offers[Index].Class);
 		StatusTime = FPlatformTime::Seconds();
-		// bought: the purchased revision changes, the cards are built again before the next frame (OnPreTick)
+		// unlocked: the purchased revision changes, the cards are built again before the next frame (OnPreTick)
 	}
 	return FReply::Handled();
 }

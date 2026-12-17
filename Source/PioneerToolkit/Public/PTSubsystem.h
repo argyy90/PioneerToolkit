@@ -373,21 +373,10 @@ public:
 	FText UnlockSchematic(TSubclassOf<UFGSchematic> Schematic);
 	/** Takes a schematic back (also removes the recipes it gave, unless another unlocked schematic gives them too) */
 	FText UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic);
-	/** Hard drive shop (PTHardDriveShop.cpp): hard drives that can be spent (analyzed in the MAM + inventory + depot) */
-	int32 GetHardDriveCount() const;
-	/** spends one hard drive on this alternate recipe: a drive analyzed in the MAM first (claimed through the game, as if
-	 *  it had offered this recipe), else one from the inventory, then the depot; host only */
-	FText BuyWithHardDrive(TSubclassOf<UFGSchematic> Schematic);
-	bool GetHardDriveShop() const { return Settings.bHardDriveShop; }
-	void SetHardDriveShop(bool bEnable);
-	/** active tab of the shown MAM window (0 = research, 1 = Hard Drive Library), INDEX_NONE = unknown */
-	int32 GetMamActiveTab() const;
-	/** the shop window over the MAM (UI/SPTHddShop), opened by our entry in the MAM's list */
-	void OpenHddShop();
-	void CloseHddShop();
-	bool IsHddShopOpen() const;
-	/** the MAM window the shop belongs to (null = none shown) */
-	class UUserWidget* GetHddShopMam() const { return HddMam.Get(); }
+	/** "Alternate recipes" window (UI/SPTAltRecipes), opened from the Research browser; closes with the menu */
+	void OpenAltRecipes();
+	void CloseAltRecipes();
+	bool IsAltRecipesOpen() const;
 
 	// Items
 	const TArray<FPTItemEntry>& GetItemList();
@@ -653,20 +642,8 @@ private:
 	/** MAM tree area (Widget_MAMTree_Grid): "Unlock research tree" in its top left corner while the shown tree is locked */
 	UPROPERTY(Transient)
 	TObjectPtr<UClass> MamGridClass;
-	/** the MAM window (BPW_MAM): our "Hard drive shop" entry in its list on the left (PTHardDriveShop.cpp) */
-	UPROPERTY(Transient)
-	TObjectPtr<UClass> MamWindowClass;
-	bool bMamWindowClassLoaded = false;
-	TWeakObjectPtr<class UUserWidget> HddMam;
-	TMap<TWeakObjectPtr<class UUserWidget>, TWeakObjectPtr<class UWidget>> HddInjected;
-	TSet<TWeakObjectPtr<class UUserWidget>> HddInjectFailed;
-	void TickHddShopMam();
-	void InjectHddShopEntry(class UUserWidget* Mam);
-	/** entry shown / Hard Drive Library tab hidden while the shop is on (and the other way round) */
-	void ApplyHddShopVisibility(class UUserWidget* Mam);
-	TMap<TWeakObjectPtr<class UWidget>, ESlateVisibility> HddHiddenTabs;
-	TSharedPtr<class SPTHddShop> HddShop;
-	TSharedPtr<SWidget> HddShopContainer;
+	TSharedPtr<class SPTAltRecipes> AltRecipes;
+	TSharedPtr<SWidget> AltRecipesContainer;
 
 	APlayerController* GetLocalPC() const;
 	void RefreshPurchasedCache();

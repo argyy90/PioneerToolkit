@@ -80,7 +80,7 @@
 #include "UI/SPTIrisBuddy.h"
 #include "UI/SPTNotices.h"
 #include "UI/SPTGameButtons.h"
-#include "UI/SPTHddShop.h"
+#include "UI/SPTAltRecipes.h"
 #include "UI/SPTInfButtons.h"
 #include "UI/SPTEnemyHealth.h"
 #include "UI/SPTChat.h"
@@ -742,11 +742,6 @@ void APTSubsystem::CreateHud()
 	GameButtonsContainer = SNew(SWeakWidget).PossiblyNullContent(GameButtons.ToSharedRef());
 	AddOverlay(Viewport, GameButtonsContainer.ToSharedRef(), 950);
 
-	// hard drive shop over the MAM (collapsed until opened from the MAM's list)
-	SAssignNew(HddShop, SPTHddShop).Subsystem(this);
-	HddShopContainer = SNew(SWeakWidget).PossiblyNullContent(HddShop.ToSharedRef());
-	AddOverlay(Viewport, HddShopContainer.ToSharedRef(), 951);
-
 	SAssignNew(InfButtons, SPTInfButtons).Subsystem(this);
 	InfButtonsContainer = SNew(SWeakWidget).PossiblyNullContent(InfButtons.ToSharedRef());
 	AddOverlay(Viewport, InfButtonsContainer.ToSharedRef(), 951);
@@ -787,6 +782,11 @@ void APTSubsystem::CreateHud()
 	NoticesContainer = SNew(SWeakWidget).PossiblyNullContent(Notices.ToSharedRef());
 	// above the menu, so the stack can be dragged while the menu is open (toasts themselves let every click through)
 	AddOverlay(Viewport, NoticesContainer.ToSharedRef(), 1004);
+
+	// "Alternate recipes" window above the menu (collapsed until opened from the Research browser)
+	SAssignNew(AltRecipes, SPTAltRecipes).Subsystem(this);
+	AltRecipesContainer = SNew(SWeakWidget).PossiblyNullContent(AltRecipes.ToSharedRef());
+	AddOverlay(Viewport, AltRecipesContainer.ToSharedRef(), 1003);
 }
 
 void APTSubsystem::RemoveHud()
@@ -797,7 +797,7 @@ void APTSubsystem::RemoveHud()
 	{
 		if (HudContainer.IsValid()) Viewport->RemoveViewportWidgetContent(HudContainer.ToSharedRef());
 		if (GameButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(GameButtonsContainer.ToSharedRef());
-		if (HddShopContainer.IsValid()) Viewport->RemoveViewportWidgetContent(HddShopContainer.ToSharedRef());
+		if (AltRecipesContainer.IsValid()) Viewport->RemoveViewportWidgetContent(AltRecipesContainer.ToSharedRef());
 		if (InfButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(InfButtonsContainer.ToSharedRef());
 		if (EnemyHealthContainer.IsValid()) Viewport->RemoveViewportWidgetContent(EnemyHealthContainer.ToSharedRef());
 		if (ChatContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ChatContainer.ToSharedRef());
@@ -832,8 +832,8 @@ void APTSubsystem::RemoveHud()
 	PTPerf::GEnabled = false;
 	GameButtonsContainer.Reset();
 	GameButtons.Reset();
-	HddShopContainer.Reset();
-	HddShop.Reset();
+	AltRecipesContainer.Reset();
+	AltRecipes.Reset();
 	InfButtonsContainer.Reset();
 	InfButtons.Reset();
 	EnemyHealthContainer.Reset();
@@ -2476,6 +2476,21 @@ FText APTSubsystem::UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic)
 
 	RefreshPurchasedCache();
 	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Unresearched_N", "Unresearched: {0}"), Name);
+}
+
+void APTSubsystem::OpenAltRecipes()
+{
+	if (AltRecipes.IsValid()) AltRecipes->Open();
+}
+
+void APTSubsystem::CloseAltRecipes()
+{
+	if (AltRecipes.IsValid()) AltRecipes->Close();
+}
+
+bool APTSubsystem::IsAltRecipesOpen() const
+{
+	return AltRecipes.IsValid() && AltRecipes->IsOpen();
 }
 
 FText APTSubsystem::UnlockSchematic(TSubclassOf<UFGSchematic> Schematic)

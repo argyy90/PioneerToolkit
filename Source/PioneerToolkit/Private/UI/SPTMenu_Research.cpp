@@ -12,7 +12,6 @@ TSharedRef<SWidget> SPTMenu::MakeResearchPage()
 	TSharedRef<SWidget> Times = MakeGroup(LOCTEXT("GrpResearchTime", "Research time"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoResearchTime", "No research time (MAM + HUB)"), PT_SUB_CALL(S->GetNoResearchTime(), false), PT_SUB_SET(SetNoResearchTime), LOCTEXT("TipSetNoResearchTime", "MAM research and HUB milestones finish at once"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HddShopToggle", "Hard drive shop in the MAM"), PT_SUB_CALL(S->GetHardDriveShop(), false), PT_SUB_SET(SetHardDriveShop), LOCTEXT("TipHddShopToggle", "Pick the alternate recipe for a hard drive yourself. Hides the Hard Drive Library tab"))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
 		[
 			MakeSlider(LOCTEXT("HddTime", "Hard drive research time"), 3.f, 600.f,
@@ -128,6 +127,8 @@ void SPTMenu::UpdateSchematicRows()
 	for (int32 i = 0; i < All.Num(); ++i)
 	{
 		const bool bUnlocked = S->IsSchematicUnlocked(All[i].Class);
+		// locked alternate recipes live in their own window ("Alternate recipes" button in the title line)
+		if (!bUnlocked && All[i].Type == (uint8)ESchematicType::EST_Alternate) continue;
 		const FString& Filter = bUnlocked ? UnresearchFilter : SchematicFilter;
 		if (!Filter.IsEmpty() && !All[i].SearchText.Contains(Filter)) continue;
 		SchematicRows[bUnlocked ? 1 : 0].Add(SchematicIndexPool[i]);
@@ -215,12 +216,19 @@ TSharedRef<SWidget> SPTMenu::MakeResearchBrowser(bool bUnlockedList)
 	UpdateSchematicRows();
 	TSharedRef<SWidget> List = SchematicView[Side].ToSharedRef();
 
-	// "Risk" button in the title line of the researched list
+	// title line: "Risk" on the researched list, "Alternate recipes" (own window) on the browser
 	TSharedPtr<SWidget> RiskButton;
 	if (bUnlockedList)
 	{
 		RiskButton = MakeHeaderButton(LOCTEXT("RiskBtn", "Risk"), Danger, [this]() { return bUnresearchRiskOpen; },
 			[this]() { const bool bOpen = !bUnresearchRiskOpen; CloseSidePanels(); bUnresearchRiskOpen = bOpen; }, LOCTEXT("RiskTip", "What can go wrong when unresearching"));
+	}
+	else
+	{
+		RiskButton = MakeHeaderButton(NSLOCTEXT("PioneerToolkit", "T_Alternate_recipes", "Alternate recipes"), GetAccent(),
+			[this]() { const APTSubsystem* S = Sub(); return S && S->IsAltRecipesOpen(); },
+			[this]() { if (APTSubsystem* S = Sub()) { if (S->IsAltRecipesOpen()) S->CloseAltRecipes(); else { CloseSidePanels(); S->OpenAltRecipes(); } } },
+			LOCTEXT("AltRecipesTip", "Locked alternate recipes in their own window, sorted by category"));
 	}
 
 	return MakeGroup(bUnlockedList ? LOCTEXT("GrpResearched", "Researched (click = unresearch)") : LOCTEXT("GrpBrowser", "Research browser"),

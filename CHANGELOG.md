@@ -11,7 +11,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Hard drive shop in the MAM: pick the alternate recipe you want for a hard drive, sorted by category
+- Alternate recipes window (Research browser): all locked alternate recipes sorted by category, with ingredients and products per minute, one click unlocks
 
 ## 1.1.6 – live (2026-12-17)
 

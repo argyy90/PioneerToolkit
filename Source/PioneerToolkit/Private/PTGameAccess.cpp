@@ -38,8 +38,6 @@
 #include "FGGameState.h"
 #include "FGSaveSession.h"
 #include "FGCircuitSubsystem.h"
-#include "FGResearchManager.h"
-#include "FGHardDrive.h"
 #include "FGCentralStorageSubsystem.h"
 #include "FGUnlockSubsystem.h"
 #include "Buildables/FGCentralStorageContainer.h"
@@ -546,36 +544,4 @@ void FPTGameAccess::DepotUploadTick(AFGCentralStorageContainer* Self, float Delt
 		}
 		Uploader->mUploadTimer = SavedTimer;
 	});
-}
-
-// ---- hard drive shop (PTHardDriveShop.cpp) ----
-
-int32 FPTGameAccess::NumUnclaimedHardDrives(const AFGResearchManager* Research)
-{
-	return Research ? Research->mUnclaimedHardDriveData.Num() : 0;
-}
-
-bool FPTGameAccess::SwapFirstHardDriveRewards(AFGResearchManager* Research, const TArray<TSubclassOf<UFGSchematic>>& Rewards,
-	int32& OutID, TArray<TSubclassOf<UFGSchematic>>& OutOld)
-{
-	if (!Research || Research->mUnclaimedHardDriveData.Num() == 0) return false;
-	FHardDriveData& Drive = Research->mUnclaimedHardDriveData[0];
-	OutID = Drive.HardDriveID;
-	OutOld = Drive.PendingRewards;
-	Drive.PendingRewards = Rewards;
-	return true;
-}
-
-void FPTGameAccess::SetHardDriveRewards(AFGResearchManager* Research, int32 ID, const TArray<TSubclassOf<UFGSchematic>>& Rewards)
-{
-	if (!Research) return;
-	for (FHardDriveData& Drive : Research->mUnclaimedHardDriveData)
-	{
-		if (Drive.HardDriveID == ID) { Drive.PendingRewards = Rewards; return; }
-	}
-}
-
-int32 FPTGameAccess::GetHardDriveID(const UFGHardDrive* Drive)
-{
-	return Drive ? Drive->mHardDriveID : INDEX_NONE;
 }
