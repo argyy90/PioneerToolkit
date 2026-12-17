@@ -591,5 +591,6 @@
  "PioneerToolkit|VehiclesInfo": "轉彎（車輛）：自動駕駛的卡車、曳引機與探險車在轉彎時保持速度（沿路線行駛，不會翻車）。\n轉彎（火車）：彎曲軌道上沒有額外摩擦。\n上坡：引擎與空氣 / 滾動阻力同時強化 5 倍：平地最高速度相同，上坡減速只剩五分之一。\n仍會減速：在路口、其他車輛後方以及抵達車站時（停車與停靠所需）。\n自己駕駛：車輛照常，火車套用相同數值。",
  "PioneerToolkit|WeatherInfo": "天氣：會保持到你選擇遊戲預設為止。\n切換：在幾秒內淡入淡出。",
  "PioneerToolkit|Welcome": "歡迎，",
- "PioneerToolkit|IrisTestAnims": "動畫"
+ "PioneerToolkit|IrisTestAnims": "動畫",
+ "PioneerToolkit|RoseBarIrisSize": "大小"
 }

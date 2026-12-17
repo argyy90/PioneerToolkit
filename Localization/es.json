@@ -591,5 +591,6 @@
  "PioneerToolkit|VehiclesInfo": "Curvas (vehículos): camiones, tractores y exploradores autónomos mantienen su velocidad en las curvas (siguen la ruta, no vuelcan).\nCurvas (trenes): sin fricción extra en vías curvas.\nCuesta arriba: motor y resistencia del aire / rodadura juntos 5x más fuertes: misma velocidad máxima en llano, cuesta arriba solo una quinta parte del frenado.\nSiguen frenando: en cruces, detrás de otros vehículos y al llegar a una estación (necesario para parar y acoplarse).\nConducción manual: los vehículos van normal, los trenes reciben los mismos valores.",
  "PioneerToolkit|WeatherInfo": "Clima: se mantiene hasta que elijas Predeterminado del juego.\nCambio: transición en pocos segundos.",
  "PioneerToolkit|Welcome": "Bienvenido ",
- "PioneerToolkit|IrisTestAnims": "Animaciones"
+ "PioneerToolkit|IrisTestAnims": "Animaciones",
+ "PioneerToolkit|RoseBarIrisSize": "Tamaño"
 }

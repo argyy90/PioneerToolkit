@@ -219,6 +219,8 @@ private:
 	bool bInfListPanelOpen = false;
 	/** easter egg: test buttons for Iris' animations (button in the rose bar) */
 	TSharedRef<SWidget> MakeIrisTestPanel();
+	// developer / test tools (SPTMenu_Dev.cpp, only for the mod author)
+	TSharedRef<SWidget> MakeIrisDevButtons();
 	bool bIrisTestPanelOpen = false;
 	TSharedPtr<class SVerticalBox> InfList;
 	/** machine type dropdown above the list (All + every type that has jobs) and the stop button of the chosen type.

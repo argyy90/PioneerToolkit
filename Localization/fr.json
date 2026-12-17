@@ -591,5 +591,6 @@
  "PioneerToolkit|VehiclesInfo": "Virages (véhicules) : camions, tracteurs et explorateurs autonomes gardent leur vitesse dans les virages (ils suivent le chemin, ils ne se renversent pas).\nVirages (trains) : pas de frottement en plus dans les voies courbes.\nMontée : moteur et résistance de l'air / au roulement ensemble 5x plus forts : même vitesse max sur le plat, en montée seulement un cinquième du ralentissement.\nRalentissent encore : aux intersections, derrière d'autres véhicules et en arrivant à une gare (nécessaire pour s'arrêter et s'amarrer).\nConduite manuelle : les véhicules roulent normalement, les trains reçoivent les mêmes valeurs.",
  "PioneerToolkit|WeatherInfo": "Météo : gardée jusqu'à ce que tu choisisses Défaut du jeu.\nChangement : fondu en quelques secondes.",
  "PioneerToolkit|Welcome": "Bienvenue ",
- "PioneerToolkit|IrisTestAnims": "Animations"
+ "PioneerToolkit|IrisTestAnims": "Animations",
+ "PioneerToolkit|RoseBarIrisSize": "Taille"
 }

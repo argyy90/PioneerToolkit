@@ -591,5 +591,6 @@
  "PioneerToolkit|VehiclesInfo": "カーブ（車両）：自動運転のトラック、トラクター、エクスプローラーはカーブでも速度を保ちます（経路をたどり、転倒しません）。\nカーブ（列車）：曲線の線路で追加の摩擦なし。\n上り坂：エンジンと空気 / 転がり抵抗を合わせて 5 倍に：平地の最高速度は同じ、上り坂の減速は 5 分の 1 だけ。\nそれでも減速する場面：交差点、他の車両の後ろ、駅に到着するとき（停車とドッキングに必要）。\n自分で運転：車両は通常どおり、列車は同じ値になります。",
  "PioneerToolkit|WeatherInfo": "天気：「ゲームの既定」を選ぶまで維持されます。\n切り替え：数秒かけてフェードします。",
  "PioneerToolkit|Welcome": "ようこそ、",
- "PioneerToolkit|IrisTestAnims": "アニメーション"
+ "PioneerToolkit|IrisTestAnims": "アニメーション",
+ "PioneerToolkit|RoseBarIrisSize": "サイズ"
 }

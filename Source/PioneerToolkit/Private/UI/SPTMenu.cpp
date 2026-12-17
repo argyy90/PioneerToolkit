@@ -1432,44 +1432,41 @@ TSharedRef<SWidget> SPTMenu::MakeRoseSlider(TFunction<float()> Get, TFunction<vo
 TSharedRef<SWidget> SPTMenu::MakeRoseSettings()
 {
 	// easter egg reward, top of the Iris side panel once the rose was found: the player decides what stays, nothing is forced on them
-	auto Label = [](const FText& T)
-	{
-		return SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)).Text(T);
-	};
-	auto Row = [](TSharedRef<SWidget> Left, TSharedRef<SWidget> Right)
-	{
-		return SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Left]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Right];
-	};
 	return SNew(SVerticalBox)
-		// how see-through the cards are
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		// how see-through the cards are (label above, bar below, like the other sliders of the menu)
+		+ SVerticalBox::Slot().AutoHeight().Padding(-21.f, 0.f, 0.f, Spacing::Block)
 		[
-			Row(Label(LOCTEXT("RoseBarMenuAlpha", "Menu transparency")),
-				MakeRoseSlider([]() { return GCardSeeThrough; }, [](float V) { GCardSeeThrough = V; }, 0.f, CardMaxSeeThrough,
-					[]() { return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(GCardSeeThrough * 100.f))); },
-					LOCTEXT("CardSeeThroughTip", "How see-through the cards are")))
+			SNew(SBox).ToolTipText(LOCTEXT("CardSeeThroughTip", "How see-through the cards are"))
+			[
+				MakeSlider(LOCTEXT("RoseBarMenuAlpha", "Menu transparency"), 0.f, CardMaxSeeThrough,
+					[]() { return GCardSeeThrough; }, [](float V) { GCardSeeThrough = V; },
+					[](float V) { return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(V * 100.f))); })
+			]
 		]
-		// Iris on/off and her size
+		// Iris on/off, her size below
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeToggle(LOCTEXT("RoseBarIris", "Iris"), []() { return !GIrisHidden; },
+				[this](bool b)
+				{
+					GIrisHidden = !b;
+					if (Iris.IsValid()) { if (b) Iris->Show(true); else Iris->Hide(); }
+				},
+				LOCTEXT("RoseBarIrisTip", "Iris next to the window"))
+		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
 		[
-			Row(MakeToggle(LOCTEXT("RoseBarIris", "Iris"), []() { return !GIrisHidden; },
-					[this](bool b)
-					{
-						GIrisHidden = !b;
-						if (Iris.IsValid()) { if (b) Iris->Show(true); else Iris->Hide(); }
-					},
-					LOCTEXT("RoseBarIrisTip", "Iris next to the window")),
-				MakeRoseSlider([]() { return GIrisHeight; },
+			SNew(SBox).ToolTipText(LOCTEXT("RoseBarIrisSizeTip", "How tall Iris is"))
+			[
+				MakeSlider(LOCTEXT("RoseBarIrisSize", "Size"), IrisMinHeight, IrisMaxHeight,
+					[]() { return GIrisHeight; },
 					[this](float V)
 					{
 						GIrisHeight = FMath::RoundToFloat(V);
 						if (Iris.IsValid()) Iris->Invalidate(EInvalidateWidgetReason::Layout);
 					},
-					IrisMinHeight, IrisMaxHeight,
-					[]() { return FText::AsNumber(FMath::RoundToInt(GIrisHeight)); },
-					LOCTEXT("RoseBarIrisSizeTip", "How tall Iris is")))
+					[](float V) { return FText::AsNumber(FMath::RoundToInt(V)); })
+			]
 		]
 		// Iris in the game (saved)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)

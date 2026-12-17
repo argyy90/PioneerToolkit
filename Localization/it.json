@@ -591,5 +591,6 @@
  "PioneerToolkit|VehiclesInfo": "Curve (veicoli): camion, trattori ed esploratori autonomi mantengono la velocità in curva (seguono il percorso, non si ribaltano).\nCurve (treni): nessun attrito extra sui binari in curva.\nSalita: motore e resistenza dell'aria / di rotolamento insieme 5x più forti: stessa velocità massima in piano, in salita solo un quinto del rallentamento.\nRallentano ancora: agli incroci, dietro altri veicoli e arrivando a una stazione (necessario per fermarsi e attraccare).\nGuida manuale: i veicoli vanno normalmente, i treni ricevono gli stessi valori.",
  "PioneerToolkit|WeatherInfo": "Meteo: mantenuto finché non scegli Predefinito del gioco.\nCambio: dissolvenza in pochi secondi.",
  "PioneerToolkit|Welcome": "Benvenuto, ",
- "PioneerToolkit|IrisTestAnims": "Animazioni"
+ "PioneerToolkit|IrisTestAnims": "Animazioni",
+ "PioneerToolkit|RoseBarIrisSize": "Dimensione"
 }
