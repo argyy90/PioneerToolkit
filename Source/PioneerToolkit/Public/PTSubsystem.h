@@ -413,6 +413,7 @@ public:
 		FText Phase;          // space elevator phase (empty: unknown)
 		int32 Milestones = 0; // unlocked milestones
 		int32 Buildings = 0;  // built buildings, foundations and walls included
+		int32 Days = 0;       // in-game days passed (the game's own counter)
 	};
 	/** whole playtime of this save (also earlier sessions) and the part since it was loaded, in real seconds:
 	    the game counts its playtime in game time, which Game speed (time dilation) speeds up; the subsystem takes

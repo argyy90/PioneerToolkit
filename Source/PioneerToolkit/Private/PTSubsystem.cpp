@@ -1035,6 +1035,7 @@ APTSubsystem::FSaveStats APTSubsystem::GetSaveStats() const
 			}
 		}
 	}
+	if (const AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(World)) Stats.Days = Time->GetPassedDays();
 	return Stats;
 }
 

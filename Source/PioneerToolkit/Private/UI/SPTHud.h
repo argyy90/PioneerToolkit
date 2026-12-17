@@ -17,7 +17,7 @@ public:
 	virtual ~SPTHud() override;
 
 	/** a click at this screen position (from the menu, which lies above the HUD): opens / closes the playtime popup
-	    when it is on the session value of the time bar */
+	    when it is on the time bar */
 	bool HandleClickAt(const FVector2D& ScreenPos);
 	/** opens / closes the playtime popup under the time bar */
 	void TogglePlaytime();
@@ -36,14 +36,16 @@ private:
 	void ApplyToastVisual();
 	void SetPreTick(bool bOn);
 
-	TSharedPtr<SWidget> SessionPart;
+	TSharedPtr<SWidget> BarPart;
+	/** background of the time bar and the popup: black, darkness from the time bar background slider */
+	FSlateColor BarBackground() const;
 	TSharedPtr<SWidget> Toast;
 	bool bToastOpen = false;
 	float ToastAnim = 0.f;        // 0 = hidden, 1 = fully shown
 	double ToastCloseAt = 0.0;    // FPlatformTime seconds when it closes by itself
 	FDelegateHandle PreTickHandle;
 	/** read once when the popup opens (counting buildings is not for every frame) */
-	FText StatPhase, StatMilestones, StatBuildings;
+	FText StatPhase, StatMilestones, StatBuildings, StatDays;
 
 	TWeakObjectPtr<APTSubsystem> Subsystem;
 };
