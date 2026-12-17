@@ -149,6 +149,7 @@ void FPTSettings::SetDefaults()
 	bShowEnemyHealth = false;
 	bShowTimeBar = false;
 	bOwnNotices = false;
+	NoticesPos = FVector2D(-1.0, -1.0);
 	bTimeBarPart[0] = bTimeBarPart[1] = bTimeBarPart[2] = true;
 	bShowFriendlyHealth = false;
 	HiddenCreatures.Reset();
@@ -353,6 +354,11 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->TryGetBoolField(TEXT("showTimeBar"), bShowTimeBar);
 	Root->TryGetBoolField(TEXT("ownNotices"), bOwnNotices);
+	double NoticesX = -1.0, NoticesY = -1.0;
+	if (Root->TryGetNumberField(TEXT("noticesX"), NoticesX) && Root->TryGetNumberField(TEXT("noticesY"), NoticesY))
+	{
+		NoticesPos = NoticesX < 0.0 ? FVector2D(-1.0, -1.0) : FVector2D(FMath::Min(NoticesX, 8000.0), FMath::Clamp(NoticesY, 0.0, 8000.0));
+	}
 	for (int32 i = 0; i < 3; ++i) Root->TryGetBoolField(FString::Printf(TEXT("timeBarPart%d"), i), bTimeBarPart[i]);
 	// never an empty time bar (e.g. all three turned off by hand in the file): show all again
 	if (!bTimeBarPart[0] && !bTimeBarPart[1] && !bTimeBarPart[2]) bTimeBarPart[0] = bTimeBarPart[1] = bTimeBarPart[2] = true;
@@ -528,6 +534,8 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->SetBoolField(TEXT("showTimeBar"), bShowTimeBar);
 	Root->SetBoolField(TEXT("ownNotices"), bOwnNotices);
+	Root->SetNumberField(TEXT("noticesX"), NoticesPos.X);
+	Root->SetNumberField(TEXT("noticesY"), NoticesPos.Y);
 	for (int32 i = 0; i < 3; ++i) Root->SetBoolField(FString::Printf(TEXT("timeBarPart%d"), i), bTimeBarPart[i]);
 	Root->SetBoolField(TEXT("showFriendlyHealth"), bShowFriendlyHealth);
 	for (int32 i = 0; i < 2; ++i)

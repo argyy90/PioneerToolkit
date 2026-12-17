@@ -582,6 +582,9 @@ public:
 	/** Own notifications (PTGameNotices.cpp): the game's top-left messages and the autosave countdown as toolkit toasts */
 	bool GetOwnNotices() const { return Settings.bOwnNotices; }
 	void SetOwnNotices(bool bOn);
+	/** placing the toast stack (Display page, Move): a sample toast that can be dragged */
+	bool IsPlacingNotices() const;
+	void SetPlacingNotices(bool bOn);
 	UFUNCTION()
 	void OnNoticeAutosaveTime(float TimeLeft);
 	UFUNCTION()
@@ -722,6 +725,12 @@ private:
 	void TickNotices(float RealDelta);
 	void StopNotices();
 	void ShowAutosaveCountdown();
+	/** unlock banners ("Milestone unlocked" + what it brings): read while they fill in, then shown as one toast */
+	struct FNoticeStinger { TWeakObjectPtr<UObject> Schematic; double Since = 0.0; int32 Lines = 0; FName Key; };
+	TMap<TWeakObjectPtr<class UUserWidget>, FNoticeStinger> NoticeStingers;
+	TWeakObjectPtr<UClass> NoticeStingerClass;
+	bool bNoticeStingerClassLoaded = false;
+	void TickNoticeStingers(bool bPoll);
 	FTimerHandle IrisTimer;
 	double IrisStarted = 0.0;        // FPlatformTime seconds when the world started
 	double IrisLastScene = -1.0e9;   // last time she showed up (any scene)

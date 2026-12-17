@@ -30,6 +30,10 @@ public:
 	SLATE_BEGIN_ARGS(SPTNotices) {}
 		/** stripe on the left of each toast (menu color) */
 		SLATE_ATTRIBUTE(FLinearColor, Accent)
+		/** top left corner of the stack (Slate units from the top left of the screen); X < 0: default place */
+		SLATE_ARGUMENT(FVector2D, Pos)
+		/** the player moved the stack (drag released) or put it back (right click): save it */
+		SLATE_ARGUMENT(TFunction<void(FVector2D)>, OnMoved)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
@@ -38,8 +42,28 @@ public:
 	void Push(const FPTNotice& Notice);
 	/** all toasts go at once (switched off, world ends) */
 	void ClearAll();
+	/** placing: a sample toast shows where they come and can be dragged with the mouse */
+	void SetPlacing(bool bOn);
+	bool IsPlacing() const { return bPlacing; }
+
+	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 
 private:
+	FMargin GetStackPadding() const;
+	FVector2D GetStackPos() const;
+	bool IsOverSample(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) const;
+	void UpdateVisibility();
+
+	TSharedPtr<SWidget> Sample;
+	FVector2D Pos = FVector2D(-1.0, -1.0);
+	TFunction<void(FVector2D)> OnMoved;
+	bool bPlacing = false;
+	bool bDragging = false;
+	FVector2D DragStartMouse = FVector2D::ZeroVector;
+	FVector2D DragStartPos = FVector2D::ZeroVector;
+
 	struct FEntry
 	{
 		TSharedPtr<SWidget> Widget;

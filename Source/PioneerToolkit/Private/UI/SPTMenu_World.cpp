@@ -223,7 +223,9 @@ TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
 	TSharedRef<SWidget> Screen = MakeGroup(LOCTEXT("GrpScreen", "On screen"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ShowFps", "Show FPS"), PT_SUB_CALL(S->GetShowFps(), false), PT_SUB_SET(SetShowFps), LOCTEXT("TipSetShowFps", "Frames per second at the top right"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("OwnNotices", "Toolkit notifications"), PT_SUB_CALL(S->GetOwnNotices(), false), PT_SUB_SET(SetOwnNotices), LOCTEXT("TipOwnNotices", "The game's messages at the top left (power out, autosave, ...) as toolkit toasts"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("OwnNotices", "Toolkit notifications"), PT_SUB_CALL(S->GetOwnNotices(), false), PT_SUB_SET(SetOwnNotices), LOCTEXT("TipOwnNotices", "The game's messages at the top left (power out, unlocks, autosave, ...) as toolkit toasts"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("NoticesPlace", "Notification position"), LOCTEXT("NoticesMove", "Move"),
+			[this]() { if (APTSubsystem* S = Sub()) S->SetPlacingNotices(!S->IsPlacingNotices()); })]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SHorizontalBox)

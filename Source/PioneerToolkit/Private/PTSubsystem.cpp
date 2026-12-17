@@ -689,6 +689,7 @@ void APTSubsystem::CloseMenu(bool bForPopup)
 	if (!bMenuOpen) return;
 	bMenuOpen = false;
 	if (IrisBuddy.IsValid()) IrisBuddy->SetPlacing(false); // placing Iris (test panel) ends with the menu
+	if (Notices.IsValid()) Notices->SetPlacing(false); // moving the notifications ends with the menu
 
 	UWorld* World = GetWorld();
 	if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
@@ -774,9 +775,12 @@ void APTSubsystem::CreateHud()
 	AddOverlay(Viewport, IrisBuddyContainer.ToSharedRef(), 1005);
 
 	// own notifications: the game's top-left messages as toolkit toasts (empty and not ticking while none is shown)
-	SAssignNew(Notices, SPTNotices).Accent_Lambda([this]() { return Settings.Accent; });
+	SAssignNew(Notices, SPTNotices).Accent_Lambda([this]() { return Settings.Accent; })
+		.Pos(Settings.NoticesPos)
+		.OnMoved([this](FVector2D Pos) { Settings.NoticesPos = Pos; Settings.Save(); });
 	NoticesContainer = SNew(SWeakWidget).PossiblyNullContent(Notices.ToSharedRef());
-	AddOverlay(Viewport, NoticesContainer.ToSharedRef(), 60);
+	// above the menu, so the stack can be dragged while the menu is open (toasts themselves let every click through)
+	AddOverlay(Viewport, NoticesContainer.ToSharedRef(), 1004);
 }
 
 void APTSubsystem::RemoveHud()

@@ -2,6 +2,7 @@
 
 #include "UI/PTStyle.h"
 #include "Framework/Application/SlateApplication.h"
+#include "InputCoreTypes.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBorder.h"
@@ -20,15 +21,127 @@ namespace
 void SPTNotices::Construct(const FArguments& InArgs)
 {
 	Accent = InArgs._Accent;
-	SetVisibility(EVisibility::HitTestInvisible);
-	// top left, about where the game shows its notifications
+	Pos = InArgs._Pos;
+	OnMoved = InArgs._OnMoved;
+	TWeakPtr<SPTNotices> WeakSelf = SharedThis(this);
+	const auto AccentColor = [WeakSelf]()
+	{
+		const TSharedPtr<SPTNotices> Self = WeakSelf.Pin();
+		return FSlateColor(Self.IsValid() ? Self->Accent.Get(PTStyle::DefaultAccent) : PTStyle::DefaultAccent);
+	};
 	ChildSlot
 	.HAlign(HAlign_Left)
 	.VAlign(VAlign_Top)
-	.Padding(FMargin(28.f, 150.f, 0.f, 0.f))
+	.Padding(TAttribute<FMargin>::CreateSP(this, &SPTNotices::GetStackPadding))
 	[
-		SAssignNew(Box, SVerticalBox)
+		SNew(SVerticalBox)
+		// placing: a sample toast with an outline in the menu color, the only part that takes the mouse
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
+		[
+			SAssignNew(Sample, SBox)
+			.WidthOverride(NoticeWidth)
+			.Visibility(EVisibility::Collapsed)
+			.Cursor(EMouseCursor::GrabHand)
+			[
+				SNew(SBorder).BorderImage(PTStyle::White()).Padding(1.f)
+				.BorderBackgroundColor_Lambda(AccentColor)
+				[
+					SNew(SBorder).BorderImage(PTStyle::White()).Padding(FMargin(14.f, 8.f, 12.f, 9.f))
+					.BorderBackgroundColor(FSlateColor(FLinearColor(0.f, 0.f, 0.f, 0.8f)))
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock).Text(NSLOCTEXT("PioneerToolkit", "NoticePlaceTitle", "Toolkit notifications"))
+							.Font(PTStyle::FontOutlined(11, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 0.f)
+						[
+							SNew(STextBlock).Text(NSLOCTEXT("PioneerToolkit", "NoticePlaceHint", "Drag to move. Right click: back to the default place."))
+							.Font(PTStyle::FontOutlined(10, false)).ColorAndOpacity(FSlateColor(PTStyle::HudLabel))
+							.AutoWrapText(true)
+						]
+					]
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SAssignNew(Box, SVerticalBox)
+		]
 	];
+	UpdateVisibility();
+}
+
+FVector2D SPTNotices::GetStackPos() const
+{
+	// default: top left, about where the game shows its notifications
+	return Pos.X < 0.0 ? FVector2D(28.0, 150.0) : Pos;
+}
+
+FMargin SPTNotices::GetStackPadding() const
+{
+	const FVector2D P = GetStackPos();
+	return FMargin((float)P.X, (float)P.Y, 0.f, 0.f);
+}
+
+void SPTNotices::UpdateVisibility()
+{
+	// placing: only the sample takes the mouse; otherwise clicks go through everywhere
+	SetVisibility(bPlacing ? EVisibility::SelfHitTestInvisible : EVisibility::HitTestInvisible);
+	if (Sample.IsValid()) Sample->SetVisibility(bPlacing ? EVisibility::Visible : EVisibility::Collapsed);
+}
+
+void SPTNotices::SetPlacing(bool bOn)
+{
+	if (bPlacing == bOn) return;
+	bPlacing = bOn;
+	if (!bOn && bDragging)
+	{
+		bDragging = false;
+		if (OnMoved) OnMoved(Pos);
+	}
+	UpdateVisibility();
+}
+
+bool SPTNotices::IsOverSample(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) const
+{
+	return bPlacing && Sample.IsValid() && Sample->GetPaintSpaceGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition());
+}
+
+FReply SPTNotices::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	if (!IsOverSample(MyGeometry, MouseEvent)) return FReply::Unhandled();
+	if (MouseEvent.GetEffectingButton() == EKeys::RightMouseButton)
+	{
+		Pos = FVector2D(-1.0, -1.0);
+		if (OnMoved) OnMoved(Pos);
+		return FReply::Handled();
+	}
+	if (MouseEvent.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
+	bDragging = true;
+	DragStartMouse = MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition());
+	DragStartPos = GetStackPos();
+	return FReply::Handled().CaptureMouse(SharedThis(this));
+}
+
+FReply SPTNotices::OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	if (!bDragging) return FReply::Unhandled();
+	const FVector2D Delta = MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()) - DragStartMouse;
+	const FVector2D Size = MyGeometry.GetLocalSize();
+	Pos.X = FMath::Clamp(DragStartPos.X + Delta.X, 0.0, FMath::Max(0.0, Size.X - NoticeWidth));
+	Pos.Y = FMath::Clamp(DragStartPos.Y + Delta.Y, 0.0, FMath::Max(0.0, Size.Y - 60.0));
+	Invalidate(EInvalidateWidgetReason::Layout);
+	return FReply::Handled();
+}
+
+FReply SPTNotices::OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	if (!bDragging) return FReply::Unhandled();
+	bDragging = false;
+	if (OnMoved) OnMoved(Pos);
+	return FReply::Handled().ReleaseMouseCapture();
 }
 
 SPTNotices::~SPTNotices()

@@ -24,6 +24,7 @@
 #include "Components/TextBlock.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "UObject/UObjectHash.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -31,6 +32,9 @@ namespace
 {
 	const FName NoticeContainerName(TEXT("mHUDNotificationContainer"));
 	const FName AutosaveWidgetName(TEXT("mAutosaveNotificationWidget"));
+	/** the unlock banner ("Milestone unlocked" with the new buildings / recipes listed under it), a widget of its own */
+	const TCHAR* StingerClassPath = TEXT("/Game/FactoryGame/Interface/BPW_SchematicUnlockTitle.BPW_SchematicUnlockTitle_C");
+	constexpr double StingerReadFor = 4.0; // s: the banner adds its lines one after another, the toast follows
 	constexpr float NoticePollEvery = 0.2f; // s: a look at the game's panel (a few pointer checks)
 	constexpr int32 NoticeTextTries = 5;   // polls to wait for the texts of a new box
 
@@ -82,6 +86,7 @@ namespace
 	bool ReadIcon(UUserWidget* Box, FSlateBrush& OutBrush)
 	{
 		UObject* IconObj = ReadObject(Box, TEXT("mIconObject"));
+		if (!IconObj) IconObj = ReadObject(Box, TEXT("mIcon")); // unlock banner: its check mark
 		if (const UImage* Image = Cast<UImage>(IconObj))
 		{
 			if (Image->GetBrush().GetResourceObject()) { OutBrush = Image->GetBrush(); return true; }
@@ -173,15 +178,19 @@ void APTSubsystem::StopNotices()
 	}
 	NoticeGameState.Reset();
 	NoticeAutosaveAt = 0.0;
-	if (Notices.IsValid()) Notices->ClearAll();
+	for (const TPair<TWeakObjectPtr<UUserWidget>, FNoticeStinger>& Pair : NoticeStingers) SetGameWidgetHidden(Pair.Key.Get(), false);
+	NoticeStingers.Reset();
+	if (Notices.IsValid()) { Notices->SetPlacing(false); Notices->ClearAll(); }
 }
 
 void APTSubsystem::TickNotices(float RealDelta)
 {
 	if (!Settings.bOwnNotices || !Notices.IsValid()) return;
 	NoticeTimer -= RealDelta;
-	if (NoticeTimer > 0.f) return;
-	NoticeTimer = NoticePollEvery;
+	const bool bPoll = NoticeTimer <= 0.f;
+	if (bPoll) NoticeTimer = NoticePollEvery;
+	TickNoticeStingers(bPoll); // every frame: an unlock banner is hidden before it is ever drawn
+	if (!bPoll) return;
 
 	if (NoticeAutosaveAt > 0.0) ShowAutosaveCountdown(); // only pushes when the shown second changes
 
@@ -253,6 +262,99 @@ void APTSubsystem::TickNotices(float RealDelta)
 	}
 	for (auto It = NoticeSeen.CreateIterator(); It; ++It) if (!Present.Contains(*It)) It.RemoveCurrent();
 	for (auto It = NoticeTries.CreateIterator(); It; ++It) if (!Present.Contains(It->Key)) It.RemoveCurrent();
+}
+
+bool APTSubsystem::IsPlacingNotices() const
+{
+	return Notices.IsValid() && Notices->IsPlacing();
+}
+
+void APTSubsystem::SetPlacingNotices(bool bOn)
+{
+	if (Notices.IsValid()) Notices->SetPlacing(bOn);
+}
+
+void APTSubsystem::TickNoticeStingers(bool bPoll)
+{
+	if (!bNoticeStingerClassLoaded)
+	{
+		bNoticeStingerClassLoaded = true;
+		NoticeStingerClass = StaticLoadClass(UUserWidget::StaticClass(), nullptr, StingerClassPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Own notifications: unlock banner %s"), NoticeStingerClass.IsValid() ? TEXT("found") : TEXT("NOT found, the game shows its own"));
+	}
+	UClass* Class = NoticeStingerClass.Get();
+	if (!Class) return;
+
+	TArray<UObject*> Found;
+	GetObjectsOfClass(Class, Found, true);
+	const double Now = FPlatformTime::Seconds();
+	for (UObject* Obj : Found)
+	{
+		UUserWidget* Banner = Cast<UUserWidget>(Obj);
+		if (!Banner || Banner->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) || Banner->GetWorld() != GetWorld()) continue;
+		const TWeakObjectPtr<UUserWidget> Key(Banner);
+		if (!Banner->GetCachedWidget().IsValid() || !Banner->IsVisible())
+		{
+			NoticeStingers.Remove(Key); // shown again later = a new unlock
+			continue;
+		}
+		// hidden the same way as the panel: opacity only, its timers and animations still run and take it down
+		SetGameWidgetHidden(Banner, true);
+		if (!bPoll) continue;
+
+		UObject* Schematic = ReadObject(Banner, TEXT("mSchematic"));
+		FNoticeStinger* State = NoticeStingers.Find(Key);
+		if (!State || State->Schematic.Get() != Schematic)
+		{
+			State = &NoticeStingers.Add(Key);
+			State->Schematic = Schematic;
+			State->Since = Now;
+			State->Lines = 0;
+			State->Key = FName(*FString::Printf(TEXT("Unlock_%u_%s"), Banner->GetUniqueID(), Schematic ? *Schematic->GetName() : TEXT("")));
+		}
+		if (Now - State->Since > StingerReadFor) continue;
+
+		// the lines it shows right now, in order ("Milestone unlocked", the name, "New buildings", ...)
+		TArray<FString> Lines;
+		if (Banner->WidgetTree)
+		{
+			Banner->WidgetTree->ForEachWidget([&Lines](UWidget* W)
+			{
+				if (!W->IsVisible()) return;
+				const FString S = StripTags(WidgetText(W).ToString());
+				if (!S.IsEmpty() && (Lines.Num() == 0 || Lines.Last() != S)) Lines.Add(S);
+			});
+			// lines inside the unlock rows (widgets of their own, listed in its unlock list)
+			if (UPanelWidget* List = Cast<UPanelWidget>(ReadObject(Banner, TEXT("mUnlocksList"))))
+			{
+				for (int32 i = 0; i < List->GetChildrenCount(); ++i)
+				{
+					UUserWidget* Row = Cast<UUserWidget>(List->GetChildAt(i));
+					if (!Row || !Row->IsVisible() || !Row->WidgetTree) continue;
+					Row->WidgetTree->ForEachWidget([&Lines](UWidget* W)
+					{
+						if (!W->IsVisible()) return;
+						const FString S = StripTags(WidgetText(W).ToString());
+						if (!S.IsEmpty() && !Lines.Contains(S)) Lines.Add(S);
+					});
+				}
+			}
+		}
+		if (Lines.Num() == 0 || Lines.Num() == State->Lines) continue;
+		State->Lines = Lines.Num();
+
+		FPTNotice Notice;
+		Notice.Key = State->Key; // more lines later: the same toast gets them
+		Notice.Title = FText::FromString(Lines[0]);
+		Lines.RemoveAt(0);
+		Notice.Body = FText::FromString(FString::Join(Lines, TEXT("\n")));
+		Notice.Seconds = 8.f;
+		ReadIcon(Banner, Notice.Icon);
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Game unlock banner (%s): \"%s\" | \"%s\""), Schematic ? *Schematic->GetName() : TEXT("-"),
+			*Notice.Title.ToString(), *Notice.Body.ToString().Replace(TEXT("\n"), TEXT(" / ")));
+		Notices->Push(Notice);
+	}
+	for (auto It = NoticeStingers.CreateIterator(); It; ++It) if (!It->Key.IsValid()) It.RemoveCurrent();
 }
 
 void APTSubsystem::ShowAutosaveCountdown()

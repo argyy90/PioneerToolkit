@@ -132,6 +132,8 @@ struct FPTSettings
 	bool bShowTimeBar = false;
 	/** the game's top-left messages and the autosave countdown as toolkit toasts (PTGameNotices.cpp) */
 	bool bOwnNotices = false;
+	/** top left corner of the toast stack (Slate units); X < 0: default place */
+	FVector2D NoticesPos = FVector2D(-1.0, -1.0);
 	/** values of the time bar: [0] session, [1] in-game, [2] local time; at least one stays on */
 	bool bTimeBarPart[3] = { true, true, true };
 	/** health bars above passive creatures (they never attack) */
