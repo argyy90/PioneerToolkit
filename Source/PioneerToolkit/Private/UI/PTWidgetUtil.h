@@ -79,4 +79,19 @@ namespace PTWidgetUtil
 			for (int32 i = 0; i < Panel->GetChildrenCount(); ++i) CollectUserWidgets(Panel->GetChildAt(i), Out, Depth + 1);
 		}
 	}
+	/** the big window inside an interact widget (first shown user widget with "Window" in its class name), else the widget itself */
+	inline UWidget* FindWindow(UUserWidget* Interact)
+	{
+		TArray<UUserWidget*> All;
+		CollectUserWidgets(Interact, All);
+		for (UUserWidget* Widget : All)
+		{
+			if (!Widget->GetClass()->GetName().Contains(TEXT("Window"))) continue;
+			const TSharedPtr<SWidget> Slate = Widget->GetCachedWidget();
+			if (!Slate.IsValid()) continue;
+			const FVector2D Size = FVector2D(Slate->GetCachedGeometry().GetLocalSize());
+			if (Size.X > 150.f && Size.Y > 150.f && IsShown(Widget)) return Widget;
+		}
+		return Interact;
+	}
 }

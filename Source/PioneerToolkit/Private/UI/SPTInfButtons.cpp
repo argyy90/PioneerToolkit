@@ -151,22 +151,6 @@ namespace
 		}
 		return Best;
 	}
-
-	/** the big window inside an interact widget (first shown user widget with "Window" in its class name) */
-	UWidget* FindWindow(UUserWidget* Interact)
-	{
-		TArray<UUserWidget*> All;
-		PTWidgetUtil::CollectUserWidgets(Interact, All);
-		for (UUserWidget* Widget : All)
-		{
-			if (!Widget->GetClass()->GetName().Contains(TEXT("Window"))) continue;
-			const TSharedPtr<SWidget> Slate = Widget->GetCachedWidget();
-			if (!Slate.IsValid()) continue;
-			const FVector2D Size = FVector2D(Slate->GetCachedGeometry().GetLocalSize());
-			if (Size.X > 150.f && Size.Y > 150.f && PTWidgetUtil::IsShown(Widget)) return Widget;
-		}
-		return Interact;
-	}
 }
 
 void SPTInfButtons::Construct(const FArguments& InArgs)
@@ -482,7 +466,7 @@ void SPTInfButtons::FindTargets()
 				if (Whole)
 				{
 					UWidget* Sort = FindStorageSort(Interact);
-					AddTarget(Whole, -1, Sort ? Sort : FindWindow(Interact), Sort ? EPlace::BesideSort : EPlace::Window, false);
+					AddTarget(Whole, -1, Sort ? Sort : PTWidgetUtil::FindWindow(Interact), Sort ? EPlace::BesideSort : EPlace::Window, false);
 				}
 				continue;
 			}
@@ -534,7 +518,7 @@ void SPTInfButtons::FindTargets()
 				FString Names;
 				UWidget* Tank = FindNamedWidget(Interact, { TEXT("FluidTank") }, Names);
 				UWidget* Water = Tank ? Tank : FindNamedWidget(Interact, { TEXT("Supplement"), TEXT("Water"), TEXT("Fluid"), TEXT("Liquid") }, Names);
-				AddTarget(FuelInventory, WaterSlot, Water ? Water : FindWindow(Interact), Tank ? EPlace::Center : Water ? EPlace::Fluid : EPlace::Window, false);
+				AddTarget(FuelInventory, WaterSlot, Water ? Water : PTWidgetUtil::FindWindow(Interact), Tank ? EPlace::Center : Water ? EPlace::Fluid : EPlace::Window, false);
 			}
 		}
 	}

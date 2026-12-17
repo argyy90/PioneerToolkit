@@ -43,6 +43,7 @@ namespace PTPerf
 	X(EnemyTick,      "Health bars tick",          UI,    true) \
 	X(EnemyPaint,     "Health bars paint",         UI,    true) \
 	X(InfButtons,     "Fill/trash buttons",        UI,    true) \
+	X(StationInfo,    "Station info box",          UI,    true) \
 	X(GameButtons,    "Game window buttons",       UI,    true) \
 	X(Chat,           "Chat window",               UI,    true) \
 	X(MapLayer,       "Map layer paint",           UI,    true) \

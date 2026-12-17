@@ -81,6 +81,7 @@
 #include "UI/SPTNotices.h"
 #include "UI/SPTGameButtons.h"
 #include "UI/SPTInfButtons.h"
+#include "UI/SPTStationInfo.h"
 #include "UI/SPTEnemyHealth.h"
 #include "UI/SPTChat.h"
 #include "UI/SPTFavBar.h"
@@ -745,6 +746,10 @@ void APTSubsystem::CreateHud()
 	InfButtonsContainer = SNew(SWeakWidget).PossiblyNullContent(InfButtons.ToSharedRef());
 	AddOverlay(Viewport, InfButtonsContainer.ToSharedRef(), 951);
 
+	SAssignNew(StationInfo, SPTStationInfo).Subsystem(this);
+	StationInfoContainer = SNew(SWeakWidget).PossiblyNullContent(StationInfo.ToSharedRef());
+	AddOverlay(Viewport, StationInfoContainer.ToSharedRef(), 952);
+
 	PT_CreateChat(this, Viewport, ChatWidget, ChatContainer, ChatInputProcessor);
 
 	SAssignNew(FavBar, SPTFavBar).Subsystem(this);
@@ -792,6 +797,7 @@ void APTSubsystem::RemoveHud()
 		if (HudContainer.IsValid()) Viewport->RemoveViewportWidgetContent(HudContainer.ToSharedRef());
 		if (GameButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(GameButtonsContainer.ToSharedRef());
 		if (InfButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(InfButtonsContainer.ToSharedRef());
+		if (StationInfoContainer.IsValid()) Viewport->RemoveViewportWidgetContent(StationInfoContainer.ToSharedRef());
 		if (EnemyHealthContainer.IsValid()) Viewport->RemoveViewportWidgetContent(EnemyHealthContainer.ToSharedRef());
 		if (ChatContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ChatContainer.ToSharedRef());
 		if (FavBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(FavBarContainer.ToSharedRef());
@@ -827,6 +833,8 @@ void APTSubsystem::RemoveHud()
 	GameButtons.Reset();
 	InfButtonsContainer.Reset();
 	InfButtons.Reset();
+	StationInfoContainer.Reset();
+	StationInfo.Reset();
 	EnemyHealthContainer.Reset();
 	EnemyHealth.Reset();
 	HudContainer.Reset();
