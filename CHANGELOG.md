@@ -17,6 +17,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 - Smoother menu: the page fades and slides in softly when you switch tabs, sidebar icons light up and grow a little when the mouse is over them, and the selected tab blends in (short animations, nothing runs while the menu is still)
 
+**Bug fixes**
+
+- Game speed no longer inflates the playtime the game saves (at 2x, 5 minutes were saved as 10); time played with Game speed before 1.1.6 stays as it was
+
 ## 1.1.5 – live (2026-12-17)
 
 **New features**

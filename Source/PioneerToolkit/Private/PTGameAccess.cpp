@@ -424,6 +424,11 @@ int32 FPTGameAccess::GetPlayDurationWhenLoaded(const AFGGameState* GameState)
 	return GameState ? GameState->mPlayDurationWhenLoaded : 0;
 }
 
+void FPTGameAccess::AddPlayDurationWhenLoaded(AFGGameState* GameState, int32 Seconds)
+{
+	if (GameState) GameState->mPlayDurationWhenLoaded = FMath::Max(0, GameState->mPlayDurationWhenLoaded + Seconds);
+}
+
 float FPTGameAccess::GetSecondsToAutosave(UWorld* World)
 {
 	UFGSaveSession* Session = World ? UFGSaveSession::Get(World) : nullptr;

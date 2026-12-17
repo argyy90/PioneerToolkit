@@ -415,8 +415,8 @@ public:
 		int32 Buildings = 0;  // built buildings, foundations and walls included
 	};
 	/** whole playtime of this save (also earlier sessions) and the part since it was loaded, in real seconds:
-	    the game counts its playtime in game time, which Game speed (time dilation) speeds up; this session is
-	    counted here in real time instead (earlier sessions come from the save as they are) */
+	    the game counts its playtime in game time, which Game speed (time dilation) speeds up; the subsystem takes
+	    that extra time off the game's counter again (Tick), so the saved playtime stays real from 1.1.6 on */
 	int32 GetSavePlaySeconds() const;
 	int32 GetSessionPlaySeconds() const;
 	/** seconds since the game saved last in this session (-1 = not yet), until the next autosave (-1 = off) */
@@ -613,6 +613,8 @@ private:
 	float SmoothedFps = 0.f;
 	/** real seconds played since this save was loaded (not sped up by Game speed, stops while paused) */
 	double RealPlaySinceLoad = 0.0;
+	/** Game speed: game seconds the time dilation added and that are not yet taken off the game's playtime counter */
+	double SpedUpPlaySeconds = 0.0;
 	float FlyReapplyTimer = 0.f;
 	double LastSpacePressTime = 0.0;
 	float LastChatTimestamp = -1.f;

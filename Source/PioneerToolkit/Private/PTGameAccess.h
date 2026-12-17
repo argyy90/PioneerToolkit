@@ -61,6 +61,8 @@ public:
 	static void CheckLongPathHologram(class AFGVehiclePathSegmentHologram* Self);
 	/** playtime popup: seconds of play stored in the save when it was loaded (the rest is this session) */
 	static int32 GetPlayDurationWhenLoaded(const class AFGGameState* GameState);
+	/** Game speed: takes the sped-up extra seconds off the game's playtime counter again (saved with the game) */
+	static void AddPlayDurationWhenLoaded(class AFGGameState* GameState, int32 Seconds);
 	/** playtime popup: seconds until the next autosave, -1 when autosave is off */
 	static float GetSecondsToAutosave(UWorld* World);
 	/** playtime popup: remembers when the game saved last (GPTLastSaveTime, FPlatformTime seconds, 0 = not yet) */

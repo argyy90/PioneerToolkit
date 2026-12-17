@@ -222,7 +222,22 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	PTMassUpgrade::ProcessDeferredChainDestroys(GetWorld());
 	if (bDedicatedServer) return;
 	// playtime popup: real play time of this session (Game speed must not count double); a long loading frame counts 1 s at most
-	if (!GetWorld()->IsPaused()) RealPlaySinceLoad += FMath::Min((double)FApp::GetDeltaTime(), 1.0);
+	if (!GetWorld()->IsPaused())
+	{
+		RealPlaySinceLoad += FMath::Min((double)FApp::GetDeltaTime(), 1.0);
+		// Game speed: the game counts its playtime in game time, sped up by the time dilation. The extra seconds are
+		// taken off its counter again (whole seconds, the rest is kept), so the save shows real playtime.
+		if (bGameSpeedActive && GetWorld()->GetNetMode() != NM_Client) // the host's counter is the saved one
+		{
+			SpedUpPlaySeconds += FMath::Max(0.0, (double)GetWorld()->GetDeltaSeconds() - (double)FApp::GetDeltaTime());
+			if (SpedUpPlaySeconds >= 1.0)
+			{
+				const int32 Whole = FMath::FloorToInt(SpedUpPlaySeconds);
+				SpedUpPlaySeconds -= Whole;
+				FPTGameAccess::AddPlayDurationWhenLoaded(GetWorld()->GetGameState<AFGGameState>(), -Whole);
+			}
+		}
+	}
 	if (!bWorldStarted)
 	{
 		// Loading things right away (icons, classes) while the engine still loads the level in the background is a
@@ -971,7 +986,8 @@ float APTSubsystem::GetTimeOfDayHours() const
 int32 APTSubsystem::GetSavePlaySeconds() const
 {
 	const AFGGameState* GS = GetWorld() ? GetWorld()->GetGameState<AFGGameState>() : nullptr;
-	return (GS ? FMath::Max(0, FPTGameAccess::GetPlayDurationWhenLoaded(GS)) : 0) + GetSessionPlaySeconds();
+	// the game's counter, corrected for Game speed in Tick
+	return GS ? FMath::Max(0, GS->GetTotalPlayDuration()) : 0;
 }
 
 int32 APTSubsystem::GetSessionPlaySeconds() const
