@@ -40,6 +40,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Enter skips ADA's messages again while the toolkit chat is on (before, it opened the toolkit chat instead)
 - Help popups ("i") keep their dark background when the cards are see-through
 
+**Localization**
+
+- All new texts in all 13 menu languages
+
 ## 1.1.5 – live (2026-12-17)
 
 **New features**

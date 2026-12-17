@@ -48,21 +48,27 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 - All nodes pure, impure or normal, **Node Upgrade** (look at a node and press Y: upgrade or downgrade its purity)
 - **Mass upgrade tool**: upgrade (or downgrade) whole belt, pipe and power networks with one click, cost and refund shown first
 - AWESOME Sink takes everything, trash everything
+- Dimensional depot uploads at belt speed, from Mk.1 (60 / min) to Mk.6 (1200 / min)
 
 **Vehicles**
 - Full speed in curves and uphill for self-driving trucks, tractors and explorers, and for trains
 
 **Research**
 - No research time, hard drive time slider, unlock or unresearch milestones and MAM research from a browser
+- Unlock a locked MAM research tree with one button, right in the MAM
 
 **Items**
 - Give any item, favorites bar on screen (sort it by drag & drop in the Favorites panel)
 
 **World & display**
 - Game speed (with key), time of day and pause, forced weather, no fog
+- Creatures: hostility (default, passive, retaliate) and Arachnophobia mode, the game's own options right in the menu
 - Resources and collectibles (slugs, somersloops, mercer spheres, hard drives) on the map, with filters
 - Resource overview per type: nodes in use / all nodes, and mined now / world maximum per minute (filter by resource and purity)
 - Time bar (session, in-game and local time), FPS, stopwatch, performance graph with spike log
+- Playtime popup: click the time bar for the save's playtime (real time, also with Game speed), last save, next autosave, milestones, buildings and your Steam playtime
+- Toolkit notifications: the game's messages, unlock banners and the autosave countdown as movable toasts in the toolkit's look (optional)
+- Screenshots: hide the HUD and the toolkit with one key, open the game's photo mode from the menu; the toolkit's overlays hide by themselves in photo mode
 - Menu colors: six presets plus up to 12 own colors from a color picker
 - On-screen bars: adjustable button width and height; they stay behind the pause menu
 
@@ -70,7 +76,7 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 - Optional own chat window with history, copyable text and commands (`!menu`, `!fly`, `!tp`, `!speed`, `!day`, ...)
 
 **Keys**
-- Menu, Node Upgrade, chat, game speed, stopwatch, heal and fly can be bound
+- Menu, Node Upgrade, chat, game speed, stopwatch, heal, fly and hide HUD can be bound
 
 **Languages**
 - English, Deutsch, Français, Español, Português (Brasil), Русский, Polski, Italiano, Українська, Türkçe, 日本語, 한국어, 简体中文, 繁體中文
