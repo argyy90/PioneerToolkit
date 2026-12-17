@@ -14,13 +14,36 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
+	virtual ~SPTHud() override;
+
+	/** a click at this screen position (from the menu, which lies above the HUD): opens / closes the playtime popup
+	    when it is on the session value of the time bar */
+	bool HandleClickAt(const FVector2D& ScreenPos);
+	/** opens / closes the playtime popup under the time bar */
+	void TogglePlaytime();
 
 private:
 	TSharedRef<SWidget> MakeTimeItem(const FText& Label, TFunction<FText()> Value);
 	/** wraps one value of the time bar (0 session, 1 in-game, 2 local): shown only when turned on */
 	TSharedRef<SWidget> MakeTimePart(int32 Part, TSharedRef<SWidget> Item);
-public:
+	/** the playtime popup (1.1.6): a small toast under the time bar */
+	TSharedRef<SWidget> MakePlaytimeToast();
+	TSharedRef<SWidget> MakeToastRow(const FText& Label, TFunction<FText()> Value);
 
-private:
+	/** fades / slides in and out from FSlateApplication::OnPreTick, registered only while the popup is shown or moving
+	    (nothing runs while it is closed) */
+	void OnSlatePreTick(float DeltaTime);
+	void ApplyToastVisual();
+	void SetPreTick(bool bOn);
+
+	TSharedPtr<SWidget> SessionPart;
+	TSharedPtr<SWidget> Toast;
+	bool bToastOpen = false;
+	float ToastAnim = 0.f;        // 0 = hidden, 1 = fully shown
+	double ToastCloseAt = 0.0;    // FPlatformTime seconds when it closes by itself
+	FDelegateHandle PreTickHandle;
+	/** read once when the popup opens (counting buildings is not for every frame) */
+	FText StatPhase, StatMilestones, StatBuildings, StatDays;
+
 	TWeakObjectPtr<APTSubsystem> Subsystem;
 };

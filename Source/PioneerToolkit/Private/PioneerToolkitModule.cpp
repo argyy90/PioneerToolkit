@@ -23,6 +23,7 @@ public:
 		FPTGameAccess::InstallGameChatHook();
 		FPTGameAccess::InstallLiftHologramMeshHook();
 		FPTGameAccess::InstallLongPathHologramHook();
+		FPTGameAccess::InstallSaveTimeHook();
 	}
 
 	virtual void ShutdownModule() override

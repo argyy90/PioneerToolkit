@@ -671,6 +671,15 @@ FReply SPTMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEve
 {
 	FReply Reply = FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse);
 	CloseInfoPopup(); // a click next to the controls closes the help popup
+	// the time bar lies under the menu: a click on its Session value (outside the window) opens the playtime popup
+	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton
+		&& !(Window.IsValid() && Window->GetPaintSpaceGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition())))
+	{
+		if (APTSubsystem* S = Sub())
+		{
+			if (S->HandleTimeBarClick(MouseEvent.GetScreenSpacePosition())) return Reply;
+		}
+	}
 	// clicks that no control used land here: drag the window if they are on it
 	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && Window.IsValid()
 		&& Window->GetPaintSpaceGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition()))
@@ -4333,7 +4342,7 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 				[this](float V) { if (APTSubsystem* S = Sub()) { S->GetSettings().TimeBarBgOpacity = FMath::RoundToFloat(V) / 100.f; S->SaveSettings(); } },
 				[](float V) { return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(V))); })
 		]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ScreenInfo", "Time bar: session (since the game started), in-game time and the time of your PC, at the top of the screen.\nBackground: how dark the box behind the time bar is (0 % = text only)."))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ScreenInfo", "Time bar: session (since the game started), in-game time and the time of your PC, at the top of the screen.\nBackground: how dark the box behind the time bar is (0 % = text only).\nClick SESSION in the time bar (cursor shown, e.g. while this menu is open) to see the playtime of this save."))]);
 
 	TSharedPtr<SBorder> ResFilterBox, ColFilterBox;
 	TSharedPtr<STextBlock> ResFilterText, ColFilterText;

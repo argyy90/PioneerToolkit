@@ -26,6 +26,11 @@
 #include "FGHealthComponent.h"
 #include "FGPlayerState.h"
 #include "FGTimeSubsystem.h"
+#include "FGSchematicManager.h"
+#include "FGBuildableSubsystem.h"
+#include "FGLightweightBuildableSubsystem.h"
+#include "FGGamePhase.h"
+#include "PTGameAccess.h"
 #include "FGInventoryComponent.h"
 #include "FGSchematic.h"
 #include "FGSchematicManager.h"
@@ -957,6 +962,69 @@ float APTSubsystem::GetTimeOfDayHours() const
 {
 	const AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(GetWorld());
 	return Time ? Time->GetTimeOfDayHours() : 12.f;
+}
+
+// ---------------------------------------------------------------- playtime popup (time bar, click on Session)
+
+int32 APTSubsystem::GetSavePlaySeconds() const
+{
+	const AFGGameState* GS = GetWorld() ? GetWorld()->GetGameState<AFGGameState>() : nullptr;
+	return GS ? FMath::Max(0, GS->GetTotalPlayDuration()) : 0;
+}
+
+int32 APTSubsystem::GetSessionPlaySeconds() const
+{
+	const AFGGameState* GS = GetWorld() ? GetWorld()->GetGameState<AFGGameState>() : nullptr;
+	return GS ? FMath::Max(0, GS->GetTotalPlayDuration() - FPTGameAccess::GetPlayDurationWhenLoaded(GS)) : 0;
+}
+
+float APTSubsystem::GetSecondsSinceSave() const
+{
+	return GPTLastSaveTime > 0.0 ? (float)(FPlatformTime::Seconds() - GPTLastSaveTime) : -1.f;
+}
+
+float APTSubsystem::GetSecondsToAutosave() const
+{
+	return FPTGameAccess::GetSecondsToAutosave(GetWorld());
+}
+
+APTSubsystem::FSaveStats APTSubsystem::GetSaveStats() const
+{
+	FSaveStats Stats;
+	UWorld* World = GetWorld();
+	if (!World) return Stats;
+	if (const AFGGamePhaseManager* Phases = AFGGamePhaseManager::Get(World))
+	{
+		if (const UFGGamePhase* Phase = Phases->GetCurrentGamePhase()) Stats.Phase = Phase->mDisplayName;
+	}
+	if (const AFGSchematicManager* Schematics = AFGSchematicManager::Get(World))
+	{
+		TArray<TSubclassOf<UFGSchematic>> Milestones;
+		Schematics->GetPurchasedSchematicsOfTypes({ ESchematicType::EST_Milestone }, Milestones);
+		Stats.Milestones = Milestones.Num();
+	}
+	if (const AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(World))
+	{
+		Stats.Buildings = Buildables->GetAllBuildablesRef().Num();
+	}
+	// foundations, walls, beams ... are no actors: counted from the lightweight lists (removed ones are left empty there)
+	if (const AFGLightweightBuildableSubsystem* Light = AFGLightweightBuildableSubsystem::Get(World))
+	{
+		for (const auto& Pair : Light->GetAllLightweightBuildableInstances())
+		{
+			for (const FRuntimeBuildableInstanceData& Instance : Pair.Value)
+			{
+				if (Instance.BuiltWithRecipe) ++Stats.Buildings;
+			}
+		}
+	}
+	if (const AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(World)) Stats.Days = Time->GetPassedDays();
+	return Stats;
+}
+
+bool APTSubsystem::HandleTimeBarClick(const FVector2D& ScreenPos)
+{
+	return Hud.IsValid() && Hud->HandleClickAt(ScreenPos);
 }
 
 void APTSubsystem::SetTimeOfDayHours(float Hours)

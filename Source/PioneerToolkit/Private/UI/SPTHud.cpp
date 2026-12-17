@@ -12,6 +12,9 @@
 #include "Rendering/DrawElements.h"
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerController.h"
+#include "Framework/Application/SlateApplication.h"
+#include "InputCoreTypes.h"
+#include "Widgets/Layout/SBox.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -100,10 +103,185 @@ TSharedRef<SWidget> SPTHud::MakeTimePart(int32 Part, TSharedRef<SWidget> Item)
 		];
 }
 
+// ---------------------------------------------------------------- playtime popup (click on Session in the time bar)
+
+namespace
+{
+	constexpr float ToastInTime = 0.22f;
+	constexpr float ToastOutTime = 0.16f;
+	constexpr double ToastShowSeconds = 15.0; // closes by itself after this, like a notification
+	float ToastEaseOut(float T) { T = 1.f - FMath::Clamp(T, 0.f, 1.f); return 1.f - T * T * T; }
+	/** 1:02:03 */
+	FText FormatHms(int32 Seconds)
+	{
+		Seconds = FMath::Max(0, Seconds);
+		return FText::FromString(FString::Printf(TEXT("%d:%02d:%02d"), Seconds / 3600, (Seconds / 60) % 60, Seconds % 60));
+	}
+	/** 4:05 below an hour, else 1:04:05 */
+	FText FormatShort(int32 Seconds)
+	{
+		Seconds = FMath::Max(0, Seconds);
+		return Seconds < 3600 ? FText::FromString(FString::Printf(TEXT("%d:%02d"), Seconds / 60, Seconds % 60)) : FormatHms(Seconds);
+	}
+}
+
+TSharedRef<SWidget> SPTHud::MakeToastRow(const FText& Label, TFunction<FText()> Value)
+{
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 16.f, 0.f)
+		[
+			SNew(STextBlock).Text(Label).Font(PTStyle::Font(9)).ColorAndOpacity(FSlateColor(PTStyle::TextDim))
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SNew(STextBlock).Font(PTStyle::Font(10, true)).ColorAndOpacity(FSlateColor(PTStyle::TextNormal))
+			.Text_Lambda([Value]() { return Value(); })
+		];
+}
+
+TSharedRef<SWidget> SPTHud::MakePlaytimeToast()
+{
+	// texts are only read while the popup is drawn; collapsed = nothing is evaluated
+	return SAssignNew(Toast, SBox)
+		.Visibility(EVisibility::Collapsed)
+		.MinDesiredWidth(250.f)
+		.RenderTransformPivot(FVector2D(0.5f, 0.f))
+		[
+			SNew(SBorder).BorderImage(PTStyle::White()).BorderBackgroundColor(FSlateColor(PTStyle::WindowOutline)).Padding(1.f)
+			[
+				SNew(SBorder).BorderImage(PTStyle::White())
+				.BorderBackgroundColor(FSlateColor(FLinearColor(PTStyle::WindowBg.R, PTStyle::WindowBg.G, PTStyle::WindowBg.B, 0.94f)))
+				.Padding(0.f)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()[PTStyle::MakeTopLine()]
+					+ SVerticalBox::Slot().AutoHeight().Padding(14.f, 8.f, 14.f, 10.f)
+					[
+						SNew(SVerticalBox)
+						+ SVerticalBox::Slot().AutoHeight()
+						[
+							SNew(STextBlock).Text(LOCTEXT("ToastSaveTitle", "PLAYTIME OF THIS SAVE")).Font(PTStyle::Font(9, true))
+							.ColorAndOpacity(FSlateColor(PTStyle::TextDim))
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f, 0.f, 7.f)
+						[
+							SNew(STextBlock).Font(PTStyle::Font(18, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))
+							.Text_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return FormatHms(S ? S->GetSavePlaySeconds() : 0); })
+						]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastSession", "Since loading"), [this]()
+						{
+							const APTSubsystem* S = Subsystem.Get();
+							return FormatHms(S ? S->GetSessionPlaySeconds() : 0);
+						})]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastLastSave", "Last saved"), [this]()
+						{
+							const APTSubsystem* S = Subsystem.Get();
+							const float Ago = S ? S->GetSecondsSinceSave() : -1.f;
+							return Ago < 0.f ? LOCTEXT("ToastNotYet", "not yet this session")
+								: FText::Format(LOCTEXT("ToastAgo", "{0} ago"), FormatShort(FMath::FloorToInt(Ago)));
+						})]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastAutosave", "Next autosave"), [this]()
+						{
+							const APTSubsystem* S = Subsystem.Get();
+							const float Left = S ? S->GetSecondsToAutosave() : -1.f;
+							return Left < 0.f ? LOCTEXT("ToastAutosaveOff", "off")
+								: FText::Format(LOCTEXT("ToastIn", "in {0}"), FormatShort(FMath::CeilToInt(Left)));
+						})]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastDays", "In-game days"), [this]() { return StatDays; })]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastPhase", "Space Elevator phase"), [this]() { return StatPhase; })]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastMilestones", "Milestones unlocked"), [this]() { return StatMilestones; })]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastBuildings", "Buildings"), [this]() { return StatBuildings; })]
+					]
+				]
+			]
+		];
+}
+
+SPTHud::~SPTHud()
+{
+	SetPreTick(false);
+}
+
+void SPTHud::SetPreTick(bool bOn)
+{
+	if (bOn == PreTickHandle.IsValid() || !FSlateApplication::IsInitialized()) return;
+	if (bOn) PreTickHandle = FSlateApplication::Get().OnPreTick().AddSP(this, &SPTHud::OnSlatePreTick);
+	else
+	{
+		FSlateApplication::Get().OnPreTick().Remove(PreTickHandle);
+		PreTickHandle.Reset();
+	}
+}
+
+bool SPTHud::HandleClickAt(const FVector2D& ScreenPos)
+{
+	const APTSubsystem* S = Subsystem.Get();
+	if (!S || !S->GetShowTimeBar() || !S->IsTimeBarPartShown(0) || !SessionPart.IsValid()) return false;
+	// a little larger than the text, easier to hit
+	const FGeometry& G = SessionPart->GetPaintSpaceGeometry();
+	const FVector2D Local = G.AbsoluteToLocal(ScreenPos);
+	const FVector2D Size = G.GetLocalSize();
+	if (Size.X <= 0.f || Local.X < -6.f || Local.Y < -6.f || Local.X > Size.X + 6.f || Local.Y > Size.Y + 6.f) return false;
+	TogglePlaytime();
+	return true;
+}
+
+void SPTHud::TogglePlaytime()
+{
+	bToastOpen = !bToastOpen;
+	if (bToastOpen)
+	{
+		// the values that do not tick: read once now
+		const APTSubsystem* S = Subsystem.Get();
+		const APTSubsystem::FSaveStats Stats = S ? S->GetSaveStats() : APTSubsystem::FSaveStats();
+		StatPhase = Stats.Phase.IsEmpty() ? FText::FromString(TEXT("-")) : Stats.Phase;
+		StatMilestones = FText::AsNumber(Stats.Milestones);
+		StatBuildings = FText::AsNumber(Stats.Buildings);
+		StatDays = FText::AsNumber(Stats.Days);
+		ToastCloseAt = FPlatformTime::Seconds() + ToastShowSeconds;
+		if (ToastAnim <= 0.f) ApplyToastVisual(); // shown at 0 opacity before the first frame moves it
+	}
+	SetPreTick(true);
+}
+
+void SPTHud::OnSlatePreTick(float DeltaTime)
+{
+	DeltaTime = FMath::Min(DeltaTime, 0.05f); // a hitch must not skip the animation
+	if (bToastOpen && FPlatformTime::Seconds() >= ToastCloseAt) bToastOpen = false;
+	const float Target = bToastOpen ? 1.f : 0.f;
+	if (ToastAnim != Target)
+	{
+		ToastAnim = FMath::FInterpConstantTo(ToastAnim, Target, DeltaTime, 1.f / (bToastOpen ? ToastInTime : ToastOutTime));
+		ApplyToastVisual();
+	}
+	else if (!bToastOpen)
+	{
+		SetPreTick(false); // closed and faded out: nothing runs any more
+	}
+	// open and arrived: only the close time above is checked until it goes
+}
+
+void SPTHud::ApplyToastVisual()
+{
+	if (!Toast.IsValid()) return;
+	if (ToastAnim <= 0.f && !bToastOpen)
+	{
+		Toast->SetVisibility(EVisibility::Collapsed);
+		Toast->SetRenderTransform(TOptional<FSlateRenderTransform>());
+		return;
+	}
+	const float T = ToastEaseOut(ToastAnim);
+	Toast->SetVisibility(EVisibility::HitTestInvisible);
+	Toast->SetRenderOpacity(T);
+	// drops 10 px out from under the bar and grows from 96 % to full size
+	Toast->SetRenderTransform(FSlateRenderTransform(FScale2f(0.96f + 0.04f * T), FVector2f(0.f, -10.f * (1.f - T))));
+}
+
 void SPTHud::Construct(const FArguments& InArgs)
 {
 	Subsystem = InArgs._Subsystem;
-	SetVisibility(EVisibility::HitTestInvisible);
+	// only the session value of the time bar takes clicks (playtime popup), everything else lets them through
+	SetVisibility(EVisibility::SelfHitTestInvisible);
 
 	const FLinearColor Green = PTStyle::Hex(51, 255, 51);
 	const FLinearColor Red = PTStyle::Hex(255, 51, 51);
@@ -111,19 +289,23 @@ void SPTHud::Construct(const FArguments& InArgs)
 	ChildSlot
 	[
 		SNew(SOverlay)
-		.Visibility(EVisibility::HitTestInvisible)
+		.Visibility(EVisibility::SelfHitTestInvisible)
 
-		// time bar (top, middle): session, in-game, local
+		// time bar (top, middle): session, in-game, local; the playtime popup opens under it
 		+ SOverlay::Slot()
 		.HAlign(HAlign_Center)
 		.VAlign(VAlign_Top)
 		.Padding(0.f, 6.f, 0.f, 0.f)
 		[
+			SNew(SVerticalBox)
+			.Visibility(EVisibility::SelfHitTestInvisible)
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+			[
 			SNew(SBorder)
 			.Visibility_Lambda([this]()
 			{
 				const APTSubsystem* S = Subsystem.Get();
-				return S && S->GetShowTimeBar() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+				return S && S->GetShowTimeBar() ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed;
 			})
 			.BorderImage(PTStyle::White())
 			.BorderBackgroundColor_Lambda([this]()
@@ -134,12 +316,31 @@ void SPTHud::Construct(const FArguments& InArgs)
 			.Padding(FMargin(12.f, 3.f))
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth()[MakeTimePart(0, MakeTimeItem(LOCTEXT("HudSession", "SESSION"), []()
-				{
-					// since the game was started
-					const int32 Total = FMath::FloorToInt(FPlatformTime::Seconds() - GStartTime);
-					return FText::FromString(FString::Printf(TEXT("%d:%02d:%02d"), Total / 3600, (Total / 60) % 60, Total % 60));
-				}))]
+				.Visibility(EVisibility::SelfHitTestInvisible)
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					// click (cursor shown, e.g. in a game window) opens the playtime popup; with the toolkit menu open the
+					// menu lies above and passes its unused clicks on (HandleClickAt)
+					SAssignNew(SessionPart, SBorder)
+					.BorderImage(PTStyle::White())
+					.BorderBackgroundColor(FSlateColor(FLinearColor::Transparent))
+					.Padding(0.f)
+					.Cursor(EMouseCursor::Hand)
+					.OnMouseButtonDown_Lambda([this](const FGeometry&, const FPointerEvent& E)
+					{
+						if (E.GetEffectingButton() != EKeys::LeftMouseButton) return FReply::Unhandled();
+						TogglePlaytime();
+						return FReply::Handled();
+					})
+					[
+						MakeTimePart(0, MakeTimeItem(LOCTEXT("HudSession", "SESSION"), []()
+						{
+							// since the game was started
+							const int32 Total = FMath::FloorToInt(FPlatformTime::Seconds() - GStartTime);
+							return FText::FromString(FString::Printf(TEXT("%d:%02d:%02d"), Total / 3600, (Total / 60) % 60, Total % 60));
+						}))
+					]
+				]
 				+ SHorizontalBox::Slot().AutoWidth()[MakeTimePart(1, MakeTimeItem(LOCTEXT("HudIngame", "IN-GAME"), [this]()
 				{
 					const APTSubsystem* S = Subsystem.Get();
@@ -151,6 +352,11 @@ void SPTHud::Construct(const FArguments& InArgs)
 					return FText::FromString(FDateTime::Now().ToString(TEXT("%H:%M:%S")));
 				}))]
 			]
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 0.f)
+			[
+				MakePlaytimeToast()
+			]
 		]
 
 		// game speed + fly indicator (left, middle)
@@ -160,6 +366,7 @@ void SPTHud::Construct(const FArguments& InArgs)
 		.Padding(15.f, 0.f, 0.f, 0.f)
 		[
 			SNew(SVerticalBox)
+			.Visibility(EVisibility::HitTestInvisible)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 			[
 				SNew(STextBlock)

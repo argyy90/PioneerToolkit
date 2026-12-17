@@ -34,12 +34,16 @@
 #include "Patching/NativeHookManager.h"
 #include "Equipment/FGJetPack.h"
 #include "FGGameState.h"
+#include "FGSaveSession.h"
+#include "TimerManager.h"
+#include "Engine/GameInstance.h"
 
 bool GPTOneHitKill = false;
 bool GPTNoRadiation = false;
 /** normal maximum length of a vehicle path segment (cm) while long paths are on, 0 = off (set by the subsystem) */
 float GPTLongPathNormalMax = 0.f;
 bool GPTOwnChatActive = false; // set by the subsystem every frame
+double GPTLastSaveTime = 0.0;
 
 void FPTGameAccess::SetFlySpeeds(UFGCharacterMovementComponent* Movement, float SprintSpeed, float VerticalSpeed, float VerticalSprintSpeed)
 {
@@ -410,4 +414,33 @@ void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
 	for (const TSubclassOf<UFGConstructDisqualifier>& D : Keep) Self->AddConstructDisqualifier(D);
 	Self->UpdateHologramVisualState();
 	Self->UpdatePathVisualizationHandle();
+}
+
+// ---------------------------------------------------------------- playtime popup (time bar, click on Session)
+
+int32 FPTGameAccess::GetPlayDurationWhenLoaded(const AFGGameState* GameState)
+{
+	return GameState ? GameState->mPlayDurationWhenLoaded : 0;
+}
+
+float FPTGameAccess::GetSecondsToAutosave(UWorld* World)
+{
+	UFGSaveSession* Session = World ? UFGSaveSession::Get(World) : nullptr;
+	if (!Session || Session->mAutosaveInterval <= 0.f || !Session->mAutosaveHandle.IsValid()) return -1.f;
+	// the timer lives in the world's timer manager; the game instance's one is asked too, to be safe
+	float Left = World->GetTimerManager().GetTimerRemaining(Session->mAutosaveHandle);
+	if (Left < 0.f && World->GetGameInstance()) Left = World->GetGameInstance()->GetTimerManager().GetTimerRemaining(Session->mAutosaveHandle);
+	return Left >= 0.f ? Left : -1.f;
+}
+
+void FPTGameAccess::InstallSaveTimeHook()
+{
+#if !WITH_EDITOR
+	// manual saves and autosaves both start here; only the time is noted (one assignment, nothing else)
+	SUBSCRIBE_METHOD_AFTER(UFGSaveSession::SaveGame, [](UFGSaveSession* Self, const FString& FileName, FOnSaveGameComplete Complete, void* UserData)
+	{
+		GPTLastSaveTime = FPlatformTime::Seconds();
+	});
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Save time hook installed"));
+#endif
 }

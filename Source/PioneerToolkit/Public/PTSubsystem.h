@@ -406,6 +406,25 @@ public:
 	void SetBlueprintTabButton(bool bShow);
 	float GetFps() const { return SmoothedFps; }
 
+	/** Playtime popup under the time bar (click on Session, 1.1.6). Times are read live while it is shown,
+	    the rest (phase, milestones, buildings, days) once when it opens. */
+	struct FSaveStats
+	{
+		FText Phase;          // space elevator phase (empty: unknown)
+		int32 Milestones = 0; // unlocked milestones
+		int32 Buildings = 0;  // built buildings, foundations and walls included
+		int32 Days = 0;       // in-game days passed
+	};
+	/** whole playtime of this save (also earlier sessions) and the part since it was loaded, in seconds */
+	int32 GetSavePlaySeconds() const;
+	int32 GetSessionPlaySeconds() const;
+	/** seconds since the game saved last in this session (-1 = not yet), until the next autosave (-1 = off) */
+	float GetSecondsSinceSave() const;
+	float GetSecondsToAutosave() const;
+	FSaveStats GetSaveStats() const;
+	/** a click the menu did not use (the menu lies above the time bar): true when it opened / closed the popup */
+	bool HandleTimeBarClick(const FVector2D& ScreenPos);
+
 	/** Game windows of one kind (0 = MAM node info, 1 = HUB) currently alive */
 	const TArray<TWeakObjectPtr<class UUserWidget>>& GetGameUIWidgets(bool bHub) const { return GameUIWidgets[bHub ? 1 : 0]; }
 	/** same by number: 0 = MAM node info, 1 = HUB, 2 = build menu, 3 = blueprint page of the build menu */

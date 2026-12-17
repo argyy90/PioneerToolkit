@@ -59,4 +59,13 @@ public:
 	static void InstallLongPathHologramHook();
 	/** the check itself (outside the hook macro: commas in a lambda break the macro) */
 	static void CheckLongPathHologram(class AFGVehiclePathSegmentHologram* Self);
+	/** playtime popup: seconds of play stored in the save when it was loaded (the rest is this session) */
+	static int32 GetPlayDurationWhenLoaded(const class AFGGameState* GameState);
+	/** playtime popup: seconds until the next autosave, -1 when autosave is off */
+	static float GetSecondsToAutosave(UWorld* World);
+	/** playtime popup: remembers when the game saved last (GPTLastSaveTime, FPlatformTime seconds, 0 = not yet) */
+	static void InstallSaveTimeHook();
 };
+
+/** FPlatformTime::Seconds() of the last save started in this game session, 0 = none yet */
+extern double GPTLastSaveTime;
