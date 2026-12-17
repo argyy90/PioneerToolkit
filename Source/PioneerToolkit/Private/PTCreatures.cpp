@@ -7,16 +7,14 @@
 #include "Creature/Enemy/FGCrabHatcher.h"
 #include "Creature/FGCreatureDescriptor.h"
 #include "EngineUtils.h"
-#include "FGGameState.h"
 #include "FGGameUserSettings.h"
-#include "Settings/FGAdvancedGameSettings.h"
 #include "UObject/UObjectIterator.h"
 
 namespace
 {
-	/** ids of the game's own settings (from its setting assets US_CreatureHostilityMode and US_DisableArachnidCreatures) */
+	/** ids of the game's own options (from its setting assets US_CreatureHostilityMode and US_ArachnophobiaMode) */
 	const TCHAR* const CreatureHostilityId = TEXT("FG.PlayerRules.CreatureHostilityMode");
-	const TCHAR* const DisableArachnidsId = TEXT("FG.GameRules.DisableArachnidCreatures");
+	const TCHAR* const ArachnophobiaId = TEXT("FG.ArachnophobiaMode");
 
 	/** "Char_SpaceGiraffe_C" -> "Space Giraffe" when the game has no name for it */
 	FText NameFromClass(const UClass* Class)
@@ -178,29 +176,19 @@ void APTSubsystem::SetCreatureHostility(int32 Mode)
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Creature hostility (game option) set to %d"), Mode);
 }
 
-bool APTSubsystem::IsCreativeModeOn() const
+bool APTSubsystem::GetArachnophobiaMode() const
 {
-	const UWorld* World = GetWorld();
-	const AFGGameState* GameState = World ? World->GetGameState<AFGGameState>() : nullptr;
-	return GameState && GameState->IsCreativeModeEnabled();
+	const UFGGameUserSettings* UserSettings = UFGGameUserSettings::GetFGGameUserSettings();
+	return UserSettings && UserSettings->GetBoolOptionValue(ArachnophobiaId);
 }
 
-bool APTSubsystem::GetArachnidsDisabled() const
+void APTSubsystem::SetArachnophobiaMode(bool bOn)
 {
-	const UWorld* World = GetWorld();
-	const UFGAdvancedGameSettings* Ags = World ? World->GetSubsystem<UFGAdvancedGameSettings>() : nullptr;
-	return Ags && Ags->GetBoolOptionValue(DisableArachnidsId);
-}
-
-void APTSubsystem::SetArachnidsDisabled(bool bDisabled)
-{
-	// a Creative Mode setting: only when the save has Creative Mode on (turning that on is the player's choice in the
-	// game's own menu, it is one way and turns achievements off), and only the host
-	if (!CanChangeArachnids()) return;
-	UWorld* World = GetWorld();
-	UFGAdvancedGameSettings* Ags = World ? World->GetSubsystem<UFGAdvancedGameSettings>() : nullptr;
-	if (!Ags || Ags->GetBoolOptionValue(DisableArachnidsId) == bDisabled) return;
-	Ags->SetBoolOptionValue(DisableArachnidsId, bDisabled);
-	Ags->ApplyChanges();
-	UE_LOG(LogPioneerToolkit, Display, TEXT("Arachnid creatures (Creative Mode setting): %s"), bDisabled ? TEXT("off") : TEXT("on"));
+	UFGGameUserSettings* UserSettings = UFGGameUserSettings::GetFGGameUserSettings();
+	if (!UserSettings || UserSettings->GetBoolOptionValue(ArachnophobiaId) == bOn) return;
+	// like the options menu: set, apply (stingers switch right away), save the game's settings
+	UserSettings->SetBoolOptionValue(ArachnophobiaId, bOn);
+	UserSettings->ApplyChanges();
+	UserSettings->SaveSettings();
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Arachnophobia mode (game option): %s"), bOn ? TEXT("on") : TEXT("off"));
 }

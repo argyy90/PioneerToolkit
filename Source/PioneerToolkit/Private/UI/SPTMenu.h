@@ -323,6 +323,8 @@ private:
 	FText BlueprintStatus;
 	/** "Sorting from another world": the worlds with remembered categories, filled when the list opens */
 	TArray<TSharedPtr<FPTSavedSorting>> SortingOptions;
+	/** creature hostility dropdown (World page): 0 default, 1 passive, 2 retaliate */
+	TArray<TSharedPtr<int32>> HostilityOptions;
 	TSharedPtr<FPTSavedSorting> SortingChoice;
 	TSharedPtr<SComboBox<TSharedPtr<FPTSavedSorting>>> SortingCombo;
 	void RefreshSortingOptions();

@@ -270,13 +270,9 @@ public:
 	 *  Hostility: the option "Creature Hostility" (Options > Gameplay, per player): 0 default, 1 passive, 2 retaliate. */
 	int32 GetCreatureHostility() const;
 	void SetCreatureHostility(int32 Mode);
-	/** "Arachnid Creatures" of the game's Creative Mode settings (whole session): true = no arachnids spawn */
-	bool GetArachnidsDisabled() const;
-	void SetArachnidsDisabled(bool bDisabled);
-	/** Creative Mode (advanced game settings) is on in this save; the game only lets its settings change then */
-	bool IsCreativeModeOn() const;
-	/** arachnids can be switched here: host / single player and Creative Mode on */
-	bool CanChangeArachnids() const { return !IsJoinedClient() && IsCreativeModeOn(); }
+	/** the game option "Arachnophobia Mode" (Options > Gameplay, per player): stingers shown as cats */
+	bool GetArachnophobiaMode() const;
+	void SetArachnophobiaMode(bool bOn);
 
 	// Photo mode and screenshots (PTPhotoMode.cpp): in the game's photo mode, and while the game hides its HUD,
 	// the toolkit's widgets on screen are hidden too

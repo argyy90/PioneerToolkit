@@ -140,72 +140,71 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("WeatherInfo", "Weather: kept until you pick Game default.\nChange: fades in within a few seconds."))]);
 
 	// creatures: the game's own settings, read from the game each time (the game's menus and this one show the same)
-	struct FHostility { FText Label; FText Tip; int32 Mode; };
-	const FHostility Hostility[] = {
-		{ LOCTEXT("HostDefault", "Default"), LOCTEXT("TipHostDefault", "Creatures behave as normal"), 0 },
-		{ LOCTEXT("HostPassive", "Passive"), LOCTEXT("TipHostPassive", "Creatures ignore you"), 1 },
-		{ LOCTEXT("HostRetaliate", "Retaliate"), LOCTEXT("TipHostRetaliate", "Creatures only fight back when you attack them"), 2 } };
-	TSharedRef<SHorizontalBox> HostilityRow = SNew(SHorizontalBox);
-	for (const FHostility& H : Hostility)
+	HostilityOptions.Reset();
+	for (int32 Mode = 0; Mode < 3; ++Mode) HostilityOptions.Add(MakeShared<int32>(Mode));
+	auto HostilityLabel = [](int32 Mode)
 	{
-		const int32 Mode = H.Mode;
-		TSharedPtr<SBorder> HostBox;
-		TSharedPtr<STextBlock> HostText;
-		HostilityRow->AddSlot().FillWidth(1.f).Padding(2.f, 0.f)
+		switch (Mode)
+		{
+		case 1: return LOCTEXT("HostPassive", "Passive");
+		case 2: return LOCTEXT("HostRetaliate", "Retaliate");
+		default: return LOCTEXT("HostDefault", "Default");
+		}
+	};
+	auto HostilityTip = [](int32 Mode)
+	{
+		switch (Mode)
+		{
+		case 1: return LOCTEXT("TipHostPassive", "Creatures ignore you");
+		case 2: return LOCTEXT("TipHostRetaliate", "Creatures only fight back when you attack them");
+		default: return LOCTEXT("TipHostDefault", "Creatures behave as normal");
+		}
+	};
+
+	TSharedRef<SWidget> HostilityRow =
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(21.f, 0.f, 8.f, 0.f)
 		[
-			SNew(SBox).HeightOverride(28.f)
+			FitText(SNew(STextBlock).Text(LOCTEXT("CreatureHostility", "Creature hostility")).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)), HAlign_Left)
+		]
+		+ SHorizontalBox::Slot().AutoWidth()
+		[
+			SNew(SBox).WidthOverride(150.f).HeightOverride(30.f)
 			[
-				SAssignNew(HostBox, SBorder)
-				.BorderImage(White())
-				.Padding(1.f)
+				SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
 				[
-					SNew(SButton)
+					SNew(SComboBox<TSharedPtr<int32>>)
+					.OptionsSource(&HostilityOptions)
 					.ButtonStyle(&DarkButton())
-					.HAlign(HAlign_Center)
-					.VAlign(VAlign_Center)
-					.ContentPadding(FMargin(4.f, 0.f))
-					.ToolTipText(H.Tip)
-					.OnClicked_Lambda([this, Mode]()
+					.ContentPadding(FMargin(8.f, 0.f))
+					.ToolTipText(LOCTEXT("TipCreatureHostility", "The game's option Creature Hostility (Options > Gameplay)"))
+					.OnGenerateWidget_Lambda([HostilityLabel, HostilityTip](TSharedPtr<int32> Option) -> TSharedRef<SWidget>
 					{
-						if (APTSubsystem* S = Sub()) S->SetCreatureHostility(Mode);
-						RefreshStateVisuals();
-						return FReply::Handled();
+						const int32 Mode = Option.IsValid() ? *Option : 0;
+						return SNew(SBox).Padding(FMargin(6.f, 3.f)).ToolTipText(HostilityTip(Mode))
+						[
+							SNew(STextBlock).Text(HostilityLabel(Mode)).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+						];
+					})
+					.OnSelectionChanged_Lambda([this](TSharedPtr<int32> Option, ESelectInfo::Type Info)
+					{
+						if (Info == ESelectInfo::Direct || !Option.IsValid()) return;
+						if (APTSubsystem* S = Sub()) S->SetCreatureHostility(*Option);
 					})
 					[
-						FitText(SAssignNew(HostText, STextBlock).Text(H.Label).Font(Font(FontSize::Body, true)))
+						// the value the game has right now (also when changed in the game's own options)
+						TrackAccent(SNew(STextBlock).Font(Font(FontSize::Body, true))
+						.Text_Lambda([this, HostilityLabel]() { const APTSubsystem* S = Sub(); return HostilityLabel(S ? S->GetCreatureHostility() : 0); }))
 					]
 				]
 			]
 		];
-		AddAccentOnOff(HostBox, HostText, [this, Mode]() { const APTSubsystem* S = Sub(); return S && S->GetCreatureHostility() == Mode; });
-	}
 
 	TSharedRef<SWidget> Creatures = MakeGroup(LOCTEXT("GrpCreatures", "Creatures"),
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 4.f)
-		[
-			SNew(STextBlock).Text(LOCTEXT("CreatureHostility", "Creature hostility")).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(15.f, 0.f, 0.f, Spacing::Block)[HostilityRow]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			SNew(SBox)
-			.IsEnabled_Lambda([this]() { const APTSubsystem* S = Sub(); return S && S->CanChangeArachnids(); })
-			[
-				MakeToggle(LOCTEXT("NoArachnids", "No arachnids (spiders)"), PT_SUB_CALL(S->GetArachnidsDisabled(), false), PT_SUB_SET(SetArachnidsDisabled), LOCTEXT("TipNoArachnids", "Arachnid creatures no longer spawn"))
-			]
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 2.f)
-		[
-			SNew(STextBlock).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(TextMuted)).AutoWrapText(true)
-			.Visibility_Lambda([this]() { const APTSubsystem* S = Sub(); return S && !S->CanChangeArachnids() ? EVisibility::Visible : EVisibility::Collapsed; })
-			.Text_Lambda([this]()
-			{
-				const APTSubsystem* S = Sub();
-				return S && S->IsJoinedClient() ? APTSubsystem::HostOnlyText() : LOCTEXT("NoArachnidsLocked", "Needs Creative Mode in this save (game menu)");
-			})
-		]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("CreaturesInfo", "These are the game's own settings: this menu changes them in the game, and changes made in the game show here.\nHostility: Options > Gameplay > Creature Hostility. Passive: creatures ignore you. Retaliate: they only fight back.\nNo arachnids: the Creative Mode setting \"Arachnid Creatures\". It can only be changed once Creative Mode is on in this save (turned on in the game's menu, achievements are then off)."))]);
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)[HostilityRow]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("Arachnophobia", "Arachnophobia mode"), PT_SUB_CALL(S->GetArachnophobiaMode(), false), PT_SUB_SET(SetArachnophobiaMode), LOCTEXT("TipArachnophobia", "Stingers become cats, also their sounds"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("CreaturesInfo2", "These are the game's own options (Options > Gameplay): this menu changes them in the game, and changes made there show here.\nHostility: Default, creatures behave as normal. Passive: creatures ignore you. Retaliate: they only fight back.\nArachnophobia mode: Stingers are shown as cats and meow."))]);
 
 	return MakeTwoColumns(
 		SNew(SVerticalBox)
