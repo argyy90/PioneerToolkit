@@ -221,6 +221,8 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	PTMassUpgrade::ProcessDeferredChainDestroys(GetWorld());
 	if (bDedicatedServer) return;
+	// playtime popup: real play time of this session (Game speed must not count double); a long loading frame counts 1 s at most
+	if (!GetWorld()->IsPaused()) RealPlaySinceLoad += FMath::Min((double)FApp::GetDeltaTime(), 1.0);
 	if (!bWorldStarted)
 	{
 		// Loading things right away (icons, classes) while the engine still loads the level in the background is a
@@ -969,13 +971,12 @@ float APTSubsystem::GetTimeOfDayHours() const
 int32 APTSubsystem::GetSavePlaySeconds() const
 {
 	const AFGGameState* GS = GetWorld() ? GetWorld()->GetGameState<AFGGameState>() : nullptr;
-	return GS ? FMath::Max(0, GS->GetTotalPlayDuration()) : 0;
+	return (GS ? FMath::Max(0, FPTGameAccess::GetPlayDurationWhenLoaded(GS)) : 0) + GetSessionPlaySeconds();
 }
 
 int32 APTSubsystem::GetSessionPlaySeconds() const
 {
-	const AFGGameState* GS = GetWorld() ? GetWorld()->GetGameState<AFGGameState>() : nullptr;
-	return GS ? FMath::Max(0, GS->GetTotalPlayDuration() - FPTGameAccess::GetPlayDurationWhenLoaded(GS)) : 0;
+	return FMath::FloorToInt(RealPlaySinceLoad);
 }
 
 float APTSubsystem::GetSecondsSinceSave() const
@@ -1018,7 +1019,6 @@ APTSubsystem::FSaveStats APTSubsystem::GetSaveStats() const
 			}
 		}
 	}
-	if (const AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(World)) Stats.Days = Time->GetPassedDays();
 	return Stats;
 }
 

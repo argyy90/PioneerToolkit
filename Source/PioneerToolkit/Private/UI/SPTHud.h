@@ -43,7 +43,7 @@ private:
 	double ToastCloseAt = 0.0;    // FPlatformTime seconds when it closes by itself
 	FDelegateHandle PreTickHandle;
 	/** read once when the popup opens (counting buildings is not for every frame) */
-	FText StatPhase, StatMilestones, StatBuildings, StatDays;
+	FText StatPhase, StatMilestones, StatBuildings;
 
 	TWeakObjectPtr<APTSubsystem> Subsystem;
 };

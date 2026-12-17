@@ -413,9 +413,10 @@ public:
 		FText Phase;          // space elevator phase (empty: unknown)
 		int32 Milestones = 0; // unlocked milestones
 		int32 Buildings = 0;  // built buildings, foundations and walls included
-		int32 Days = 0;       // in-game days passed
 	};
-	/** whole playtime of this save (also earlier sessions) and the part since it was loaded, in seconds */
+	/** whole playtime of this save (also earlier sessions) and the part since it was loaded, in real seconds:
+	    the game counts its playtime in game time, which Game speed (time dilation) speeds up; this session is
+	    counted here in real time instead (earlier sessions come from the save as they are) */
 	int32 GetSavePlaySeconds() const;
 	int32 GetSessionPlaySeconds() const;
 	/** seconds since the game saved last in this session (-1 = not yet), until the next autosave (-1 = off) */
@@ -610,6 +611,8 @@ private:
 	int32 PendingOpenFrames = 0;
 	bool bCursorWasVisible = false;
 	float SmoothedFps = 0.f;
+	/** real seconds played since this save was loaded (not sped up by Game speed, stops while paused) */
+	double RealPlaySinceLoad = 0.0;
 	float FlyReapplyTimer = 0.f;
 	double LastSpacePressTime = 0.0;
 	float LastChatTimestamp = -1.f;

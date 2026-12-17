@@ -11,7 +11,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Playtime popup: click SESSION in the time bar (with the cursor shown, e.g. while the toolkit menu is open) and a small window slides in under the bar with the total playtime of this save, time since loading, last save and next autosave, in-game days, Space Elevator phase, unlocked milestones and number of buildings; click again to close, it also closes by itself after 15 seconds
+- Playtime popup: click SESSION in the time bar (with the cursor shown, e.g. while the toolkit menu is open) and a small window slides in under the bar with the total playtime of this save, time since loading, last save and next autosave, Space Elevator phase, unlocked milestones and number of buildings; times are real time (Game speed does not make them run faster); click again to close, it also closes by itself after 15 seconds
 
 **Improvements**
 

@@ -187,7 +187,6 @@ TSharedRef<SWidget> SPTHud::MakePlaytimeToast()
 							return Left < 0.f ? LOCTEXT("ToastAutosaveOff", "off")
 								: FText::Format(LOCTEXT("ToastIn", "in {0}"), FormatShort(FMath::CeilToInt(Left)));
 						})]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastDays", "In-game days"), [this]() { return StatDays; })]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastPhase", "Space Elevator phase"), [this]() { return StatPhase; })]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastMilestones", "Milestones unlocked"), [this]() { return StatMilestones; })]
 						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 1.f)[MakeToastRow(LOCTEXT("ToastBuildings", "Buildings"), [this]() { return StatBuildings; })]
@@ -237,7 +236,6 @@ void SPTHud::TogglePlaytime()
 		StatPhase = Stats.Phase.IsEmpty() ? FText::FromString(TEXT("-")) : Stats.Phase;
 		StatMilestones = FText::AsNumber(Stats.Milestones);
 		StatBuildings = FText::AsNumber(Stats.Buildings);
-		StatDays = FText::AsNumber(Stats.Days);
 		ToastCloseAt = FPlatformTime::Seconds() + ToastShowSeconds;
 		if (ToastAnim <= 0.f) ApplyToastVisual(); // shown at 0 opacity before the first frame moves it
 	}

@@ -37,6 +37,7 @@
 #include "FGSaveSession.h"
 #include "TimerManager.h"
 #include "Engine/GameInstance.h"
+#include "GameFramework/WorldSettings.h"
 
 bool GPTOneHitKill = false;
 bool GPTNoRadiation = false;
@@ -430,7 +431,10 @@ float FPTGameAccess::GetSecondsToAutosave(UWorld* World)
 	// the timer lives in the world's timer manager; the game instance's one is asked too, to be safe
 	float Left = World->GetTimerManager().GetTimerRemaining(Session->mAutosaveHandle);
 	if (Left < 0.f && World->GetGameInstance()) Left = World->GetGameInstance()->GetTimerManager().GetTimerRemaining(Session->mAutosaveHandle);
-	return Left >= 0.f ? Left : -1.f;
+	if (Left < 0.f) return -1.f;
+	// the timer runs in game time: with Game speed (time dilation) it runs faster, shown in real seconds
+	const float Dilation = World->GetWorldSettings() ? World->GetWorldSettings()->GetEffectiveTimeDilation() : 1.f;
+	return Dilation > KINDA_SMALL_NUMBER ? Left / Dilation : Left;
 }
 
 void FPTGameAccess::InstallSaveTimeHook()
