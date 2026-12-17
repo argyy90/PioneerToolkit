@@ -266,7 +266,7 @@ TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
 				[this](float V) { if (APTSubsystem* S = Sub()) { S->GetSettings().TimeBarBgOpacity = FMath::RoundToFloat(V) / 100.f; S->SaveSettings(); } },
 				[](float V) { return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(V))); })
 		]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ScreenInfo", "Time bar: session (since the game started), in-game time and the time of your PC, at the top of the screen.\nBackground: how dark the box behind the time bar is (0 % = text only).\nClick the time bar (cursor shown, e.g. while this menu is open) to see the playtime of this save."))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ScreenInfo2", "Toolkit notifications: the game's messages at the top left (power out, unlocks with what they unlock, autosave countdown, ...) show up as toasts in the toolkit's look, with the game's icon. Off by default, only changes your own screen.\nNotification position: Move shows a sample, drag it anywhere on screen. Right click puts it back to the default place, Move again finishes.\nTime bar: session (since the game started), in-game time and the time of your PC, at the top of the screen.\nValues: choose which of these times the bar shows.\nBackground: how dark the box behind the time bar is (0 % = text only).\nClick the time bar (cursor shown, e.g. while this menu is open) to see the playtime of this save."))]);
 
 	TSharedPtr<SBorder> ResFilterBox, ColFilterBox;
 	TSharedPtr<STextBlock> ResFilterText, ColFilterText;

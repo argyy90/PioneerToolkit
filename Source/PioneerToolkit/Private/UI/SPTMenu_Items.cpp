@@ -177,7 +177,8 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 		[
 			TrackAccent(SNew(STextBlock).Font(Font(FontSize::Body, true))
 			.Text_Lambda([this]() { return ItemStatus.IsEmpty() ? LOCTEXT("ClickItem", "Click an item to get the selected amount.") : ItemStatus; }))
-		], FavoritesButton);
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ItemsInfo", "Click: gives you the amount chosen under Give me.\nStar: shown when the mouse is over an item, puts it on the favorites bar (favorites stay at the top of the list).\nFavorites: list of the favorites, sort the favorites bar by drag & drop.\nSearch: type to filter the list, the X on the left clears it."))], FavoritesButton);
 
 	TSharedRef<SWidget> Slots = MakeGroup(LOCTEXT("GrpSlots", "Inventory"),
 		SNew(SVerticalBox)

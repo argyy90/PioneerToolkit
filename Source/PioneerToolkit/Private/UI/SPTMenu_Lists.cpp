@@ -594,7 +594,8 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 		[
 			TrackAccent(SNew(STextBlock).Font(Font(FontSize::Body, true))
 			.Text_Lambda([this]() { return TeleportStatus.IsEmpty() ? LOCTEXT("TpHelpDrag", "Star = show on the teleport bar. Click a name to rename it. Drag the dots to change the order.") : TeleportStatus; }))
-		]);
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("TeleportsInfo", "Save: stores where you stand, with an optional name (Enter works too).\nStar: shows the location on the teleport bar. Starred ones stay at the top, in bar order.\nName: click it to rename.\nDots: drag them to change the order.\nGo: teleports you there."))]);
 
 	TSharedRef<SWidget> Position = MakeGroup(LOCTEXT("GrpPosition", "Position"),
 		SNew(SVerticalBox)

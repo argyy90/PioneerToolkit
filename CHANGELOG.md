@@ -31,6 +31,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - MAM: a locked research tree shows an "Unlock research tree" button in the top left corner; it unlocks the tree as if you had found its item, after that the usual "Unlock research" buttons work there
 - Search fields (items, research) have a small X on the left that clears the search with one click
 - Settings: the Info box is gone (the version is shown at the top left of the menu, fly speeds are edited in the game)
+- Help popups ("i") explain the new features too: toolkit notifications and their position, time bar values, the fill / trash list, search fields, the MAM unlock button; Items, Saved locations and the Menu card got their own help
 
 **Bug fixes**
 

@@ -437,7 +437,8 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
 		[
 			SavedRow
-		]);
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("MenuInfo", "Menu color: click a color, the whole menu follows right away.\n+: opens the color picker (hue, saturation, brightness, color code). Saved own colors (up to 12) show up here too."))]);
 
 	TSharedRef<SWidget> Keys = MakeGroup(LOCTEXT("GrpKeys", "Key bindings"),
 		SNew(SVerticalBox)
