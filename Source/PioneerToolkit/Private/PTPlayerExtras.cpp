@@ -4,6 +4,7 @@
 #include "PTPerf.h"
 #include "PTGameAccess.h"
 #include "PTLog.h"
+#include "PTRemoteCallObject.h"
 
 #include "Curves/CurveFloat.h"
 #include "Equipment/FGAmmoType.h"
@@ -71,6 +72,19 @@ void APTSubsystem::TickPlayerExtras()
 	GPTNoAmmo = Settings.bNoAmmo;
 	GPTNoRadiation = Settings.bNoRadiation;
 	GPTOneHitKill = Settings.bOneHitKill;
+	// multiplayer: the hooks check each player's own toggles; a joined client tells the server about ours
+	const uint8 Flags = (uint8)((Settings.bNoFallDamage ? EPTPlayerFlag::NoFallDamage : 0) | (Settings.bNoRadiation ? EPTPlayerFlag::NoRadiation : 0)
+		| (Settings.bOneHitKill ? EPTPlayerFlag::OneHitKill : 0) | (Settings.bNoAmmo ? EPTPlayerFlag::NoAmmo : 0)
+		| (Settings.bHoverpackRange ? EPTPlayerFlag::HoverpackRange : 0));
+	UPTRemoteCallObject::LocalPlayerFlags = Flags;
+	if (IsJoinedClient() && SentPlayerFlags != (int32)Flags)
+	{
+		if (UPTRemoteCallObject* Rco = GetServerRco())
+		{
+			Rco->Server_SetPlayerFlags(Flags);
+			SentPlayerFlags = Flags;
+		}
+	}
 	if (Settings.bNoAmmo && Player->HasAuthority())
 	{
 		static TMap<TWeakObjectPtr<AFGWeapon>, bool> WasReloading;
@@ -91,6 +105,7 @@ void APTSubsystem::SetHoverpackRange(bool bEnable)
 {
 	Settings.bHoverpackRange = bEnable;
 	Settings.Save();
+	UPTRemoteCallObject::LocalPlayerFlags = (uint8)(bEnable ? (UPTRemoteCallObject::LocalPlayerFlags | EPTPlayerFlag::HoverpackRange) : (UPTRemoteCallObject::LocalPlayerFlags & ~EPTPlayerFlag::HoverpackRange));
 	ApplyHoverpackRange();
 }
 
@@ -105,7 +120,9 @@ void APTSubsystem::ApplyHoverpackRange()
 		AFGHoverPack* Pack = *It;
 		if (!IsValid(Pack)) continue;
 		const float Default = RadiusProp->GetPropertyValue_InContainer(Pack->GetClass()->GetDefaultObject());
-		const float Wanted = Settings.bHoverpackRange ? FMath::Max(Default, PTHoverpackRange) : Default;
+		// each hoverpack by its own player's toggle (multiplayer host: the clients' toggles too)
+		const bool bOn = UPTRemoteCallObject::HasPlayerFlag(Pack, EPTPlayerFlag::HoverpackRange);
+		const float Wanted = bOn ? FMath::Max(Default, PTHoverpackRange) : Default;
 		const float Current = RadiusProp->GetPropertyValue_InContainer(Pack);
 		if (FMath::IsNearlyEqual(Current, Wanted)) continue;
 		RadiusProp->SetPropertyValue_InContainer(Pack, Wanted);

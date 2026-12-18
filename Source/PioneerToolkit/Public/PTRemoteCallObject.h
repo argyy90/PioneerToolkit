@@ -19,6 +19,19 @@ enum class EPTGlobal : uint8
 	HardDriveTime = 9,
 };
 
+/** Per-player cheats (bits), the server checks them for each player */
+namespace EPTPlayerFlag
+{
+	enum : uint8
+	{
+		NoFallDamage = 1 << 0,
+		NoRadiation = 1 << 1,
+		OneHitKill = 1 << 2,
+		NoAmmo = 1 << 3,
+		HoverpackRange = 1 << 4,
+	};
+}
+
 /** One-off actions a client asks the server for (sent as a number, kept stable) */
 enum class EPTAction : uint8
 {
@@ -67,6 +80,18 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_Action(uint8 Action, UClass* Class, int32 Amount);
 
+	/** The owning player's per-player cheats (EPTPlayerFlag bits); sent when they change and after joining. */
+	UFUNCTION(Server, Reliable)
+	void Server_SetPlayerFlags(uint8 Flags);
+
+	/**
+	 * Does this player (or a weapon / inventory / equipment of a player) have the cheat on?
+	 * The player of this machine: our own toggles (LocalPlayerFlags). A joined client's player on the server: what it sent.
+	 */
+	static bool HasPlayerFlag(const AActor* Actor, uint8 Flag);
+	/** Our own toggles, set by APTSubsystem every frame */
+	static uint8 LocalPlayerFlags;
+
 	/** Invincible for the owning player. */
 	UFUNCTION(Server, Reliable)
 	void Server_SetGod(bool bGod);
@@ -92,6 +117,7 @@ private:
 	void StartKeepTimer();
 	void StopKeepTimer();
 
+	uint8 PlayerFlags = 0;
 	bool bWantFly = false;
 	bool bWantNoCollision = false;
 	float WantSpeed = 0.f;

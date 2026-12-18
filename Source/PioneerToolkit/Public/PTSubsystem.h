@@ -178,6 +178,8 @@ public:
 	static FText NoServerModText();
 	/** Host: a joined client changed a world-wide setting (through UPTRemoteCallObject) */
 	void SetGlobalFromClient(EPTGlobal Key, float Value);
+	/** Hoverpack range on every hoverpack, each by its player's toggle */
+	void ApplyHoverpackRange();
 	/** Host: a joined client asked for a one-off action (unlocks, items); done as if that player clicked it here */
 	FText DoActionForClient(EPTAction Action, UClass* Class, int32 Amount, AFGCharacterPlayer* Player);
 	/** Player is currently in the air in fly mode */
@@ -811,6 +813,7 @@ private:
 	float GetRawHardDriveTime() const;
 	void ApplyWeatherChange(int32 OldIndex);
 	int32 SeenServerRevision = -1;
+	int32 SentPlayerFlags = -1;
 	int32 SeenServerWeather = 0;
 	mutable TWeakObjectPtr<class APTServerState> CachedServerState;
 	// joined client: what the server was last told (sent again only when it changes)
@@ -960,7 +963,6 @@ private:
 	void RebuildMenuNow();
 	FDelegateHandle CultureChangedHandle;
 	/** sets the power search radius of every hoverpack (500 m on, the class default off) */
-	void ApplyHoverpackRange();
 	TMap<FString, FPTCreatureType> CreatureTypes;
 	/** creature class name -> name / icon from the game's creature descriptors */
 	TMap<FString, TPair<FText, class UTexture2D*>> CreatureDescriptorInfo;

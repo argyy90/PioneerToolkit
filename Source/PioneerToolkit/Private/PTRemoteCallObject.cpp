@@ -23,6 +23,40 @@ void UPTRemoteCallObject::BeginDestroy()
 	Super::BeginDestroy();
 }
 
+uint8 UPTRemoteCallObject::LocalPlayerFlags = 0;
+
+bool UPTRemoteCallObject::HasPlayerFlag(const AActor* Actor, uint8 Flag)
+{
+	// find the player: the actor itself, its instigator (weapons, equipment) or its owner (inventories)
+	const APawn* Pawn = Cast<APawn>(Actor);
+	for (int32 i = 0; !Pawn && Actor && i < 4; ++i)
+	{
+		Pawn = Actor->GetInstigator();
+		Actor = Actor->GetOwner();
+		if (!Pawn) Pawn = Cast<APawn>(Actor);
+	}
+	const AController* Controller = Pawn ? Pawn->GetController() : nullptr;
+	if (!Controller) return false;
+	if (Controller->IsLocalController()) return (LocalPlayerFlags & Flag) != 0;
+	AFGPlayerController* PC = Cast<AFGPlayerController>(const_cast<AController*>(Controller));
+	const UPTRemoteCallObject* Rco = PC ? PC->GetRemoteCallObjectOfClass<UPTRemoteCallObject>() : nullptr;
+	return Rco && (Rco->PlayerFlags & Flag) != 0;
+}
+
+void UPTRemoteCallObject::Server_SetPlayerFlags_Implementation(uint8 Flags)
+{
+	if (!CanUse()) return;
+	const uint8 Changed = PlayerFlags ^ Flags;
+	PlayerFlags = Flags;
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s player cheats 0x%02x"), *GetNameSafe(GetOwnerPlayerCharacter()), Flags);
+	if (Changed & EPTPlayerFlag::HoverpackRange)
+	{
+		UWorld* World = GetWorld();
+		USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
+		if (APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr) Host->ApplyHoverpackRange();
+	}
+}
+
 bool UPTRemoteCallObject::CanUse() const
 {
 	return true; // installed on the server = everyone may use it

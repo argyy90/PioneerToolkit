@@ -2,6 +2,7 @@
 #include "PTPerf.h"
 #include "PTLog.h"
 #include "PTSubsystem.h"
+#include "PTRemoteCallObject.h"
 #include "DamageTypes/FGDamageType.h"
 #include "FGPlayerController.h"
 
@@ -165,12 +166,27 @@ void FPTGameAccess::InstallOneHitKillHook()
 	SUBSCRIBE_METHOD(UFGHealthComponent::AdjustDamage, [](auto& Scope, UFGHealthComponent* Self, AActor* DamagedActor, float DamageAmount, const UDamageType* DamageType, AController* InstigatedBy, AActor* DamageCauser)
 	{
 		PTPerf::FScope PerfScope(PTPerf::HookDamage);
-		// no radiation: radiation damage to the player is dropped
-		if (GPTNoRadiation && DamageAmount > 0.f && DamageType && DamagedActor && DamagedActor->IsA<AFGCharacterPlayer>()
-			&& DamageType->GetClass()->GetName().Contains(TEXT("Radiation")))
+		// no radiation: radiation damage to the player is dropped (each player by their own toggle)
+		if (DamageAmount > 0.f && DamageType && DamagedActor && DamagedActor->IsA<AFGCharacterPlayer>()
+			&& DamageType->GetClass()->GetName().Contains(TEXT("Radiation"))
+			&& UPTRemoteCallObject::HasPlayerFlag(DamagedActor, EPTPlayerFlag::NoRadiation))
 		{
 			Scope.Override(0.f);
 			return;
+		}
+		// no fall damage for a joined client's player (our own player uses the fall damage curve, see TickPlayerExtras)
+		if (DamageAmount > 0.f && DamageType)
+		{
+			if (const AFGCharacterPlayer* Player = Cast<AFGCharacterPlayer>(DamagedActor))
+			{
+				const TSubclassOf<UFGDamageType> FallType = Player->GetFallDamageDamageType();
+				const bool bFall = (FallType && DamageType->IsA(FallType)) || DamageType->GetClass()->GetName().Contains(TEXT("Fall"));
+				if (bFall && !Player->IsLocallyControlled() && UPTRemoteCallObject::HasPlayerFlag(Player, EPTPlayerFlag::NoFallDamage))
+				{
+					Scope.Override(0.f);
+					return;
+				}
+			}
 		}
 		// easter egg: Iris trips along when the local player takes fall damage (checked inside, cheap)
 		if (DamageAmount > 0.f && DamageType)
@@ -184,14 +200,11 @@ void FPTGameAccess::InstallOneHitKillHook()
 				}
 			}
 		}
-		if (!GPTOneHitKill || DamageAmount <= 0.f || !DamagedActor || !DamagedActor->IsA<AFGCreature>()) return;
-		bool bByPlayer = InstigatedBy && InstigatedBy->IsPlayerController();
-		if (!bByPlayer && DamageCauser)
-		{
-			const APawn* CauserInstigator = DamageCauser->GetInstigator();
-			bByPlayer = DamageCauser->IsA<AFGCharacterPlayer>() || (CauserInstigator && CauserInstigator->IsPlayerControlled());
-		}
-		if (!bByPlayer) return;
+		if (DamageAmount <= 0.f || !DamagedActor || !DamagedActor->IsA<AFGCreature>()) return;
+		// the player who hit: by controller, else the weapon / projectile's instigator; each player by their own toggle
+		const AActor* Hitter = InstigatedBy ? InstigatedBy->GetPawn() : nullptr;
+		if (!Hitter && DamageCauser) Hitter = DamageCauser->IsA<AFGCharacterPlayer>() ? DamageCauser : DamageCauser->GetInstigator();
+		if (!Hitter || !UPTRemoteCallObject::HasPlayerFlag(Hitter, EPTPlayerFlag::OneHitKill)) return;
 		const float Health = Self ? Self->GetCurrentHealth() : 0.f;
 		Scope.Override(FMath::Max(Health * 10.f, 1000000.f));
 	});

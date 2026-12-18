@@ -10,6 +10,7 @@
 #include "FGCharacterPlayer.h"
 #include "FGInventoryComponent.h"
 #include "PTLog.h"
+#include "PTRemoteCallObject.h"
 
 bool GPTNoAmmo = false;
 
@@ -19,9 +20,10 @@ namespace
 
 	bool IsFreeAmmo(const UFGInventoryComponent* Inventory, const UClass* Item)
 	{
-		if (!GPTNoAmmo || !Inventory || !Item || !Item->IsChildOf(UFGAmmoType::StaticClass())) return false;
+		if (!Inventory || !Item || !Item->IsChildOf(UFGAmmoType::StaticClass())) return false;
 		const AActor* Owner = Inventory->GetOwner();
-		return Owner && Owner->IsA<AFGCharacterPlayer>();
+		// each player by their own toggle (multiplayer host: a joined client's too)
+		return Owner && Owner->IsA<AFGCharacterPlayer>() && UPTRemoteCallObject::HasPlayerFlag(Owner, EPTPlayerFlag::NoAmmo);
 	}
 }
 
@@ -45,7 +47,7 @@ void PT_InstallNoAmmoHooks()
 	});
 	SUBSCRIBE_METHOD(AFGWeapon::GetSpareAmmunition, [](auto& Scope, const AFGWeapon* Self, TSubclassOf<UFGAmmoType> AmmoType)
 	{
-		if (GPTNoAmmo && AmmoType) Scope.Override(FreeAmmoCount);
+		if (AmmoType && UPTRemoteCallObject::HasPlayerFlag(Self, EPTPlayerFlag::NoAmmo)) Scope.Override(FreeAmmoCount);
 	});
 	UE_LOG(LogPioneerToolkit, Display, TEXT("No ammo hooks installed"));
 #endif
