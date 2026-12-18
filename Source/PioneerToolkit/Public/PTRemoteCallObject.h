@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 #include "FGRemoteCallObject.h"
+
+class AFGResourceNode;
 #include "PTRemoteCallObject.generated.h"
 
 /** World-wide settings a client may change on the server (sent as a number, kept stable: client and server must agree) */
@@ -25,6 +27,7 @@ enum class EPTGlobal : uint8
 	DepotUploadFast = 15,
 	DepotUploadTier = 16,
 	VehicleOption = 17,   // Value = option * 2 + (on ? 1 : 0)
+	AllNodesPurity = 18,  // Value = purity * 2 + (on ? 1 : 0)
 };
 
 /** Per-player cheats (bits), the server checks them for each player */
@@ -54,6 +57,7 @@ enum class EPTAction : uint8
 	UnlockResearchTree = 8,
 	GiveItem = 9,
 	AddInventorySlots = 10,
+	ClearFillTrash = 11,
 };
 
 /**
@@ -99,6 +103,22 @@ public:
 	static bool HasPlayerFlag(const AActor* Actor, uint8 Flag);
 	/** Our own toggles, set by APTSubsystem every frame */
 	static uint8 LocalPlayerFlags;
+
+	/** Node Upgrade window of a joined client: the server makes the preview / changes the node and answers */
+	UFUNCTION(Server, Reliable)
+	void Server_NodePreview(AFGResourceNode* Node);
+	UFUNCTION(Server, Reliable)
+	void Server_NodeChange(AFGResourceNode* Node, bool bUp);
+	UFUNCTION(Client, Reliable)
+	void Client_NodePreview(AFGResourceNode* Node, const TArray<uint8>& Data);
+	UFUNCTION(Client, Reliable)
+	void Client_NodeResult(AFGResourceNode* Node, uint8 Result, bool bUp, uint8 NewPurity);
+
+	/** Fill / trash buttons of a joined client */
+	UFUNCTION(Server, Reliable)
+	void Server_SetInfMode(class UFGInventoryComponent* Inventory, int32 Slot, uint8 Mode);
+	UFUNCTION(Server, Reliable)
+	void Server_SetInfChosen(class UFGInventoryComponent* Inventory, int32 Slot, UClass* Item);
 
 	/** Invincible for the owning player. */
 	UFUNCTION(Server, Reliable)

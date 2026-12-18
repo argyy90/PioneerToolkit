@@ -10,6 +10,12 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "Net/UnrealNetwork.h"
+#include "PTNodeUpgrade.h"
+#include "FGInventoryComponent.h"
+#include "Resources/FGItemDescriptor.h"
+#include "PTNodeUpgradeUI.h"
+#include "Serialization/MemoryReader.h"
+#include "Serialization/MemoryWriter.h"
 
 void UPTRemoteCallObject::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -170,6 +176,65 @@ void UPTRemoteCallObject::Server_Action_Implementation(uint8 Action, UClass* Cla
 	if (!Host) return; // dedicated server: comes later
 	const FText Result = Host->DoActionForClient((EPTAction)Action, Class, Amount, GetOwnerPlayerCharacter());
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s action %d (%s, %d): %s"), *GetNameSafe(GetOwnerPlayerCharacter()), Action, *GetNameSafe(Class), Amount, *Result.ToString());
+}
+
+void UPTRemoteCallObject::Server_NodePreview_Implementation(AFGResourceNode* Node)
+{
+	if (!CanUse()) return;
+	APTNodeUpgradeSubsystem* Sub = APTNodeUpgradeSubsystem::Get(this);
+	FPTNodePreview Preview = Sub && IsValid(Node) ? Sub->MakePreview(Node, GetOwnerPlayerCharacter()) : FPTNodePreview();
+	TArray<uint8> Data;
+	FMemoryWriter Writer(Data);
+	Preview.Serialize(Writer);
+	Client_NodePreview(Node, Data);
+}
+
+void UPTRemoteCallObject::Server_NodeChange_Implementation(AFGResourceNode* Node, bool bUp)
+{
+	if (!CanUse()) return;
+	APTNodeUpgradeSubsystem* Sub = APTNodeUpgradeSubsystem::Get(this);
+	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
+	if (!Sub || !IsValid(Node) || !Player) return;
+	const EPTNodeResult Result = bUp ? Sub->Upgrade(Node, Player) : Sub->Downgrade(Node, Player);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s node %s %s -> result %d"), *GetNameSafe(Player), *Node->GetName(), bUp ? TEXT("up") : TEXT("down"), (int32)Result);
+	Client_NodeResult(Node, (uint8)Result, bUp, (uint8)Node->GetResourcePurity());
+	Server_NodePreview_Implementation(Node); // the new state for the window
+}
+
+void UPTRemoteCallObject::Client_NodePreview_Implementation(AFGResourceNode* Node, const TArray<uint8>& Data)
+{
+	FPTNodePreview Preview;
+	FMemoryReader Reader(Data);
+	Preview.Serialize(Reader);
+	if (Reader.IsError()) Preview = FPTNodePreview();
+	UPTNodeUpgradeWindow::ReceivePreview(Node, Preview);
+}
+
+void UPTRemoteCallObject::Client_NodeResult_Implementation(AFGResourceNode* Node, uint8 Result, bool bUp, uint8 NewPurity)
+{
+	UPTNodeUpgradeWindow::ReceiveResult(Node, (EPTNodeResult)Result, bUp, (EResourcePurity)FMath::Min<uint8>(NewPurity, (uint8)RP_MAX));
+}
+
+static APTSubsystem* PT_HostSubsystem(const UObject* Context)
+{
+	UWorld* World = Context ? Context->GetWorld() : nullptr;
+	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
+	return Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;
+}
+
+void UPTRemoteCallObject::Server_SetInfMode_Implementation(UFGInventoryComponent* Inventory, int32 Slot, uint8 Mode)
+{
+	APTSubsystem* Host = PT_HostSubsystem(this);
+	if (!CanUse() || !Host || !IsValid(Inventory) || !Inventory->GetOwner() || Mode > 2) return;
+	Host->SetInfMode(Inventory, Slot, (EPTInfMode)Mode);
+}
+
+void UPTRemoteCallObject::Server_SetInfChosen_Implementation(UFGInventoryComponent* Inventory, int32 Slot, UClass* Item)
+{
+	APTSubsystem* Host = PT_HostSubsystem(this);
+	if (!CanUse() || !Host || !IsValid(Inventory) || !Inventory->GetOwner()) return;
+	if (Item && !Item->IsChildOf(UFGItemDescriptor::StaticClass())) return;
+	Host->SetInfChosen(Inventory, Slot, TSubclassOf<UFGItemDescriptor>(Item));
 }
 
 void UPTRemoteCallObject::Server_SetGod_Implementation(bool bGod)

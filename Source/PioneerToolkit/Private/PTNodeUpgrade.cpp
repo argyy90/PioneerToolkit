@@ -405,6 +405,32 @@ void APTNodeUpgradeSubsystem::SetPurity(AFGResourceNode* Node, EResourcePurity P
 	OnChanged.Broadcast();
 }
 
+static void PT_SerializeItemClass(FArchive& Ar, TSubclassOf<UFGItemDescriptor>& Class)
+{
+	FString Path;
+	if (Ar.IsSaving() && Class) Path = Class->GetPathName();
+	Ar << Path;
+	if (Ar.IsLoading()) Class = Path.IsEmpty() ? nullptr : TSubclassOf<UFGItemDescriptor>(LoadObject<UClass>(nullptr, *Path));
+}
+
+void FPTNodePreview::Serialize(FArchive& Ar)
+{
+	auto Bool = [&Ar](bool& B) { uint8 V = B ? 1 : 0; Ar << V; B = V != 0; };
+	auto SerPurity = [&Ar](EResourcePurity& P) { uint8 V = (uint8)P; Ar << V; P = (EResourcePurity)FMath::Min<uint8>(V, (uint8)RP_MAX); };
+	Bool(bValid); Bool(bLocked); SerPurity(LockedPurity); Bool(bHasCost); Ar << NoCostReason;
+	SerPurity(Purity); SerPurity(Original); Bool(bCanUpgrade); SerPurity(UpPurity);
+	int32 Num = Cost.Num();
+	Ar << Num;
+	if (Ar.IsLoading()) Cost.SetNum(FMath::Clamp(Num, 0, 64));
+	for (FLine& L : Cost) { PT_SerializeItemClass(Ar, L.Item); Ar << L.Need; Ar << L.Have; }
+	Bool(bAffordable); Bool(bFreeBackUp); Bool(bCanDowngrade); SerPurity(DownPurity);
+	Num = Refund.Num();
+	Ar << Num;
+	if (Ar.IsLoading()) Refund.SetNum(FMath::Clamp(Num, 0, 64));
+	for (FPTNodeItem& R : Refund) { PT_SerializeItemClass(Ar, R.Item); Ar << R.Amount; }
+	Bool(bRefundFits);
+}
+
 FPTNodePreview APTNodeUpgradeSubsystem::MakePreview(AFGResourceNode* Node, AFGCharacterPlayer* Character)
 {
 	FPTNodePreview P;

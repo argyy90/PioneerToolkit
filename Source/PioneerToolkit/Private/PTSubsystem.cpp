@@ -350,7 +350,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	{
 		SetHideHudForShots(!bHideHudForShots);
 	}
-	else if (PC && !bMenuOpen && Settings.bNodeUpgradeEnabled && !IsJoinedClient() && Settings.NodeUpgradeKey.IsValid() && NodeKeyPressed(PC) && FSlateApplication::IsInitialized())
+	else if (PC && !bMenuOpen && Settings.bNodeUpgradeEnabled && Settings.NodeUpgradeKey.IsValid() && NodeKeyPressed(PC) && FSlateApplication::IsInitialized())
 	{
 		// Node Upgrade window key, only while playing (not while typing in the chat or with another window open)
 		const TSharedPtr<SWidget> Focused = FSlateApplication::Get().GetKeyboardFocusedWidget();
@@ -420,6 +420,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		GameSpeedTimer = 1.f;
 		if (bGameSpeedActive) ApplyGameSpeed(); // in case the game resets it (loading, cutscenes)
 		PushServerState(); // host: in case the server state was not there yet at the start (cheap compare)
+		PushInfState(); // host: fill / trash jobs found after loading (only when the list changed)
 	}
 	TickInf();
 	TickNodeHint(RealDelta);
@@ -595,6 +596,7 @@ void APTSubsystem::PushServerState()
 void APTSubsystem::TickServerState()
 {
 	const APTServerState* State = IsJoinedClient() ? GetServerState() : nullptr;
+	if (State && State->InfRevision != SeenInfRevision) PullInfState();
 	if (!State || State->Revision == SeenServerRevision) return;
 	SeenServerRevision = State->Revision;
 	// what only shows on this screen: the weather, research times in the MAM / HUB
@@ -628,7 +630,54 @@ void APTSubsystem::ApplyWorldSettingsChange(const FPTWorldSettings& Old)
 		if (Now.bStubbyLifts) TickStubbyLifts();
 		else RestoreStubbyLifts();
 	}
-	// vehicles and the depot upload run on the server only
+	if (Old.AllNodesPurity != Now.AllNodesPurity) UPTNodeUpgradeWindow::CloseAny(); // the server changes the nodes
+	// vehicles, the depot upload and the node purity run on the server only
+}
+
+void APTSubsystem::PushInfState()
+{
+	if (IsJoinedClient() || InfRevision == PushedInfRevision) return;
+	APTServerState* State = GetServerState();
+	if (!State) return;
+	PushedInfRevision = InfRevision;
+	State->Inf.Reset();
+	for (const FPTInfEntry& Entry : InfEntries)
+	{
+		if (!Entry.Building.IsValid() || !Entry.Inventory.IsValid()) continue;
+		FPTInfNet& Net = State->Inf.AddDefaulted_GetRef();
+		Net.Building = Entry.Building.Get();
+		Net.Inventory = Entry.Inventory.Get();
+		Net.Slot = Entry.Slot;
+		Net.Mode = (uint8)Entry.Mode;
+		Net.Item = Entry.Item.Get();
+		Net.bChosen = Entry.bChosen;
+	}
+	++State->InfRevision;
+	State->ForceNetUpdate();
+}
+
+void APTSubsystem::PullInfState()
+{
+	const APTServerState* State = GetServerState();
+	if (!State) return;
+	SeenInfRevision = State->InfRevision;
+	InfEntries.Reset();
+	InfChosen.Reset();
+	for (const FPTInfNet& Net : State->Inf)
+	{
+		if (!Net.Building || !Net.Inventory) continue; // not streamed in here yet
+		FPTInfEntry& Entry = InfEntries.AddDefaulted_GetRef();
+		Entry.Building = Net.Building.Get();
+		Entry.Inventory = Net.Inventory.Get();
+		Entry.Path = Net.Building->GetPathName();
+		Entry.InventoryName = Net.Inventory->GetFName();
+		Entry.Slot = Net.Slot;
+		Entry.Mode = (EPTInfMode)FMath::Min<uint8>(Net.Mode, 2);
+		Entry.Item = TSubclassOf<UFGItemDescriptor>(Net.Item.Get());
+		Entry.bChosen = Net.bChosen;
+		if (Net.bChosen && Net.Item) InfChosen.Add(TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>(Net.Inventory.Get(), Net.Slot), TSubclassOf<UFGItemDescriptor>(Net.Item.Get()));
+	}
+	++InfRevision;
 }
 
 void APTSubsystem::SetGlobalFromClient(EPTGlobal Key, float Value)
@@ -654,6 +703,7 @@ void APTSubsystem::SetGlobalFromClient(EPTGlobal Key, float Value)
 	case EPTGlobal::DepotUploadFast: SetDepotUploadFast(bOn); break;
 	case EPTGlobal::DepotUploadTier: SetDepotUploadTier(FMath::RoundToInt(Value)); break;
 	case EPTGlobal::VehicleOption: { const int32 V = FMath::RoundToInt(Value); SetVehicleSpeedOption(V / 2, (V % 2) != 0); break; }
+	case EPTGlobal::AllNodesPurity: { const int32 V = FMath::RoundToInt(Value); SetAllNodesPurity(V / 2, (V % 2) != 0); break; }
 	default: break;
 	}
 	PushServerState();
@@ -706,6 +756,7 @@ FText APTSubsystem::DoActionForClient(EPTAction Action, UClass* Class, int32 Amo
 	case EPTAction::UnlockResearchTree: return (Class && Class->IsChildOf(UFGResearchTree::StaticClass())) ? UnlockResearchTree(Class) : FText::GetEmpty();
 	case EPTAction::GiveItem: return (Class && Class->IsChildOf(UFGItemDescriptor::StaticClass())) ? GiveItem(Class, FMath::Clamp(Amount, 1, 100000)) : FText::GetEmpty();
 	case EPTAction::AddInventorySlots: return AddInventorySlots(FMath::Clamp(Amount, 1, 500));
+	case EPTAction::ClearFillTrash: ClearInfAll(); return FText::GetEmpty();
 	default: return FText::GetEmpty();
 	}
 }
@@ -2582,6 +2633,7 @@ void APTSubsystem::SetNodeUpgradeEnabled(bool bEnable)
 void APTSubsystem::SetAllNodesPurity(int32 Purity, bool bEnable)
 {
 	if (Purity < 0 || Purity > 2) return;
+	if (ForwardGlobal(EPTGlobal::AllNodesPurity, (float)(Purity * 2 + (bEnable ? 1 : 0)))) return;
 	// safeguard: a single setting, so switching one on switches the others off; switching off one that is
 	// not on (e.g. a second click on a stale menu) changes nothing
 	int32 New = Settings.AllNodesPurity;

@@ -817,6 +817,11 @@ private:
 	void RestoreStubbyLifts();
 	int32 SeenServerRevision = -1;
 	int32 SentPlayerFlags = -1;
+	int32 SeenInfRevision = -1;
+	int32 PushedInfRevision = -1;
+	/** host: the fill / trash jobs into APTServerState; joined client: the host's jobs into InfEntries */
+	void PushInfState();
+	void PullInfState();
 	int32 SeenServerWeather = 0;
 	mutable TWeakObjectPtr<class APTServerState> CachedServerState;
 	// joined client: what the server was last told (sent again only when it changes)

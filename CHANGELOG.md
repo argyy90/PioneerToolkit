@@ -11,7 +11,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Multiplayer: fly, no clip and teleports now work for every player when the server has Pioneer Toolkit installed
+- Multiplayer: joined players can use the toolkit too (host and all players need Pioneer Toolkit): fly, no clip, teleports, unlocks, items, player cheats per player, node upgrades, fill / trash, and the world settings (no cost, time, game speed, weather, factory and build limits) are shared with the host
 
 **Improvements**
 

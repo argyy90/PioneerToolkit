@@ -45,7 +45,14 @@ protected:
 private:
 	TSharedRef<SWidget> BuildWindow();
 	void Refresh();
+	/** fills the window from Preview (after the local preview, or the server's for a joined client) */
+	void ApplyPreview();
 	void Change(bool bUp);
+public:
+	/** multiplayer, joined client: the server's answers for the open window */
+	static void ReceivePreview(AFGResourceNode* Node, const FPTNodePreview& Preview);
+	static void ReceiveResult(AFGResourceNode* Node, EPTNodeResult Result, bool bUp, EResourcePurity NewPurity);
+private:
 	void AddCostLine(TSubclassOf<UFGItemDescriptor> Item, int32 Need, int32 Have);
 	void AddRefundLine(TSubclassOf<UFGItemDescriptor> Item, int32 Amount);
 	const FSlateBrush* ItemBrush(TSubclassOf<UFGItemDescriptor> Item, bool bBig);

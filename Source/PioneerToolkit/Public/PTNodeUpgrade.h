@@ -86,6 +86,9 @@ struct FPTNodePreview
 	EResourcePurity DownPurity = RP_MAX;
 	TArray<FPTNodeItem> Refund;
 	bool bRefundFits = false;
+
+	/** multiplayer: the server makes the preview for a joined client and sends it as bytes */
+	void Serialize(FArchive& Ar);
 };
 
 /**

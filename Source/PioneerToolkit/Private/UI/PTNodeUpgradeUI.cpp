@@ -26,6 +26,7 @@
 
 #include "PTLog.h"
 #include "PTSubsystem.h"
+#include "PTRemoteCallObject.h"
 #include "UI/PTStyle.h"
 
 #define LOCTEXT_NAMESPACE "PTNodeUpgrade"
@@ -213,12 +214,36 @@ const FSlateBrush* UPTNodeUpgradeWindow::ItemBrush(TSubclassOf<UFGItemDescriptor
 	return Brush.Get();
 }
 
+void UPTNodeUpgradeWindow::ReceivePreview(AFGResourceNode* InNode, const FPTNodePreview& InPreview)
+{
+	UPTNodeUpgradeWindow* Window = NuGOpenWindow.Get();
+	if (!Window || Window->bClosing || Window->Node.Get() != InNode) return;
+	Window->Preview = InPreview;
+	Window->ApplyPreview();
+}
+
+void UPTNodeUpgradeWindow::ReceiveResult(AFGResourceNode* InNode, EPTNodeResult Result, bool bUp, EResourcePurity NewPurity)
+{
+	UPTNodeUpgradeWindow* Window = NuGOpenWindow.Get();
+	if (!Window || Window->bClosing || Window->Node.Get() != InNode) return;
+	Window->Status = APTNodeUpgradeSubsystem::ResultText(Result, bUp, NewPurity);
+	Window->bStatusError = Result != EPTNodeResult::Done;
+}
+
 void UPTNodeUpgradeWindow::Change(bool bUp)
 {
+	if (const APTSubsystem* PT = APTSubsystem::Get(this); PT && PT->IsJoinedClient())
+	{
+		// joined client: the server pays / refunds from our inventory and changes the node, then answers
+		UPTRemoteCallObject* Rco = PT->GetServerRco();
+		if (Rco && Node.IsValid()) Rco->Server_NodeChange(Node.Get(), bUp);
+		return;
+	}
 	APTNodeUpgradeSubsystem* Sub = APTNodeUpgradeSubsystem::Get(this);
 	AFGResourceNode* N = Node.Get();
 	if (!Sub || !N || !Character.IsValid()) { Close(); return; }
 	const EPTNodeResult Result = bUp ? Sub->Upgrade(N, Character.Get()) : Sub->Downgrade(N, Character.Get());
+	// (joined client: see the top of Change, the server does it)
 	Status = APTNodeUpgradeSubsystem::ResultText(Result, bUp, N->GetResourcePurity());
 	bStatusError = Result != EPTNodeResult::Done;
 	Refresh();
@@ -226,9 +251,30 @@ void UPTNodeUpgradeWindow::Change(bool bUp)
 
 void UPTNodeUpgradeWindow::Refresh()
 {
-	APTNodeUpgradeSubsystem* Sub = APTNodeUpgradeSubsystem::Get(this);
 	AFGResourceNode* N = Node.Get();
+	if (const APTSubsystem* PT = APTSubsystem::Get(this); PT && PT->IsJoinedClient())
+	{
+		// joined client: the node upgrade lives on the server; ask for the preview (ReceivePreview fills the window)
+		if (UPTRemoteCallObject* Rco = PT->GetServerRco())
+		{
+			if (N) Rco->Server_NodePreview(N);
+		}
+		else
+		{
+			Status = APTSubsystem::NoServerModText();
+			bStatusError = true;
+		}
+		ApplyPreview(); // keeps the last preview until the answer comes
+		return;
+	}
+	APTNodeUpgradeSubsystem* Sub = APTNodeUpgradeSubsystem::Get(this);
 	Preview = Sub && N ? Sub->MakePreview(N, Character.Get()) : FPTNodePreview();
+	ApplyPreview();
+}
+
+void UPTNodeUpgradeWindow::ApplyPreview()
+{
+	AFGResourceNode* N = Node.Get();
 	if (Preview.bLocked)
 	{
 		// all nodes impure / normal / pure is on: say why nothing can be changed

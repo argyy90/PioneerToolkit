@@ -3,6 +3,7 @@
 
 #include "PTPerf.h"
 #include "PTSubsystem.h"
+#include "PTRemoteCallObject.h"
 #include "Buildables/FGBuildableDockingStation.h"
 #include "Buildables/FGBuildableTrainPlatform.h"
 #include "PTLog.h"
@@ -297,6 +298,11 @@ TSubclassOf<UFGItemDescriptor> APTSubsystem::GetInfChosen(UFGInventoryComponent*
 void APTSubsystem::SetInfChosen(UFGInventoryComponent* Inventory, int32 Slot, TSubclassOf<UFGItemDescriptor> Item)
 {
 	if (!Inventory) return;
+	if (IsJoinedClient())
+	{
+		// the host keeps the jobs; ours follow from the server (PullInfState)
+		if (UPTRemoteCallObject* Rco = GetServerRco()) Rco->Server_SetInfChosen(Inventory, Slot, Item);
+	}
 	const TPair<TWeakObjectPtr<UFGInventoryComponent>, int32> Key(Inventory, Slot);
 	if (Item) InfChosen.Add(Key, Item);
 	else InfChosen.Remove(Key);
@@ -312,6 +318,12 @@ void APTSubsystem::SetInfChosen(UFGInventoryComponent* Inventory, int32 Slot, TS
 void APTSubsystem::SetInfMode(UFGInventoryComponent* Inventory, int32 Slot, EPTInfMode Mode)
 {
 	if (!Inventory) return;
+	if (IsJoinedClient())
+	{
+		// the host fills / empties; the list here is updated right away and then follows the server (PullInfState)
+		if (UPTRemoteCallObject* Rco = GetServerRco()) Rco->Server_SetInfMode(Inventory, Slot, (uint8)Mode);
+		else return;
+	}
 	const int32 Index = FindInf(Inventory, Slot);
 	if (Mode == EPTInfMode::None)
 	{
@@ -328,7 +340,7 @@ void APTSubsystem::SetInfMode(UFGInventoryComponent* Inventory, int32 Slot, EPTI
 		Entry.Mode = Mode;
 		if (TSubclassOf<UFGItemDescriptor> Item = GetInfItem(Inventory, Slot)) Entry.Item = Item;
 		Entry.bChosen = GetInfChosen(Inventory, Slot) != nullptr;
-		if (Entry.Mode == EPTInfMode::Fill) FillInf(Entry);
+		if (Entry.Mode == EPTInfMode::Fill && !IsJoinedClient()) FillInf(Entry);
 	}
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Fill/trash: %s %s slot %d -> %d"), *GetNameSafe(Inventory->GetOwner()), *Inventory->GetName(), Slot, (int32)Mode);
 	SaveInf();
@@ -344,6 +356,11 @@ int32 APTSubsystem::GetInfCount(EPTInfMode Mode) const
 
 void APTSubsystem::ClearInfAll()
 {
+	if (IsJoinedClient())
+	{
+		if (UPTRemoteCallObject* Rco = GetServerRco()) Rco->Server_Action((uint8)EPTAction::ClearFillTrash, nullptr, 0);
+		else return;
+	}
 	InfEntries.Reset();
 	InfPending.Reset();
 	SaveInf();
@@ -529,6 +546,7 @@ void APTSubsystem::LoadInf()
 void APTSubsystem::SaveInf()
 {
 	++InfRevision; // called after every change of the list (fill / trash panel follows it)
+	PushInfState(); // multiplayer: the clients' buttons and list
 	if (InfSession.IsEmpty()) return;
 	TSharedPtr<FJsonObject> Root;
 	FString Text;

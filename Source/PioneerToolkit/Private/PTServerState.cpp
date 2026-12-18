@@ -27,5 +27,7 @@ void APTServerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(APTServerState, bNoResearchTime);
 	DOREPLIFETIME(APTServerState, HardDriveTime);
 	DOREPLIFETIME(APTServerState, World);
+	DOREPLIFETIME(APTServerState, Inf);
+	DOREPLIFETIME(APTServerState, InfRevision);
 	DOREPLIFETIME(APTServerState, Revision);
 }
