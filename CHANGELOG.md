@@ -7,7 +7,9 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 ---
 
-## 1.1.8 – in preparation
+## 1.1.9 – in preparation
+
+## 1.1.8 – live (2026-12-18)
 
 **New features**
 

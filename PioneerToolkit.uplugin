@@ -1,9 +1,9 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "1.1.8",
-	"SemVersion": "1.1.8",
-	"RemoteVersionRange": "1.1.8",
+	"VersionName": "1.1.9",
+	"SemVersion": "1.1.9",
+	"RemoteVersionRange": "1.1.9",
 	"GameVersion": ">=520140",
 	"FriendlyName": "Pioneer Toolkit",
 	"Description": "All-in-one cheat and utility menu: fly, no cost, teleports, mass upgrade, node upgrade, fill/trash buttons and more. Multiplayer: every player needs the same version.",
