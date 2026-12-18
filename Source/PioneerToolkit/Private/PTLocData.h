@@ -8,7 +8,7 @@ namespace PTLocData
 	struct FSourceText { const TCHAR* Namespace; const TCHAR* Key; const TCHAR* Text; };
 	struct FLanguageData { const TCHAR* Code; const TCHAR* NativeName; const TCHAR* const* Texts; };
 
-	constexpr int32 NumTexts = 673;
+	constexpr int32 NumTexts = 675;
 	inline const FSourceText Source[] = {
 		{ TEXT("PTMassUpgrade"), TEXT("Back"), TEXT("+{0} back") },
 		{ TEXT("PTMassUpgrade"), TEXT("ChangeTo"), TEXT("Change to") },
@@ -683,6 +683,8 @@ namespace PTLocData
 		{ TEXT("PioneerToolkit"), TEXT("VehiclesInfo2"), TEXT("Types: choose vehicles (self-driving tractors, trucks, explorers) and / or trains. Switching it on checks both, unchecking both turns it off.\nCurves (vehicles): self-driving trucks, tractors and explorers keep their speed in curves (they follow the path, they do not tip over).\nCurves (trains): no extra friction on curved track.\nUphill: engine and air / rolling resistance 5x stronger together: same top speed on flat ground, uphill only a fifth of the slowdown.\nStill slowing down: at intersections, behind other vehicles and when arriving at a station (needed to stop and dock).\nDriving yourself: vehicles drive like normal, trains get the same values.") },
 		{ TEXT("PioneerToolkit"), TEXT("WeatherInfo"), TEXT("Weather: kept until you pick Game default.\nChange: fades in within a few seconds.") },
 		{ TEXT("PioneerToolkit"), TEXT("Welcome"), TEXT("Welcome ") },
+		{ TEXT("PioneerToolkit"), TEXT("FastBuildSearch"), TEXT("Faster build menu") },
+		{ TEXT("PioneerToolkit"), TEXT("TipFastBuildSearch"), TEXT("Build menu: opens faster and no stutter while typing in the search. Enter leaves the search bar, and the first click after a search counts.\nIdea and inspiration: the Snappy Build Menu mod by slyfox. With Snappy installed, Snappy does this instead.") },
 	};
 	inline const TCHAR* const Texts_de[] = {
 		TEXT("+{0} zurück"),
@@ -1358,6 +1360,8 @@ namespace PTLocData
 		TEXT("Typen: Fahrzeuge (selbstfahrende Traktoren, Trucks, Explorer) und / oder Züge wählen. Einschalten hakt beide an, beide abhaken schaltet aus.\nKurven (Fahrzeuge): selbstfahrende Trucks, Traktoren und Explorer behalten in Kurven ihr Tempo (sie folgen dem Pfad, sie kippen nicht um).\nKurven (Züge): keine zusätzliche Reibung auf kurvigen Gleisen.\nBergauf: Motor und Luft- / Rollwiderstand zusammen 5x stärker: gleiche Höchstgeschwindigkeit in der Ebene, bergauf nur ein Fünftel der Verlangsamung.\nBremsen weiterhin: an Kreuzungen, hinter anderen Fahrzeugen und beim Ankommen an einer Station (nötig zum Anhalten und Andocken).\nSelbst fahren: Fahrzeuge fahren wie normal, Züge bekommen dieselben Werte."),
 		TEXT("Wetter: bleibt, bis du Spielstandard wählst.\nWechsel: blendet innerhalb weniger Sekunden über."),
 		TEXT("Willkommen "),
+		TEXT("Schnelleres Baumenü"),
+		TEXT("Baumenü: öffnet schneller und ruckelt nicht beim Tippen in der Suche. Enter verlässt die Suchleiste, und der erste Klick nach einer Suche zählt.\nIdee und Vorbild: die Mod Snappy Build Menu von slyfox. Ist Snappy installiert, übernimmt Snappy das."),
 	};
 	inline const TCHAR* const Texts_fr[] = {
 		TEXT("+{0} rendus"),
@@ -2033,6 +2037,8 @@ namespace PTLocData
 		TEXT("Types : choisir véhicules (tracteurs, camions, explorateurs autonomes) et / ou trains. Activer coche les deux, décocher les deux désactive.\nVirages (véhicules) : camions, tracteurs et explorateurs autonomes gardent leur vitesse dans les virages (ils suivent le chemin, ils ne se renversent pas).\nVirages (trains) : pas de frottement en plus dans les voies courbes.\nMontée : moteur et résistance de l'air / au roulement ensemble 5x plus forts : même vitesse max sur le plat, en montée seulement un cinquième du ralentissement.\nRalentissent encore : aux intersections, derrière d'autres véhicules et en arrivant à une gare (nécessaire pour s'arrêter et s'amarrer).\nConduite manuelle : les véhicules roulent normalement, les trains reçoivent les mêmes valeurs."),
 		TEXT("Météo : gardée jusqu'à ce que tu choisisses Défaut du jeu.\nChangement : fondu en quelques secondes."),
 		TEXT("Bienvenue "),
+		TEXT("Menu de construction plus rapide"),
+		TEXT("Menu de construction : s'ouvre plus vite et plus de saccades pendant la saisie dans la recherche. Entrée quitte la barre de recherche et le premier clic après une recherche fonctionne.\nIdée et inspiration : le mod Snappy Build Menu de slyfox. Si Snappy est installé, c'est Snappy qui s'en charge."),
 	};
 	inline const TCHAR* const Texts_es[] = {
 		TEXT("+{0} devueltos"),
@@ -2708,6 +2714,8 @@ namespace PTLocData
 		TEXT("Tipos: elige vehículos (tractores, camiones, exploradores autónomos) y / o trenes. Activar marca ambos, desmarcar ambos lo desactiva.\nCurvas (vehículos): camiones, tractores y exploradores autónomos mantienen su velocidad en las curvas (siguen la ruta, no vuelcan).\nCurvas (trenes): sin fricción extra en vías curvas.\nCuesta arriba: motor y resistencia del aire / rodadura juntos 5x más fuertes: misma velocidad máxima en llano, cuesta arriba solo una quinta parte del frenado.\nSiguen frenando: en cruces, detrás de otros vehículos y al llegar a una estación (necesario para parar y acoplarse).\nConducción manual: los vehículos van normal, los trenes reciben los mismos valores."),
 		TEXT("Clima: se mantiene hasta que elijas Predeterminado del juego.\nCambio: transición en pocos segundos."),
 		TEXT("Bienvenido "),
+		TEXT("Menú de construcción más rápido"),
+		TEXT("Menú de construcción: se abre más rápido y sin tirones al escribir en la búsqueda. Enter sale de la barra de búsqueda y el primer clic tras una búsqueda funciona.\nIdea e inspiración: el mod Snappy Build Menu de slyfox. Si Snappy está instalado, Snappy se encarga de esto."),
 	};
 	inline const TCHAR* const Texts_pt_BR[] = {
 		TEXT("+{0} de volta"),
@@ -3383,6 +3391,8 @@ namespace PTLocData
 		TEXT("Tipos: escolha veículos (tratores, caminhões, exploradores autônomos) e / ou trens. Ligar marca os dois, desmarcar os dois desliga.\nCurvas (veículos): caminhões, tratores e exploradores autônomos mantêm a velocidade nas curvas (seguem a rota, não tombam).\nCurvas (trens): sem atrito extra em trilhos curvos.\nSubida: motor e resistência do ar / rolamento juntos 5x mais fortes: mesma velocidade máxima no plano, na subida só um quinto da desaceleração.\nAinda freiam: em cruzamentos, atrás de outros veículos e ao chegar numa estação (necessário para parar e atracar).\nDirigindo você mesmo: veículos andam normal, trens recebem os mesmos valores."),
 		TEXT("Clima: mantido até você escolher Padrão do jogo.\nTroca: transição em poucos segundos."),
 		TEXT("Bem-vindo, "),
+		TEXT("Menu de construção mais rápido"),
+		TEXT("Menu de construção: abre mais rápido e sem engasgos ao digitar na busca. Enter sai da barra de busca e o primeiro clique após uma busca funciona.\nIdeia e inspiração: o mod Snappy Build Menu de slyfox. Com o Snappy instalado, o Snappy faz isso."),
 	};
 	inline const TCHAR* const Texts_ru[] = {
 		TEXT("+{0} возврат"),
@@ -4058,6 +4068,8 @@ namespace PTLocData
 		TEXT("Типы: выбери транспорт (самоходные тракторы, грузовики, вездеходы) и / или поезда. Включение отмечает оба, снятие обеих отметок выключает.\nПовороты (транспорт): самоходные грузовики, тракторы и вездеходы сохраняют скорость в поворотах (они едут по маршруту и не опрокидываются).\nПовороты (поезда): без лишнего трения на изогнутых путях.\nВ гору: двигатель и сопротивление воздуха / качения вместе в 5 раз сильнее: та же максимальная скорость на ровном, в гору лишь пятая часть замедления.\nВсё ещё тормозят: на перекрёстках, за другим транспортом и при прибытии на станцию (нужно, чтобы остановиться и пристыковаться).\nСвоё вождение: транспорт едет как обычно, поезда получают те же значения."),
 		TEXT("Погода: сохраняется, пока не выберешь «По умолчанию».\nСмена: плавный переход за несколько секунд."),
 		TEXT("Добро пожаловать, "),
+		TEXT("Быстрое меню строительства"),
+		TEXT("Меню строительства: открывается быстрее и не подтормаживает при вводе в поиске. Enter выходит из строки поиска, а первый клик после поиска срабатывает.\nИдея и вдохновение: мод Snappy Build Menu от slyfox. Если установлен Snappy, этим занимается Snappy."),
 	};
 	inline const TCHAR* const Texts_pl[] = {
 		TEXT("+{0} zwrotu"),
@@ -4733,6 +4745,8 @@ namespace PTLocData
 		TEXT("Typy: wybierz pojazdy (autonomiczne traktory, ciężarówki, eksploratory) i / lub pociągi. Włączenie zaznacza oba, odznaczenie obu wyłącza.\nZakręty (pojazdy): autonomiczne ciężarówki, traktory i eksploratory utrzymują prędkość na zakrętach (jadą po trasie, nie przewracają się).\nZakręty (pociągi): bez dodatkowego tarcia na zakrętach torów.\nPod górę: silnik oraz opór powietrza / toczenia razem 5x silniejsze: ta sama prędkość maksymalna na płaskim, pod górę tylko jedna piąta spowolnienia.\nNadal hamują: na skrzyżowaniach, za innymi pojazdami i przy dojeździe do stacji (potrzebne, by stanąć i zadokować).\nJazda samemu: pojazdy jeżdżą normalnie, pociągi dostają te same wartości."),
 		TEXT("Pogoda: zostaje, dopóki nie wybierzesz Domyślne gry.\nZmiana: przejście w ciągu kilku sekund."),
 		TEXT("Witaj, "),
+		TEXT("Szybsze menu budowy"),
+		TEXT("Menu budowy: otwiera się szybciej i nie zacina się podczas wpisywania w wyszukiwarce. Enter opuszcza pasek wyszukiwania, a pierwsze kliknięcie po wyszukiwaniu działa.\nPomysł i inspiracja: mod Snappy Build Menu autorstwa slyfox. Jeśli Snappy jest zainstalowany, robi to Snappy."),
 	};
 	inline const TCHAR* const Texts_zh_Hans[] = {
 		TEXT("+{0} 返还"),
@@ -5408,6 +5422,8 @@ namespace PTLocData
 		TEXT("类型：选择载具（自动驾驶的拖拉机、卡车、探索者）和 / 或火车。开启时两个都勾选，两个都取消则关闭。\n弯道（载具）：自动驾驶的卡车、拖拉机和探索者在弯道保持速度（它们沿路径行驶，不会翻车）。\n弯道（火车）：弯道轨道上没有额外摩擦。\n上坡：引擎与空气 / 滚动阻力一起增强 5 倍：平地最高速度不变，上坡只有五分之一的减速。\n仍会减速：在路口、跟在其他载具后面以及到达车站时（停车和停靠需要）。\n手动驾驶：载具正常行驶，火车获得相同的数值。"),
 		TEXT("天气：保持不变，直到你选择游戏默认。\n切换：几秒内渐变。"),
 		TEXT("欢迎，"),
+		TEXT("更快的建造菜单"),
+		TEXT("建造菜单：打开更快，在搜索栏打字时不再卡顿。按 Enter 离开搜索栏，搜索后第一次点击就生效。\n创意与灵感来自 slyfox 的 Snappy Build Menu 模组。如果安装了 Snappy，则由 Snappy 负责。"),
 	};
 	inline const TCHAR* const Texts_ja[] = {
 		TEXT("+{0} 返却"),
@@ -6083,6 +6099,8 @@ namespace PTLocData
 		TEXT("種類：車両（自動運転のトラクター、トラック、エクスプローラー）と / または列車を選びます。オンにすると両方にチェック、両方外すとオフ。\nカーブ（車両）：自動運転のトラック、トラクター、エクスプローラーはカーブでも速度を保ちます（経路をたどり、転倒しません）。\nカーブ（列車）：曲線の線路で追加の摩擦なし。\n上り坂：エンジンと空気 / 転がり抵抗を合わせて 5 倍に：平地の最高速度は同じ、上り坂の減速は 5 分の 1 だけ。\nそれでも減速する場面：交差点、他の車両の後ろ、駅に到着するとき（停車とドッキングに必要）。\n自分で運転：車両は通常どおり、列車は同じ値になります。"),
 		TEXT("天気：「ゲームの既定」を選ぶまで維持されます。\n切り替え：数秒かけてフェードします。"),
 		TEXT("ようこそ、"),
+		TEXT("ビルドメニューの高速化"),
+		TEXT("ビルドメニュー：より速く開き、検索入力中もカクつきません。Enterで検索バーから抜け、検索後の最初のクリックもすぐ反応します。\nアイデアの元：slyfox氏のMod「Snappy Build Menu」。Snappyが導入されている場合はSnappyが処理します。"),
 	};
 	inline const TCHAR* const Texts_ko[] = {
 		TEXT("+{0} 반환"),
@@ -6758,6 +6776,8 @@ namespace PTLocData
 		TEXT("종류: 차량(자율 주행 트랙터, 트럭, 탐험차) 및 / 또는 열차를 고르세요. 켜면 둘 다 체크, 둘 다 해제하면 꺼집니다.\n커브 (차량): 자율 주행 트럭, 트랙터, 탐험차가 커브에서 속도를 유지합니다 (경로를 따라가며 넘어지지 않음).\n커브 (열차): 곡선 선로에서 추가 마찰 없음.\n오르막: 엔진과 공기 / 구름 저항을 함께 5배로: 평지 최고 속도는 같고, 오르막 감속은 5분의 1만.\n여전히 감속: 교차로, 다른 차량 뒤, 역에 도착할 때 (정차와 도킹에 필요).\n직접 운전: 차량은 평소대로, 열차는 같은 값을 받습니다."),
 		TEXT("날씨: 게임 기본값을 고를 때까지 유지됩니다.\n전환: 몇 초에 걸쳐 바뀝니다."),
 		TEXT("환영합니다, "),
+		TEXT("더 빠른 건설 메뉴"),
+		TEXT("건설 메뉴: 더 빨리 열리고 검색창에 입력할 때 끊김이 없습니다. Enter를 누르면 검색창에서 나가며, 검색 후 첫 클릭이 바로 작동합니다.\n아이디어 출처: slyfox의 Snappy Build Menu 모드. Snappy가 설치되어 있으면 Snappy가 이 기능을 담당합니다."),
 	};
 	inline const TCHAR* const Texts_it[] = {
 		TEXT("+{0} restituiti"),
@@ -7433,6 +7453,8 @@ namespace PTLocData
 		TEXT("Tipi: scegli veicoli (trattori, camion, esploratori autonomi) e / o treni. Attivare spunta entrambi, togliere entrambi disattiva.\nCurve (veicoli): camion, trattori ed esploratori autonomi mantengono la velocità in curva (seguono il percorso, non si ribaltano).\nCurve (treni): nessun attrito extra sui binari in curva.\nSalita: motore e resistenza dell'aria / di rotolamento insieme 5x più forti: stessa velocità massima in piano, in salita solo un quinto del rallentamento.\nRallentano ancora: agli incroci, dietro altri veicoli e arrivando a una stazione (necessario per fermarsi e attraccare).\nGuida manuale: i veicoli vanno normalmente, i treni ricevono gli stessi valori."),
 		TEXT("Meteo: mantenuto finché non scegli Predefinito del gioco.\nCambio: dissolvenza in pochi secondi."),
 		TEXT("Benvenuto, "),
+		TEXT("Menu di costruzione più veloce"),
+		TEXT("Menu di costruzione: si apre più velocemente e niente scatti mentre scrivi nella ricerca. Invio esce dalla barra di ricerca e il primo clic dopo una ricerca funziona.\nIdea e ispirazione: la mod Snappy Build Menu di slyfox. Se Snappy è installato, se ne occupa Snappy."),
 	};
 	inline const TCHAR* const Texts_uk[] = {
 		TEXT("+{0} повернення"),
@@ -8108,6 +8130,8 @@ namespace PTLocData
 		TEXT("Типи: обери транспорт (самохідні трактори, вантажівки, всюдиходи) і / або потяги. Увімкнення позначає обидва, зняття обох вимикає.\nПовороти (транспорт): самохідні вантажівки, трактори й всюдиходи зберігають швидкість на поворотах (вони їдуть маршрутом і не перекидаються).\nПовороти (потяги): без зайвого тертя на вигнутих коліях.\nУгору: двигун і опір повітря / кочення разом у 5 разів сильніші: та сама максимальна швидкість на рівному, вгору лише п'ята частина сповільнення.\nУсе ще гальмують: на перехрестях, за іншим транспортом і при прибутті на станцію (потрібно, щоб зупинитися й пристикуватися).\nКерування самому: транспорт їде як зазвичай, потяги отримують ті самі значення."),
 		TEXT("Погода: зберігається, доки не обереш «За замовчуванням».\nЗміна: плавний перехід за кілька секунд."),
 		TEXT("Ласкаво просимо, "),
+		TEXT("Швидке меню будівництва"),
+		TEXT("Меню будівництва: відкривається швидше й не підвисає під час введення в пошуку. Enter виходить із рядка пошуку, а перший клік після пошуку спрацьовує.\nІдея та натхнення: мод Snappy Build Menu від slyfox. Якщо встановлено Snappy, цим займається Snappy."),
 	};
 	inline const TCHAR* const Texts_zh_Hant[] = {
 		TEXT("+{0} 退還"),
@@ -8783,6 +8807,8 @@ namespace PTLocData
 		TEXT("類型：選擇車輛（自動駕駛的曳引機、卡車、探險車）和 / 或火車。開啟時兩個都勾選，兩個都取消則關閉。\n轉彎（車輛）：自動駕駛的卡車、曳引機與探險車在轉彎時保持速度（沿路線行駛，不會翻車）。\n轉彎（火車）：彎曲軌道上沒有額外摩擦。\n上坡：引擎與空氣 / 滾動阻力同時強化 5 倍：平地最高速度相同，上坡減速只剩五分之一。\n仍會減速：在路口、其他車輛後方以及抵達車站時（停車與停靠所需）。\n自己駕駛：車輛照常，火車套用相同數值。"),
 		TEXT("天氣：會保持到你選擇遊戲預設為止。\n切換：在幾秒內淡入淡出。"),
 		TEXT("歡迎，"),
+		TEXT("更快的建造選單"),
+		TEXT("建造選單：開啟更快，在搜尋欄打字時不再卡頓。按 Enter 離開搜尋欄，搜尋後第一次點擊就生效。\n創意與靈感來自 slyfox 的 Snappy Build Menu 模組。如果安裝了 Snappy，則由 Snappy 負責。"),
 	};
 	inline const TCHAR* const Texts_tr[] = {
 		TEXT("+{0} iade"),
@@ -9458,6 +9484,8 @@ namespace PTLocData
 		TEXT("Türler: araçları (otonom traktörler, kamyonlar, kaşifler) ve / veya trenleri seç. Açmak ikisini de işaretler, ikisini kaldırmak kapatır.\nVirajlar (araçlar): otonom kamyonlar, traktörler ve kaşifler virajlarda hızlarını korur (rotayı izlerler, devrilmezler).\nVirajlar (trenler): virajlı raylarda ek sürtünme yok.\nYokuş: motor ve hava / yuvarlanma direnci birlikte 5 kat güçlü: düzlükte aynı en yüksek hız, yokuşta yavaşlamanın sadece beşte biri.\nHâlâ yavaşlarlar: kavşaklarda, diğer araçların arkasında ve bir istasyona varırken (durmak ve yanaşmak için gerekli).\nKendin sürersen: araçlar normal gider, trenler aynı değerleri alır."),
 		TEXT("Hava: Oyun varsayılanını seçene kadar korunur.\nDeğişim: birkaç saniye içinde geçiş yapar."),
 		TEXT("Hoş geldin, "),
+		TEXT("Daha hızlı inşa menüsü"),
+		TEXT("İnşa menüsü: daha hızlı açılır ve aramaya yazarken takılmaz. Enter arama çubuğundan çıkar ve aramadan sonraki ilk tıklama çalışır.\nFikir ve ilham: slyfox'un Snappy Build Menu modu. Snappy kuruluysa bunu Snappy yapar."),
 	};
 	inline const FLanguageData Languages[] = {
 		{ TEXT("en"), TEXT("English"), nullptr },

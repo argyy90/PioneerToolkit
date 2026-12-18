@@ -208,6 +208,9 @@ public:
 	/** 1..6 = Mk.1 .. Mk.6 */
 	int32 GetDepotUploadTier() const { return Settings.DepotUploadTier; }
 	void SetDepotUploadTier(int32 Tier);
+	/** faster build menu: faster opening and search (on by default) */
+	bool GetFastBuildMenuSearch() const { return Settings.bFastBuildMenuSearch; }
+	void SetFastBuildMenuSearch(bool bEnable);
 	/** items per minute of a belt tier (1..6): 60, 120, 270, 480, 780, 1200 */
 	static int32 GetBeltRate(int32 Tier);
 	/** adds / removes the items the AWESOME Sink normally refuses (PTSink.cpp) */

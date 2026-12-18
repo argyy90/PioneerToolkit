@@ -152,6 +152,8 @@ When reporting a crash, attach the crash report and `FactoryGame.log`.
 - Node upgrade prices are taken from the *NodeUpgrade* mod (MIT license, see `LICENSE-NodeUpgrade.txt`).
   The node upgrade code itself is written from scratch.
 - The mass upgrade tool is inspired by the *MassUpgrade* mod; no code was copied.
+- The faster build menu (opening and search) is inspired by the *Snappy Build Menu* mod by slyfox: the idea and
+  which steps of the menu can wait come from it. No code was copied. Thank you, slyfox!
 - Thanks to the Satisfactory Modding team for SML and the documentation.
 
 ## License

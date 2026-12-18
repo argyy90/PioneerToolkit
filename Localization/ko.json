@@ -671,5 +671,7 @@
  "PioneerToolkit|AltTabLocked": "잠김 ({0})",
  "PioneerToolkit|AltUnresearch": "연구 취소",
  "PioneerToolkit|AltLockAll": "모두 잠그기",
- "PioneerToolkit|AltLockedAll": "다시 잠김: {0}"
+ "PioneerToolkit|AltLockedAll": "다시 잠김: {0}",
+ "PioneerToolkit|FastBuildSearch": "더 빠른 건설 메뉴",
+ "PioneerToolkit|TipFastBuildSearch": "건설 메뉴: 더 빨리 열리고 검색창에 입력할 때 끊김이 없습니다. Enter를 누르면 검색창에서 나가며, 검색 후 첫 클릭이 바로 작동합니다.\n아이디어 출처: slyfox의 Snappy Build Menu 모드. Snappy가 설치되어 있으면 Snappy가 이 기능을 담당합니다."
 }

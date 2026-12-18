@@ -671,5 +671,7 @@
  "PioneerToolkit|VehTrains": "Trains",
  "PioneerToolkit|VehiclesInfo2": "Types: choose vehicles (self-driving tractors, trucks, explorers) and / or trains. Switching it on checks both, unchecking both turns it off.\nCurves (vehicles): self-driving trucks, tractors and explorers keep their speed in curves (they follow the path, they do not tip over).\nCurves (trains): no extra friction on curved track.\nUphill: engine and air / rolling resistance 5x stronger together: same top speed on flat ground, uphill only a fifth of the slowdown.\nStill slowing down: at intersections, behind other vehicles and when arriving at a station (needed to stop and dock).\nDriving yourself: vehicles drive like normal, trains get the same values.",
  "PioneerToolkit|WeatherInfo": "Weather: kept until you pick Game default.\nChange: fades in within a few seconds.",
- "PioneerToolkit|Welcome": "Welcome "
+ "PioneerToolkit|Welcome": "Welcome ",
+ "PioneerToolkit|FastBuildSearch": "Faster build menu",
+ "PioneerToolkit|TipFastBuildSearch": "Build menu: opens faster and no stutter while typing in the search. Enter leaves the search bar, and the first click after a search counts.\nIdea and inspiration: the Snappy Build Menu mod by slyfox. With Snappy installed, Snappy does this instead."
 }

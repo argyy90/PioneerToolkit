@@ -671,5 +671,7 @@
  "PioneerToolkit|AltTabLocked": "Verrouillées ({0})",
  "PioneerToolkit|AltUnresearch": "Annuler",
  "PioneerToolkit|AltLockAll": "Tout verrouiller",
- "PioneerToolkit|AltLockedAll": "Reverrouillées : {0}"
+ "PioneerToolkit|AltLockedAll": "Reverrouillées : {0}",
+ "PioneerToolkit|FastBuildSearch": "Menu de construction plus rapide",
+ "PioneerToolkit|TipFastBuildSearch": "Menu de construction : s'ouvre plus vite et plus de saccades pendant la saisie dans la recherche. Entrée quitte la barre de recherche et le premier clic après une recherche fonctionne.\nIdée et inspiration : le mod Snappy Build Menu de slyfox. Si Snappy est installé, c'est Snappy qui s'en charge."
 }

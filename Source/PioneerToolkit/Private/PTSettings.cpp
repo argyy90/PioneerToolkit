@@ -101,6 +101,7 @@ void FPTSettings::SetDefaults()
 	bStopwatchLocked = false;
 	StopwatchPos = FVector2D(40.f, 140.f);
 	bPerfBarOn = false;
+	bFastBuildMenuSearch = true;
 	bIrisUnlocked = false;
 	bIrisInGame = true;
 	bRoseOnStart = false;
@@ -257,6 +258,8 @@ void FPTSettings::Load()
 	double SwX = StopwatchPos.X, SwY = StopwatchPos.Y;
 	if (Root->TryGetNumberField(TEXT("stopwatchX"), SwX) && Root->TryGetNumberField(TEXT("stopwatchY"), SwY)) StopwatchPos = FVector2D(SwX, SwY);
 	Root->TryGetBoolField(TEXT("perfBarOn"), bPerfBarOn);
+	// added in 1.1.7: older files do not have it, the default stays (on)
+	Root->TryGetBoolField(TEXT("fastBuildMenuSearch"), bFastBuildMenuSearch);
 	Root->TryGetBoolField(TEXT("irisUnlocked"), bIrisUnlocked);
 	Root->TryGetBoolField(TEXT("irisInGame"), bIrisInGame);
 	Root->TryGetBoolField(TEXT("roseOnStart"), bRoseOnStart);
@@ -484,6 +487,7 @@ void FPTSettings::Save() const
 	Root->SetNumberField(TEXT("stopwatchX"), StopwatchPos.X);
 	Root->SetNumberField(TEXT("stopwatchY"), StopwatchPos.Y);
 	Root->SetBoolField(TEXT("perfBarOn"), bPerfBarOn);
+	Root->SetBoolField(TEXT("fastBuildMenuSearch"), bFastBuildMenuSearch);
 	Root->SetBoolField(TEXT("irisUnlocked"), bIrisUnlocked);
 	Root->SetBoolField(TEXT("irisInGame"), bIrisInGame);
 	Root->SetBoolField(TEXT("roseOnStart"), bRoseOnStart);

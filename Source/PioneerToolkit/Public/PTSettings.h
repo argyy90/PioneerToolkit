@@ -61,6 +61,8 @@ struct FPTSettings
 	bool bPerfBarOn = false;
 	bool bPerfBarLocked = false;
 	FVector2D PerfBarPos = FVector2D(40.f, 300.f);
+	/** faster build menu: faster opening and search, Enter leaves the search bar, first click after a search counts (PTBuildMenuSearch, PTBuildMenuOpen) */
+	bool bFastBuildMenuSearch = true;
 	FLinearColor Accent = FLinearColor(0.f, 0.80f, 0.88f, 1.f);
 	/** menu colors the player saved with the color picker (newest last, no doubles) */
 	TArray<FLinearColor> CustomColors;

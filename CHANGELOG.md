@@ -12,6 +12,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 **New features**
 
 - Alternate recipes window (Research browser): all locked alternate recipes sorted by category, one click unlocks, learned ones can be unresearched there
+- Faster build menu (on by default, Settings → Performance): opens faster (hidden Blueprints and Customizer tabs are set up only when shown, steps the game did twice are done once), no stutter while typing in the search (result tiles are reused), Enter only leaves the search bar, the first click after a search counts. Idea and inspiration: the Snappy Build Menu mod by slyfox, thank you! With Snappy installed, Snappy does this instead
 
 ## 1.1.6 – live (2026-12-17)
 

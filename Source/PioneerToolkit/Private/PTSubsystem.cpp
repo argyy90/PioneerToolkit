@@ -1,4 +1,5 @@
 #include "PTSubsystem.h"
+#include "PTBuildMenuSearch.h"
 #include "HAL/IConsoleManager.h"
 #include "FGGamePhaseManager.h"
 #include "FGUnlockSubsystem.h"
@@ -187,6 +188,8 @@ void APTSubsystem::StartWhenLoaded()
 	PrewarmMenu(); // ~80 ms, right after the loading screen
 	StartIris();
 	if (Settings.bDepotUploadFast) ApplyDepotUpload(true); // uploaders that read the time before the toolkit started
+	PTBuildMenuSearch::SetEnabled(Settings.bFastBuildMenuSearch);
+	PTBuildMenuSearch::Install(); // once per game session
 	// blueprint categories of this world for "sorting from another world"; the blueprint subsystem needs a moment
 	FTimerHandle RememberTimer;
 	TWeakObjectPtr<APTSubsystem> WeakSelf = this;
@@ -198,6 +201,7 @@ void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (bDedicatedServer) { Super::EndPlay(EndPlayReason); return; }
 	StopIris();
 	StopNotices(); // the game's panel visible again, autosave events unbound
+	PTBuildMenuSearch::OnWorldEnd();
 	GPTOwnChatActive = false; // main menu and the next world: game chat key works until our chat says otherwise
 	if (bMenuOpen) CloseMenu();
 	FInternationalization::Get().OnCultureChanged().Remove(CultureChangedHandle);

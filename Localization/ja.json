@@ -671,5 +671,7 @@
  "PioneerToolkit|AltTabLocked": "未解放 ({0})",
  "PioneerToolkit|AltUnresearch": "研究を取り消す",
  "PioneerToolkit|AltLockAll": "すべてロック",
- "PioneerToolkit|AltLockedAll": "再ロック: {0}"
+ "PioneerToolkit|AltLockedAll": "再ロック: {0}",
+ "PioneerToolkit|FastBuildSearch": "ビルドメニューの高速化",
+ "PioneerToolkit|TipFastBuildSearch": "ビルドメニュー：より速く開き、検索入力中もカクつきません。Enterで検索バーから抜け、検索後の最初のクリックもすぐ反応します。\nアイデアの元：slyfox氏のMod「Snappy Build Menu」。Snappyが導入されている場合はSnappyが処理します。"
 }

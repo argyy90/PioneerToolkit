@@ -66,6 +66,7 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 - Resources and collectibles (slugs, somersloops, mercer spheres, hard drives) on the map, with filters
 - Resource overview per type: nodes in use / all nodes, and mined now / world maximum per minute (filter by resource and purity)
 - Time bar (session, in-game and local time), FPS, stopwatch, performance graph with spike log
+- Faster build menu: opens faster, no stutter while typing in its search (idea from Snappy Build Menu by slyfox)
 - Playtime popup: click the time bar for the save's playtime (real time, also with Game speed), last save, next autosave, milestones, buildings and your Steam playtime
 - Toolkit notifications: the game's messages, unlock banners and the autosave countdown as movable toasts in the toolkit's look (optional)
 - Screenshots: hide the HUD and the toolkit with one key, open the game's photo mode from the menu; the toolkit's overlays hide by themselves in photo mode
@@ -148,6 +149,7 @@ When reporting a crash, attach the crash report and `FactoryGame.log`.
 
 - Node upgrade prices are taken from the **NodeUpgrade** mod (MIT license); the code is written from scratch.
 - The mass upgrade tool is inspired by the **MassUpgrade** mod; no code was copied.
+- The faster build menu (opening and search) is inspired by the **Snappy Build Menu** mod by slyfox; no code was copied. Thank you, slyfox!
 - Thanks to the Satisfactory Modding team for SML and the documentation.
 
 # AI Usage Transparency

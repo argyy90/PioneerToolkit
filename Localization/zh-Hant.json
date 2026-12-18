@@ -671,5 +671,7 @@
  "PioneerToolkit|AltTabLocked": "未解鎖 ({0})",
  "PioneerToolkit|AltUnresearch": "撤銷研究",
  "PioneerToolkit|AltLockAll": "全部鎖定",
- "PioneerToolkit|AltLockedAll": "已重新鎖定：{0}"
+ "PioneerToolkit|AltLockedAll": "已重新鎖定：{0}",
+ "PioneerToolkit|FastBuildSearch": "更快的建造選單",
+ "PioneerToolkit|TipFastBuildSearch": "建造選單：開啟更快，在搜尋欄打字時不再卡頓。按 Enter 離開搜尋欄，搜尋後第一次點擊就生效。\n創意與靈感來自 slyfox 的 Snappy Build Menu 模組。如果安裝了 Snappy，則由 Snappy 負責。"
 }

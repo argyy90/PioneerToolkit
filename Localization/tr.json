@@ -671,5 +671,7 @@
  "PioneerToolkit|AltTabLocked": "Kilitli ({0})",
  "PioneerToolkit|AltUnresearch": "Geri al",
  "PioneerToolkit|AltLockAll": "Hepsini kilitle",
- "PioneerToolkit|AltLockedAll": "Yeniden kilitlendi: {0}"
+ "PioneerToolkit|AltLockedAll": "Yeniden kilitlendi: {0}",
+ "PioneerToolkit|FastBuildSearch": "Daha hızlı inşa menüsü",
+ "PioneerToolkit|TipFastBuildSearch": "İnşa menüsü: daha hızlı açılır ve aramaya yazarken takılmaz. Enter arama çubuğundan çıkar ve aramadan sonraki ilk tıklama çalışır.\nFikir ve ilham: slyfox'un Snappy Build Menu modu. Snappy kuruluysa bunu Snappy yapar."
 }

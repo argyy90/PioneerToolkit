@@ -671,5 +671,7 @@
  "PioneerToolkit|AltTabLocked": "Bloccate ({0})",
  "PioneerToolkit|AltUnresearch": "Annulla",
  "PioneerToolkit|AltLockAll": "Blocca tutto",
- "PioneerToolkit|AltLockedAll": "Bloccate di nuovo: {0}"
+ "PioneerToolkit|AltLockedAll": "Bloccate di nuovo: {0}",
+ "PioneerToolkit|FastBuildSearch": "Menu di costruzione più veloce",
+ "PioneerToolkit|TipFastBuildSearch": "Menu di costruzione: si apre più velocemente e niente scatti mentre scrivi nella ricerca. Invio esce dalla barra di ricerca e il primo clic dopo una ricerca funziona.\nIdea e ispirazione: la mod Snappy Build Menu di slyfox. Se Snappy è installato, se ne occupa Snappy."
 }

@@ -671,5 +671,7 @@
  "PioneerToolkit|AltTabLocked": "Gesperrt ({0})",
  "PioneerToolkit|AltUnresearch": "Zurücknehmen",
  "PioneerToolkit|AltLockAll": "Alle sperren",
- "PioneerToolkit|AltLockedAll": "Wieder gesperrt: {0}"
+ "PioneerToolkit|AltLockedAll": "Wieder gesperrt: {0}",
+ "PioneerToolkit|FastBuildSearch": "Schnelleres Baumenü",
+ "PioneerToolkit|TipFastBuildSearch": "Baumenü: öffnet schneller und ruckelt nicht beim Tippen in der Suche. Enter verlässt die Suchleiste, und der erste Klick nach einer Suche zählt.\nIdee und Vorbild: die Mod Snappy Build Menu von slyfox. Ist Snappy installiert, übernimmt Snappy das."
 }

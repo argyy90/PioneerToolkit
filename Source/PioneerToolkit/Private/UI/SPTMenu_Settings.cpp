@@ -462,6 +462,9 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 			[this]() { const APTSubsystem* S = Sub(); return S && S->GetSettings().bPerfBarLocked; },
 			[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bPerfBarLocked = b; S->SaveSettings(); } },
 			LOCTEXT("TipPerfLock", "Hide the drag strip"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("FastBuildSearch", "Faster build menu"),
+			PT_SUB_CALL(S->GetFastBuildMenuSearch(), true), PT_SUB_SET(SetFastBuildMenuSearch),
+			LOCTEXT("TipFastBuildSearch", "Build menu: opens faster and no stutter while typing in the search. Enter leaves the search bar, and the first click after a search counts.\nIdea and inspiration: the Snappy Build Menu mod by slyfox. With Snappy installed, Snappy does this instead."))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("PerfStats", "Statistics"), LOCTEXT("PerfReset", "Reset"), []() { PTPerf::GResetRequested = true; })]
 		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("PerfPos", "Position"), LOCTEXT("PerfPosReset", "Reset"), [this]()
 			{

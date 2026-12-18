@@ -9,4 +9,10 @@ namespace PTDev
 {
 	/** true when the Steam account signed in on this PC is a developer account (Windows registry, read until Steam answers) */
 	bool IsDeveloper();
+	/** developer only, once per game session: build menu blueprints (variables, functions, what they call) to Saved/Logs/PioneerToolkit_BuildMenuDump.txt */
+	void DumpBuildMenu(class UClass* BuildMenuClass);
+	/** developer only: logs when the build menu opens or closes and the times of the frames after it */
+	void WatchBuildMenu(class UClass* BuildMenuClass);
+	/** developer only: times the blueprint functions of the build menu, reported by WatchBuildMenu */
+	void ProfileBuildMenu();
 }

@@ -671,5 +671,7 @@
  "PioneerToolkit|AltTabLocked": "Закрито ({0})",
  "PioneerToolkit|AltUnresearch": "Скасувати",
  "PioneerToolkit|AltLockAll": "Закрити все",
- "PioneerToolkit|AltLockedAll": "Знову закрито: {0}"
+ "PioneerToolkit|AltLockedAll": "Знову закрито: {0}",
+ "PioneerToolkit|FastBuildSearch": "Швидке меню будівництва",
+ "PioneerToolkit|TipFastBuildSearch": "Меню будівництва: відкривається швидше й не підвисає під час введення в пошуку. Enter виходить із рядка пошуку, а перший клік після пошуку спрацьовує.\nІдея та натхнення: мод Snappy Build Menu від slyfox. Якщо встановлено Snappy, цим займається Snappy."
 }
