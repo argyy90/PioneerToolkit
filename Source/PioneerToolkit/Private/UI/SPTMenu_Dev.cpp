@@ -16,6 +16,7 @@ struct FPTMenuDev
 	static TSharedRef<SWidget> Tools(SPTMenu& Menu);
 	static TSharedRef<SWidget> IrisButtons(SPTMenu& Menu);
 	static TSharedRef<SWidget> ErrorReportButtons(SPTMenu& Menu);
+	static TSharedRef<SWidget> CameraButtons(SPTMenu& Menu);
 };
 
 namespace
@@ -32,12 +33,38 @@ TSharedRef<SWidget> FPTMenuDev::Tools(SPTMenu& Menu)
 	return SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
 		+ SScrollBox::Slot()
 		[
+			CameraButtons(Menu)
+		]
+		+ SScrollBox::Slot()
+		[
 			IrisButtons(Menu)
 		]
 		+ SScrollBox::Slot()
 		[
 			ErrorReportButtons(Menu)
 		];
+}
+
+TSharedRef<SWidget> FPTMenuDev::CameraButtons(SPTMenu& Menu)
+{
+	SPTMenu* M = &Menu;
+	// third person: to look at the player model (Iris, hidden equipment)
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+	[
+		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("DevCamTitle", "Camera"))
+	];
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+	[
+		SNew(SBox).HeightOverride(28.f)
+		[
+			M->MakeButton(LOCTEXT("DevCamThirdPerson", "Third person on / off"), [M]()
+			{
+				if (APTSubsystem* S = M->Sub()) PTDev::ToggleThirdPerson(S->GetWorld());
+			})
+		]
+	];
+	return List;
 }
 
 TSharedRef<SWidget> FPTMenuDev::ErrorReportButtons(SPTMenu& Menu)

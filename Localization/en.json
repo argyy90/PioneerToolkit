@@ -209,6 +209,8 @@
  "PioneerToolkit|DepotUploadPanelNote": "Only one at a time. Turning \"Depot upload\" off gives the game's own speed back.",
  "PioneerToolkit|DepotUploadPanelTitle": "Depot upload",
  "PioneerToolkit|DepotUploadPrefix": "Depot upload:",
+ "PioneerToolkit|DevCamThirdPerson": "Third person on / off",
+ "PioneerToolkit|DevCamTitle": "Camera",
  "PioneerToolkit|DevErrCrashPopup": "Test crash popup (fake crash)",
  "PioneerToolkit|DevErrCrashReal": "Crash the game now (click twice)",
  "PioneerToolkit|DevErrTest": "Test error popup",
