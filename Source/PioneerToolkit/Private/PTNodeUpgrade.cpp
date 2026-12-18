@@ -148,6 +148,8 @@ void APTNodeUpgradeSubsystem::RestoreAll()
 	{
 		if (!IsValid(E.Node) || E.Node->GetResourcePurity() == (EResourcePurity)E.Current) continue;
 		E.Node->SetResourcePurityOverride((EResourcePurity)E.Current);
+		E.Node->FlushNetDormancy(); // multiplayer: nodes are dormant, send the new purity
+		E.Node->ForceNetUpdate();
 		Changed.Add(E.Node);
 	}
 	if (Changed.Num() > 0) FPTGameAccess::RefreshBuildingsOn(GetWorld(), Changed);
@@ -404,6 +406,8 @@ FPTUpgradedNode* APTNodeUpgradeSubsystem::Find(const AFGResourceNode* Node)
 void APTNodeUpgradeSubsystem::SetPurity(AFGResourceNode* Node, EResourcePurity Purity)
 {
 	Node->SetResourcePurityOverride(Purity);
+	Node->FlushNetDormancy(); // multiplayer: nodes are dormant, send the new purity
+	Node->ForceNetUpdate();
 	TSet<AFGResourceNode*> Nodes;
 	Nodes.Add(Node);
 	FPTGameAccess::RefreshBuildingsOn(GetWorld(), Nodes);

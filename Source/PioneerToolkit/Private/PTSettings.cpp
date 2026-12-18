@@ -484,6 +484,8 @@ FPTWorldSettings FPTWorldSettings::From(const FPTSettings& S)
 	W.bDepotUploadFast = S.bDepotUploadFast;
 	W.DepotUploadTier = S.DepotUploadTier;
 	W.AllNodesPurity = (int8)FMath::Clamp(S.AllNodesPurity, -1, 2);
+	W.bNodeUpgradeEnabled = S.bNodeUpgradeEnabled;
+	W.bInfButtons = S.bInfButtons;
 	W.VehicleFlags = (uint8)((S.bVehicleCurveFullSpeed ? 1 : 0) | (S.bVehicleSlopeFullSpeed ? 2 : 0) | (S.bTrainCurveFullSpeed ? 4 : 0) | (S.bTrainSlopeFullSpeed ? 8 : 0));
 	return W;
 }
@@ -502,6 +504,8 @@ void FPTWorldSettings::To(FPTSettings& S) const
 	S.bTrainCurveFullSpeed = (VehicleFlags & 4) != 0;
 	S.bTrainSlopeFullSpeed = (VehicleFlags & 8) != 0;
 	S.AllNodesPurity = FMath::Clamp((int32)AllNodesPurity, -1, 2);
+	S.bNodeUpgradeEnabled = bNodeUpgradeEnabled;
+	S.bInfButtons = bInfButtons;
 }
 
 void FPTSettings::Save() const

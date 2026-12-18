@@ -28,6 +28,8 @@ enum class EPTGlobal : uint8
 	DepotUploadTier = 16,
 	VehicleOption = 17,   // Value = option * 2 + (on ? 1 : 0)
 	AllNodesPurity = 18,  // Value = purity * 2 + (on ? 1 : 0)
+	NodeUpgradeEnabled = 19,
+	InfButtons = 20,
 };
 
 /** Per-player cheats (bits), the server checks them for each player */

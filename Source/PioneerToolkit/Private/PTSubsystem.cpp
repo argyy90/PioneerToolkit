@@ -359,6 +359,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		AFGCharacterPlayer* Player = GetPlayer();
 		AFGResourceNode* Node = bFree && Player ? APTNodeUpgradeSubsystem::FindLookedAtNode(Player) : nullptr;
 		if (Node) UPTNodeUpgradeWindow::Open(Cast<AFGPlayerController>(PC), Player, Node);
+		else UE_LOG(LogPioneerToolkit, Display, TEXT("Node upgrade key: no node found (free %d, player %d)"), bFree ? 1 : 0, Player ? 1 : 0);
 	}
 	else if (bMenuOpen && Menu.IsValid())
 	{
@@ -421,6 +422,13 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		if (bGameSpeedActive) ApplyGameSpeed(); // in case the game resets it (loading, cutscenes)
 		PushServerState(); // host: in case the server state was not there yet at the start (cheap compare)
 		PushInfState(); // host: fill / trash jobs found after loading (only when the list changed)
+		if (!IsJoinedClient() && GetWorld() && GetWorld()->GetGameState())
+		{
+			// a player joined: nodes are dormant and changed purities (loaded from the save) would not reach them
+			const int32 Players = GetWorld()->GetGameState()->PlayerArray.Num();
+			if (Players > KnownPlayerCount) FlushChangedNodes();
+			KnownPlayerCount = Players;
+		}
 	}
 	TickInf();
 	TickNodeHint(RealDelta);
@@ -630,8 +638,24 @@ void APTSubsystem::ApplyWorldSettingsChange(const FPTWorldSettings& Old)
 		if (Now.bStubbyLifts) TickStubbyLifts();
 		else RestoreStubbyLifts();
 	}
-	if (Old.AllNodesPurity != Now.AllNodesPurity) UPTNodeUpgradeWindow::CloseAny(); // the server changes the nodes
+	if (Old.AllNodesPurity != Now.AllNodesPurity || (Old.bNodeUpgradeEnabled && !Now.bNodeUpgradeEnabled)) UPTNodeUpgradeWindow::CloseAny(); // the server changes the nodes / turned it off
 	// vehicles, the depot upload and the node purity run on the server only
+}
+
+void APTSubsystem::FlushChangedNodes()
+{
+	UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_Standalone) return;
+	int32 Count = 0;
+	for (TActorIterator<AFGResourceNode> It(World); It; ++It)
+	{
+		AFGResourceNode* Node = *It;
+		if (!IsValid(Node) || FPTGameAccess::GetPurityOverride(Node) == (uint8)RP_MAX) continue;
+		Node->FlushNetDormancy();
+		Node->ForceNetUpdate();
+		++Count;
+	}
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: sent %d changed node purities"), Count);
 }
 
 void APTSubsystem::PushInfState()
@@ -704,6 +728,8 @@ void APTSubsystem::SetGlobalFromClient(EPTGlobal Key, float Value)
 	case EPTGlobal::DepotUploadTier: SetDepotUploadTier(FMath::RoundToInt(Value)); break;
 	case EPTGlobal::VehicleOption: { const int32 V = FMath::RoundToInt(Value); SetVehicleSpeedOption(V / 2, (V % 2) != 0); break; }
 	case EPTGlobal::AllNodesPurity: { const int32 V = FMath::RoundToInt(Value); SetAllNodesPurity(V / 2, (V % 2) != 0); break; }
+	case EPTGlobal::NodeUpgradeEnabled: SetNodeUpgradeEnabled(bOn); break;
+	case EPTGlobal::InfButtons: SetInfButtons(bOn); break;
 	default: break;
 	}
 	PushServerState();
@@ -2622,10 +2648,20 @@ void APTSubsystem::TickUpgradeTool()
 
 void APTSubsystem::SetNodeUpgradeEnabled(bool bEnable)
 {
+	if (ForwardGlobal(EPTGlobal::NodeUpgradeEnabled, bEnable ? 1.f : 0.f)) return;
 	Settings.bNodeUpgradeEnabled = bEnable;
 	Settings.Save();
 	NodeHintTimer = 0.f; // show / hide the "Press Y" line
 	if (!bEnable) UPTNodeUpgradeWindow::CloseAny();
+	PushServerState();
+}
+
+void APTSubsystem::SetInfButtons(bool bEnable)
+{
+	if (ForwardGlobal(EPTGlobal::InfButtons, bEnable ? 1.f : 0.f)) return;
+	Settings.bInfButtons = bEnable;
+	Settings.Save();
+	PushServerState();
 }
 
 // ---------------------------------------------------------------- All nodes impure / normal / pure
@@ -2709,6 +2745,8 @@ void APTSubsystem::ApplyNodePurity()
 			if (Current != (uint8)Mode)
 			{
 				Node->SetResourcePurityOverride((EResourcePurity)Mode);
+				Node->FlushNetDormancy(); // multiplayer: nodes are dormant, send the new purity
+				Node->ForceNetUpdate();
 				bChanged = true;
 			}
 		}
@@ -2720,6 +2758,8 @@ void APTSubsystem::ApplyNodePurity()
 				if (Current != (uint8)Original)
 				{
 					Node->SetResourcePurityOverride((EResourcePurity)(uint8)Original);
+					Node->FlushNetDormancy(); // multiplayer: nodes are dormant, send the new purity
+					Node->ForceNetUpdate();
 					bChanged = true;
 				}
 			}

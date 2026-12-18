@@ -330,6 +330,8 @@ public:
 	void SetNodePurityChoice(int32 Purity);
 	bool GetNodeUpgradeEnabled() const { return Settings.bNodeUpgradeEnabled; }
 	void SetNodeUpgradeEnabled(bool bEnable);
+	/** fill / trash buttons on machine and container windows (multiplayer: the host's setting) */
+	void SetInfButtons(bool bEnable);
 
 	// Game speed (time dilation); "active" is not saved, every game starts at 1x
 	bool IsGameSpeedActive() const;
@@ -822,6 +824,9 @@ private:
 	/** host: the fill / trash jobs into APTServerState; joined client: the host's jobs into InfEntries */
 	void PushInfState();
 	void PullInfState();
+	/** host: resend node purities changed by the toolkit (a player joined; nodes are dormant) */
+	void FlushChangedNodes();
+	int32 KnownPlayerCount = 0;
 	int32 SeenServerWeather = 0;
 	mutable TWeakObjectPtr<class APTServerState> CachedServerState;
 	// joined client: what the server was last told (sent again only when it changes)

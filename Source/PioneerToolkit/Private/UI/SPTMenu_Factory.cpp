@@ -604,7 +604,7 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 		[
 			MakeToggle(LOCTEXT("InfButtons", "Buttons on machine and container windows"),
 				[this]() { APTSubsystem* S = Sub(); return !S || S->GetSettings().bInfButtons; },
-				[this](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().bInfButtons = b; S->SaveSettings(); } })
+				[this](bool b) { if (APTSubsystem* S = Sub()) S->SetInfButtons(b); })
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("InfButtonsInfo2", "Infinity: keeps a slot or container full.\nTrash: deletes its content.\nSaved: per save game.\nList: shows every machine, container and vehicle that is kept full or emptied; X there stops a single one.\nStop all: stops every fill and trash job."))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 4.f, 0.f, 6.f)

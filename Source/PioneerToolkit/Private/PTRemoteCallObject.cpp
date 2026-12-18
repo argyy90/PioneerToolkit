@@ -178,9 +178,12 @@ void UPTRemoteCallObject::Server_Action_Implementation(uint8 Action, UClass* Cla
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s action %d (%s, %d): %s"), *GetNameSafe(GetOwnerPlayerCharacter()), Action, *GetNameSafe(Class), Amount, *Result.ToString());
 }
 
+static APTSubsystem* PT_HostSubsystem(const UObject* Context);
+
 void UPTRemoteCallObject::Server_NodePreview_Implementation(AFGResourceNode* Node)
 {
 	if (!CanUse()) return;
+	if (const APTSubsystem* Host = PT_HostSubsystem(this); Host && !Host->GetNodeUpgradeEnabled()) return; // the host turned it off
 	APTNodeUpgradeSubsystem* Sub = APTNodeUpgradeSubsystem::Get(this);
 	FPTNodePreview Preview = Sub && IsValid(Node) ? Sub->MakePreview(Node, GetOwnerPlayerCharacter()) : FPTNodePreview();
 	TArray<uint8> Data;
@@ -192,6 +195,7 @@ void UPTRemoteCallObject::Server_NodePreview_Implementation(AFGResourceNode* Nod
 void UPTRemoteCallObject::Server_NodeChange_Implementation(AFGResourceNode* Node, bool bUp)
 {
 	if (!CanUse()) return;
+	if (const APTSubsystem* Host = PT_HostSubsystem(this); Host && !Host->GetNodeUpgradeEnabled()) return;
 	APTNodeUpgradeSubsystem* Sub = APTNodeUpgradeSubsystem::Get(this);
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
 	if (!Sub || !IsValid(Node) || !Player) return;
@@ -226,6 +230,7 @@ void UPTRemoteCallObject::Server_SetInfMode_Implementation(UFGInventoryComponent
 {
 	APTSubsystem* Host = PT_HostSubsystem(this);
 	if (!CanUse() || !Host || !IsValid(Inventory) || !Inventory->GetOwner() || Mode > 2) return;
+	if (Mode != 0 && !Host->GetSettings().bInfButtons) return; // the host turned the buttons off (stopping still works)
 	Host->SetInfMode(Inventory, Slot, (EPTInfMode)Mode);
 }
 
@@ -234,6 +239,7 @@ void UPTRemoteCallObject::Server_SetInfChosen_Implementation(UFGInventoryCompone
 	APTSubsystem* Host = PT_HostSubsystem(this);
 	if (!CanUse() || !Host || !IsValid(Inventory) || !Inventory->GetOwner()) return;
 	if (Item && !Item->IsChildOf(UFGItemDescriptor::StaticClass())) return;
+	if (Item && !Host->GetSettings().bInfButtons) return;
 	Host->SetInfChosen(Inventory, Slot, TSubclassOf<UFGItemDescriptor>(Item));
 }
 
