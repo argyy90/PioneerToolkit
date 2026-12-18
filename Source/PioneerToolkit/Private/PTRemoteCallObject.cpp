@@ -168,7 +168,7 @@ void UPTRemoteCallObject::Server_SetGlobal_Implementation(uint8 Key, float Value
 	UWorld* World = GetWorld();
 	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
 	APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;
-	if (!Host) return; // dedicated server: comes later (the toolkit is off there for now)
+	if (!Host) return;
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s sets %d = %.2f"), *GetNameSafe(GetOwnerPlayerCharacter()), Key, Value);
 	Host->SetGlobalFromClient((EPTGlobal)Key, Value);
 }

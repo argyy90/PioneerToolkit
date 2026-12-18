@@ -11,17 +11,13 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Multiplayer: joined players can use the toolkit too (host and all players need Pioneer Toolkit): fly, no clip, teleports, unlocks, items, player cheats per player, node upgrades, fill / trash, mass upgrade, loading blueprints, the Iris look (everyone sees everyone's), and the world settings (no cost, time, game speed, weather, factory and build limits) are shared with the host
-- Items: own "Give me" amount (e.g. 13) next to 1 / 10 / 100 / 1000
-- Research page: switch for the unlock buttons in the MAM and the HUB (Unlock research, Unlock milestone, Unlock research tree), on by default; in multiplayer the host decides
-
-**Improvements**
-
-- Node upgrade: when no prices are loaded, the upgrade window shows what happened with the price file (path, read, written, lines), so a screenshot tells the cause
+- Multiplayer: joined players can use the toolkit too, with a host or on a dedicated server (fly, teleports, items, unlocks, node and mass upgrade, fill / trash, blueprints, Iris look). World settings follow the host. Every player and the server need exactly the same Pioneer Toolkit version
+- Items: your own "Give me" amount next to 1 / 10 / 100 / 1000
+- Research page: switch for the toolkit's unlock buttons in the MAM and the HUB (on by default)
 
 **Bug fixes**
 
-- Node upgrade: Normal to Pure said "No upgrade cost" on PCs where the game's log is turned down (the prices were never loaded)
+- Node upgrade: Normal to Pure said "No upgrade cost" on some PCs because the prices were not loaded; if prices are missing, the upgrade window now shows why
 
 ## 1.1.7 – live (2026-12-18)
 
