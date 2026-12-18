@@ -414,6 +414,8 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		}
 	}
 
+	TickFlyResume(FApp::GetDeltaTime());
+
 	// double space while walking re-starts flying (like the UtilityMod)
 	if (PC && !bMenuOpen && PC->WasInputKeyJustPressed(EKeys::SpaceBar))
 	{
@@ -1282,6 +1284,30 @@ bool APTSubsystem::IsFlying() const
 	if (!Move || Move->MovementMode != MOVE_Flying) return false;
 	// joined client: the server's answer (ClientCheatFly) may leave the flag unset, fly switched on is enough there
 	return Move->bCheatFlying || (IsJoinedClient() && Settings.bFlyEnabled);
+}
+
+void APTSubsystem::TickFlyResume(float RealDelta)
+{
+	// joined client: the server spawns the character where it was, but not flying (on a dedicated server our fly is
+	// not part of the save): with fly on and the character in the air, start flying again once per character
+	if (!IsJoinedClient() || !Settings.bFlyEnabled) return;
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (!Player || FlyResumeChecked.Get() == Player) return;
+	UFGCharacterMovementComponent* Move = Player->GetFGMovementComponent();
+	if (!Move || !GetServerRco()) return;
+	FlyResumeWait += RealDelta;
+	if (Move->MovementMode == MOVE_Falling || (Move->MovementMode == MOVE_Flying && !Move->bCheatFlying))
+	{
+		FlyResumeChecked = Player;
+		FlyResumeWait = 0.f;
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: spawned in the air with fly on, flying again"));
+		StartFlying();
+	}
+	else if (FlyResumeWait > 3.f)
+	{
+		FlyResumeChecked = Player; // stood on the ground after spawning: nothing to do
+		FlyResumeWait = 0.f;
+	}
 }
 
 void APTSubsystem::StartFlying()

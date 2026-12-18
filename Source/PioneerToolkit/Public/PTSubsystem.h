@@ -844,6 +844,10 @@ private:
 	float SentFlySprint = -1.f;
 	int8 SentCollision = -1;
 	double LastSpacePressTime = 0.0;
+	// joined client: after (re)spawning in the air with fly on, fly again (the server does not keep our fly)
+	TWeakObjectPtr<class AFGCharacterPlayer> FlyResumeChecked;
+	float FlyResumeWait = 0.f;
+	void TickFlyResume(float RealDelta);
 	float LastChatTimestamp = -1.f;
 	float CurrentCommandTimestamp = 0.f;
 	bool bResearchTimesApplied = false;
