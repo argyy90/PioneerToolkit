@@ -66,6 +66,7 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 
 **Research**
 - No research time, hard drive time slider, unlock or unresearch milestones and MAM research from a browser
+- Alternate recipes window: all locked alternate recipes sorted by category, unlock with one click, unresearch learned ones
 - Unlock a locked MAM research tree with one button, right in the MAM
 
 **Items**
@@ -82,6 +83,8 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 - Toolkit notifications: the game's messages, unlock banners and the autosave countdown as movable toasts in the toolkit's look (optional)
 - Screenshots: hide the HUD and the toolkit with one key, open the game's photo mode from the menu; the toolkit's overlays hide by themselves in photo mode
 - Menu colors: six presets plus up to 12 own colors from a color picker
+- Christmas look for the menu from 1 December to 15 January (snow, light chain, tree and snowman; can be switched off)
+- Error report: if the toolkit runs into an error or crashed last time, a window shows a report to copy into a GitHub issue (nothing is sent)
 - On-screen bars: adjustable button width and height; they stay behind the pause menu
 
 **Iris**
