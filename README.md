@@ -21,6 +21,17 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 - **Give any item** – with a favorites bar on screen, sortable by drag & drop
 - **Research browser** – unlock or unresearch milestones and MAM research, no research time
 - **14 languages** – follows the game language, or pick one with the flag button
+- **Iris, your chibi companion** – cheers on your milestones, research and Space Elevator phases, shares tips, takes a walk; you can even play as her
+
+## Meet Iris
+
+Your chibi companion: switch her on with the **Iris** button at the top of the menu.
+
+![Iris: research complete](docs/screenshots/iris_research.png)
+
+![Iris: Space Elevator phase complete](docs/screenshots/iris_space_elevator.png)
+
+![Iris: power outage](docs/screenshots/iris_power_out.png)
 
 <details>
 <summary><b>All features</b></summary>
@@ -66,6 +77,12 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 - Screenshots: hide the HUD and the toolkit with one key, open the game's photo mode from the menu; the toolkit's overlays hide by themselves in photo mode
 - Menu colors: six presets plus up to 12 own colors from a color picker
 - On-screen bars: adjustable button width and height; they stay behind the pause menu
+
+**Iris**
+- A chibi companion in the game (optional, Iris button at the top of the menu): tips about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen, tired late at night, a fright when the power goes out
+- Drag her where she should stand on the screen
+- Play as Iris: small or grown-up Iris as your character (third person and your arms, only on your PC)
+- Hide equipment on your character: gas mask, jetpack / hoverpack and Blade Runners (only the look, they still work)
 
 **Chat**
 - Optional own chat window with history, copyable text and commands (`!menu`, `!fly`, `!tp`, `!speed`, `!day`, ...)
@@ -140,7 +157,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 ## Made with AI assistance
 
 The source code, the menu icons, the logo, the texts and the translations were created with generative AI (Claude by Anthropic),
-directed, tested and reviewed by the author. The pictures of the menu easter egg were generated with Adobe Firefly and Google Gemini. Details: see the *AI Usage Transparency* section in `SMR_DESCRIPTION.md`.
+directed, tested and reviewed by the author. The pictures of Iris and of the menu easter egg were generated with Adobe Firefly and Google Gemini. Details: see the *AI Usage Transparency* section in `SMR_DESCRIPTION.md`.
 
 ## Bugs, ideas
 

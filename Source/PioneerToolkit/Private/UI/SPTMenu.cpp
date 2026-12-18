@@ -227,7 +227,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		// easter egg: test buttons for Iris' animations (rose bar), same place as the other side panels
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bIrisTestPanelOpen && GRoseFound; }, MakeIrisTestPanel())
+			MakeSidePanelSlot([this]() { return bIrisTestPanelOpen; }, MakeIrisTestPanel())
 		]
 		// easter egg: Iris stands left of the window once the rose was found (feet on the window's bottom line, clicks go through)
 		+ SOverlay::Slot()
@@ -323,11 +323,10 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted))
 										.Text(TitleWithVersion())
 									]
-									// easter egg reward: Iris and rose settings in a side panel (only there once the rose was found)
+									// Iris settings in a side panel (for everyone; the rose settings in it only once the rose was found)
 									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f, 0.f, 0.f)
 									[
 										SNew(SBox).WidthOverride(54.f).HeightOverride(20.f)
-										.Visibility_Lambda([]() { return GRoseFound ? EVisibility::Visible : EVisibility::Collapsed; })
 										.ToolTipText(LOCTEXT("RoseBarIrisTestTip", "Iris settings and animations"))
 										[
 											MakeButton(LOCTEXT("RoseBarIrisTest", "Iris"),
@@ -1597,8 +1596,12 @@ TSharedRef<SWidget> SPTMenu::MakeRoseSlider(TFunction<float()> Get, TFunction<vo
 
 TSharedRef<SWidget> SPTMenu::MakeRoseSettings()
 {
-	// easter egg reward, top of the Iris side panel once the rose was found: the player decides what stays, nothing is forced on them
+	// top of the Iris side panel. The rose parts (easter egg reward) only show once the rose was found: the player decides what stays
+	auto RoseOnly = []() { return GRoseFound ? EVisibility::Visible : EVisibility::Collapsed; };
 	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+		SNew(SVerticalBox).Visibility_Lambda(RoseOnly)
 		// how see-through the cards are (label above, bar below, like the other sliders of the menu)
 		+ SVerticalBox::Slot().AutoHeight().Padding(-21.f, 0.f, 0.f, Spacing::Block)
 		[
@@ -1634,13 +1637,17 @@ TSharedRef<SWidget> SPTMenu::MakeRoseSettings()
 					[](float V) { return FText::AsNumber(FMath::RoundToInt(V)); })
 			]
 		]
-		// Iris in the game (saved)
+		]
+		// Iris in the game, for everyone (saved)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
 		[
 			MakeToggle(LOCTEXT("RoseBarIrisGame", "In game"), [this]() { const APTSubsystem* S = Sub(); return S && S->GetIrisInGame(); },
 				[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisInGame(b); },
 				LOCTEXT("RoseBarIrisGameTip", "Iris also shows up in the game now and then: tips, joy over milestones, a walk, tired late at night"))
 		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+		SNew(SVerticalBox).Visibility_Lambda(RoseOnly)
 		// back to the normal look (the rose and Iris can still be switched back on here)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
@@ -1665,6 +1672,7 @@ TSharedRef<SWidget> SPTMenu::MakeRoseSettings()
 		[
 			SNew(STextBlock).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(TextMuted)).AutoWrapText(true)
 			.Text(LOCTEXT("RoseShiftHint", "You found her! Hold Shift on the 5th quick click on the logo and the rose always comes back."))
+		]
 		];
 }
 

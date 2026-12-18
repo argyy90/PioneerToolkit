@@ -709,7 +709,7 @@ TSharedRef<SWidget> (*SPTMenu::DevTools)(SPTMenu& Menu) = nullptr;
 
 TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
 {
-	// easter egg reward: Iris settings and where she stands in the game (animation test buttons: dev tools, SPTMenu_Dev.cpp)
+	// Iris settings (for everyone) and where she stands in the game (animation test buttons: dev tools, SPTMenu_Dev.cpp)
 	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
 	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
 	[
@@ -769,7 +769,8 @@ TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
 	Add(LOCTEXT("IrisTestPlace", "Place on screen (on / off)"), [](APTSubsystem*, SPTIrisBuddy* B) { B->SetPlacing(!B->IsPlacing()); });
 	Add(LOCTEXT("IrisTestPlaceReset", "Default place"), [](APTSubsystem* S, SPTIrisBuddy*) { S->ResetIrisSpot(); });
 
-	const FText Info = LOCTEXT("IrisTestInfo2", "Start with the rose: the menu starts with the rose and Iris every time the game starts, no clicks needed.\nShift: hold it on the 5th quick click on the logo and the rose always comes back.\nIn the game she picks her moments herself (switch \"In game\" above): a tip about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen now and then (sometimes out of a door), tired after long sessions, after midnight or while you are away, and a trip when you take fall damage. Never while a menu is open, except for a power outage (fright) and the completed game (celebration).\n\n\"Place on screen\" shows a frame for the room she needs: drag it where she should stand.");
+	// public text: the rose and its tricks are only explained in the rose part of the panel, once found
+	const FText Info = LOCTEXT("IrisInfo", "In the game she picks her moments herself (switch \"In game\" above): a tip about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen now and then (sometimes out of a door), tired after long sessions, after midnight or while you are away, and a trip when you take fall damage. Never while a menu is open, except for a power outage (fright) and the completed game (celebration).\n\n\"Place on screen\" shows a frame for the room she needs: drag it where she should stand.");
 	return MakeSidePanel(LOCTEXT("IrisTestTitle", "Iris"), Info,
 		[this]() { bIrisTestPanelOpen = false; if (APTSubsystem* S = Sub()) if (SPTIrisBuddy* B = S->GetIrisBuddy()) B->SetPlacing(false); },
 		SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f)) + SScrollBox::Slot()[List]);

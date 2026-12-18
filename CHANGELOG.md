@@ -15,7 +15,9 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Faster build menu (on by default, Settings → Performance): opens faster (hidden Blueprints and Customizer tabs are set up only when shown, steps the game did twice are done once), no stutter while typing in the search (result tiles are reused), Enter only leaves the search bar, the first click after a search counts. Idea and inspiration: the Snappy Build Menu mod by slyfox, thank you! With Snappy installed, Snappy does this instead
 - Christmas look for the menu from 1 December to 15 January: falling snowflakes, a light chain, a tree and a snowman; the small tree next to the language flag switches it off
 - Error report: when the toolkit runs into an error, or crashed last time, a window shows a report to copy and paste into a GitHub issue (nothing is sent automatically)
-- Play as Iris (Iris panel, after the rose was found): small or grown-up Iris as your character (third person and your arms, only on your PC), the pioneer mask and the gas mask can be hidden
+- Iris, a chibi companion (Iris button at the top of the menu, off by default): tips, joy over milestones, research and Space Elevator phases, walks, a fright when the power goes out
+- Play as Iris (Iris panel): small or grown-up Iris as your character (third person and your arms, only on your PC)
+- Hide equipment on your character (Iris panel): gas mask, jetpack / hoverpack and Blade Runners, only the look
 
 **Bug fixes**
 

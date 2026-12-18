@@ -551,7 +551,7 @@ public:
 	// ---- Iris in the game (easter egg, after the rose was found once; PTIris.cpp)
 	/** the rose was found: from now on (saved) she can show up in the game */
 	void UnlockIris();
-	bool GetIrisInGame() const { return Settings.bIrisInGame; }
+	bool GetIrisInGame() const { return Settings.bIrisUnlocked && Settings.bIrisInGame; }
 	void SetIrisInGame(bool bOn);
 	/** Iris as the player model (PTPlayerModel.cpp), only the look on this PC: -1 = pioneer, 0 = small, 1 = grown-up */
 	int32 GetIrisPlayerModel() const { return Settings.IrisPlayerModel; }

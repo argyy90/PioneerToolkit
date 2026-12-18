@@ -189,7 +189,7 @@ struct FPTSettings
 	float TpBarWidth = 1.f;
 	float TpBarHeight = 1.f;
 	int32 GiveAmount = 100;
-	/** easter egg: Iris shows up in the game (tips, joy, walks) once the rose was found; switch in the rose bar */
+	/** Iris shows up in the game (tips, joy, walks) once unlocked: by the rose or the "In game" switch of the Iris panel */
 	bool bIrisUnlocked = false;
 	bool bIrisInGame = true;
 	/** Iris as the player model (Iris panel, 1.1.7; older files do not have it: off). -1 = pioneer, 0 = small, 1 = grown-up */

@@ -148,11 +148,13 @@ void APTSubsystem::ApplyPlayerModel()
 	// the Iris model belongs to the rose reward; the equipment switches work on their own
 	const uint8 HiddenSlots = (Settings.bHideGasMask ? PTPlayerModel::HideHead : 0) | (Settings.bHideBackEquipment ? PTPlayerModel::HideBack : 0)
 		| (Settings.bHideLegEquipment ? PTPlayerModel::HideLegs : 0);
-	PTPlayerModel::Apply(GetPlayer(), Settings.bIrisUnlocked ? Settings.IrisPlayerModel : -1, Settings.bIrisPioneerMask, HiddenSlots);
+	PTPlayerModel::Apply(GetPlayer(), Settings.IrisPlayerModel, Settings.bIrisPioneerMask, HiddenSlots);
 }
 
 void APTSubsystem::SetIrisInGame(bool bOn)
 {
+	// switching her on unlocks her for good (the rose does the same); before, she stays away (old files: irisInGame is true)
+	if (bOn) Settings.bIrisUnlocked = true;
 	Settings.bIrisInGame = bOn;
 	Settings.Save();
 	if (!bOn && IrisBuddy.IsValid()) IrisBuddy->Stop();

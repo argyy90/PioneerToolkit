@@ -26,6 +26,17 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 - **Give any item** – with a favorites bar on screen, sortable by drag & drop
 - **Research browser** – unlock or unresearch milestones and MAM research, no research time
 - **14 languages** – follows the game language, or pick one with the flag button
+- **Iris, your chibi companion** – cheers on your milestones, research and Space Elevator phases, shares tips, takes a walk; you can even play as her
+
+## Meet Iris
+
+Your chibi companion: switch her on with the **Iris** button at the top of the menu.
+
+![Iris: research complete](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/iris_research.png)
+
+![Iris: Space Elevator phase complete](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/iris_space_elevator.png)
+
+![Iris: power outage](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/iris_power_out.png)
 
 <details>
 <summary><b>All features</b></summary>
@@ -72,6 +83,12 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 - Screenshots: hide the HUD and the toolkit with one key, open the game's photo mode from the menu; the toolkit's overlays hide by themselves in photo mode
 - Menu colors: six presets plus up to 12 own colors from a color picker
 - On-screen bars: adjustable button width and height; they stay behind the pause menu
+
+**Iris**
+- A chibi companion in the game (optional, Iris button at the top of the menu): tips about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen, tired late at night, a fright when the power goes out
+- Drag her where she should stand on the screen
+- Play as Iris: small or grown-up Iris as your character (third person and your arms, only on your PC)
+- Hide equipment on your character: gas mask, jetpack / hoverpack and Blade Runners (only the look, they still work)
 
 **Chat**
 - Optional own chat window with history, copyable text and commands (`!menu`, `!fly`, `!tp`, `!speed`, `!day`, ...)
@@ -160,7 +177,7 @@ Generative AI (Claude by Anthropic) was used for the following parts of this mod
   reported bugs and decided on all changes; the AI wrote and changed the code.
 - **Mod art assets:** all menu icons (sidebar icons, fill/trash icons, mass upgrade tool icon) were created with AI.
 - **Mod page assets:** the mod logo was created with AI.
-- **Easter egg art:** the pictures used by the menu easter egg were generated with Adobe Firefly and Google Gemini
+- **Iris and easter egg art:** the pictures of Iris and of the menu easter egg were generated with Adobe Firefly and Google Gemini
   and edited with AI-written scripts (cut out, layered, animated sparkles).
 - **Text:** the mod page description, the README and the patch notes were written with AI assistance and reviewed by me.
   The in-game menu texts and tooltips were also written by AI.
