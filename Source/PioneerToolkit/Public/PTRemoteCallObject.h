@@ -19,6 +19,22 @@ enum class EPTGlobal : uint8
 	HardDriveTime = 9,
 };
 
+/** One-off actions a client asks the server for (sent as a number, kept stable) */
+enum class EPTAction : uint8
+{
+	CompleteMilestone = 0,
+	AllMilestones = 1,
+	AllResearch = 2,
+	AllAlternates = 3,
+	AllAwesomeShop = 4,
+	BlueprintDesigners = 5,
+	UnlockSchematic = 6,
+	UnresearchSchematic = 7,
+	UnlockResearchTree = 8,
+	GiveItem = 9,
+	AddInventorySlots = 10,
+};
+
 /**
  * Multiplayer bridge: a joined client asks the server to do something for its own player.
  * The game creates one per player controller, but only on a server that has Pioneer Toolkit installed,
@@ -46,6 +62,10 @@ public:
 	/** A world-wide setting (EPTGlobal), done by the host's toolkit as if the host changed it. */
 	UFUNCTION(Server, Reliable)
 	void Server_SetGlobal(uint8 Key, float Value);
+
+	/** A one-off action (EPTAction), done by the host's toolkit for the owning player. */
+	UFUNCTION(Server, Reliable)
+	void Server_Action(uint8 Action, UClass* Class, int32 Amount);
 
 	/** Invincible for the owning player. */
 	UFUNCTION(Server, Reliable)

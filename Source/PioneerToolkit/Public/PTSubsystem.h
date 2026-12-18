@@ -15,6 +15,7 @@ class UFGItemDescriptor;
 class UFGSchematic;
 class UTexture2D;
 enum class EPTGlobal : uint8; // PTRemoteCallObject.h
+enum class EPTAction : uint8; // PTRemoteCallObject.h
 
 /** One entry of the item list */
 struct FPTItemEntry
@@ -177,6 +178,8 @@ public:
 	static FText NoServerModText();
 	/** Host: a joined client changed a world-wide setting (through UPTRemoteCallObject) */
 	void SetGlobalFromClient(EPTGlobal Key, float Value);
+	/** Host: a joined client asked for a one-off action (unlocks, items); done as if that player clicked it here */
+	FText DoActionForClient(EPTAction Action, UClass* Class, int32 Amount, AFGCharacterPlayer* Player);
 	/** Player is currently in the air in fly mode */
 	bool IsFlying() const;
 	bool IsNoClip() const { return Settings.bNoClip; }
@@ -794,6 +797,13 @@ private:
 	class APTServerState* GetServerState() const;
 	/** Joined client: sends the change to the server and returns true (the caller stops); host / single player: false */
 	bool ForwardGlobal(EPTGlobal Key, float Value);
+	/** Joined client: sends the action to the server; returns Predicted (the local checks already passed) or NoServerModText */
+	FText SendAction(EPTAction Action, UClass* Class, int32 Amount, const FText& Predicted);
+	/** The player an action is for: the client's player while the host does it for a client, else ours */
+	AFGCharacterPlayer* GetActingPlayer() const;
+	TWeakObjectPtr<AFGCharacterPlayer> ActingPlayer;
+	/** Joined client: how many schematics of these types are still locked (for the message) */
+	int32 CountLockedOfTypes(const TArray<uint8>& Types) const;
 	/** Host: copies the world-wide settings into APTServerState for the clients */
 	void PushServerState();
 	/** Joined client: reacts once per server change (weather, research times on this screen) */

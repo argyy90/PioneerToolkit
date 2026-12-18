@@ -624,6 +624,57 @@ void APTSubsystem::SetGlobalFromClient(EPTGlobal Key, float Value)
 	}
 }
 
+FText APTSubsystem::SendAction(EPTAction Action, UClass* Class, int32 Amount, const FText& Predicted)
+{
+	UPTRemoteCallObject* Rco = GetServerRco();
+	if (!Rco) return NoServerModText();
+	Rco->Server_Action((uint8)Action, Class, Amount);
+	return Predicted;
+}
+
+AFGCharacterPlayer* APTSubsystem::GetActingPlayer() const
+{
+	return ActingPlayer.IsValid() ? ActingPlayer.Get() : GetPlayer();
+}
+
+int32 APTSubsystem::CountLockedOfTypes(const TArray<uint8>& Types) const
+{
+	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
+	if (!Manager) return 0;
+	TSet<UClass*> Locked;
+	for (const uint8 Type : Types)
+	{
+		TArray<TSubclassOf<UFGSchematic>> OfType;
+		Manager->GetAllSchematicsOfType((ESchematicType)Type, OfType);
+		for (const TSubclassOf<UFGSchematic>& Class : OfType)
+		{
+			if (Class && !Manager->IsSchematicPurchased(Class)) Locked.Add(Class.Get());
+		}
+	}
+	return Locked.Num();
+}
+
+FText APTSubsystem::DoActionForClient(EPTAction Action, UClass* Class, int32 Amount, AFGCharacterPlayer* Player)
+{
+	if (IsJoinedClient() || !Player) return FText::GetEmpty();
+	TGuardValue<TWeakObjectPtr<AFGCharacterPlayer>> Acting(ActingPlayer, Player);
+	switch (Action)
+	{
+	case EPTAction::CompleteMilestone: return CompleteCurrentMilestone();
+	case EPTAction::AllMilestones: return UnlockAllMilestones();
+	case EPTAction::AllResearch: return UnlockAllResearch();
+	case EPTAction::AllAlternates: return UnlockAllAlternates();
+	case EPTAction::AllAwesomeShop: return UnlockAllAwesomeShop();
+	case EPTAction::BlueprintDesigners: return UnlockBlueprintDesigners();
+	case EPTAction::UnlockSchematic: return (Class && Class->IsChildOf(UFGSchematic::StaticClass())) ? UnlockSchematic(Class) : FText::GetEmpty();
+	case EPTAction::UnresearchSchematic: return (Class && Class->IsChildOf(UFGSchematic::StaticClass())) ? UnresearchSchematic(Class) : FText::GetEmpty();
+	case EPTAction::UnlockResearchTree: return (Class && Class->IsChildOf(UFGResearchTree::StaticClass())) ? UnlockResearchTree(Class) : FText::GetEmpty();
+	case EPTAction::GiveItem: return (Class && Class->IsChildOf(UFGItemDescriptor::StaticClass())) ? GiveItem(Class, FMath::Clamp(Amount, 1, 100000)) : FText::GetEmpty();
+	case EPTAction::AddInventorySlots: return AddInventorySlots(FMath::Clamp(Amount, 1, 500));
+	default: return FText::GetEmpty();
+	}
+}
+
 bool APTSubsystem::IsTimeOfDayPaused() const
 {
 	const APTServerState* State = IsJoinedClient() ? GetServerState() : nullptr;
@@ -1591,24 +1642,24 @@ void APTSubsystem::SetHardDriveTime(float Seconds)
 
 FText APTSubsystem::CompleteCurrentMilestone()
 {
-	if (IsJoinedClient()) return HostOnlyText();
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
-	AFGCharacterPlayer* Player = GetPlayer();
+	AFGCharacterPlayer* Player = GetActingPlayer();
 	if (!Manager || !Player) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 
 	const TSubclassOf<UFGSchematic> Active = Manager->GetActiveSchematic();
 	if (!Active) return NSLOCTEXT("PioneerToolkit", "T_No_milestone_selected_in_the_HUB", "No milestone selected in the HUB");
 	if (Manager->IsSchematicPurchased(Active)) return NSLOCTEXT("PioneerToolkit", "T_Milestone_already_completed", "Milestone already completed");
 
+	const FText Done = FText::Format(NSLOCTEXT("PioneerToolkit", "T_Completed_N", "Completed: {0}"), UFGSchematic::GetSchematicDisplayName(Active));
+	if (IsJoinedClient()) return SendAction(EPTAction::CompleteMilestone, nullptr, 0, Done);
 	Manager->GiveAccessToSchematic(Active, Player);
-	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Completed_N", "Completed: {0}"), UFGSchematic::GetSchematicDisplayName(Active));
+	return Done;
 }
 
 FText APTSubsystem::UnlockSchematicsOfTypes(const TArray<uint8>& Types, const FText& What)
 {
-	if (IsJoinedClient()) return HostOnlyText();
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
-	AFGCharacterPlayer* Player = GetPlayer();
+	AFGCharacterPlayer* Player = GetActingPlayer();
 	if (!Manager || !Player) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 
 	TArray<TSubclassOf<UFGSchematic>> ToGive;
@@ -1627,7 +1678,11 @@ FText APTSubsystem::UnlockSchematicsOfTypes(const TArray<uint8>& Types, const FT
 
 FText APTSubsystem::UnlockAllMilestones()
 {
-	if (IsJoinedClient()) return HostOnlyText();
+	if (IsJoinedClient())
+	{
+		const int32 N = CountLockedOfTypes({ (uint8)ESchematicType::EST_Tutorial, (uint8)ESchematicType::EST_Milestone });
+		return SendAction(EPTAction::AllMilestones, nullptr, 0, FText::Format(NSLOCTEXT("PioneerToolkit", "T_N_N_unlocked", "{0}: {1} unlocked"), NSLOCTEXT("PioneerToolkit", "T_Milestones", "Milestones"), FText::AsNumber(N)));
+	}
 	// tiers 3+ stay locked in the HUB until the Space Elevator reaches their phase: unlock the phases too
 	if (AFGGamePhaseManager* Phases = AFGGamePhaseManager::Get(GetWorld())) Phases->UnlockAllGamePhases();
 	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_Tutorial, (uint8)ESchematicType::EST_Milestone }, NSLOCTEXT("PioneerToolkit", "T_Milestones", "Milestones"));
@@ -1635,7 +1690,7 @@ FText APTSubsystem::UnlockAllMilestones()
 
 FText APTSubsystem::UnlockBlueprintDesigners()
 {
-	if (IsJoinedClient()) return HostOnlyText();
+	if (IsJoinedClient()) return SendAction(EPTAction::BlueprintDesigners, nullptr, 0, FText::FromString(TEXT("Blueprint Designer unlocked")));
 	// only the Blueprint Designer recipes (Mk.1 - Mk.3) and the blueprint feature, not the milestones they are in
 	AFGRecipeManager* Recipes = AFGRecipeManager::Get(GetWorld());
 	if (!Recipes) return NSLOCTEXT("PioneerToolkit", "T_Recipe_manager_not_available", "Recipe manager not available");
@@ -1671,13 +1726,22 @@ FText APTSubsystem::UnlockBlueprintDesigners()
 
 FText APTSubsystem::UnlockAllResearch()
 {
-	if (IsJoinedClient()) return HostOnlyText();
+	if (IsJoinedClient())
+	{
+		const int32 N = CountLockedOfTypes({ (uint8)ESchematicType::EST_MAM });
+		return SendAction(EPTAction::AllResearch, nullptr, 0, FText::Format(NSLOCTEXT("PioneerToolkit", "T_N_N_unlocked", "{0}: {1} unlocked"), NSLOCTEXT("PioneerToolkit", "T_MAM_research", "MAM research"), FText::AsNumber(N)));
+	}
 	if (AFGResearchManager* Research = AFGResearchManager::Get(GetWorld())) Research->UnlockAllResearchTrees();
 	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_MAM }, NSLOCTEXT("PioneerToolkit", "T_MAM_research", "MAM research"));
 }
 
 FText APTSubsystem::UnlockAllAwesomeShop()
 {
+	if (IsJoinedClient())
+	{
+		const int32 N = CountLockedOfTypes({ (uint8)ESchematicType::EST_ResourceSink });
+		return SendAction(EPTAction::AllAwesomeShop, nullptr, 0, FText::Format(NSLOCTEXT("PioneerToolkit", "T_N_N_unlocked", "{0}: {1} unlocked"), NSLOCTEXT("PioneerToolkit", "T_AWESOME_Shop_items", "AWESOME Shop items"), FText::AsNumber(N)));
+	}
 	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_ResourceSink }, NSLOCTEXT("PioneerToolkit", "T_AWESOME_Shop_items", "AWESOME Shop items"));
 }
 
@@ -1691,6 +1755,11 @@ FText APTSubsystem::RevealMap()
 
 FText APTSubsystem::UnlockAllAlternates()
 {
+	if (IsJoinedClient())
+	{
+		const int32 N = CountLockedOfTypes({ (uint8)ESchematicType::EST_Alternate });
+		return SendAction(EPTAction::AllAlternates, nullptr, 0, FText::Format(NSLOCTEXT("PioneerToolkit", "T_N_N_unlocked", "{0}: {1} unlocked"), NSLOCTEXT("PioneerToolkit", "T_Alternate_recipes", "Alternate recipes"), FText::AsNumber(N)));
+	}
 	return UnlockSchematicsOfTypes({ (uint8)ESchematicType::EST_Alternate }, NSLOCTEXT("PioneerToolkit", "T_Alternate_recipes", "Alternate recipes"));
 }
 
@@ -1767,8 +1836,12 @@ const TArray<FPTItemEntry>& APTSubsystem::GetItemList()
 
 FText APTSubsystem::GiveItem(TSubclassOf<UFGItemDescriptor> ItemClass, int32 Amount)
 {
-	if (IsJoinedClient()) return HostOnlyText();
-	AFGCharacterPlayer* Player = GetPlayer();
+	if (IsJoinedClient())
+	{
+		if (!ItemClass || Amount <= 0) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
+		return SendAction(EPTAction::GiveItem, ItemClass, Amount, FText::Format(NSLOCTEXT("PioneerToolkit", "T_Nx_N_added", "{0}x {1} added"), FText::AsNumber(Amount), UFGItemDescriptor::GetItemName(ItemClass)));
+	}
+	AFGCharacterPlayer* Player = GetActingPlayer();
 	UFGInventoryComponent* Inventory = Player ? Player->GetInventory() : nullptr;
 	if (!Inventory || !ItemClass || Amount <= 0) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 
@@ -1785,7 +1858,11 @@ FText APTSubsystem::GiveItem(TSubclassOf<UFGItemDescriptor> ItemClass, int32 Amo
 
 FText APTSubsystem::AddInventorySlots(int32 Amount)
 {
-	if (IsJoinedClient()) return HostOnlyText();
+	if (IsJoinedClient())
+	{
+		if (Amount <= 0) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
+		return SendAction(EPTAction::AddInventorySlots, nullptr, Amount, FText::Format(NSLOCTEXT("PioneerToolkit", "T_N_inventory_slots", "+{0} inventory slots"), FText::AsNumber(Amount)));
+	}
 	AFGUnlockSubsystem* Unlocks = AFGUnlockSubsystem::Get(GetWorld());
 	if (!Unlocks || Amount <= 0) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 	Unlocks->UnlockInventorySlots(Amount);
@@ -2713,11 +2790,11 @@ static void PT_CollectRecipes(TSubclassOf<UFGSchematic> Schematic, TArray<TSubcl
 
 FText APTSubsystem::UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic)
 {
-	if (IsJoinedClient()) return HostOnlyText();
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
 	if (!Manager || !Schematic) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 	const FText Name = UFGSchematic::GetSchematicDisplayName(Schematic);
 	if (!Manager->IsSchematicPurchased(Schematic)) return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Not_unlocked_N", "Not unlocked: {0}"), Name);
+	if (IsJoinedClient()) return SendAction(EPTAction::UnresearchSchematic, Schematic, 0, FText::Format(NSLOCTEXT("PioneerToolkit", "T_Unresearched_N", "Unresearched: {0}"), Name));
 
 	TArray<TSubclassOf<UFGRecipe>> ToRemove;
 	PT_CollectRecipes(Schematic, ToRemove);
@@ -2765,12 +2842,12 @@ bool APTSubsystem::IsAltRecipesOpen() const
 
 FText APTSubsystem::UnlockSchematic(TSubclassOf<UFGSchematic> Schematic)
 {
-	if (IsJoinedClient()) return HostOnlyText();
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
-	AFGCharacterPlayer* Player = GetPlayer();
+	AFGCharacterPlayer* Player = GetActingPlayer();
 	if (!Manager || !Player || !Schematic) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 	const FText Name = UFGSchematic::GetSchematicDisplayName(Schematic);
 	if (Manager->IsSchematicPurchased(Schematic)) return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Already_unlocked_N", "Already unlocked: {0}"), Name);
+	if (IsJoinedClient()) return SendAction(EPTAction::UnlockSchematic, Schematic, 0, FText::Format(NSLOCTEXT("PioneerToolkit", "T_Unlocked_N", "Unlocked: {0}"), Name));
 	Manager->GiveAccessToSchematic(Schematic, Player);
 	UnlockResearchTreeOf(Schematic);
 	RefreshPurchasedCache();

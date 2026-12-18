@@ -127,6 +127,17 @@ void UPTRemoteCallObject::Server_SetGlobal_Implementation(uint8 Key, float Value
 	Host->SetGlobalFromClient((EPTGlobal)Key, Value);
 }
 
+void UPTRemoteCallObject::Server_Action_Implementation(uint8 Action, UClass* Class, int32 Amount)
+{
+	if (!CanUse()) return;
+	UWorld* World = GetWorld();
+	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
+	APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;
+	if (!Host) return; // dedicated server: comes later
+	const FText Result = Host->DoActionForClient((EPTAction)Action, Class, Amount, GetOwnerPlayerCharacter());
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s action %d (%s, %d): %s"), *GetNameSafe(GetOwnerPlayerCharacter()), Action, *GetNameSafe(Class), Amount, *Result.ToString());
+}
+
 void UPTRemoteCallObject::Server_SetGod_Implementation(bool bGod)
 {
 	AFGPlayerController* PC = GetOwnerPlayerController();

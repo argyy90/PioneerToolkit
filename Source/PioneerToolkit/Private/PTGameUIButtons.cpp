@@ -4,6 +4,7 @@
 #include "PTSubsystem.h"
 #include "PTPerf.h"
 #include "PTLog.h"
+#include "PTRemoteCallObject.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetTree.h"
@@ -38,11 +39,15 @@ bool APTSubsystem::IsResearchTreeLocked(TSubclassOf<UFGResearchTree> Tree) const
 
 FText APTSubsystem::UnlockResearchTree(TSubclassOf<UFGResearchTree> Tree)
 {
-	if (IsJoinedClient()) return HostOnlyText();
 	AFGResearchManager* Research = AFGResearchManager::Get(GetWorld());
 	if (!Research || !Tree) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 	const FText Name = UFGResearchTree::GetDisplayName(Tree);
 	if (Research->IsResesearchTreeUnlocked(Tree)) return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Already_unlocked_N", "Already unlocked: {0}"), Name);
+	if (IsJoinedClient())
+	{
+		MamRefreshTimer = 0.6f; // the server's answer needs a moment
+		return SendAction(EPTAction::UnlockResearchTree, Tree, 0, FText::Format(NSLOCTEXT("PioneerToolkit", "T_Unlocked_N", "Unlocked: {0}"), Name));
+	}
 	// the same thing the game does when the tree's item is found
 	Research->UnlockResearchTree(Tree);
 	MamRefreshTimer = 0.15f; // the open MAM window shows the nodes right away
