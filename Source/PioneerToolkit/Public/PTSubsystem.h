@@ -332,6 +332,9 @@ public:
 	void SetNodeUpgradeEnabled(bool bEnable);
 	/** fill / trash buttons on machine and container windows (multiplayer: the host's setting) */
 	void SetInfButtons(bool bEnable);
+	/** unlock buttons in the MAM and the HUB (world setting, the host decides) */
+	bool GetUnlockButtons() const { return Settings.bUnlockButtons; }
+	void SetUnlockButtons(bool bEnable);
 
 	// Game speed (time dilation); "active" is not saved, every game starts at 1x
 	bool IsGameSpeedActive() const;

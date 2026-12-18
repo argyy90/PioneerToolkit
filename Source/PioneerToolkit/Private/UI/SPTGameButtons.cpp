@@ -390,7 +390,7 @@ void SPTGameButtons::TickTreeButton(const FGeometry& AllottedGeometry)
 	const bool bShowingResult = FPlatformTime::Seconds() - TreeResultTime < 2.5;
 	T.bVisible = false;
 	APTSubsystem* S = Subsystem.Get();
-	if (!S) return;
+	if (!S || !S->GetUnlockButtons()) return; // switched off in the toolkit
 
 	for (const TWeakObjectPtr<UUserWidget>& Weak : S->GetGameUIWidgetsOfKind(4))
 	{
@@ -515,7 +515,7 @@ void SPTGameButtons::Tick(const FGeometry& AllottedGeometry, const double InCurr
 	{
 		FTarget& T = Targets[Kind];
 		T.bVisible = false;
-		if (!S) continue;
+		if (!S || !S->GetUnlockButtons()) continue; // switched off in the toolkit
 
 		for (const TWeakObjectPtr<UUserWidget>& Weak : S->GetGameUIWidgets(Kind == 1))
 		{

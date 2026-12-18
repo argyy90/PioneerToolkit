@@ -801,6 +801,7 @@ void APTSubsystem::SetGlobalFromClient(EPTGlobal Key, float Value)
 	case EPTGlobal::AllNodesPurity: { const int32 V = FMath::RoundToInt(Value); SetAllNodesPurity(V / 2, (V % 2) != 0); break; }
 	case EPTGlobal::NodeUpgradeEnabled: SetNodeUpgradeEnabled(bOn); break;
 	case EPTGlobal::InfButtons: SetInfButtons(bOn); break;
+	case EPTGlobal::UnlockButtons: SetUnlockButtons(bOn); break;
 	default: break;
 	}
 	PushServerState();
@@ -2781,6 +2782,14 @@ void APTSubsystem::SetInfButtons(bool bEnable)
 {
 	if (ForwardGlobal(EPTGlobal::InfButtons, bEnable ? 1.f : 0.f)) return;
 	Settings.bInfButtons = bEnable;
+	Settings.Save();
+	PushServerState();
+}
+
+void APTSubsystem::SetUnlockButtons(bool bEnable)
+{
+	if (ForwardGlobal(EPTGlobal::UnlockButtons, bEnable ? 1.f : 0.f)) return;
+	Settings.bUnlockButtons = bEnable;
 	Settings.Save();
 	PushServerState();
 }

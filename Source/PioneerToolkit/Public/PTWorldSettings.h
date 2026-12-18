@@ -26,6 +26,7 @@ struct PIONEERTOOLKIT_API FPTWorldSettings
 	UPROPERTY() int8 AllNodesPurity = -1; // all nodes impure / normal / pure: -1 off, else the purity
 	UPROPERTY() bool bNodeUpgradeEnabled = true;
 	UPROPERTY() bool bInfButtons = true; // fill / trash buttons
+	UPROPERTY() bool bUnlockButtons = true; // unlock buttons in the MAM and the HUB
 
 	static FPTWorldSettings From(const FPTSettings& Settings);
 	void To(FPTSettings& Settings) const;
@@ -34,7 +35,8 @@ struct PIONEERTOOLKIT_API FPTWorldSettings
 		return bSinkEverything == O.bSinkEverything && bTrashEverything == O.bTrashEverything && bBeltLengthUnlimited == O.bBeltLengthUnlimited
 			&& LengthTypes == O.LengthTypes && bStubbyLifts == O.bStubbyLifts && bDepotUploadFast == O.bDepotUploadFast
 			&& DepotUploadTier == O.DepotUploadTier && VehicleFlags == O.VehicleFlags && AllNodesPurity == O.AllNodesPurity
-			&& bNodeUpgradeEnabled == O.bNodeUpgradeEnabled && bInfButtons == O.bInfButtons;
+			&& bNodeUpgradeEnabled == O.bNodeUpgradeEnabled && bInfButtons == O.bInfButtons
+			&& bUnlockButtons == O.bUnlockButtons;
 	}
 	bool operator!=(const FPTWorldSettings& O) const { return !(*this == O); }
 };

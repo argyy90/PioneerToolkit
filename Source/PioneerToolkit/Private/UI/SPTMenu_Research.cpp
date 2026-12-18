@@ -12,6 +12,7 @@ TSharedRef<SWidget> SPTMenu::MakeResearchPage()
 	TSharedRef<SWidget> Times = MakeGroup(LOCTEXT("GrpResearchTime", "Research time"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoResearchTime", "No research time (MAM + HUB)"), PT_SUB_CALL(S->GetNoResearchTime(), false), PT_SUB_SET(SetNoResearchTime), LOCTEXT("TipSetNoResearchTime", "MAM research and HUB milestones finish at once"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("UnlockButtonsToggle", "Unlock buttons in MAM and HUB"), PT_SUB_CALL(S->GetUnlockButtons(), true), PT_SUB_SET(SetUnlockButtons), LOCTEXT("TipUnlockButtons", "Shows Unlock research, Unlock milestone and Unlock research tree in the game's MAM and HUB windows"))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
 		[
 			MakeSlider(LOCTEXT("HddTime", "Hard drive research time"), 3.f, 600.f,

@@ -12,6 +12,8 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 **New features**
 
 - Multiplayer: joined players can use the toolkit too (host and all players need Pioneer Toolkit): fly, no clip, teleports, unlocks, items, player cheats per player, node upgrades, fill / trash, mass upgrade, loading blueprints, the Iris look (everyone sees everyone's), and the world settings (no cost, time, game speed, weather, factory and build limits) are shared with the host
+- Items: own "Give me" amount (e.g. 13) next to 1 / 10 / 100 / 1000
+- Research page: switch for the unlock buttons in the MAM and the HUB (Unlock research, Unlock milestone, Unlock research tree), on by default; in multiplayer the host decides
 
 **Improvements**
 

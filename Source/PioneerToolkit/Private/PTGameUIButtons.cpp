@@ -108,6 +108,12 @@ void APTSubsystem::InjectMamButton(UUserWidget* NodeInfo)
 	};
 
 	TSharedRef<SWidget> Button = SNew(SBox).WidthOverride(260.f).HeightOverride(36.f)
+		.Visibility_Lambda([WeakSelf]()
+		{
+			// switched off in the toolkit (Research page, the host decides)
+			const APTSubsystem* S = WeakSelf.Get();
+			return S && S->GetUnlockButtons() ? EVisibility::Visible : EVisibility::Collapsed;
+		})
 		[
 			SNew(SBorder).BorderImage(PTStyle::White()).Padding(1.f).BorderBackgroundColor(FSlateColor(PTStyle::WindowOutline))
 			[

@@ -1,6 +1,7 @@
 // Items page: item grid.
 // Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
 #include "UI/SPTMenuInternal.h"
+#include "Widgets/Input/SEditableTextBox.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -116,6 +117,58 @@ TSharedRef<SWidget> SPTMenu::MakeItemTile(int32 Index)
 	return Tile.ToSharedRef();
 }
 
+TSharedRef<SWidget> SPTMenu::MakeCustomGiveBox()
+{
+	// own amount next to 1 / 10 / 100 / 1000 (e.g. 13): Enter or clicking elsewhere takes it, lit like a chosen button
+	auto IsPreset = [](int32 V) { return V == 1 || V == 10 || V == 100 || V == 1000; };
+	auto Current = [this]() { const APTSubsystem* S = Sub(); return S ? const_cast<APTSubsystem*>(S)->GetSettings().GiveAmount : 100; };
+	const int32 Start = Current();
+	TSharedRef<SEditableTextBox> Box = SNew(SEditableTextBox)
+		.HintText(LOCTEXT("GiveCustomHint", "Custom"))
+		.ToolTipText(LOCTEXT("GiveCustomTip", "Type any amount (1 to 100000) and press Enter"))
+		.Text(IsPreset(Start) ? FText::GetEmpty() : FText::AsNumber(Start, &FNumberFormattingOptions::DefaultNoGrouping()))
+		.Justification(ETextJustify::Center)
+		.Font(Font(FontSize::Body, true))
+		.ForegroundColor(FSlateColor(TextTitle))
+		.BackgroundColor(FSlateColor(FLinearColor::Transparent)) // the frame around it shows the color, like the buttons
+		.Padding(FMargin(6.f, 5.f))
+		.OnTextCommitted_Lambda([this](const FText& Text, ETextCommit::Type)
+		{
+			FString Digits;
+			for (const TCHAR C : Text.ToString()) if (FChar::IsDigit(C)) Digits.AppendChar(C);
+			if (Digits.IsEmpty() || Digits.Len() > 9) return; // nothing usable: keep the current amount
+			const int32 V = FMath::Clamp(FCString::Atoi(*Digits), 1, 100000);
+			if (APTSubsystem* S = Sub()) { S->GetSettings().GiveAmount = V; S->SaveSettings(); }
+			RefreshStateVisuals();
+		});
+	// same frame as the 1 / 10 / 100 / 1000 buttons: accent color while the typed amount is the one in use
+	TSharedPtr<SBorder> Outer;
+	TSharedPtr<SBorder> Inner;
+	TSharedRef<SWidget> Framed = SAssignNew(Outer, SBorder)
+		.BorderImage(White())
+		.Padding(1.f)
+		[
+			SAssignNew(Inner, SBorder)
+			.BorderImage(White())
+			.Padding(0.f)
+			[
+				Box
+			]
+		];
+	// custom amount in use: lit; a fixed amount was clicked: unlit and the box emptied (not while typing in it)
+	TWeakPtr<SEditableTextBox> WeakBox = Box;
+	TWeakPtr<SBorder> WeakOuter = Outer;
+	TWeakPtr<SBorder> WeakInner = Inner;
+	AddStateVisual([IsPreset, Current]() { return !IsPreset(Current()); }, [WeakBox, WeakOuter, WeakInner](bool bOn, const FLinearColor& Accent)
+	{
+		if (TSharedPtr<SBorder> B = WeakOuter.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlOutline));
+		if (TSharedPtr<SBorder> B = WeakInner.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent * 0.35f + ControlBg * 0.65f : ControlBg));
+		const TSharedPtr<SEditableTextBox> B = WeakBox.Pin();
+		if (B && !bOn && !B->HasKeyboardFocus() && !B->HasFocusedDescendants() && !B->GetText().IsEmpty()) B->SetText(FText::GetEmpty());
+	});
+	return Framed;
+}
+
 TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 {
 	SAssignNew(ItemGrid, STileView<TSharedPtr<int32>>)
@@ -171,6 +224,10 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 					[this]() { const APTSubsystem* S = Sub(); return S ? const_cast<APTSubsystem*>(S)->GetSettings().GiveAmount : 100; },
 					[this](int32 V) { if (APTSubsystem* S = Sub()) { S->GetSettings().GiveAmount = V; S->SaveSettings(); } },
 					FString())
+			]
+			+ SHorizontalBox::Slot().FillWidth(0.25f).Padding(3.f, 0.f) // as wide as one of the four buttons
+			[
+				MakeCustomGiveBox()
 			]
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 8.f, 0.f, 0.f)

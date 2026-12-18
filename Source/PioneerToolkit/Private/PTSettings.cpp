@@ -165,6 +165,7 @@ void FPTSettings::SetDefaults()
 	bCreatureNumbers[0] = bCreatureNumbers[1] = true;
 	bOwnChat = false;
 	bInfButtons = true;
+	bUnlockButtons = true;
 	ChatPosMode = 0;
 	ChatPos = FVector2D(24.f, 400.f);
 	bChatLocked = false;
@@ -399,6 +400,7 @@ void FPTSettings::Load()
 	}
 	Root->TryGetBoolField(TEXT("ownChat"), bOwnChat);
 	Root->TryGetBoolField(TEXT("infButtons"), bInfButtons);
+	Root->TryGetBoolField(TEXT("unlockButtons"), bUnlockButtons);
 	Root->TryGetNumberField(TEXT("chatPosMode"), ChatPosMode);
 	double ChatX = ChatPos.X, ChatY = ChatPos.Y;
 	if (Root->TryGetNumberField(TEXT("chatX"), ChatX) && Root->TryGetNumberField(TEXT("chatY"), ChatY)) ChatPos = FVector2D(ChatX, ChatY);
@@ -470,6 +472,7 @@ void FPTSettings::Load()
 		}
 	}
 	Root->TryGetNumberField(TEXT("giveAmount"), GiveAmount);
+	GiveAmount = FMath::Clamp(GiveAmount, 1, 100000);
 }
 
 FPTWorldSettings FPTWorldSettings::From(const FPTSettings& S)
@@ -486,6 +489,7 @@ FPTWorldSettings FPTWorldSettings::From(const FPTSettings& S)
 	W.AllNodesPurity = (int8)FMath::Clamp(S.AllNodesPurity, -1, 2);
 	W.bNodeUpgradeEnabled = S.bNodeUpgradeEnabled;
 	W.bInfButtons = S.bInfButtons;
+	W.bUnlockButtons = S.bUnlockButtons;
 	W.VehicleFlags = (uint8)((S.bVehicleCurveFullSpeed ? 1 : 0) | (S.bVehicleSlopeFullSpeed ? 2 : 0) | (S.bTrainCurveFullSpeed ? 4 : 0) | (S.bTrainSlopeFullSpeed ? 8 : 0));
 	return W;
 }
@@ -506,6 +510,7 @@ void FPTWorldSettings::To(FPTSettings& S) const
 	S.AllNodesPurity = FMath::Clamp((int32)AllNodesPurity, -1, 2);
 	S.bNodeUpgradeEnabled = bNodeUpgradeEnabled;
 	S.bInfButtons = bInfButtons;
+	S.bUnlockButtons = bUnlockButtons;
 }
 
 void FPTSettings::Save() const
@@ -619,6 +624,7 @@ void FPTSettings::Save() const
 	Root->SetArrayField(TEXT("hiddenCreatures"), HiddenCreatureValues);
 	Root->SetBoolField(TEXT("ownChat"), bOwnChat);
 	Root->SetBoolField(TEXT("infButtons"), bInfButtons);
+	Root->SetBoolField(TEXT("unlockButtons"), bUnlockButtons);
 	Root->SetNumberField(TEXT("chatPosMode"), ChatPosMode);
 	Root->SetNumberField(TEXT("chatX"), ChatPos.X);
 	Root->SetNumberField(TEXT("chatY"), ChatPos.Y);

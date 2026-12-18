@@ -135,6 +135,8 @@ private:
 	/** Button that needs two clicks ("Sure?") before it runs Action; result goes to Status */
 	TSharedRef<SWidget> MakeConfirmButton(const FText& Label, const FText& ButtonText, TFunction<FText()> Action, FText* Status);
 	TSharedRef<SWidget> MakeChoiceRow(const TArray<int32>& Values, TFunction<int32()> Getter, TFunction<void(int32)> Setter, const FString& Prefix);
+	/** Items page: own "Give me" amount next to the fixed ones */
+	TSharedRef<SWidget> MakeCustomGiveBox();
 	TSharedRef<SWidget> MakeTwoColumns(TSharedRef<SWidget> Left, TSharedRef<SWidget> Right);
 
 	// pages

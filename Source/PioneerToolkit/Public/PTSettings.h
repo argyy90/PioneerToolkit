@@ -149,6 +149,8 @@ struct FPTSettings
 	bool bOwnChat = false;
 	/** fill / trash buttons on machine and container windows */
 	bool bInfButtons = true;
+	/** unlock / unresearch buttons the toolkit adds to the MAM and the HUB (research, milestone, research tree) */
+	bool bUnlockButtons = true;
 	/** Chat window: 0 bottom left, 1 middle left, 2 bottom right, 3 middle right, 4 free (dragged) */
 	int32 ChatPosMode = 0;
 	FVector2D ChatPos = FVector2D(24.f, 400.f);
