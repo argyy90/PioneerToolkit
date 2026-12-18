@@ -11,6 +11,7 @@
 // is kept and given back when the option is turned off or the world ends.
 
 #include "PTSubsystem.h"
+#include "PTRemoteCallObject.h"
 #include "PTLog.h"
 
 #include "WheeledVehicles/FGVehicleAutopilotComponent.h"
@@ -84,6 +85,7 @@ void APTSubsystem::KeepCurveAssetsAlive(const FPTVehicleSpeedOriginal& Orig)
 
 void APTSubsystem::SetVehicleSpeedOption(int32 Index, bool bEnable)
 {
+	if (ForwardGlobal(EPTGlobal::VehicleOption, (float)(FMath::Clamp(Index, 0, 3) * 2 + (bEnable ? 1 : 0)))) return;
 	switch (Index)
 	{
 	case 0: Settings.bVehicleCurveFullSpeed = bEnable; break;
@@ -100,6 +102,12 @@ void APTSubsystem::SetVehicleSpeedRow(int32 Kind, bool bEnable)
 	const int32 Row = Kind == 0 ? 0 : 1;
 	// on: vehicles and trains (the default), off: both
 	if (GetVehicleSpeedOption(Row) == bEnable && GetVehicleSpeedOption(Row + 2) == bEnable) return;
+	if (IsJoinedClient())
+	{
+		SetVehicleSpeedOption(Row, bEnable); // both go to the server
+		SetVehicleSpeedOption(Row + 2, bEnable);
+		return;
+	}
 	if (Row == 0) { Settings.bVehicleCurveFullSpeed = bEnable; Settings.bTrainCurveFullSpeed = bEnable; }
 	else { Settings.bVehicleSlopeFullSpeed = bEnable; Settings.bTrainSlopeFullSpeed = bEnable; }
 	Settings.Save();

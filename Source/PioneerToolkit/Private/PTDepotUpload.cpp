@@ -8,6 +8,7 @@
 // Nothing is saved with the game: turning it off (or removing the mod) gives the game's own value back.
 
 #include "PTSubsystem.h"
+#include "PTRemoteCallObject.h"
 #include "PTLog.h"
 #include "FGCentralStorageSubsystem.h"
 #include "Buildables/FGCentralStorageContainer.h"
@@ -24,6 +25,7 @@ int32 APTSubsystem::GetBeltRate(int32 Tier)
 void APTSubsystem::SetDepotUploadFast(bool bEnable)
 {
 	if (Settings.bDepotUploadFast == bEnable) return;
+	if (ForwardGlobal(EPTGlobal::DepotUploadFast, bEnable)) return;
 	Settings.bDepotUploadFast = bEnable;
 	Settings.Save();
 	ApplyDepotUpload();
@@ -33,6 +35,7 @@ void APTSubsystem::SetDepotUploadTier(int32 Tier)
 {
 	Tier = FMath::Clamp(Tier, 1, 6);
 	if (Settings.DepotUploadTier == Tier) return;
+	if (ForwardGlobal(EPTGlobal::DepotUploadTier, (float)Tier)) return;
 	Settings.DepotUploadTier = Tier;
 	Settings.Save();
 	if (Settings.bDepotUploadFast) ApplyDepotUpload();

@@ -17,6 +17,14 @@ enum class EPTGlobal : uint8
 	TimeOfDayHours = 7,
 	NoResearchTime = 8,
 	HardDriveTime = 9,
+	SinkEverything = 10,
+	TrashEverything = 11,
+	BeltLengthUnlimited = 12,
+	LengthType = 13,      // Value = kind * 2 + (on ? 1 : 0)
+	StubbyLifts = 14,
+	DepotUploadFast = 15,
+	DepotUploadTier = 16,
+	VehicleOption = 17,   // Value = option * 2 + (on ? 1 : 0)
 };
 
 /** Per-player cheats (bits), the server checks them for each player */

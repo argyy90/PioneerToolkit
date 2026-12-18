@@ -472,8 +472,47 @@ void FPTSettings::Load()
 	Root->TryGetNumberField(TEXT("giveAmount"), GiveAmount);
 }
 
+FPTWorldSettings FPTWorldSettings::From(const FPTSettings& S)
+{
+	FPTWorldSettings W;
+	W.bSinkEverything = S.bSinkEverything;
+	W.bTrashEverything = S.bTrashEverything;
+	W.bBeltLengthUnlimited = S.bBeltLengthUnlimited;
+	W.LengthTypes = 0;
+	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(S.bLengthType); ++i) if (S.bLengthType[i]) W.LengthTypes |= (uint8)(1 << i);
+	W.bStubbyLifts = S.bStubbyLifts;
+	W.bDepotUploadFast = S.bDepotUploadFast;
+	W.DepotUploadTier = S.DepotUploadTier;
+	W.VehicleFlags = (uint8)((S.bVehicleCurveFullSpeed ? 1 : 0) | (S.bVehicleSlopeFullSpeed ? 2 : 0) | (S.bTrainCurveFullSpeed ? 4 : 0) | (S.bTrainSlopeFullSpeed ? 8 : 0));
+	return W;
+}
+
+void FPTWorldSettings::To(FPTSettings& S) const
+{
+	S.bSinkEverything = bSinkEverything;
+	S.bTrashEverything = bTrashEverything;
+	S.bBeltLengthUnlimited = bBeltLengthUnlimited;
+	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(S.bLengthType); ++i) S.bLengthType[i] = (LengthTypes & (1 << i)) != 0;
+	S.bStubbyLifts = bStubbyLifts;
+	S.bDepotUploadFast = bDepotUploadFast;
+	S.DepotUploadTier = FMath::Clamp(DepotUploadTier, 1, 6);
+	S.bVehicleCurveFullSpeed = (VehicleFlags & 1) != 0;
+	S.bVehicleSlopeFullSpeed = (VehicleFlags & 2) != 0;
+	S.bTrainCurveFullSpeed = (VehicleFlags & 4) != 0;
+	S.bTrainSlopeFullSpeed = (VehicleFlags & 8) != 0;
+}
+
 void FPTSettings::Save() const
 {
+	if (OwnWorldValues.IsSet())
+	{
+		// joined a multiplayer game: keep the player's own world settings in the file, not the server's
+		FPTSettings Own = *this;
+		Own.OwnWorldValues.Reset();
+		OwnWorldValues->To(Own);
+		Own.Save();
+		return;
+	}
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 
 	TArray<TSharedPtr<FJsonValue>> Presets;

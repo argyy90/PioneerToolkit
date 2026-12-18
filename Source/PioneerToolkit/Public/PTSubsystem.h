@@ -812,6 +812,9 @@ private:
 	void TickServerState();
 	float GetRawHardDriveTime() const;
 	void ApplyWeatherChange(int32 OldIndex);
+	/** Joined client: the server's world settings just came in (Settings holds them now), apply what shows here */
+	void ApplyWorldSettingsChange(const FPTWorldSettings& Old);
+	void RestoreStubbyLifts();
 	int32 SeenServerRevision = -1;
 	int32 SentPlayerFlags = -1;
 	int32 SeenServerWeather = 0;

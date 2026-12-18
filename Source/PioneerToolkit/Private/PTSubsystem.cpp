@@ -578,7 +578,8 @@ void APTSubsystem::PushServerState()
 	if (!State) return; // single player: nobody to tell
 	const bool bChanged = State->bGameSpeedActive != bGameSpeedActive || State->GameSpeed != Settings.GameSpeed
 		|| State->ForcedWeather != Settings.ForcedWeather || State->bTimeOfDayPaused != Settings.bTimeOfDayPaused
-		|| State->bNoResearchTime != Settings.bNoResearchTime || State->HardDriveTime != Settings.HardDriveTime;
+		|| State->bNoResearchTime != Settings.bNoResearchTime || State->HardDriveTime != Settings.HardDriveTime
+		|| State->World != FPTWorldSettings::From(Settings);
 	if (!bChanged) return;
 	State->bGameSpeedActive = bGameSpeedActive;
 	State->GameSpeed = Settings.GameSpeed;
@@ -586,6 +587,7 @@ void APTSubsystem::PushServerState()
 	State->bTimeOfDayPaused = Settings.bTimeOfDayPaused;
 	State->bNoResearchTime = Settings.bNoResearchTime;
 	State->HardDriveTime = Settings.HardDriveTime;
+	State->World = FPTWorldSettings::From(Settings);
 	++State->Revision;
 	State->ForceNetUpdate();
 }
@@ -603,6 +605,30 @@ void APTSubsystem::TickServerState()
 		ApplyWeatherChange(Old);
 	}
 	ApplyResearchTimes(); // the menu reads the server's values itself (state colors refresh 4x per second)
+	// factory / build limits / vehicles: Settings holds the server's values while we are here, our own are kept for the file
+	const FPTWorldSettings Mine = FPTWorldSettings::From(Settings);
+	if (Mine != State->World)
+	{
+		if (!Settings.OwnWorldValues.IsSet()) Settings.OwnWorldValues = Mine;
+		State->World.To(Settings);
+		ApplyWorldSettingsChange(Mine);
+	}
+}
+
+void APTSubsystem::ApplyWorldSettingsChange(const FPTWorldSettings& Old)
+{
+	const FPTWorldSettings Now = FPTWorldSettings::From(Settings);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: server world settings (sink %d, trash %d, length %d/0x%02x, stubby %d)"),
+		Now.bSinkEverything, Now.bTrashEverything, Now.bBeltLengthUnlimited, Now.LengthTypes, Now.bStubbyLifts);
+	if (Old.bSinkEverything != Now.bSinkEverything) ApplySinkEverything();
+	if (Old.bSinkEverything != Now.bSinkEverything || Old.bTrashEverything != Now.bTrashEverything) ApplyDiscardOverride();
+	if (Old.bBeltLengthUnlimited != Now.bBeltLengthUnlimited || Old.LengthTypes != Now.LengthTypes) ApplyBeltLength(); // holograms are ours
+	if (Old.bStubbyLifts != Now.bStubbyLifts)
+	{
+		if (Now.bStubbyLifts) TickStubbyLifts();
+		else RestoreStubbyLifts();
+	}
+	// vehicles and the depot upload run on the server only
 }
 
 void APTSubsystem::SetGlobalFromClient(EPTGlobal Key, float Value)
@@ -620,8 +646,17 @@ void APTSubsystem::SetGlobalFromClient(EPTGlobal Key, float Value)
 	case EPTGlobal::TimeOfDayHours: SetTimeOfDayHours(Value); break;
 	case EPTGlobal::NoResearchTime: SetNoResearchTime(bOn); break;
 	case EPTGlobal::HardDriveTime: SetHardDriveTime(Value); break;
+	case EPTGlobal::SinkEverything: SetSinkEverything(bOn); break;
+	case EPTGlobal::TrashEverything: SetTrashEverything(bOn); break;
+	case EPTGlobal::BeltLengthUnlimited: SetBeltLengthUnlimited(bOn); break;
+	case EPTGlobal::LengthType: { const int32 V = FMath::RoundToInt(Value); SetLengthTypeShown(V / 2, (V % 2) != 0); break; }
+	case EPTGlobal::StubbyLifts: SetStubbyLifts(bOn); break;
+	case EPTGlobal::DepotUploadFast: SetDepotUploadFast(bOn); break;
+	case EPTGlobal::DepotUploadTier: SetDepotUploadTier(FMath::RoundToInt(Value)); break;
+	case EPTGlobal::VehicleOption: { const int32 V = FMath::RoundToInt(Value); SetVehicleSpeedOption(V / 2, (V % 2) != 0); break; }
 	default: break;
 	}
+	PushServerState();
 }
 
 FText APTSubsystem::SendAction(EPTAction Action, UClass* Class, int32 Amount, const FText& Predicted)

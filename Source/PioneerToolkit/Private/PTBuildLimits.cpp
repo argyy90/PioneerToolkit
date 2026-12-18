@@ -3,6 +3,7 @@
 // (belts, pipes, lifts, power wires, vehicle paths; at least one) are raised, the others keep the game's limit.
 
 #include "PTSubsystem.h"
+#include "PTRemoteCallObject.h"
 #include "PTPerf.h"
 #include "PTLog.h"
 
@@ -41,6 +42,7 @@ namespace
 
 void APTSubsystem::SetBeltLengthUnlimited(bool bEnable)
 {
+	if (ForwardGlobal(EPTGlobal::BeltLengthUnlimited, bEnable)) return;
 	Settings.bBeltLengthUnlimited = bEnable;
 	Settings.Save();
 	ApplyBeltLength();
@@ -52,6 +54,7 @@ bool APTSubsystem::SetLengthTypeShown(int32 Type, bool bShown)
 {
 	Type = FMath::Clamp(Type, 0, NumLengthTypes - 1);
 	if (!bShown && Settings.bLengthType[Type] && GetLengthTypeCount() <= 1) return false; // the last one stays on
+	if (ForwardGlobal(EPTGlobal::LengthType, (float)(Type * 2 + (bShown ? 1 : 0)))) return true;
 	Settings.bLengthType[Type] = bShown;
 	Settings.Save();
 	ApplyBeltLength(); // gives the turned off kind its normal limit back, raises the turned on one
@@ -210,6 +213,7 @@ void APTSubsystem::TickLengthHolograms()
 
 void APTSubsystem::SetStubbyLifts(bool bEnable)
 {
+	if (ForwardGlobal(EPTGlobal::StubbyLifts, bEnable)) return;
 	Settings.bStubbyLifts = bEnable;
 	Settings.Save();
 	if (bEnable)
@@ -217,6 +221,11 @@ void APTSubsystem::SetStubbyLifts(bool bEnable)
 		TickStubbyLifts();
 		return;
 	}
+	RestoreStubbyLifts();
+}
+
+void APTSubsystem::RestoreStubbyLifts()
+{
 	for (const TPair<TWeakObjectPtr<AFGConveyorLiftHologram>, float>& Pair : StubbyLiftOriginal)
 	{
 		if (AFGConveyorLiftHologram* Lift = Pair.Key.Get()) FPTGameAccess::SetLiftMinHeight(Lift, Pair.Value);

@@ -3,6 +3,7 @@
 // built when the world starts); items missing there are added with points, and removed again when switched off.
 
 #include "PTSubsystem.h"
+#include "PTRemoteCallObject.h"
 #include "PTPerf.h"
 #include "PTLog.h"
 
@@ -42,6 +43,7 @@ namespace
 
 void APTSubsystem::SetSinkEverything(bool bEnable)
 {
+	if (ForwardGlobal(EPTGlobal::SinkEverything, bEnable)) return;
 	Settings.bSinkEverything = bEnable;
 	Settings.Save();
 	ApplySinkEverything();
@@ -50,6 +52,7 @@ void APTSubsystem::SetSinkEverything(bool bEnable)
 
 void APTSubsystem::SetTrashEverything(bool bEnable)
 {
+	if (ForwardGlobal(EPTGlobal::TrashEverything, bEnable)) return;
 	Settings.bTrashEverything = bEnable;
 	Settings.Save();
 	ApplyDiscardOverride();

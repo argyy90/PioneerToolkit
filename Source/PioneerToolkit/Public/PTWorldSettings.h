@@ -1,0 +1,36 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "PTWorldSettings.generated.h"
+
+struct FPTSettings;
+
+/**
+ * Multiplayer: the toolkit settings that change the world for everyone (factory, build limits, vehicles).
+ * The host's values travel to the clients in APTServerState. A joined client shows and uses the server's values,
+ * while its own values stay in its PioneerToolkit.json (FPTSettings::OwnWorldValues).
+ */
+USTRUCT()
+struct PIONEERTOOLKIT_API FPTWorldSettings
+{
+	GENERATED_BODY()
+
+	UPROPERTY() bool bSinkEverything = false;
+	UPROPERTY() bool bTrashEverything = false;
+	UPROPERTY() bool bBeltLengthUnlimited = false;
+	UPROPERTY() uint8 LengthTypes = 0x3F; // bit per kind, like FPTSettings::bLengthType
+	UPROPERTY() bool bStubbyLifts = false;
+	UPROPERTY() bool bDepotUploadFast = false;
+	UPROPERTY() int32 DepotUploadTier = 6;
+	UPROPERTY() uint8 VehicleFlags = 0; // bit 0..3: vehicle curve, vehicle slope, train curve, train slope
+
+	static FPTWorldSettings From(const FPTSettings& Settings);
+	void To(FPTSettings& Settings) const;
+	bool operator==(const FPTWorldSettings& O) const
+	{
+		return bSinkEverything == O.bSinkEverything && bTrashEverything == O.bTrashEverything && bBeltLengthUnlimited == O.bBeltLengthUnlimited
+			&& LengthTypes == O.LengthTypes && bStubbyLifts == O.bStubbyLifts && bDepotUploadFast == O.bDepotUploadFast
+			&& DepotUploadTier == O.DepotUploadTier && VehicleFlags == O.VehicleFlags;
+	}
+	bool operator!=(const FPTWorldSettings& O) const { return !(*this == O); }
+};

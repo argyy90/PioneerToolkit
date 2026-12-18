@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystem/ModSubsystem.h"
+#include "PTWorldSettings.h"
 #include "PTServerState.generated.h"
 
 /**
@@ -25,6 +26,7 @@ public:
 	UPROPERTY(Replicated) bool bTimeOfDayPaused = false;
 	UPROPERTY(Replicated) bool bNoResearchTime = false;
 	UPROPERTY(Replicated) float HardDriveTime = -1.f;
+	UPROPERTY(Replicated) FPTWorldSettings World;
 	/** Counts up with every change (clients react once per change) */
 	UPROPERTY(Replicated) int32 Revision = 0;
 };
