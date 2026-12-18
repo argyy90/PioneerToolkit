@@ -548,6 +548,7 @@
  "PioneerToolkit|T_Milestones": "Marcos",
  "PioneerToolkit|T_N_N_unlocked": "{0}: {1} desbloqueados",
  "PioneerToolkit|T_N_inventory_slots": "+{0} espaços de inventário",
+ "PioneerToolkit|T_NoServerMod": "O servidor não tem o Pioneer Toolkit instalado",
  "PioneerToolkit|T_No_game_hand_tool_found_to_use_see_the_log": "Nenhuma ferramenta de mão do jogo encontrada, veja o log",
  "PioneerToolkit|T_No_milestone_selected_in_the_HUB": "Nenhum marco selecionado no HUB",
  "PioneerToolkit|T_No_player": "Nenhum jogador",

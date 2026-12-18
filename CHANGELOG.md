@@ -9,6 +9,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 ## 1.1.8 – in preparation
 
+**New features**
+
+- Multiplayer: fly, no clip and teleports now work for every player when the server has Pioneer Toolkit installed
+
 ## 1.1.7 – live (2026-12-18)
 
 **New features**

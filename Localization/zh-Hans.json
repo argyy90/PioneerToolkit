@@ -548,6 +548,7 @@
  "PioneerToolkit|T_Milestones": "里程碑",
  "PioneerToolkit|T_N_N_unlocked": "{0}：已解锁 {1} 个",
  "PioneerToolkit|T_N_inventory_slots": "+{0} 个背包格子",
+ "PioneerToolkit|T_NoServerMod": "服务器未安装 Pioneer Toolkit",
  "PioneerToolkit|T_No_game_hand_tool_found_to_use_see_the_log": "未找到可用的游戏手持工具，请查看日志",
  "PioneerToolkit|T_No_milestone_selected_in_the_HUB": "HUB 中未选择里程碑",
  "PioneerToolkit|T_No_player": "没有玩家",

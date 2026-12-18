@@ -548,6 +548,7 @@
  "PioneerToolkit|T_Milestones": "Етапи",
  "PioneerToolkit|T_N_N_unlocked": "{0}: відкрито {1}",
  "PioneerToolkit|T_N_inventory_slots": "+{0} слотів інвентарю",
+ "PioneerToolkit|T_NoServerMod": "На сервері не встановлено Pioneer Toolkit",
  "PioneerToolkit|T_No_game_hand_tool_found_to_use_see_the_log": "Не знайдено ручного інструмента гри, див. лог",
  "PioneerToolkit|T_No_milestone_selected_in_the_HUB": "У HUB не вибрано етап",
  "PioneerToolkit|T_No_player": "Немає гравця",

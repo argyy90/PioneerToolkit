@@ -554,6 +554,7 @@
  "PioneerToolkit|T_Milestones": "Milestones",
  "PioneerToolkit|T_N_N_unlocked": "{0}: {1} unlocked",
  "PioneerToolkit|T_N_inventory_slots": "+{0} inventory slots",
+ "PioneerToolkit|T_NoServerMod": "The server does not have Pioneer Toolkit installed",
  "PioneerToolkit|T_No_game_hand_tool_found_to_use_see_the_log": "No game hand tool found to use, see the log",
  "PioneerToolkit|T_No_milestone_selected_in_the_HUB": "No milestone selected in the HUB",
  "PioneerToolkit|T_No_player": "No player",

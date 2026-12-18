@@ -78,6 +78,7 @@
 #include "FGInventoryComponentEquipment.h"
 #include "PTNodeUpgradeUI.h"
 #include "FGPlayerController.h"
+#include "PTRemoteCallObject.h"
 #include "UI/SPTIrisBuddy.h"
 #include "UI/SPTNotices.h"
 #include "UI/SPTGameButtons.h"
@@ -539,6 +540,18 @@ FText APTSubsystem::HostOnlyText()
 	return NSLOCTEXT("PioneerToolkit", "T_HostOnly", "Only the host can do this in multiplayer");
 }
 
+UPTRemoteCallObject* APTSubsystem::GetServerRco() const
+{
+	if (!IsJoinedClient()) return nullptr;
+	AFGPlayerController* PC = Cast<AFGPlayerController>(GetLocalPC());
+	return PC ? PC->GetRemoteCallObjectOfClass<UPTRemoteCallObject>() : nullptr;
+}
+
+FText APTSubsystem::NoServerModText()
+{
+	return NSLOCTEXT("PioneerToolkit", "T_NoServerMod", "The server does not have Pioneer Toolkit installed");
+}
+
 APlayerController* APTSubsystem::GetLocalPC() const
 {
 	UWorld* World = GetWorld();
@@ -925,14 +938,37 @@ bool APTSubsystem::IsFlying() const
 	const UCharacterMovementComponent* Move = Player ? Player->GetCharacterMovement() : nullptr;
 	// the cheat flag alone is not enough: leaving a vehicle puts the player back to walking, but the flag stays set
 	// (then double space and no clip thought we were still flying)
-	return Move && Move->bCheatFlying && Move->MovementMode == MOVE_Flying;
+	if (!Move || Move->MovementMode != MOVE_Flying) return false;
+	// joined client: the server's answer (ClientCheatFly) may leave the flag unset, fly switched on is enough there
+	return Move->bCheatFlying || (IsJoinedClient() && Settings.bFlyEnabled);
 }
 
 void APTSubsystem::StartFlying()
 {
-	if (IsJoinedClient()) return; // the server refuses the fly cheat: the player would hang in the air
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Player) return;
+	if (IsJoinedClient())
+	{
+		// the game's Server_CheatFly is refused by the server: our RCO does it (only if the server has the toolkit)
+		UPTRemoteCallObject* Rco = GetServerRco();
+		const FPTFlyPreset* Preset = GetActiveFlyPreset();
+		if (!Rco || !Preset) return;
+		const float Speed = FMath::Max(1.f, Preset->Speed) * 100.f;
+		const float Sprint = Speed * FMath::Max(1.f, Preset->SprintMultiplier);
+		Rco->Server_SetFly(true, Speed, Sprint);
+		// fly right away here too (like the engine's fly cheat does on the client); the game's ClientCheatFly
+		// does not set bCheatFlying on the client, so IsFlying() stayed false and no clip never switched on
+		if (UFGCharacterMovementComponent* Move = Player->GetFGMovementComponent())
+		{
+			Move->bCheatFlying = true;
+			Move->SetMovementMode(MOVE_Flying);
+			UPTRemoteCallObject::ApplyFlySpeeds(Move, Speed, Sprint);
+		}
+		SentFlySpeed = Speed;
+		SentFlySprint = Sprint;
+		SentCollision = -1; // collision is reset by the server when flying ends
+		return; // the server answers with ClientCheatFly, the client then flies
+	}
 	Player->Server_CheatFly();
 	ApplyFlySpeed();
 }
@@ -950,7 +986,15 @@ void APTSubsystem::SetFly(bool bEnable)
 	}
 	else if (IsFlying())
 	{
-		Player->Server_CheatWalk();
+		if (IsJoinedClient())
+		{
+			if (UPTRemoteCallObject* Rco = GetServerRco()) Rco->Server_SetFly(false, 0.f, 0.f);
+			SentCollision = -1;
+		}
+		else
+		{
+			Player->Server_CheatWalk();
+		}
 	}
 }
 
@@ -963,12 +1007,23 @@ void APTSubsystem::SetNoClip(bool bEnable)
 
 void APTSubsystem::UpdateNoClip()
 {
-	if (IsJoinedClient()) return; // collision is checked by the server
 	PTPerf::FScope PerfScope(PTPerf::NoClip);
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Player) return;
 	// no collision only while flying, otherwise we would fall through the ground
 	const bool bWantCollision = !(Settings.bNoClip && IsFlying());
+	if (IsJoinedClient())
+	{
+		// the server checks collision too: tell it once per change (both sides must agree)
+		UPTRemoteCallObject* Rco = GetServerRco();
+		if (!Rco) return;
+		if (SentCollision != (bWantCollision ? 1 : 0))
+		{
+			SentCollision = bWantCollision ? 1 : 0;
+			Rco->Server_SetCollision(bWantCollision);
+			UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: asked the server for no clip %s (flying %d)"), bWantCollision ? TEXT("off") : TEXT("on"), IsFlying() ? 1 : 0);
+		}
+	}
 	if (Player->GetActorEnableCollision() != bWantCollision)
 	{
 		Player->SetActorEnableCollision(bWantCollision);
@@ -1014,7 +1069,6 @@ void APTSubsystem::SetFlyPresetIndex(int32 Index)
 
 void APTSubsystem::ApplyFlySpeed()
 {
-	if (IsJoinedClient()) return; // the server moves the player with its own speeds
 	AFGCharacterPlayer* Player = GetPlayer();
 	const FPTFlyPreset* Preset = GetActiveFlyPreset();
 	if (!Player || !Preset) return;
@@ -1023,9 +1077,19 @@ void APTSubsystem::ApplyFlySpeed()
 
 	const float Speed = FMath::Max(1.f, Preset->Speed) * 100.f; // m/s -> cm/s
 	const float Sprint = Speed * FMath::Max(1.f, Preset->SprintMultiplier);
-	Move->MaxFlySpeed = Speed;
-	Move->BrakingDecelerationFlying = Speed * 4.f;
-	FPTGameAccess::SetFlySpeeds(Move, Sprint, Speed, Sprint);
+	if (IsJoinedClient())
+	{
+		// the server moves the player too: it needs the same speeds, or it pulls the player back
+		UPTRemoteCallObject* Rco = GetServerRco();
+		if (!Rco) return;
+		if (Speed != SentFlySpeed || Sprint != SentFlySprint)
+		{
+			SentFlySpeed = Speed;
+			SentFlySprint = Sprint;
+			Rco->Server_SetFlySpeed(Speed, Sprint);
+		}
+	}
+	UPTRemoteCallObject::ApplyFlySpeeds(Move, Speed, Sprint);
 }
 
 bool APTSubsystem::IsGod() const

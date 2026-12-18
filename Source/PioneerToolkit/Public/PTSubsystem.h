@@ -170,6 +170,10 @@ public:
 	// multiplayer: only the machine that owns the world (single player, host) may change it
 	bool IsJoinedClient() const;
 	static FText HostOnlyText();
+	/** Joined client: our multiplayer bridge to the server, null when the server does not have the toolkit */
+	class UPTRemoteCallObject* GetServerRco() const;
+	/** Joined client, server without the toolkit */
+	static FText NoServerModText();
 	/** Player is currently in the air in fly mode */
 	bool IsFlying() const;
 	bool IsNoClip() const { return Settings.bNoClip; }
@@ -783,6 +787,10 @@ private:
 	/** Steam playtime in minutes as Steam saved it: -2 = not read yet, -1 = not available */
 	mutable int32 SteamPlayMinutes = -2;
 	float FlyReapplyTimer = 0.f;
+	// joined client: what the server was last told (sent again only when it changes)
+	float SentFlySpeed = -1.f;
+	float SentFlySprint = -1.f;
+	int8 SentCollision = -1;
 	double LastSpacePressTime = 0.0;
 	float LastChatTimestamp = -1.f;
 	float CurrentCommandTimestamp = 0.f;

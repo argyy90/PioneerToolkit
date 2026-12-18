@@ -3,6 +3,7 @@
 #include "PTNodeUpgradeUI.h"
 #include "PTMapLayer.h"
 #include "PTPauseMenuWatcher.h"
+#include "PTRemoteCallObject.h"
 #include "Patching/WidgetBlueprintHookManager.h"
 
 namespace
@@ -14,6 +15,9 @@ namespace
 UPTGameInstanceModule::UPTGameInstanceModule()
 {
 	bRootModule = true;
+
+	// multiplayer: joined clients ask the server through this (only exists when the server has the toolkit)
+	RemoteCallObjects.Add(UPTRemoteCallObject::StaticClass());
 
 	// node upgrade: "Press [Y] to upgrade this node" line under the game's look-at prompt
 	UWidgetBlueprintHookData* HintLineHook = CreateDefaultSubobject<UWidgetBlueprintHookData>(TEXT("HintLineHook"));

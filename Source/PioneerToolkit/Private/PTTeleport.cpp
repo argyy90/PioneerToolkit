@@ -13,6 +13,7 @@
 #include "Serialization/JsonWriter.h"
 
 #include "FGCharacterPlayer.h"
+#include "PTRemoteCallObject.h"
 
 namespace
 {
@@ -204,7 +205,9 @@ void APTSubsystem::SetTeleportOrder(const TArray<int32>& DisplayOrder)
 
 FText APTSubsystem::DoTeleport(const FVector& Location, float Yaw, const FString& What)
 {
-	if (IsJoinedClient()) return HostOnlyText(); // the server would pull the player back
+	// joined client: the server moves the player (else it pulls the player back); without the toolkit there, nothing
+	UPTRemoteCallObject* Rco = GetServerRco();
+	if (IsJoinedClient() && !Rco) return NoServerModText();
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Player) return NSLOCTEXT("PioneerToolkit", "T_No_player", "No player");
 
@@ -213,6 +216,7 @@ FText APTSubsystem::DoTeleport(const FVector& Location, float Yaw, const FString
 	const float BeforeYaw = PC ? PC->GetControlRotation().Yaw : Player->GetActorRotation().Yaw;
 
 	// no collision check: the spot was a valid standing spot when it was saved
+	if (Rco) Rco->Server_Teleport(Location, Yaw); // the client moves right away too, so it feels instant
 	if (!Player->TeleportTo(Location, FRotator(0.f, Yaw, 0.f), false, true))
 	{
 		return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Teleport_failed_N", "Teleport failed: {0}"), FText::FromString(What));
