@@ -17,6 +17,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 - Node upgrade: when no prices are loaded, the upgrade window shows what happened with the price file (path, read, written, lines), so a screenshot tells the cause
 
+**Bug fixes**
+
+- Node upgrade: Normal to Pure said "No upgrade cost" on PCs where the game's log is turned down (the prices were never loaded)
+
 ## 1.1.7 – live (2026-12-18)
 
 **New features**

@@ -123,7 +123,10 @@ void APTNodeUpgradeSubsystem::BeginPlay()
 		// keep the pointer on the stack first and touch nothing of the lambda afterwards
 		APTNodeUpgradeSubsystem* Self = this;
 		Self->GetWorldTimerManager().ClearTimer(Self->StartTimer);
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Node upgrade: %s"), *Self->ReloadCosts());
+		// load outside UE_LOG: it skips its arguments when the log category is turned down, and then no prices
+		// were ever loaded (GitHub issue #1)
+		const FString CostStatus = Self->ReloadCosts();
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Node upgrade: %s"), *CostStatus);
 		Self->RestoreAll();
 	}), 0.1f, true);
 }
@@ -276,7 +279,9 @@ FString APTNodeUpgradeSubsystem::CostDiagText() const
 void APTNodeUpgradeSubsystem::EnsureCosts()
 {
 	if (Costs.Num() > 0) return;
-	UE_LOG(LogPioneerToolkit, Warning, TEXT("Node upgrade: no costs loaded yet, loading now: %s"), *ReloadCosts());
+	// load outside UE_LOG (see BeginPlay): a turned-down log category would skip the load
+	const FString CostStatus = ReloadCosts();
+	UE_LOG(LogPioneerToolkit, Warning, TEXT("Node upgrade: no costs loaded yet, loading now: %s"), *CostStatus);
 }
 
 TSubclassOf<UFGItemDescriptor> APTNodeUpgradeSubsystem::FindItemClass(FName Name)
