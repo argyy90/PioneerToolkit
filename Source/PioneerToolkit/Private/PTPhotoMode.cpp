@@ -19,7 +19,7 @@ void APTSubsystem::TickPhotoMode(float RealDelta)
 		{
 			// protected UFUNCTION of the game: the same toggle the photo mode key uses
 			if (UFunction* Toggle = PC->FindFunction(TEXT("TogglePhotoMode"))) PC->ProcessEvent(Toggle, nullptr);
-			else UE_LOG(LogPioneerToolkit, Warning, TEXT("Photo mode: TogglePhotoMode not found"));
+			else UE_LOG(LogPioneerToolkit, Error, TEXT("Photo mode: TogglePhotoMode not found"));
 		}
 	}
 
@@ -102,5 +102,9 @@ void APTSubsystem::UpdateOverlayVisibility()
 			Container->SetVisibility(Before ? *Before : EVisibility::SelfHitTestInvisible);
 		}
 	}
-	if (!bHide) OverlayVisBeforeHide.Reset();
+	if (!bHide)
+	{
+		OverlayVisBeforeHide.Reset();
+		ShowErrorReport(); // an error that came during photo mode / hidden HUD
+	}
 }

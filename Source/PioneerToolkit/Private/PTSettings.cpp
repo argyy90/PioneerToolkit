@@ -104,7 +104,11 @@ void FPTSettings::SetDefaults()
 	bFastBuildMenuSearch = true;
 	bIrisUnlocked = false;
 	bIrisInGame = true;
+	IrisPlayerModel = -1;
+	bIrisPioneerMask = false;
+	bHideGasMask = false;
 	bRoseOnStart = false;
+	bChristmasOff = false;
 	IrisPos = FVector2D(0.03, -1.0);
 	bPerfBarLocked = false;
 	PerfBarPos = FVector2D(40.f, 300.f);
@@ -262,7 +266,14 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("fastBuildMenuSearch"), bFastBuildMenuSearch);
 	Root->TryGetBoolField(TEXT("irisUnlocked"), bIrisUnlocked);
 	Root->TryGetBoolField(TEXT("irisInGame"), bIrisInGame);
+	// added in 1.1.7: older files do not have them, the pioneer stays as it is
+	int32 Model = IrisPlayerModel;
+	if (Root->TryGetNumberField(TEXT("irisPlayerModel"), Model)) IrisPlayerModel = FMath::Clamp(Model, -1, 1);
+	Root->TryGetBoolField(TEXT("irisPioneerMask"), bIrisPioneerMask);
+	Root->TryGetBoolField(TEXT("hideGasMask"), bHideGasMask);
 	Root->TryGetBoolField(TEXT("roseOnStart"), bRoseOnStart);
+	// added in 1.1.7: older files do not have it, the Christmas look stays on
+	Root->TryGetBoolField(TEXT("christmasOff"), bChristmasOff);
 	double IrisX = IrisPos.X, IrisY = IrisPos.Y;
 	if (Root->TryGetNumberField(TEXT("irisX"), IrisX) && Root->TryGetNumberField(TEXT("irisY"), IrisY))
 	{
@@ -490,7 +501,11 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("fastBuildMenuSearch"), bFastBuildMenuSearch);
 	Root->SetBoolField(TEXT("irisUnlocked"), bIrisUnlocked);
 	Root->SetBoolField(TEXT("irisInGame"), bIrisInGame);
+	Root->SetNumberField(TEXT("irisPlayerModel"), IrisPlayerModel);
+	Root->SetBoolField(TEXT("irisPioneerMask"), bIrisPioneerMask);
+	Root->SetBoolField(TEXT("hideGasMask"), bHideGasMask);
 	Root->SetBoolField(TEXT("roseOnStart"), bRoseOnStart);
+	Root->SetBoolField(TEXT("christmasOff"), bChristmasOff);
 	Root->SetNumberField(TEXT("irisX"), IrisPos.X);
 	Root->SetNumberField(TEXT("irisY"), IrisPos.Y);
 	Root->SetBoolField(TEXT("perfBarLocked"), bPerfBarLocked);

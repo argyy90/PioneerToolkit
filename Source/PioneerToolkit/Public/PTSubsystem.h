@@ -560,6 +560,15 @@ public:
 	void UnlockIris();
 	bool GetIrisInGame() const { return Settings.bIrisInGame; }
 	void SetIrisInGame(bool bOn);
+	/** Iris as the player model (PTPlayerModel.cpp), only the look on this PC: -1 = pioneer, 0 = small, 1 = grown-up */
+	int32 GetIrisPlayerModel() const { return Settings.IrisPlayerModel; }
+	void SetIrisPlayerModel(int32 Model);
+	bool GetIrisPioneerMask() const { return Settings.bIrisPioneerMask; }
+	void SetIrisPioneerMask(bool bOn);
+	bool GetHideGasMask() const { return Settings.bHideGasMask; }
+	void SetHideGasMask(bool bHide);
+	/** brings the local player to the saved look (also after a respawn or an equipment change) */
+	void ApplyPlayerModel();
 	/** the in-game Iris layer (null before the world has started) */
 	class SPTIrisBuddy* GetIrisBuddy() const { return IrisBuddy.Get(); }
 	/** next tip in the round (a random start each session) */
@@ -720,6 +729,14 @@ private:
 	/** "Alternate recipes" window (Research browser button), above the menu */
 	TSharedPtr<class SPTAltRecipes> AltRecipes;
 	TSharedPtr<SWidget> AltRecipesContainer;
+	/** error report popup (UI/SPTErrorReport, PTErrorReport.h): an error of the toolkit, with "Copy report"; above everything */
+	TSharedPtr<class SPTErrorReport> ErrorReport;
+	TSharedPtr<SWidget> ErrorReportContainer;
+	FDelegateHandle ErrorReportHandle;
+	bool bCursorWasVisibleForReport = false;
+	/** shows what PTErrorReport caught (when the world runs and no pause menu / photo mode is up; called again when they end) */
+	void ShowErrorReport();
+	void OnErrorReportClosed();
 	TWeakObjectPtr<class UFGGameUI> NoticeGameUI;
 	TWeakObjectPtr<class UPanelWidget> NoticeContainer;
 	TWeakObjectPtr<class UWidget> NoticeAutosaveWidget;

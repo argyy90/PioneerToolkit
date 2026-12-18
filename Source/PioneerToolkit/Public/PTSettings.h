@@ -192,8 +192,17 @@ struct FPTSettings
 	/** easter egg: Iris shows up in the game (tips, joy, walks) once the rose was found; switch in the rose bar */
 	bool bIrisUnlocked = false;
 	bool bIrisInGame = true;
+	/** Iris as the player model (Iris panel, 1.1.7; older files do not have it: off). -1 = pioneer, 0 = small, 1 = grown-up */
+	int32 IrisPlayerModel = -1;
+	/** the game's helmet stays on while an Iris model is on */
+	bool bIrisPioneerMask = false;
+	/** the equipment in the head slot (gas mask etc.) is not shown on the pioneer */
+	bool bHideGasMask = false;
 	/** easter egg: the menu starts with the rose found (rose look, Iris), once it was found; switch in the Iris panel */
 	bool bRoseOnStart = false;
+	/** Christmas look of the menu (snow, lights, tree; 1 Dec to 15 Jan, local date). true = the player switched it off with
+	    the tree button next to the flag. Added in 1.1.7: older files do not have it, so it stays on for everybody */
+	bool bChristmasOff = false;
 	/** where she stands in the game: X = feet as a fraction of the screen width, Y = feet above the bottom edge (Slate units) */
 	FVector2D IrisPos = FVector2D(0.03, -1.0); // Y < 0: default place, top left
 	FVector2D WindowOffset = FVector2D::ZeroVector; // session only, menu opens centered after a restart

@@ -82,6 +82,8 @@
 #include "UI/SPTNotices.h"
 #include "UI/SPTGameButtons.h"
 #include "UI/SPTAltRecipes.h"
+#include "UI/SPTErrorReport.h"
+#include "PTErrorReport.h"
 #include "UI/SPTInfButtons.h"
 #include "UI/SPTEnemyHealth.h"
 #include "UI/SPTChat.h"
@@ -194,6 +196,9 @@ void APTSubsystem::StartWhenLoaded()
 	FTimerHandle RememberTimer;
 	TWeakObjectPtr<APTSubsystem> WeakSelf = this;
 	GetWorldTimerManager().SetTimer(RememberTimer, [WeakSelf]() { if (APTSubsystem* Self = WeakSelf.Get()) Self->RememberBlueprintSorting(); }, 20.f, false);
+	// error report: a crash of the last session or an error while loading shows now, later ones when they happen
+	ErrorReportHandle = PTErrorReport::OnPending().AddUObject(this, &APTSubsystem::ShowErrorReport);
+	ShowErrorReport();
 }
 
 void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -226,6 +231,8 @@ void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	FWorldDelegates::OnWorldPostActorTick.Remove(PostActorTickHandle);
 	FWorldDelegates::LevelAddedToWorld.Remove(LevelAddedHandle);
 	if (UWorld* World = GetWorld()) World->RemoveOnActorSpawnedHandler(ActorSpawnedHandle);
+	PTErrorReport::OnPending().Remove(ErrorReportHandle);
+	ErrorReportHandle.Reset();
 	RemoveHud();
 	Super::EndPlay(EndPlayReason);
 }
@@ -360,7 +367,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		}
 		// ...or switch back to game input (cursor hidden, character moves)
 		// the "Alternate recipes" window above the menu is part of it (its search box, its scroll bar drag)
-		const bool bAltHasInput = AltRecipes.IsValid() && AltRecipes->OwnsInput();
+		const bool bAltHasInput = (AltRecipes.IsValid() && AltRecipes->OwnsInput()) || (ErrorReport.IsValid() && ErrorReport->OwnsInput());
 		if (PC && FSlateApplication::IsInitialized() && !bAltHasInput && (!PC->ShouldShowMouseCursor() || !Menu->HasAnyUserFocusOrFocusedDescendants()))
 		{
 			FSlateApplication& App = FSlateApplication::Get();
@@ -635,6 +642,7 @@ void APTSubsystem::SetPauseMenuOpen(bool bOpen)
 			Viewport->AddViewportWidgetContent(Container.ToSharedRef(), It->Value);
 		}
 	}
+	if (!bOpen) ShowErrorReport(); // an error that came while the pause menu was open
 }
 
 void APTSubsystem::SetLanguage(const FString& Setting)
@@ -728,6 +736,60 @@ void APTSubsystem::CloseMenu(bool bForPopup)
 	}
 }
 
+// ---------------------------------------------------------------- Error report
+
+void APTSubsystem::ShowErrorReport()
+{
+	// not yet: before the world runs (StartWhenLoaded calls it), behind the pause menu or in photo mode (called when they end)
+	// (the handle is gone once the world ends: nothing pops up while it is taken down)
+	if (bDedicatedServer || !bWorldStarted || !ErrorReportHandle.IsValid() || !ErrorReport.IsValid() || bBehindPauseMenu || bOverlaysHidden) return;
+	if (!PTErrorReport::HasPending()) return;
+	const ENetMode NetMode = GetWorld() ? GetWorld()->GetNetMode() : NM_Standalone;
+	const FString Context = NetMode == NM_Client ? TEXT("Joined client") : NetMode == NM_ListenServer ? TEXT("Host (multiplayer)") : TEXT("Single player");
+	bool bCrash = false;
+	if (!PTErrorReport::ConsumeNew(bCrash))
+	{
+		// nothing new to pop up for (same error again), but an open report gets the new lines
+		if (ErrorReport->IsOpen() && !ErrorReport->IsCrash()) ErrorReport->SetReport(PTErrorReport::BuildReport(false, Context));
+		return;
+	}
+	if (ErrorReport->IsOpen() && ErrorReport->IsCrash() && !bCrash) return; // the crash stays; the new error is in the log
+
+	APlayerController* PC = GetLocalPC();
+	if (!ErrorReport->IsOpen()) bCursorWasVisibleForReport = PC && PC->ShouldShowMouseCursor();
+	ErrorReport->Open(PTErrorReport::BuildReport(bCrash, Context), bCrash);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Error report: popup shown (%s)"), bCrash ? TEXT("crash of the last session") : TEXT("error"));
+	if (PC)
+	{
+		FInputModeUIOnly Mode;
+		Mode.SetWidgetToFocus(ErrorReport);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(Mode);
+		PC->SetShowMouseCursor(true);
+	}
+	if (FSlateApplication::IsInitialized()) FSlateApplication::Get().SetKeyboardFocus(ErrorReport, EFocusCause::SetDirectly);
+}
+
+void APTSubsystem::OnErrorReportClosed()
+{
+	APlayerController* PC = GetLocalPC();
+	if (!PC) return;
+	if (bMenuOpen) { ApplyMenuInputMode(PC); return; }
+	if (bCursorWasVisibleForReport)
+	{
+		// a game window was open under it: keep the cursor, like CloseMenu
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(false);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(Mode);
+		PC->SetShowMouseCursor(true);
+		return;
+	}
+	PC->SetInputMode(FInputModeGameOnly());
+	PC->SetShowMouseCursor(false);
+	if (FSlateApplication::IsInitialized()) FSlateApplication::Get().SetAllUserFocusToGameViewport();
+}
+
 // ---------------------------------------------------------------- HUD
 
 void APTSubsystem::CreateHud()
@@ -793,6 +855,12 @@ void APTSubsystem::CreateHud()
 	SAssignNew(AltRecipes, SPTAltRecipes).Subsystem(this);
 	AltRecipesContainer = SNew(SWeakWidget).PossiblyNullContent(AltRecipes.ToSharedRef());
 	AddOverlay(Viewport, AltRecipesContainer.ToSharedRef(), 1003);
+
+	// error report popup above everything of the toolkit (collapsed until an error is caught)
+	SAssignNew(ErrorReport, SPTErrorReport).Accent_Lambda([this]() { return Settings.Accent; })
+		.OnClosed(FSimpleDelegate::CreateUObject(this, &APTSubsystem::OnErrorReportClosed));
+	ErrorReportContainer = SNew(SWeakWidget).PossiblyNullContent(ErrorReport.ToSharedRef());
+	AddOverlay(Viewport, ErrorReportContainer.ToSharedRef(), 1020);
 }
 
 void APTSubsystem::RemoveHud()
@@ -804,6 +872,7 @@ void APTSubsystem::RemoveHud()
 		if (HudContainer.IsValid()) Viewport->RemoveViewportWidgetContent(HudContainer.ToSharedRef());
 		if (GameButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(GameButtonsContainer.ToSharedRef());
 		if (AltRecipesContainer.IsValid()) Viewport->RemoveViewportWidgetContent(AltRecipesContainer.ToSharedRef());
+		if (ErrorReportContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ErrorReportContainer.ToSharedRef());
 		if (InfButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(InfButtonsContainer.ToSharedRef());
 		if (EnemyHealthContainer.IsValid()) Viewport->RemoveViewportWidgetContent(EnemyHealthContainer.ToSharedRef());
 		if (ChatContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ChatContainer.ToSharedRef());
@@ -840,6 +909,8 @@ void APTSubsystem::RemoveHud()
 	GameButtons.Reset();
 	AltRecipesContainer.Reset();
 	AltRecipes.Reset();
+	ErrorReportContainer.Reset();
+	ErrorReport.Reset();
 	InfButtonsContainer.Reset();
 	InfButtons.Reset();
 	EnemyHealthContainer.Reset();

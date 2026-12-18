@@ -715,6 +715,33 @@ TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
 	[
 		MakeRoseSettings()
 	];
+	// Iris as the player model (PTPlayerModel.cpp): only the look on this PC, saved
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+	[
+		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("IrisModelTitle", "Player model"))
+	];
+	auto AddModel = [this, &List](const FText& Label, const FText& Tip, int32 Model)
+	{
+		List->AddSlot().AutoHeight()
+		[
+			MakeToggle(Label, [this, Model]() { const APTSubsystem* S = Sub(); return S && S->GetIrisPlayerModel() == Model; },
+				[this, Model](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisPlayerModel(b ? Model : -1); }, Tip)
+		];
+	};
+	AddModel(LOCTEXT("IrisModelSmall", "Iris (small)"), LOCTEXT("IrisModelSmallTip", "You play as little Iris (third person and your arms). Only on your PC, other players see the pioneer."), 0);
+	AddModel(LOCTEXT("IrisModelAdult", "Iris (grown-up)"), LOCTEXT("IrisModelAdultTip", "You play as grown-up Iris (third person and your arms). Only on your PC, other players see the pioneer."), 1);
+	List->AddSlot().AutoHeight()
+	[
+		MakeToggle(LOCTEXT("IrisPioneerMask", "Pioneer mask"), [this]() { const APTSubsystem* S = Sub(); return S && S->GetIrisPioneerMask(); },
+			[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisPioneerMask(b); },
+			LOCTEXT("IrisPioneerMaskTip", "Only with Iris: the pioneer's helmet over her head. Off: you see her face."))
+	];
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
+	[
+		MakeToggle(LOCTEXT("IrisGasMask", "Gas mask"), [this]() { const APTSubsystem* S = Sub(); return !S || !S->GetHideGasMask(); },
+			[this](bool b) { if (APTSubsystem* S = Sub()) S->SetHideGasMask(!b); },
+			LOCTEXT("IrisGasMaskTip", "Off: the gas mask (or other head equipment) is not shown on your character. Only the look, it still protects you."))
+	];
 	auto Add = [this, &List](const FText& Label, TFunction<void(APTSubsystem*, SPTIrisBuddy*)> Play)
 	{
 		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)

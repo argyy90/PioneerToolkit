@@ -2,6 +2,7 @@
 
 #include "PTLog.h"
 #include "PTGameAccess.h"
+#include "PTErrorReport.h"
 
 DEFINE_LOG_CATEGORY(LogPioneerToolkit);
 
@@ -14,6 +15,7 @@ class FPioneerToolkitModule : public IModuleInterface
 public:
 	virtual void StartupModule() override
 	{
+		PTErrorReport::Install(); // first: errors of the start are caught too
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Pioneer Toolkit loaded"));
 		PT_InstallNoAmmoHooks();
 		PT_InstallTrashOutputHook();
@@ -30,6 +32,7 @@ public:
 
 	virtual void ShutdownModule() override
 	{
+		PTErrorReport::Uninstall();
 	}
 };
 

@@ -3,6 +3,7 @@
 // Items, Panels = side panels, World = World / Display / Chat, Settings), shared helpers in SPTMenuInternal.h.
 #include "UI/SPTMenu.h"
 #include "UI/SPTMenuInternal.h"
+#include "UI/SPTChristmas.h"
 #include "Dev/PTDev.h"
 // SPTDoggo.h holds TStrongObjectPtr members of these types: complete them for non-unity builds
 #include "AkAudioEvent.h"
@@ -39,6 +40,8 @@ namespace
 	bool GIrisHidden = false;   // Iris switched off
 	bool GRoseLookOff = false;  // back to the normal look: no rose behind the cards, normal logo
 	bool RoseLookOn() { return GRoseFound && !GRoseLookOff; }
+	/** Christmas look (1 Dec - 15 Jan, local date): on for everybody unless switched off with the tree button next to the flag */
+	bool ChristmasLookOn(const APTSubsystem* S) { return PTChristmas::IsSeason() && !(S && S->GetSettings().bChristmasOff); }
 	/** Iris waves now and then when the menu opens (not every time) */
 	constexpr float IrisWaveChance = 0.25f;
 	constexpr double IrisWaveGap = 120.0;
@@ -280,6 +283,12 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										[
 											SAssignNew(RoseBack, SPTRose).SizeFactor(1.45f).BackdropAlpha(0.22f)
 										]
+										// Christmas look: snow falls behind the cards, a snow drift lies along the bottom (clicks go through)
+										+ SOverlay::Slot()
+										[
+											SNew(SPTChristmas).Part(SPTChristmas::EPart::Backdrop)
+											.Visibility_Lambda([this]() { return ChristmasLookOn(Sub()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+										]
 										+ SOverlay::Slot()
 										[
 											SNew(SVerticalBox)
@@ -358,6 +367,14 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										]
 									]
 								]
+								// Christmas look on / off (tree left of the flag, only there from 1 Dec to 15 Jan)
+								+ SOverlay::Slot()
+								.HAlign(HAlign_Right)
+								.VAlign(VAlign_Top)
+								.Padding(0.f, 5.f, 72.f, 0.f)
+								[
+									MakeChristmasButton()
+								]
 								+ SOverlay::Slot()
 								.HAlign(HAlign_Right)
 								.VAlign(VAlign_Top)
@@ -392,6 +409,16 @@ void SPTMenu::Construct(const FArguments& InArgs)
 				]
 			]
 		]
+		]
+		// Christmas look: snow on the window's top edge, a light chain along it, a tree and a snowman standing on it (clicks go through)
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SPTChristmas).Part(SPTChristmas::EPart::Roof).Width(WindowWidth)
+			.Visibility_Lambda([this]() { return ChristmasLookOn(Sub()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset
+				+ FVector2D(0.f, -WindowHeight * 0.5f + SPTChristmas::RoofOverlap - (SPTChristmas::RoofHeight + SPTChristmas::RoofOverlap) * 0.5f))); })
 		]
 		// help popup of an "i" button (like a game tooltip): next to the button, clicks go through it
 		+ SOverlay::Slot()
@@ -1482,6 +1509,39 @@ TSharedRef<SWidget> SPTMenu::MakeSidePanel(const FText& Title, const FText& Info
 			]
 		]
 	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeChristmasButton()
+{
+	TSharedPtr<SImage> Tree;
+	TSharedRef<SWidget> Button = SNew(SBox)
+		.Visibility_Lambda([]() { return PTChristmas::IsSeason() ? EVisibility::Visible : EVisibility::Collapsed; })
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.ContentPadding(FMargin(2.f))
+			.ToolTipText(LOCTEXT("ChristmasTip", "Christmas look on / off"))
+			.OnClicked_Lambda([this]()
+			{
+				if (APTSubsystem* S = Sub())
+				{
+					S->GetSettings().bChristmasOff = !S->GetSettings().bChristmasOff;
+					S->SaveSettings();
+				}
+				RefreshStateVisuals();
+				return FReply::Handled();
+			})
+			[
+				SAssignNew(Tree, SImage).Image(Icon(TEXT("xmas_icon"))).DesiredSizeOverride(FVector2D(18.f, 18.f))
+			]
+		];
+	// on: the tree in its colors; off: grey and faint (still there to switch it back on)
+	TWeakPtr<SImage> WeakTree = Tree;
+	AddStateVisual([this]() { return ChristmasLookOn(Sub()); }, [WeakTree](bool bOn, const FLinearColor&)
+	{
+		if (TSharedPtr<SImage> T = WeakTree.Pin()) T->SetColorAndOpacity(bOn ? FLinearColor::White : FLinearColor(0.35f, 0.35f, 0.35f, 0.6f));
+	});
+	return Button;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeRoseSlider(TFunction<float()> Get, TFunction<void(float)> Set, float Min, float Max,

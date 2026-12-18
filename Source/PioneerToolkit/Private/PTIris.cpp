@@ -6,6 +6,7 @@
 #include "PTSubsystem.h"
 #include "PTLog.h"
 #include "UI/SPTIrisBuddy.h"
+#include "PTPlayerModel.h"
 #include "FGGamePhaseManager.h"
 #include "FGSchematic.h"
 #include "FGSchematicManager.h"
@@ -112,6 +113,34 @@ void APTSubsystem::UnlockIris()
 	Settings.Save();
 }
 
+void APTSubsystem::SetIrisPlayerModel(int32 Model)
+{
+	Settings.IrisPlayerModel = FMath::Clamp(Model, -1, PTPlayerModel::NumModels - 1);
+	Settings.Save();
+	ApplyPlayerModel();
+}
+
+void APTSubsystem::SetIrisPioneerMask(bool bOn)
+{
+	Settings.bIrisPioneerMask = bOn;
+	Settings.Save();
+	ApplyPlayerModel();
+}
+
+void APTSubsystem::SetHideGasMask(bool bHide)
+{
+	Settings.bHideGasMask = bHide;
+	Settings.Save();
+	ApplyPlayerModel();
+}
+
+void APTSubsystem::ApplyPlayerModel()
+{
+	if (bDedicatedServer || !bWorldStarted) return;
+	// the Iris model belongs to the rose reward; the gas mask switch works on its own
+	PTPlayerModel::Apply(GetPlayer(), Settings.bIrisUnlocked ? Settings.IrisPlayerModel : -1, Settings.bIrisPioneerMask, Settings.bHideGasMask);
+}
+
 void APTSubsystem::SetIrisInGame(bool bOn)
 {
 	Settings.bIrisInGame = bOn;
@@ -149,10 +178,14 @@ void APTSubsystem::StartIris()
 	// the rest: a light check every 5 s (a few comparisons; nothing happens while she is locked or switched off)
 	TWeakObjectPtr<APTSubsystem> WeakSelf = this;
 	World->GetTimerManager().SetTimer(IrisTimer, [WeakSelf]() { if (APTSubsystem* Self = WeakSelf.Get()) Self->CheckIris(); }, 5.f, true);
+	// Iris as the player model: the game's equip events apply it again (respawn, gas mask on / off)
+	PTPlayerModel::Start(this);
+	ApplyPlayerModel();
 }
 
 void APTSubsystem::StopIris()
 {
+	PTPlayerModel::Stop();
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(IrisTimer);
@@ -167,6 +200,8 @@ void APTSubsystem::StopIris()
 
 void APTSubsystem::CheckIris()
 {
+	// player model: a cheap check every 5 s, catches a new character the equip events did not report
+	if (Settings.IrisPlayerModel >= 0 || Settings.bHideGasMask) ApplyPlayerModel();
 	if (!Settings.bIrisUnlocked || !Settings.bIrisInGame || !IrisBuddy.IsValid()) return;
 	const double Now = FPlatformTime::Seconds();
 

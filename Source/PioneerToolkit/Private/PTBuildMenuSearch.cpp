@@ -652,7 +652,7 @@ namespace PTBuildMenuSearchPrivate
 
 		if (!Func || !bMenuOk || !bBrowserOk || !bButtonOk || !bPanelOk)
 		{
-			UE_LOG(LogPioneerToolkit, Warning, TEXT("Build menu search: the game's build menu changed (menu %d, browser %d, tile %d, panel %d), its own search stays"),
+			UE_LOG(LogPioneerToolkit, Error, TEXT("Build menu search: the game's build menu changed (menu %d, browser %d, tile %d, panel %d), its own search stays"),
 				Func && bMenuOk ? 1 : 0, bBrowserOk ? 1 : 0, bButtonOk ? 1 : 0, bPanelOk ? 1 : 0);
 			return;
 		}
@@ -724,7 +724,7 @@ namespace PTBuildMenuSearch
 		UClass* MenuClass = StaticLoadClass(UUserWidget::StaticClass(), nullptr, PTBuildMenuSearchPrivate::BuildMenuPath);
 		if (!MenuClass)
 		{
-			UE_LOG(LogPioneerToolkit, Warning, TEXT("Build menu search: Widget_BuildMenu not found, the build menu stays as in the game"));
+			UE_LOG(LogPioneerToolkit, Error, TEXT("Build menu search: Widget_BuildMenu not found, the build menu stays as in the game"));
 			return;
 		}
 		PTDev::DumpBuildMenu(MenuClass); // developer only: what the build menu blueprints contain, to a file

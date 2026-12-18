@@ -248,6 +248,6 @@ void APTSubsystem::RefreshOpenMamTree()
 			if (bOk) continue;
 		}
 
-		UE_LOG(LogPioneerToolkit, Warning, TEXT("MAM refresh: no known function of the research tree grid found"));
+		UE_LOG(LogPioneerToolkit, Error, TEXT("MAM refresh: no known function of the research tree grid found"));
 	}
 }

@@ -38,6 +38,6 @@ public class PioneerToolkit : ModuleRules
 		}
 		PublicDependencyModuleNames.AddRange(new string[] { "FactoryGame", "SML" });
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "Projects" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Projects", "ApplicationCore" }); // ApplicationCore: clipboard (error report)
 	}
 }

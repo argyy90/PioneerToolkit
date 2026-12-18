@@ -149,6 +149,8 @@ private:
 	/** Language: button next to the close button, panel to the right of the window (flags + Auto) */
 	TSharedRef<SWidget> MakeLanguageButton();
 	TSharedRef<SWidget> MakeLanguagePanel();
+	/** Christmas look on / off: small tree left of the flag, only there from 1 Dec to 15 Jan (setting christmasOff) */
+	TSharedRef<SWidget> MakeChristmasButton();
 	/** Menu color panel (Settings page, "+" next to the colors): hue / saturation / brightness bars like the game's
 	    color picker, a color code (hex) field and the player's saved colors. Built once; follows the menu color
 	    through a state visual, the bars only draw again (no rebuild). */

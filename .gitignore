@@ -21,3 +21,6 @@ desktop.ini
 
 # Claude Code project notes (local only: paths, private notes)
 CLAUDE.md
+
+# Python caches of the tools
+__pycache__/

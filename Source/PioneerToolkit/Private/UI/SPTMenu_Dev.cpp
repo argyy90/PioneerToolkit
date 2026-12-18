@@ -5,6 +5,7 @@
 #include "UI/SPTMenuInternal.h"
 #include "UI/SPTIrisBuddy.h"
 #include "Dev/PTDev.h"
+#include "PTErrorReport.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -15,6 +16,7 @@ struct FPTMenuDev
 {
 	static TSharedRef<SWidget> Tools(SPTMenu& Menu);
 	static TSharedRef<SWidget> IrisButtons(SPTMenu& Menu);
+	static TSharedRef<SWidget> ErrorReportButtons(SPTMenu& Menu);
 };
 
 namespace
@@ -32,7 +34,44 @@ TSharedRef<SWidget> FPTMenuDev::Tools(SPTMenu& Menu)
 		+ SScrollBox::Slot()
 		[
 			IrisButtons(Menu)
+		]
+		+ SScrollBox::Slot()
+		[
+			ErrorReportButtons(Menu)
 		];
+}
+
+TSharedRef<SWidget> FPTMenuDev::ErrorReportButtons(SPTMenu& Menu)
+{
+	SPTMenu* M = &Menu;
+	// error report popup (PTErrorReport.*): a fake error, the crash popup with a fake crash, and a real crash
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	List->AddSlot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, Spacing::Block)
+	[
+		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("DevErrTitle", "Error report"))
+	];
+	auto Add = [M, &List](const FText& Label, TFunction<void()> Run)
+	{
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		[
+			SNew(SBox).HeightOverride(28.f)
+			[
+				M->MakeButton(Label, [Run]() { if (PTDev::IsDeveloper()) Run(); })
+			]
+		];
+	};
+	Add(LOCTEXT("DevErrTest", "Test error popup"), []() { PTErrorReport::RaiseTestError(); });
+	Add(LOCTEXT("DevErrCrashPopup", "Test crash popup (fake crash)"), []() { PTErrorReport::RaiseTestCrash(); });
+	// a real crash inside the toolkit DLL: the popup should come at the next start (reads the crash from the old log)
+	Add(LOCTEXT("DevErrCrashReal", "Crash the game now (click twice)"), []()
+	{
+		static double ArmedAt = -100.0;
+		const double Now = FPlatformTime::Seconds();
+		if (Now - ArmedAt > 3.0) { ArmedAt = Now; UE_LOG(LogPioneerToolkit, Display, TEXT("Developer: crash armed, click again within 3 s")); return; }
+		// Fatal log = the engine's crash path (critical error block with the toolkit DLL in the callstack)
+		UE_LOG(LogPioneerToolkit, Fatal, TEXT("Developer: crashing the game on purpose (error report test)"));
+	});
+	return List;
 }
 
 TSharedRef<SWidget> FPTMenuDev::IrisButtons(SPTMenu& Menu)
