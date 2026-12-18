@@ -13,6 +13,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 - Multiplayer: fly, no clip and teleports now work for every player when the server has Pioneer Toolkit installed
 
+**Improvements**
+
+- Node upgrade: when no prices are loaded, the upgrade window shows what happened with the price file (path, read, written, lines), so a screenshot tells the cause
+
 ## 1.1.7 – live (2026-12-18)
 
 **New features**

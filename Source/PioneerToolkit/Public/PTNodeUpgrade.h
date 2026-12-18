@@ -161,6 +161,28 @@ private:
 	TSet<FString> NoCostLogged;
 	/** the last load of the cost file was not valid JSON (old or default prices are used) */
 	bool bCostFileBroken = false;
+	/** what the last ReloadCosts did, step by step: shown in the window when no prices are loaded (GitHub issue #1) */
+	struct FCostDiag
+	{
+		FString Path;           // absolute path of the cost file
+		bool bExisted = false;  // file was there before the load
+		bool bLoadOk = false;   // file could be read
+		int32 Bytes = 0;        // characters read from the file
+		bool bDefaults = false; // the built-in default prices were used as text
+		FString Save;           // "-" not tried, "ok" or "FAILED"
+		bool bParseOk = false;  // JSON could be read
+		double Version = -1.0;  // "version" field, -1 = missing
+		bool bNodes = false;    // "nodes" array found
+		int32 NodesTotal = 0;
+		int32 Accepted = 0;
+		int32 Skipped = 0;
+		FString FirstSkip;      // why the first line was skipped
+		int32 Calls = 0;        // ReloadCosts calls since the world started
+		double LastCallTime = 0.0;
+		FString Result;
+	} CostDiag;
+	/** short technical summary of CostDiag for the window */
+	FString CostDiagText() const;
 	/** costs not loaded yet (window opened before the start timer ran, or the load failed): load them now */
 	void EnsureCosts();
 	FTimerHandle StartTimer;

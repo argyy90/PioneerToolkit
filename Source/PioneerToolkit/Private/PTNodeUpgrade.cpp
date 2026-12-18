@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "FGCharacterPlayer.h"
 #include "FGInventoryComponent.h"
+#include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Resources/FGResourceNodeBase.h"
@@ -159,11 +160,23 @@ FString APTNodeUpgradeSubsystem::GetCostFilePath()
 FString APTNodeUpgradeSubsystem::ReloadCosts()
 {
 	const FString Path = GetCostFilePath();
+	// every step is recorded in CostDiag: the window shows it when no prices end up loaded (GitHub issue #1)
+	FCostDiag& D = CostDiag;
+	const int32 Calls = D.Calls + 1;
+	D = FCostDiag();
+	D.Calls = Calls;
+	D.LastCallTime = GetWorld() ? GetWorld()->GetRealTimeSeconds() : 0.0;
+	D.Path = FPaths::ConvertRelativePathToFull(Path);
+	D.Save = TEXT("-");
+	D.bExisted = IFileManager::Get().FileExists(*Path);
 	FString Text;
-	if (!FFileHelper::LoadFileToString(Text, *Path))
+	D.bLoadOk = FFileHelper::LoadFileToString(Text, *Path);
+	D.Bytes = D.bLoadOk ? Text.Len() : 0;
+	if (!D.bLoadOk)
 	{
 		Text = NuDefaultCosts;
-		FFileHelper::SaveStringToFile(Text, *Path);
+		D.bDefaults = true;
+		D.Save = FFileHelper::SaveStringToFile(Text, *Path) ? TEXT("ok") : TEXT("FAILED");
 	}
 	TSharedPtr<FJsonObject> Root;
 	// a file from an older version of the default prices: replaced by the current defaults (the old one is kept as .old)
@@ -175,35 +188,49 @@ FString APTNodeUpgradeSubsystem::ReloadCosts()
 		{
 			FFileHelper::SaveStringToFile(Text, *(Path + TEXT(".old")));
 			Text = NuDefaultCosts;
-			FFileHelper::SaveStringToFile(Text, *Path);
+			D.bDefaults = true;
+			D.Save = FFileHelper::SaveStringToFile(Text, *Path) ? TEXT("ok (old version replaced)") : TEXT("FAILED (old version)");
 		}
 	}
 	bCostFileBroken = false;
-	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
+	D.bParseOk = FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root.IsValid();
+	if (!D.bParseOk)
 	{
 		bCostFileBroken = true;
 		// broken file: keep the prices we have (or the defaults on the first load)
-		if (Costs.Num() == 0) FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(NuDefaultCosts)), Root);
-		if (!Root.IsValid()) return TEXT("cost file could not be read");
-		if (Costs.Num() > 0) return FString::Printf(TEXT("%s is not valid JSON, the old prices are kept"), *FPaths::GetCleanFilename(Path));
+		if (Costs.Num() == 0)
+		{
+			Root.Reset();
+			FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(NuDefaultCosts)), Root);
+			D.bDefaults = true;
+		}
+		if (!Root.IsValid()) return D.Result = TEXT("cost file could not be read");
+		if (Costs.Num() > 0) return D.Result = FString::Printf(TEXT("%s is not valid JSON, the old prices are kept"), *FPaths::GetCleanFilename(Path));
 	}
+	if (!Root->TryGetNumberField(TEXT("version"), D.Version)) D.Version = -1.0;
 
 	TArray<FCost> NewCosts;
 	double Percent = 50.0;
 	Root->TryGetNumberField(TEXT("refundPercent"), Percent);
 	const TArray<TSharedPtr<FJsonValue>>* Nodes = nullptr;
 	int32 Unknown = 0;
-	if (Root->TryGetArrayField(TEXT("nodes"), Nodes))
+	auto Skip = [&D](const FString& Why) { if (D.Skipped++ == 0) D.FirstSkip = Why; };
+	D.bNodes = Root->TryGetArrayField(TEXT("nodes"), Nodes) && Nodes;
+	if (D.bNodes)
 	{
+		D.NodesTotal = Nodes->Num();
 		for (const TSharedPtr<FJsonValue>& V : *Nodes)
 		{
-			const TSharedPtr<FJsonObject> O = V.IsValid() ? V->AsObject() : nullptr;
-			if (!O.IsValid()) continue;
+			const TSharedPtr<FJsonObject> O = V.IsValid() && V->Type == EJson::Object ? V->AsObject() : nullptr;
+			if (!O.IsValid()) { Skip(TEXT("line is not an object")); continue; }
 			FCost C;
-			const FString Kind = O->GetStringField(TEXT("kind")).ToLower();
+			FString Kind;
+			if (!O->TryGetStringField(TEXT("kind"), Kind)) { Skip(TEXT("no \"kind\" text")); continue; }
+			Kind = Kind.ToLower();
 			C.Kind = Kind == TEXT("solid") ? 0 : Kind == TEXT("oil") ? 1 : Kind == TEXT("well") ? 2 : Kind == TEXT("geyser") ? 3 : -1;
-			if (C.Kind < 0) continue;
-			const FString Res = O->GetStringField(TEXT("resource"));
+			if (C.Kind < 0) { Skip(FString::Printf(TEXT("unknown kind '%s'"), *Kind)); continue; }
+			FString Res;
+			O->TryGetStringField(TEXT("resource"), Res);
 			C.Resource = Res.IsEmpty() ? NAME_None : FName(*Res);
 			const TCHAR* StepNames[2] = { TEXT("toNormal"), TEXT("toPure") };
 			for (int32 Step = 0; Step < 2; ++Step)
@@ -219,13 +246,31 @@ FString APTNodeUpgradeSubsystem::ReloadCosts()
 				}
 			}
 			NewCosts.Add(MoveTemp(C));
+			++D.Accepted;
 		}
 	}
 	Costs = MoveTemp(NewCosts);
 	RefundShare = FMath::Clamp((float)Percent / 100.f, 0.f, 1.f);
 	OnChanged.Broadcast();
-	return FString::Printf(TEXT("%d cost lines, refund %.0f %%%s"), Costs.Num(), RefundShare * 100.f,
+	D.Result = FString::Printf(TEXT("%d cost lines, refund %.0f %%%s"), Costs.Num(), RefundShare * 100.f,
 		Unknown > 0 ? *FString::Printf(TEXT(", %d unknown item names"), Unknown) : TEXT(""));
+	if (Costs.Num() == 0) UE_LOG(LogPioneerToolkit, Warning, TEXT("Node upgrade: no prices loaded: %s"), *CostDiagText());
+	return D.Result;
+}
+
+FString APTNodeUpgradeSubsystem::CostDiagText() const
+{
+	const FCostDiag& D = CostDiag;
+	FString S = FString::Printf(TEXT("path=%s existed=%s load=%s(%d) defaults=%s save=%s parse=%s version=%s nodes=%s accepted=%d skipped=%d"),
+		*D.Path, D.bExisted ? TEXT("yes") : TEXT("no"), D.bLoadOk ? TEXT("ok") : TEXT("fail"), D.Bytes,
+		D.bDefaults ? TEXT("yes") : TEXT("no"), *D.Save, D.bParseOk ? TEXT("ok") : TEXT("FAILED"),
+		D.Version < 0.0 ? TEXT("none") : *FString::Printf(TEXT("%g"), D.Version),
+		D.bNodes ? *FString::FromInt(D.NodesTotal) : TEXT("missing"), D.Accepted, D.Skipped);
+	if (!D.FirstSkip.IsEmpty()) S += FString::Printf(TEXT(" (first: %s)"), *D.FirstSkip);
+	S += FString::Printf(TEXT(" calls=%d at %.0fs"), D.Calls, D.LastCallTime);
+	if (D.Calls == 0) S += TEXT(" - ReloadCosts never ran");
+	if (D.bDefaults && D.Accepted == 0) S += TEXT(" - BUG: the built-in default prices gave 0 lines, please report");
+	return S;
 }
 
 void APTNodeUpgradeSubsystem::EnsureCosts()
@@ -418,7 +463,7 @@ FPTNodePreview APTNodeUpgradeSubsystem::MakePreview(AFGResourceNode* Node, AFGCh
 			const FString File = FPaths::GetCleanFilename(GetCostFilePath());
 			if (Costs.Num() == 0)
 			{
-				P.NoCostReason = FString::Printf(TEXT("no prices loaded (%s: 0 valid lines%s)"), *File, bCostFileBroken ? TEXT(", not valid JSON") : TEXT(""));
+				P.NoCostReason = FString::Printf(TEXT("no prices loaded: %s"), *CostDiagText());
 			}
 			else if (const FCost* C = FindCost(Node))
 			{
