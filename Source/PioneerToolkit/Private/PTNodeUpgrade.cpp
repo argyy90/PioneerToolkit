@@ -113,8 +113,11 @@ void APTNodeUpgradeSubsystem::BeginPlay()
 		// frame: only the first call of a frame counts, and at most 0.1 s (see APTSubsystem::Tick)
 		if (GFrameCounter == StartWaitFrame) return;
 		StartWaitFrame = GFrameCounter;
-		StartWait += FMath::Min((float)FApp::GetDeltaTime(), 0.1f);
+		// each run counts its own 0.1 s (not the frame time: at 60 FPS that made the "15 s" last about 90 s, and the
+		// window opened in that time had no prices, GitHub issue #1)
+		StartWait += 0.1f;
 		if (IsAsyncLoading() && StartWait < 15.f) return;
+		if (IsAsyncLoading()) UE_LOG(LogPioneerToolkit, Warning, TEXT("Node upgrade: background loading still running after %.0f s, loading prices anyway"), StartWait);
 		// clearing the timer frees this lambda (and its captured "this") while it still runs:
 		// keep the pointer on the stack first and touch nothing of the lambda afterwards
 		APTNodeUpgradeSubsystem* Self = this;
