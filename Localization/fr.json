@@ -301,6 +301,7 @@
  "PioneerToolkit|HideHudKey": "Touche : masquer le HUD",
  "PioneerToolkit|HostDefault": "Par défaut",
  "PioneerToolkit|HostOnlyBarClient": "Les options en violet ne fonctionnent que pour l'hôte et n'ont aucun effet pour toi",
+ "PioneerToolkit|HostOnlyBarDedicated": "Les options en violet ne fonctionnent que pour un joueur hôte et ne sont pas disponibles sur un serveur dédié",
  "PioneerToolkit|HostOnlyBarHost": "Les options en violet ne fonctionnent que pour toi en tant qu'hôte, pas pour les joueurs qui ont rejoint",
  "PioneerToolkit|HostPassive": "Passive",
  "PioneerToolkit|HostRetaliate": "Riposte",

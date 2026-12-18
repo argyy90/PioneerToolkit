@@ -301,6 +301,7 @@
  "PioneerToolkit|HideHudKey": "키: HUD 숨기기",
  "PioneerToolkit|HostDefault": "기본",
  "PioneerToolkit|HostOnlyBarClient": "보라색 옵션은 호스트만 사용할 수 있으며 당신에게는 아무 효과가 없습니다",
+ "PioneerToolkit|HostOnlyBarDedicated": "보라색 옵션은 호스트 플레이어에게만 작동하며 전용 서버에서는 사용할 수 없습니다",
  "PioneerToolkit|HostOnlyBarHost": "보라색 옵션은 호스트인 당신에게만 작동하며, 참가한 플레이어에게는 작동하지 않습니다",
  "PioneerToolkit|HostPassive": "수동",
  "PioneerToolkit|HostRetaliate": "보복",

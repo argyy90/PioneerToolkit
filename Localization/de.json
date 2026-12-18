@@ -301,6 +301,7 @@
  "PioneerToolkit|HideHudKey": "Taste: HUD ausblenden",
  "PioneerToolkit|HostDefault": "Standard",
  "PioneerToolkit|HostOnlyBarClient": "Lila Optionen funktionieren nur beim Host und bewirken bei dir nichts",
+ "PioneerToolkit|HostOnlyBarDedicated": "Lila Optionen funktionieren nur bei einem Host-Spieler und gibt es auf einem Dedicated Server nicht",
  "PioneerToolkit|HostOnlyBarHost": "Lila Optionen funktionieren nur für dich als Host, nicht für beigetretene Spieler",
  "PioneerToolkit|HostPassive": "Passiv",
  "PioneerToolkit|HostRetaliate": "Vergeltung",

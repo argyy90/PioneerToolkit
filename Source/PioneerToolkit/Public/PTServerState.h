@@ -63,4 +63,8 @@ public:
 	const FPTPlayerLook* FindLook(const APlayerState* Player) const;
 	/** Counts up with every change (clients react once per change) */
 	UPROPERTY(Replicated) int32 Revision = 0;
+	// the server is a dedicated server (no host player): set in BeginPlay, not in the constructor, so it differs
+	// from the class default and really gets sent
+	UPROPERTY(Replicated) bool bDedicatedServer = false;
+	virtual void BeginPlay() override;
 };

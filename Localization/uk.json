@@ -301,6 +301,7 @@
  "PioneerToolkit|HideHudKey": "Клавіша: сховати HUD",
  "PioneerToolkit|HostDefault": "Типово",
  "PioneerToolkit|HostOnlyBarClient": "Фіолетові параметри працюють лише у хоста й у вас нічого не роблять",
+ "PioneerToolkit|HostOnlyBarDedicated": "Фіолетові параметри працюють лише для гравця-хоста й недоступні на виділеному сервері",
  "PioneerToolkit|HostOnlyBarHost": "Фіолетові параметри працюють лише для вас як хоста, а не для гравців, які приєдналися",
  "PioneerToolkit|HostPassive": "Пасивно",
  "PioneerToolkit|HostRetaliate": "Відплата",

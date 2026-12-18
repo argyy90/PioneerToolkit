@@ -301,6 +301,7 @@
  "PioneerToolkit|HideHudKey": "Klawisz: ukryj HUD",
  "PioneerToolkit|HostDefault": "Domyślna",
  "PioneerToolkit|HostOnlyBarClient": "Fioletowe opcje działają tylko u hosta i u ciebie nic nie robią",
+ "PioneerToolkit|HostOnlyBarDedicated": "Fioletowe opcje działają tylko dla gracza-hosta i nie są dostępne na serwerze dedykowanym",
  "PioneerToolkit|HostOnlyBarHost": "Fioletowe opcje działają tylko dla ciebie jako hosta, nie dla graczy, którzy dołączyli",
  "PioneerToolkit|HostPassive": "Pasywne",
  "PioneerToolkit|HostRetaliate": "Odwet",

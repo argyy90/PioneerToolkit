@@ -133,9 +133,22 @@ void APTSubsystem::BeginPlay()
 	bDedicatedServer = IsRunningDedicatedServer() || GetNetMode() == NM_DedicatedServer;
 	if (bDedicatedServer)
 	{
-		// no screen and no local player: no menu or widgets, no cheats; the server owns the belts, so the repair is safe
+		// no screen and no local player: no menu, widgets or own cheats. It runs the server part of multiplayer: what the
+		// players switch on for the world (kept in the server's own PioneerToolkit.json), their requests (UPTRemoteCallObject),
+		// fill / trash, node purity, vehicles, sink, build limits. The server owns the belts, so the chain repair is safe.
+		Settings.Load();
 		PTMassUpgrade::RepairConveyorChains(GetWorld());
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Dedicated server: toolkit off (single player mod), belt chain guard only"));
+		ApplyDepotUpload(); // before the uploaders of the save start uploading
+		if (UWorld* World = GetWorld())
+		{
+			ActorSpawnedHandle = World->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* Actor) { OnWorldActorSpawned(Actor); }));
+		}
+		MarkCheck(HoverpackCheckFrame);
+		MarkCheck(HologramCheckFrame);
+		MarkCheck(PathSplitCheckFrame);
+		MarkCheck(TrackSplitCheckFrame);
+		MarkCheck(VehicleSpeedCheckFrame);
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Dedicated server: toolkit runs the server part for the players (no menu here)"));
 		return;
 	}
 	Settings.Load();
@@ -206,7 +219,17 @@ void APTSubsystem::StartWhenLoaded()
 
 void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (bDedicatedServer) { Super::EndPlay(EndPlayReason); return; }
+	if (bDedicatedServer)
+	{
+		SaveInf();
+		if (Settings.bBeltLengthUnlimited) { Settings.bBeltLengthUnlimited = false; ApplyBeltLength(); Settings.bBeltLengthUnlimited = true; }
+		RestoreVehicleSpeed();
+		GPTDepotUploadTime = 0.f;
+		if (bGameSpeedActive) { bGameSpeedActive = false; ApplyGameSpeed(); }
+		if (UWorld* World = GetWorld()) World->RemoveOnActorSpawnedHandler(ActorSpawnedHandle);
+		Super::EndPlay(EndPlayReason);
+		return;
+	}
 	StopIris();
 	StopNotices(); // the game's panel visible again, autosave events unbound
 	PTBuildMenuSearch::OnWorldEnd();
@@ -246,7 +269,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	PTPerf::FScope PerfScope(PTPerf::SubTick);
 	Super::Tick(DeltaSeconds);
 	PTMassUpgrade::ProcessDeferredChainDestroys(GetWorld());
-	if (bDedicatedServer) return;
+	if (bDedicatedServer) { TickDedicatedServer(); return; }
 	// playtime popup: real play time of this session (Game speed must not count double); a long loading frame counts 1 s at most
 	if (PlayAtLoad < 0)
 	{
@@ -484,6 +507,51 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	if (!HudContainer.IsValid()) CreateHud();
 }
 
+void APTSubsystem::TickDedicatedServer()
+{
+	// the server part only (see BeginPlay): no player, menu, HUD, chat or Iris here
+	if (!bWorldStarted)
+	{
+		StartWaitCapped += FMath::Min((float)FApp::GetDeltaTime(), 0.1f);
+		if (IsAsyncLoading() && StartWaitCapped < 15.f) return;
+		bWorldStarted = true;
+		PushServerState();
+		if (Settings.bDepotUploadFast) ApplyDepotUpload(true);
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Dedicated server: world loaded, server part started"));
+	}
+	const float RealDelta = FApp::GetDeltaTime();
+	GameSpeedTimer -= RealDelta;
+	if (GameSpeedTimer <= 0.f)
+	{
+		GameSpeedTimer = 1.f;
+		if (bGameSpeedActive) ApplyGameSpeed();
+		PushServerState();
+		PushInfState();
+		if (GetWorld() && GetWorld()->GetGameState())
+		{
+			const int32 Players = GetWorld()->GetGameState()->PlayerArray.Num();
+			if (Players > KnownPlayerCount) FlushChangedNodes();
+			KnownPlayerCount = Players;
+		}
+	}
+	TickInf();
+	RunEventChecks(RealDelta);
+	SinkTimer -= RealDelta;
+	if (SinkTimer <= 0.f)
+	{
+		SinkTimer = 5.f;
+		if (Settings.bSinkEverything) ApplySinkEverything();
+		if (Settings.bSinkEverything || Settings.bTrashEverything) ApplyDiscardOverride();
+		if (Settings.bBeltLengthUnlimited) ApplyBeltLength();
+	}
+	if (!bResearchTimesApplied) ApplyResearchTimes();
+	if (!bNodePurityApplied)
+	{
+		bNodePurityApplied = true;
+		if (Settings.AllNodesPurity >= 0) ApplyNodePurity();
+	}
+}
+
 // ---------------------------------------------------------------- event checks
 
 void APTSubsystem::MarkCheck(uint64& MarkFrame)
@@ -519,7 +587,7 @@ void APTSubsystem::RunEventChecks(float RealDelta)
 	}
 	if (IsCheckDue(HoverpackCheckFrame)) ApplyHoverpackRange(); // also other players' (multiplayer host)
 	if (IsCheckDue(VehicleSpeedCheckFrame)) ApplyVehicleSpeed(); // nothing to do when all options are off
-	if (IsCheckDue(ResourceRevealCheckFrame) && Settings.bShowResourcesOnMap) ApplyResourceReveal();
+	if (IsCheckDue(ResourceRevealCheckFrame) && Settings.bShowResourcesOnMap && !bDedicatedServer) ApplyResourceReveal();
 	// long vehicle paths: a segment with a vehicle on it is split later, so this one is tried again every 0.5 s until done
 	if (PathSplitCheckFrame != 0)
 	{
@@ -2569,11 +2637,14 @@ void APTSubsystem::TickNodeHint(float RealDelta)
 	PTPerf::FScope PerfScope(PTPerf::NodeHint);
 	FText Key;
 	AFGCharacterPlayer* Player = GetPlayer();
-	if (Settings.bNodeUpgradeEnabled && Settings.AllNodesPurity < 0 && Player && !IsJoinedClient() && Settings.NodeUpgradeKey.IsValid())
+	if (Settings.bNodeUpgradeEnabled && Settings.AllNodesPurity < 0 && Player && Settings.NodeUpgradeKey.IsValid())
 	{
 		const AFGResourceNode* Node = APTNodeUpgradeSubsystem::ResolveNode(Player->GetBestUsableActor());
 		const APTNodeUpgradeSubsystem* NodeSub = APTNodeUpgradeSubsystem::Get(this);
-		if (Node && NodeSub && Node->GetResourcePurity() != RP_Pure && NodeSub->HasCost(Node)) Key = Settings.NodeUpgradeKey.GetDisplayName();
+		// a joined client has no node upgrade subsystem (server only, it holds the prices): show the line for every
+		// node that can still go up, the window then asks the server for the price
+		const bool bHasCost = IsJoinedClient() ? true : (NodeSub && NodeSub->HasCost(Node));
+		if (Node && Node->GetResourcePurity() != RP_Pure && bHasCost) Key = Settings.NodeUpgradeKey.GetDisplayName();
 	}
 	UPTNodeHintRow::SetKey(Key);
 }

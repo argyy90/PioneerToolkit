@@ -301,6 +301,7 @@
  "PioneerToolkit|HideHudKey": "Tecla: ocultar HUD",
  "PioneerToolkit|HostDefault": "Padrão",
  "PioneerToolkit|HostOnlyBarClient": "Opções em roxo só funcionam para o anfitrião e não fazem nada para você",
+ "PioneerToolkit|HostOnlyBarDedicated": "Opções em roxo só funcionam para um jogador anfitrião e não estão disponíveis em um servidor dedicado",
  "PioneerToolkit|HostOnlyBarHost": "Opções em roxo só funcionam para você como anfitrião, não para os jogadores que entraram",
  "PioneerToolkit|HostPassive": "Passiva",
  "PioneerToolkit|HostRetaliate": "Retaliação",

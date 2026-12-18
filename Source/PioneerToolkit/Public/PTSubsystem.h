@@ -830,6 +830,8 @@ private:
 	void PullInfState();
 	/** host: resend node purities changed by the toolkit (a player joined; nodes are dormant) */
 	void FlushChangedNodes();
+	/** dedicated server: the server part of multiplayer, every frame (no player, menu or HUD there) */
+	void TickDedicatedServer();
 	/** multiplayer: our Iris look to the others, theirs onto their characters (PTIris.cpp) */
 	void TickLooks(float RealDelta);
 	float LookTimer = 0.f;

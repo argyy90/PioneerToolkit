@@ -301,6 +301,7 @@
  "PioneerToolkit|HideHudKey": "按键：隐藏 HUD",
  "PioneerToolkit|HostDefault": "默认",
  "PioneerToolkit|HostOnlyBarClient": "紫色选项仅对主机有效，对你没有作用",
+ "PioneerToolkit|HostOnlyBarDedicated": "紫色选项仅对主机玩家有效，在专用服务器上不可用",
  "PioneerToolkit|HostOnlyBarHost": "紫色选项仅对作为主机的你有效，对加入的玩家无效",
  "PioneerToolkit|HostPassive": "被动",
  "PioneerToolkit|HostRetaliate": "反击",

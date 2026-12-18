@@ -307,6 +307,7 @@
  "PioneerToolkit|HideHudKey": "Hide HUD key",
  "PioneerToolkit|HostDefault": "Default",
  "PioneerToolkit|HostOnlyBarClient": "Options in purple only work for the host and do nothing for you",
+ "PioneerToolkit|HostOnlyBarDedicated": "Options in purple only work for a host player and are not available on a dedicated server",
  "PioneerToolkit|HostOnlyBarHost": "Options in purple only work for you as the host, not for players who joined",
  "PioneerToolkit|HostPassive": "Passive",
  "PioneerToolkit|HostRetaliate": "Retaliate",

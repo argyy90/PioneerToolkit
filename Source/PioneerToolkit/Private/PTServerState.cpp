@@ -32,6 +32,13 @@ void APTServerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(APTServerState, InfRevision);
 	DOREPLIFETIME(APTServerState, Revision);
 	DOREPLIFETIME(APTServerState, Looks);
+	DOREPLIFETIME(APTServerState, bDedicatedServer);
+}
+
+void APTServerState::BeginPlay()
+{
+	Super::BeginPlay();
+	if (HasAuthority()) bDedicatedServer = IsRunningDedicatedServer();
 }
 
 void APTServerState::SetLook(APlayerState* Player, int8 Model, bool bPioneerMask, uint8 HiddenSlots)

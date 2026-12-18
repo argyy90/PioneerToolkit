@@ -4,6 +4,7 @@
 #include "UI/SPTMenu.h"
 #include "UI/SPTMenuInternal.h"
 #include "UI/SPTChristmas.h"
+#include "PTServerState.h"
 #include "Dev/PTDev.h"
 // SPTDoggo.h holds TStrongObjectPtr members of these types: complete them for non-unity builds
 #include "AkAudioEvent.h"
@@ -955,7 +956,11 @@ TSharedRef<SWidget> SPTMenu::MakeHostOnlyBar()
 	// multiplayer: a line at the bottom of the window that says what the purple options are
 	const APTSubsystem* S = Sub();
 	const bool bClient = S && S->IsJoinedClient();
-	const FText Hint = bClient
+	const APTServerState* State = S ? APTServerState::Get(S) : nullptr;
+	const bool bDedicated = bClient && State && State->bDedicatedServer;
+	const FText Hint = bDedicated
+		? LOCTEXT("HostOnlyBarDedicated", "Options in purple only work for a host player and are not available on a dedicated server")
+		: bClient
 		? LOCTEXT("HostOnlyBarClient", "Options in purple only work for the host and do nothing for you")
 		: LOCTEXT("HostOnlyBarHost", "Options in purple only work for you as the host, not for players who joined");
 	return SNew(SVerticalBox)

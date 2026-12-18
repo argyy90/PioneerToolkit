@@ -301,6 +301,7 @@
  "PioneerToolkit|HideHudKey": "Tasto: nascondi HUD",
  "PioneerToolkit|HostDefault": "Predefinita",
  "PioneerToolkit|HostOnlyBarClient": "Le opzioni in viola funzionano solo per l'host e per te non fanno nulla",
+ "PioneerToolkit|HostOnlyBarDedicated": "Le opzioni in viola funzionano solo per un giocatore host e non sono disponibili su un server dedicato",
  "PioneerToolkit|HostOnlyBarHost": "Le opzioni in viola funzionano solo per te come host, non per i giocatori che si sono uniti",
  "PioneerToolkit|HostPassive": "Passiva",
  "PioneerToolkit|HostRetaliate": "Ritorsione",
