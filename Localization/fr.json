@@ -329,6 +329,7 @@
  "PioneerToolkit|IrisBackEquip": "Jetpack / hoverpack",
  "PioneerToolkit|IrisBackEquipTip": "Désactivé : le jetpack, le hoverpack (ou un autre équipement de dos) n'est pas affiché sur ton personnage. Seulement l'apparence, il fonctionne toujours.",
  "PioneerToolkit|IrisDone": "On a réussi ! Le projet est en route. Merci, pionnier !",
+ "PioneerToolkit|IrisEggHint": "Pas encore trouvé la surprise ? Maintiens Maj et clique 5 fois rapidement sur le logo du toolkit en haut à gauche.",
  "PioneerToolkit|IrisFall": "Aïe ! Attention aux chutes, pionnier !",
  "PioneerToolkit|IrisGasMask": "Masque à gaz",
  "PioneerToolkit|IrisGasMaskTip": "Désactivé : le masque à gaz (ou un autre équipement de tête) n'est pas affiché sur ton personnage. Seulement l'apparence, il te protège toujours.",

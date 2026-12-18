@@ -771,7 +771,9 @@ TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
 
 	// public text: the rose and its tricks are only explained in the rose part of the panel, once found
 	const FText Info = LOCTEXT("IrisInfo", "In the game she picks her moments herself (switch \"In game\" above): a tip about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen now and then (sometimes out of a door), tired after long sessions, after midnight or while you are away, and a trip when you take fall damage. Never while a menu is open, except for a power outage (fright) and the completed game (celebration).\n\n\"Place on screen\" shows a frame for the room she needs: drag it where she should stand.");
-	return MakeSidePanel(LOCTEXT("IrisTestTitle", "Iris"), Info,
+	// a nudge for those who have not found the easter egg yet (alex, 18.12.2026: Shift may be named here)
+	const FText EggHint = LOCTEXT("IrisEggHint", "Not found the surprise yet? Hold Shift and click the toolkit logo at the top left 5 times quickly.");
+	return MakeSidePanel(LOCTEXT("IrisTestTitle", "Iris"), FText::Join(FText::FromString(TEXT("\n\n")), Info, EggHint),
 		[this]() { bIrisTestPanelOpen = false; if (APTSubsystem* S = Sub()) if (SPTIrisBuddy* B = S->GetIrisBuddy()) B->SetPlacing(false); },
 		SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f)) + SScrollBox::Slot()[List]);
 }
