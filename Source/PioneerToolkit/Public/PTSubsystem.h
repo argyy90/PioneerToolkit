@@ -826,6 +826,10 @@ private:
 	void PullInfState();
 	/** host: resend node purities changed by the toolkit (a player joined; nodes are dormant) */
 	void FlushChangedNodes();
+	/** multiplayer: our Iris look to the others, theirs onto their characters (PTIris.cpp) */
+	void TickLooks(float RealDelta);
+	float LookTimer = 0.f;
+	int32 SharedLookKey = -1;
 	int32 KnownPlayerCount = 0;
 	int32 SeenServerWeather = 0;
 	mutable TWeakObjectPtr<class APTServerState> CachedServerState;

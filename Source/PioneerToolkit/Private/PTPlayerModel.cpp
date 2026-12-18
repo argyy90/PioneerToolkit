@@ -16,6 +16,9 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Equipment/FGEquipment.h"
+#include "PTServerState.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerState.h"
 
 namespace
 {
@@ -252,6 +255,115 @@ namespace
 		}
 	}
 
+	// ---------------------------------------------------------------- the other players (multiplayer)
+
+	struct FRemoteLook
+	{
+		FModelSwap Swap;
+		int32 ModelOn = -1;
+		bool bMaskHidden = false;
+		TArray<TWeakObjectPtr<USceneComponent>> HiddenOutfit;
+		TMap<TWeakObjectPtr<UStaticMeshComponent>, TWeakObjectPtr<UStaticMesh>> RemovedMeshes;
+		TArray<TWeakObjectPtr<UPrimitiveComponent>> HiddenEquipment;
+	};
+	TMap<TWeakObjectPtr<AFGCharacterPlayer>, FRemoteLook> GRemote;
+
+	USkeletalMesh* LoadModel(int32 Model)
+	{
+		if (Model < 0 || Model >= PTPlayerModel::NumModels || GModelMissing[Model]) return nullptr;
+		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, ModelPaths[Model]);
+		if (!Mesh) GModelMissing[Model] = true;
+		return Mesh;
+	}
+
+	void RemoteShowOutfit(FRemoteLook& L)
+	{
+		for (const TWeakObjectPtr<USceneComponent>& C : L.HiddenOutfit) if (C.IsValid()) C->SetHiddenInGame(false, true);
+		L.HiddenOutfit.Reset();
+		for (const TPair<TWeakObjectPtr<UStaticMeshComponent>, TWeakObjectPtr<UStaticMesh>>& R : L.RemovedMeshes)
+			if (R.Key.IsValid() && R.Value.IsValid() && R.Key->GetStaticMesh() == nullptr) R.Key->SetStaticMesh(R.Value.Get());
+		L.RemovedMeshes.Reset();
+		L.bMaskHidden = false;
+	}
+
+	void RemoteHideOutfit(FRemoteLook& L, USkeletalMeshComponent* Mesh3P)
+	{
+		for (USceneComponent* Child : Mesh3P->GetAttachChildren())
+		{
+			if (!Child || Child->GetOwner() != Mesh3P->GetOwner() || !IsOutfitPart(Child)) continue;
+			Child->SetHiddenInGame(true, true);
+			L.HiddenOutfit.Add(Child);
+			if (UStaticMeshComponent* Static = Cast<UStaticMeshComponent>(Child))
+			{
+				if (UStaticMesh* Helmet = Static->GetStaticMesh()) { L.RemovedMeshes.Add(Static, Helmet); Static->SetStaticMesh(nullptr); }
+			}
+		}
+		L.bMaskHidden = true;
+	}
+
+	void RemoteShowEquipment(FRemoteLook& L)
+	{
+		for (const TWeakObjectPtr<UPrimitiveComponent>& C : L.HiddenEquipment) if (C.IsValid()) C->SetHiddenInGame(false);
+		L.HiddenEquipment.Reset();
+	}
+
+	void RemoteHideSlot(FRemoteLook& L, AFGCharacterPlayer* Player, EEquipmentSlot Slot)
+	{
+		AFGEquipment* Equipment = Player->GetEquipmentInSlot(Slot);
+		if (!Equipment) return;
+		auto Hide = [&L](UPrimitiveComponent* P) { if (P && !P->bHiddenInGame) { P->SetHiddenInGame(true); L.HiddenEquipment.AddUnique(P); } };
+		TArray<AActor*> Actors = { Equipment };
+		Equipment->GetAttachedActors(Actors, false, true);
+		TArray<AActor*> OnPlayer;
+		Player->GetAttachedActors(OnPlayer, true, true);
+		for (AActor* A : OnPlayer) if (A && A != Equipment && BelongsTo(A, Equipment)) Actors.AddUnique(A);
+		for (AActor* A : Actors)
+		{
+			TInlineComponentArray<UPrimitiveComponent*> Prims(A);
+			for (UPrimitiveComponent* P : Prims) Hide(P);
+		}
+		if (USkeletalMeshComponent* Mesh = Player->GetMesh3P())
+		{
+			for (USceneComponent* Child : Mesh->GetAttachChildren())
+				if (Child && BelongsTo(Child->GetOwner(), Equipment)) Hide(Cast<UPrimitiveComponent>(Child));
+		}
+	}
+
+	void ApplyRemoteOne(AFGCharacterPlayer* Player, FRemoteLook& L, int32 Model, bool bPioneerMask, uint8 HiddenSlots)
+	{
+		USkeletalMeshComponent* Mesh3P = Player->GetMesh3P();
+		if (!Mesh3P) return;
+		USkeletalMesh* Want = LoadModel(Model); // null: the normal pioneer (or the model is missing here)
+		if (!Want) Model = -1;
+		USkeletalMesh* Current = Mesh3P->GetSkeletalMeshAsset();
+		const bool bOursOn = L.ModelOn >= 0 && L.Swap.Component.Get() == Mesh3P && Current == LoadModel(L.ModelOn);
+		if (Model < 0)
+		{
+			if (bOursOn) L.Swap.Undo();
+			else { L.Swap.Component.Reset(); L.Swap.Original.Reset(); L.Swap.Overrides.Reset(); }
+			L.ModelOn = -1;
+		}
+		else if (!bOursOn || L.ModelOn != Model)
+		{
+			// another model, or the game put its own mesh back (customization, respawn): ours goes on top of it
+			if (bOursOn) L.Swap.Undo();
+			else { L.Swap.Component.Reset(); L.Swap.Original.Reset(); L.Swap.Overrides.Reset(); }
+			L.Swap.Apply(Mesh3P, Want);
+			L.ModelOn = Model;
+			UE_LOG(LogPioneerToolkit, Log, TEXT("Player model: %s shows %s"), *GetNameSafe(Player->GetPlayerState()), *Want->GetName());
+		}
+		const bool bWantMaskHidden = L.ModelOn >= 0 && !bPioneerMask;
+		if (bWantMaskHidden && !L.bMaskHidden) RemoteHideOutfit(L, Mesh3P);
+		else if (!bWantMaskHidden && L.bMaskHidden) RemoteShowOutfit(L);
+		if (HiddenSlots != 0 || L.HiddenEquipment.Num() > 0)
+		{
+			RemoteShowEquipment(L);
+			if (HiddenSlots & PTPlayerModel::HideHead) RemoteHideSlot(L, Player, EEquipmentSlot::ES_HEAD);
+			if (HiddenSlots & PTPlayerModel::HideBack) RemoteHideSlot(L, Player, EEquipmentSlot::ES_BACK);
+			if (HiddenSlots & PTPlayerModel::HideLegs) RemoteHideSlot(L, Player, EEquipmentSlot::ES_LEGS);
+		}
+	}
+
 	TWeakObjectPtr<APTSubsystem> GSub;
 	FDelegateHandle GEquippedHandle, GUnequippedHandle;
 	bool GApplyQueued = false;
@@ -306,6 +418,22 @@ void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneer
 	if (HiddenSlots & HideLegs) HideSlot(Player, EEquipmentSlot::ES_LEGS, 2);
 }
 
+void PTPlayerModel::ApplyRemote(UWorld* World, const APTServerState* State)
+{
+	if (!World) return;
+	for (auto It = GRemote.CreateIterator(); It; ++It) if (!It->Key.IsValid()) It.RemoveCurrent(); // players who left
+	for (TActorIterator<AFGCharacterPlayer> It(World); It; ++It)
+	{
+		AFGCharacterPlayer* Player = *It;
+		if (!IsValid(Player) || Player->IsLocallyControlled()) continue; // ourselves: Apply
+		const FPTPlayerLook* Look = State ? State->FindLook(Player->GetPlayerState()) : nullptr;
+		FRemoteLook* L = GRemote.Find(Player);
+		if (!Look && !L) continue; // never changed: nothing to do
+		if (!L) L = &GRemote.Add(Player);
+		ApplyRemoteOne(Player, *L, Look ? Look->Model : -1, Look && Look->bPioneerMask, Look ? Look->HiddenSlots : 0);
+	}
+}
+
 void PTPlayerModel::Start(APTSubsystem* Sub)
 {
 	GSub = Sub;
@@ -330,6 +458,7 @@ void PTPlayerModel::Stop()
 	GHidden.Reset();
 	GRemovedMeshes.Reset();
 	GHiddenEquipment.Reset();
+	GRemote.Reset();
 	GMaskHidden = false;
 	GModelOn = -1;
 	for (int32& Count : GHiddenCount) Count = -1;

@@ -131,6 +131,10 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_SetInfChosen(class UFGInventoryComponent* Inventory, int32 Slot, UClass* Item);
 
+	/** Our Iris look, for the other players */
+	UFUNCTION(Server, Reliable)
+	void Server_SetLook(int8 Model, bool bPioneerMask, uint8 HiddenSlots);
+
 	/** Invincible for the owning player. */
 	UFUNCTION(Server, Reliable)
 	void Server_SetGod(bool bGod);

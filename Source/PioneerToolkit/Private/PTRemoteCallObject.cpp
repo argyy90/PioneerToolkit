@@ -17,6 +17,8 @@
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
 #include "PTMassUpgrade.h"
+#include "PTServerState.h"
+#include "GameFramework/PlayerState.h"
 #include "PTMassUpgradeUI.h"
 #include "Buildables/FGBuildable.h"
 #include "FGRecipe.h"
@@ -268,6 +270,14 @@ void UPTRemoteCallObject::Server_MassUpgrade_Implementation(AFGBuildable* Start,
 void UPTRemoteCallObject::Client_MassResult_Implementation(const FText& Line, bool bError)
 {
 	UPTMassUpgradeWindow::ReceiveResult(Line, bError);
+}
+
+void UPTRemoteCallObject::Server_SetLook_Implementation(int8 Model, bool bPioneerMask, uint8 HiddenSlots)
+{
+	AFGPlayerController* PC = GetOwnerPlayerController();
+	APTServerState* State = APTServerState::Get(this);
+	if (!PC || !PC->PlayerState || !State) return;
+	State->SetLook(PC->PlayerState, (int8)FMath::Clamp<int32>(Model, -1, 1), bPioneerMask, (uint8)(HiddenSlots & 7));
 }
 
 void UPTRemoteCallObject::Server_SetGod_Implementation(bool bGod)

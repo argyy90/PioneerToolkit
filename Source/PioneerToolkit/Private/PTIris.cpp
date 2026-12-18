@@ -7,6 +7,10 @@
 #include "PTLog.h"
 #include "UI/SPTIrisBuddy.h"
 #include "PTPlayerModel.h"
+#include "PTRemoteCallObject.h"
+#include "PTServerState.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "FGGamePhaseManager.h"
 #include "FGSchematic.h"
 #include "FGSchematicManager.h"
@@ -149,6 +153,36 @@ void APTSubsystem::ApplyPlayerModel()
 	const uint8 HiddenSlots = (Settings.bHideGasMask ? PTPlayerModel::HideHead : 0) | (Settings.bHideBackEquipment ? PTPlayerModel::HideBack : 0)
 		| (Settings.bHideLegEquipment ? PTPlayerModel::HideLegs : 0);
 	PTPlayerModel::Apply(GetPlayer(), Settings.IrisPlayerModel, Settings.bIrisPioneerMask, HiddenSlots);
+}
+
+void APTSubsystem::TickLooks(float RealDelta)
+{
+	LookTimer -= RealDelta;
+	if (LookTimer > 0.f) return;
+	LookTimer = 0.5f;
+	UWorld* World = GetWorld();
+	if (bDedicatedServer || !bWorldStarted || !World || World->GetNetMode() == NM_Standalone) return;
+	// ours to the others (only when it changed; again once the way to the server is there)
+	const int8 Model = (int8)FMath::Clamp(Settings.IrisPlayerModel, -1, PTPlayerModel::NumModels - 1);
+	const uint8 Hidden = (Settings.bHideGasMask ? PTPlayerModel::HideHead : 0) | (Settings.bHideBackEquipment ? PTPlayerModel::HideBack : 0)
+		| (Settings.bHideLegEquipment ? PTPlayerModel::HideLegs : 0);
+	const int32 Key = (Model + 1) | (Settings.bIrisPioneerMask ? 0x10 : 0) | (Hidden << 5);
+	if (Key != SharedLookKey)
+	{
+		bool bSent = false;
+		if (IsJoinedClient())
+		{
+			if (UPTRemoteCallObject* Rco = GetServerRco()) { Rco->Server_SetLook(Model, Settings.bIrisPioneerMask, Hidden); bSent = true; }
+		}
+		else if (APTServerState* State = GetServerState())
+		{
+			APlayerController* PC = GetLocalPC();
+			if (PC && PC->PlayerState) { State->SetLook(PC->PlayerState, Model, Settings.bIrisPioneerMask, Hidden); bSent = true; }
+		}
+		if (bSent) SharedLookKey = Key;
+	}
+	// theirs onto their characters
+	PTPlayerModel::ApplyRemote(World, GetServerState());
 }
 
 void APTSubsystem::SetIrisInGame(bool bOn)

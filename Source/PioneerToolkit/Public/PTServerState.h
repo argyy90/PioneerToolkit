@@ -6,6 +6,7 @@
 #include "PTServerState.generated.h"
 
 class UFGInventoryComponent;
+class APlayerState;
 
 /** One fill / trash job of the host, for the clients' buttons and list */
 USTRUCT()
@@ -26,6 +27,17 @@ struct PIONEERTOOLKIT_API FPTInfNet
  * only shows on their screen (weather, research times in the MAM). Changes from a client go through
  * UPTRemoteCallObject::Server_SetGlobal to the host, never in here directly.
  */
+/** The Iris look of one player (model, pioneer mask, hidden equipment), so the others can show it too */
+USTRUCT()
+struct PIONEERTOOLKIT_API FPTPlayerLook
+{
+	GENERATED_BODY()
+	UPROPERTY() TObjectPtr<APlayerState> Player = nullptr;
+	UPROPERTY() int8 Model = -1;
+	UPROPERTY() bool bPioneerMask = false;
+	UPROPERTY() uint8 HiddenSlots = 0;
+};
+
 UCLASS()
 class PIONEERTOOLKIT_API APTServerState : public AModSubsystem
 {
@@ -45,6 +57,10 @@ public:
 	/** fill / trash jobs of the host (InfRevision counts their changes) */
 	UPROPERTY(Replicated) TArray<FPTInfNet> Inf;
 	UPROPERTY(Replicated) int32 InfRevision = 0;
+	/** the Iris look of every player who changed it (host only writes, SetLook) */
+	UPROPERTY(Replicated) TArray<FPTPlayerLook> Looks;
+	void SetLook(APlayerState* Player, int8 Model, bool bPioneerMask, uint8 HiddenSlots);
+	const FPTPlayerLook* FindLook(const APlayerState* Player) const;
 	/** Counts up with every change (clients react once per change) */
 	UPROPERTY(Replicated) int32 Revision = 0;
 };

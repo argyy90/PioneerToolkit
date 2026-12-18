@@ -1,12 +1,15 @@
 // Iris as the player model (Iris side panel): the pioneer's third-person body becomes Iris (small or grown-up), the
 // first-person arms get her sleeves and gloves, the game's helmet ("pioneer mask") and the head-slot equipment (gas mask)
-// can be hidden. Only the look on this PC: nothing is replicated, other players see the normal pioneer.
+// can be hidden. The local player is changed by Apply; in multiplayer every player's choice travels in APTServerState
+// (Looks) and ApplyRemote shows it on the other players' characters (everyone has the mod, so everyone has the models).
 #pragma once
 
 #include "CoreMinimal.h"
 
 class AFGCharacterPlayer;
 class APTSubsystem;
+class APTServerState;
+class UWorld;
 
 namespace PTPlayerModel
 {
@@ -23,5 +26,7 @@ namespace PTPlayerModel
 
 	/** binds the game's equip / unequip events once per world: the look is applied again on the next frame */
 	void Start(APTSubsystem* Sub);
+	/** multiplayer: the other players' characters get the look they chose (State->Looks); call a few times per second */
+	void ApplyRemote(UWorld* World, const APTServerState* State);
 	void Stop();
 }

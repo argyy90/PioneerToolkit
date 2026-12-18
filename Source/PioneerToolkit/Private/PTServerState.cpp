@@ -2,6 +2,7 @@
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 #include "Subsystem/SubsystemActorManager.h"
+#include "GameFramework/PlayerState.h"
 
 APTServerState::APTServerState()
 {
@@ -30,4 +31,22 @@ void APTServerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(APTServerState, Inf);
 	DOREPLIFETIME(APTServerState, InfRevision);
 	DOREPLIFETIME(APTServerState, Revision);
+	DOREPLIFETIME(APTServerState, Looks);
+}
+
+void APTServerState::SetLook(APlayerState* Player, int8 Model, bool bPioneerMask, uint8 HiddenSlots)
+{
+	if (!Player) return;
+	Looks.RemoveAll([](const FPTPlayerLook& L) { return !IsValid(L.Player); }); // players who left
+	FPTPlayerLook* Found = Looks.FindByPredicate([Player](const FPTPlayerLook& L) { return L.Player == Player; });
+	if (!Found) { Found = &Looks.AddDefaulted_GetRef(); Found->Player = Player; }
+	Found->Model = Model;
+	Found->bPioneerMask = bPioneerMask;
+	Found->HiddenSlots = HiddenSlots;
+	ForceNetUpdate();
+}
+
+const FPTPlayerLook* APTServerState::FindLook(const APlayerState* Player) const
+{
+	return Player ? Looks.FindByPredicate([Player](const FPTPlayerLook& L) { return L.Player == Player; }) : nullptr;
 }

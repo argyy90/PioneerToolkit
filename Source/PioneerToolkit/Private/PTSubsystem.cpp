@@ -431,6 +431,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		}
 	}
 	TickInf();
+	TickLooks(RealDelta);
 	TickNodeHint(RealDelta);
 	TickUpgradeTool();
 	RunEventChecks(RealDelta);
