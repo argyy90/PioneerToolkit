@@ -464,6 +464,8 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	}
 	if (Rose.IsValid()) Rose->MatchTo(RoseBack); // the bloom ends exactly where the backdrop rose lies
 	if (RoseLookOn() && RoseBack.IsValid()) RoseBack->ShowAsBackdrop(); // menu built again after the rose was found
+	// the logo was picked further up, before "start with the rose" set GRoseFound
+	if (RoseLookOn() && LogoImage.IsValid()) LogoImage->SetImage(Icon(TEXT("rose_logo")));
 	if (GRoseFound && !GIrisHidden && Iris.IsValid()) Iris->Show(false);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Menu parts (ms): %s"), *Timing);
 }
