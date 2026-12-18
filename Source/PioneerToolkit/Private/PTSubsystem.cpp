@@ -2425,7 +2425,7 @@ bool APTSubsystem::HandleToolkitChatCommand(const FString& Message)
 		}
 		SetGameSpeed(Speed);
 		SetGameSpeedActive(true);
-		ChatReply(FString::Printf(TEXT("Game speed %gx"), Settings.GameSpeed));
+		ChatReply(FString::Printf(TEXT("Game speed %gx"), Speed)); // joined client: Settings follows the server a moment later
 		return true;
 	}
 	if (Cmd == TEXT("!day") || Cmd == TEXT("!night") || Cmd == TEXT("!time"))
