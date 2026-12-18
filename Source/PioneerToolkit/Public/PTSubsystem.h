@@ -14,6 +14,7 @@ class SPTHud;
 class UFGItemDescriptor;
 class UFGSchematic;
 class UTexture2D;
+enum class EPTGlobal : uint8; // PTRemoteCallObject.h
 
 /** One entry of the item list */
 struct FPTItemEntry
@@ -174,6 +175,8 @@ public:
 	class UPTRemoteCallObject* GetServerRco() const;
 	/** Joined client, server without the toolkit */
 	static FText NoServerModText();
+	/** Host: a joined client changed a world-wide setting (through UPTRemoteCallObject) */
+	void SetGlobalFromClient(EPTGlobal Key, float Value);
 	/** Player is currently in the air in fly mode */
 	bool IsFlying() const;
 	bool IsNoClip() const { return Settings.bNoClip; }
@@ -306,7 +309,7 @@ public:
 	// World
 	bool IsGamePausedPT() const;
 	void SetGamePausedPT(bool bPause);
-	bool IsTimeOfDayPaused() const { return Settings.bTimeOfDayPaused; }
+	bool IsTimeOfDayPaused() const;
 	void SetTimeOfDayPaused(bool bPause);
 	float GetTimeOfDayHours() const;
 	void SetTimeOfDayHours(float Hours);
@@ -324,15 +327,15 @@ public:
 	void SetNodeUpgradeEnabled(bool bEnable);
 
 	// Game speed (time dilation); "active" is not saved, every game starts at 1x
-	bool IsGameSpeedActive() const { return bGameSpeedActive; }
+	bool IsGameSpeedActive() const;
 	void SetGameSpeedActive(bool bActive);
-	float GetGameSpeed() const { return Settings.GameSpeed; }
+	float GetGameSpeed() const;
 	void SetGameSpeed(float Speed);
 	// Weather: 0 = game default, 1.. = forced weather (kept until switched back)
 	static int32 GetWeatherCount();
 	static FString GetWeatherName(int32 Index);
 	static FString GetWeatherIcon(int32 Index);
-	int32 GetForcedWeather() const { return Settings.ForcedWeather; }
+	int32 GetForcedWeather() const;
 	void SetForcedWeather(int32 Index);
 
 	bool GetShowGameSpeedHud() const { return Settings.bShowGameSpeedHud; }
@@ -355,7 +358,7 @@ public:
 	static FText GetBindingName(int32 Index);
 
 	// Research
-	bool GetNoResearchTime() const { return Settings.bNoResearchTime; }
+	bool GetNoResearchTime() const;
 	void SetNoResearchTime(bool bEnable);
 	/** Effective hard drive research time in seconds */
 	float GetHardDriveTime() const;
@@ -787,6 +790,19 @@ private:
 	/** Steam playtime in minutes as Steam saved it: -2 = not read yet, -1 = not available */
 	mutable int32 SteamPlayMinutes = -2;
 	float FlyReapplyTimer = 0.f;
+	// multiplayer, world-wide settings: joined client reads the server's (APTServerState), sends changes to the host
+	class APTServerState* GetServerState() const;
+	/** Joined client: sends the change to the server and returns true (the caller stops); host / single player: false */
+	bool ForwardGlobal(EPTGlobal Key, float Value);
+	/** Host: copies the world-wide settings into APTServerState for the clients */
+	void PushServerState();
+	/** Joined client: reacts once per server change (weather, research times on this screen) */
+	void TickServerState();
+	float GetRawHardDriveTime() const;
+	void ApplyWeatherChange(int32 OldIndex);
+	int32 SeenServerRevision = -1;
+	int32 SeenServerWeather = 0;
+	mutable TWeakObjectPtr<class APTServerState> CachedServerState;
 	// joined client: what the server was last told (sent again only when it changes)
 	float SentFlySpeed = -1.f;
 	float SentFlySprint = -1.f;

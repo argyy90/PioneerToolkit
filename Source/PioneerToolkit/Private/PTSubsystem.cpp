@@ -79,6 +79,7 @@
 #include "PTNodeUpgradeUI.h"
 #include "FGPlayerController.h"
 #include "PTRemoteCallObject.h"
+#include "PTServerState.h"
 #include "UI/SPTIrisBuddy.h"
 #include "UI/SPTNotices.h"
 #include "UI/SPTGameButtons.h"
@@ -189,6 +190,7 @@ void APTSubsystem::StartWhenLoaded()
 	UPTUpgradeToolDescriptor::Setup(PTStyle::IconTexture(TEXT("massupgrade")));
 	CreateHud();
 	PrewarmMenu(); // ~80 ms, right after the loading screen
+	PushServerState(); // multiplayer: the clients see the host's world-wide settings
 	StartIris();
 	if (Settings.bDepotUploadFast) ApplyDepotUpload(true); // uploaders that read the time before the toolkit started
 	PTBuildMenuSearch::SetEnabled(Settings.bFastBuildMenuSearch);
@@ -330,7 +332,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	}
 	else if (PC && !bMenuOpen && Settings.GameSpeedKey.IsValid() && PC->WasInputKeyJustPressed(Settings.GameSpeedKey))
 	{
-		SetGameSpeedActive(!bGameSpeedActive);
+		SetGameSpeedActive(!IsGameSpeedActive()); // joined client: the server's state
 	}
 	else if (PC && !bMenuOpen && Settings.StopwatchKey.IsValid() && PC->WasInputKeyJustPressed(Settings.StopwatchKey))
 	{
@@ -404,18 +406,20 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	}
 
 	UpdateNoClip();
+	TickServerState();
 	TickPlayerExtras();
 	WeatherTimer -= RealDelta;
 	if (WeatherTimer <= 0.f)
 	{
 		WeatherTimer = 2.f;
-		if (Settings.ForcedWeather > 0) ApplyWeather(false); // the game rolls new weather from time to time
+		if (GetForcedWeather() > 0) ApplyWeather(false); // the game rolls new weather from time to time
 	}
 	GameSpeedTimer -= RealDelta;
 	if (GameSpeedTimer <= 0.f)
 	{
 		GameSpeedTimer = 1.f;
 		if (bGameSpeedActive) ApplyGameSpeed(); // in case the game resets it (loading, cutscenes)
+		PushServerState(); // host: in case the server state was not there yet at the start (cheap compare)
 	}
 	TickInf();
 	TickNodeHint(RealDelta);
@@ -550,6 +554,110 @@ UPTRemoteCallObject* APTSubsystem::GetServerRco() const
 FText APTSubsystem::NoServerModText()
 {
 	return NSLOCTEXT("PioneerToolkit", "T_NoServerMod", "The server does not have Pioneer Toolkit installed");
+}
+
+// ---------------------------------------------------------------- Multiplayer: world-wide settings
+
+APTServerState* APTSubsystem::GetServerState() const
+{
+	if (!CachedServerState.IsValid()) CachedServerState = APTServerState::Get(this);
+	return CachedServerState.Get();
+}
+
+bool APTSubsystem::ForwardGlobal(EPTGlobal Key, float Value)
+{
+	if (!IsJoinedClient()) return false;
+	if (UPTRemoteCallObject* Rco = GetServerRco()) Rco->Server_SetGlobal((uint8)Key, Value);
+	return true; // without the toolkit on the server nothing happens
+}
+
+void APTSubsystem::PushServerState()
+{
+	if (IsJoinedClient()) return;
+	APTServerState* State = GetServerState();
+	if (!State) return; // single player: nobody to tell
+	const bool bChanged = State->bGameSpeedActive != bGameSpeedActive || State->GameSpeed != Settings.GameSpeed
+		|| State->ForcedWeather != Settings.ForcedWeather || State->bTimeOfDayPaused != Settings.bTimeOfDayPaused
+		|| State->bNoResearchTime != Settings.bNoResearchTime || State->HardDriveTime != Settings.HardDriveTime;
+	if (!bChanged) return;
+	State->bGameSpeedActive = bGameSpeedActive;
+	State->GameSpeed = Settings.GameSpeed;
+	State->ForcedWeather = Settings.ForcedWeather;
+	State->bTimeOfDayPaused = Settings.bTimeOfDayPaused;
+	State->bNoResearchTime = Settings.bNoResearchTime;
+	State->HardDriveTime = Settings.HardDriveTime;
+	++State->Revision;
+	State->ForceNetUpdate();
+}
+
+void APTSubsystem::TickServerState()
+{
+	const APTServerState* State = IsJoinedClient() ? GetServerState() : nullptr;
+	if (!State || State->Revision == SeenServerRevision) return;
+	SeenServerRevision = State->Revision;
+	// what only shows on this screen: the weather, research times in the MAM / HUB
+	if (State->ForcedWeather != SeenServerWeather)
+	{
+		const int32 Old = SeenServerWeather;
+		SeenServerWeather = State->ForcedWeather;
+		ApplyWeatherChange(Old);
+	}
+	ApplyResearchTimes(); // the menu reads the server's values itself (state colors refresh 4x per second)
+}
+
+void APTSubsystem::SetGlobalFromClient(EPTGlobal Key, float Value)
+{
+	const bool bOn = Value != 0.f;
+	switch (Key)
+	{
+	case EPTGlobal::NoCost: SetNoCost(bOn); break;
+	case EPTGlobal::NoPower: SetNoPower(bOn); break;
+	case EPTGlobal::NoFuel: SetNoFuel(bOn); break;
+	case EPTGlobal::GameSpeedActive: SetGameSpeedActive(bOn); break;
+	case EPTGlobal::GameSpeed: SetGameSpeed(Value); break;
+	case EPTGlobal::Weather: SetForcedWeather(FMath::RoundToInt(Value)); break;
+	case EPTGlobal::TimeOfDayPaused: SetTimeOfDayPaused(bOn); break;
+	case EPTGlobal::TimeOfDayHours: SetTimeOfDayHours(Value); break;
+	case EPTGlobal::NoResearchTime: SetNoResearchTime(bOn); break;
+	case EPTGlobal::HardDriveTime: SetHardDriveTime(Value); break;
+	default: break;
+	}
+}
+
+bool APTSubsystem::IsTimeOfDayPaused() const
+{
+	const APTServerState* State = IsJoinedClient() ? GetServerState() : nullptr;
+	return State ? State->bTimeOfDayPaused : Settings.bTimeOfDayPaused;
+}
+
+bool APTSubsystem::IsGameSpeedActive() const
+{
+	const APTServerState* State = IsJoinedClient() ? GetServerState() : nullptr;
+	return State ? State->bGameSpeedActive : bGameSpeedActive;
+}
+
+float APTSubsystem::GetGameSpeed() const
+{
+	const APTServerState* State = IsJoinedClient() ? GetServerState() : nullptr;
+	return State ? State->GameSpeed : Settings.GameSpeed;
+}
+
+int32 APTSubsystem::GetForcedWeather() const
+{
+	const APTServerState* State = IsJoinedClient() ? GetServerState() : nullptr;
+	return State ? State->ForcedWeather : Settings.ForcedWeather;
+}
+
+bool APTSubsystem::GetNoResearchTime() const
+{
+	const APTServerState* State = IsJoinedClient() ? GetServerState() : nullptr;
+	return State ? State->bNoResearchTime : Settings.bNoResearchTime;
+}
+
+float APTSubsystem::GetRawHardDriveTime() const
+{
+	const APTServerState* State = IsJoinedClient() ? GetServerState() : nullptr;
+	return State ? State->HardDriveTime : Settings.HardDriveTime;
 }
 
 APlayerController* APTSubsystem::GetLocalPC() const
@@ -1103,6 +1211,11 @@ void APTSubsystem::SetGod(bool bEnable)
 	APlayerController* PC = GetLocalPC();
 	Settings.bGod = bEnable;
 	Settings.Save();
+	if (IsJoinedClient())
+	{
+		if (UPTRemoteCallObject* Rco = GetServerRco()) Rco->Server_SetGod(bEnable);
+		return;
+	}
 	if (AFGPlayerState* PS = PC ? PC->GetPlayerState<AFGPlayerState>() : nullptr)
 	{
 		PS->SetGodMode(bEnable);
@@ -1129,9 +1242,9 @@ static AFGGameState* PT_GetGameState(const UObject* Ctx)
 bool APTSubsystem::GetNoCost() const  { const AFGGameState* GS = PT_GetGameState(this); return GS && GS->GetCheatNoCost(); }
 bool APTSubsystem::GetNoPower() const { const AFGGameState* GS = PT_GetGameState(this); return GS && GS->GetCheatNoPower(); }
 bool APTSubsystem::GetNoFuel() const  { const AFGGameState* GS = PT_GetGameState(this); return GS && GS->GetCheatNoFuel(); }
-void APTSubsystem::SetNoCost(bool b)  { Settings.bNoCost = b;  Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoCost(b); }
-void APTSubsystem::SetNoPower(bool b) { Settings.bNoPower = b; Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoPower(b); }
-void APTSubsystem::SetNoFuel(bool b)  { Settings.bNoFuel = b;  Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoFuel(b); }
+void APTSubsystem::SetNoCost(bool b)  { if (ForwardGlobal(EPTGlobal::NoCost, b)) return; Settings.bNoCost = b;  Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoCost(b); }
+void APTSubsystem::SetNoPower(bool b) { if (ForwardGlobal(EPTGlobal::NoPower, b)) return; Settings.bNoPower = b; Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoPower(b); }
+void APTSubsystem::SetNoFuel(bool b)  { if (ForwardGlobal(EPTGlobal::NoFuel, b)) return; Settings.bNoFuel = b;  Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoFuel(b); }
 
 bool APTSubsystem::ApplySavedCheats()
 {
@@ -1140,6 +1253,15 @@ bool APTSubsystem::ApplySavedCheats()
 	AFGPlayerState* PS = PC ? PC->GetPlayerState<AFGPlayerState>() : nullptr;
 	AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(GetWorld());
 	if (!GS || !PS || !Time || !GetPlayer()) return false; // not ready yet, try again next tick
+	if (IsJoinedClient())
+	{
+		// the world-wide cheats belong to the server; only invincible is ours, asked from the server
+		if (!Settings.bGod || FPTGameAccess::GetGodMode(PS)) return true;
+		UPTRemoteCallObject* Rco = GetServerRco();
+		if (!Rco) return false; // the bridge arrives a moment after joining
+		Rco->Server_SetGod(true);
+		return true;
+	}
 
 	if (GS->GetCheatNoCost() != Settings.bNoCost) GS->SetCheatNoCost(Settings.bNoCost);
 	if (GS->GetCheatNoPower() != Settings.bNoPower) GS->SetCheatNoPower(Settings.bNoPower);
@@ -1163,12 +1285,14 @@ void APTSubsystem::SetGamePausedPT(bool bPause)
 
 void APTSubsystem::SetTimeOfDayPaused(bool bPause)
 {
+	if (ForwardGlobal(EPTGlobal::TimeOfDayPaused, bPause)) return;
 	if (AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(GetWorld()))
 	{
 		Time->SetTimeSpeedMultiplier(bPause ? 0.f : 1.f);
 	}
 	Settings.bTimeOfDayPaused = bPause;
 	Settings.Save();
+	PushServerState();
 }
 
 float APTSubsystem::GetTimeOfDayHours() const
@@ -1251,6 +1375,7 @@ bool APTSubsystem::HandleTimeBarClick(const FVector2D& ScreenPos)
 
 void APTSubsystem::SetTimeOfDayHours(float Hours)
 {
+	if (ForwardGlobal(EPTGlobal::TimeOfDayHours, Hours)) return;
 	if (AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(GetWorld()))
 	{
 		Time->SetDaySeconds(FMath::Clamp(Hours, 0.f, 23.99f) * 3600.f);
@@ -1426,12 +1551,13 @@ void APTSubsystem::ApplyResearchTimes()
 			Original = &OriginalResearchTimes.Add(Class.Get(), FPTGameAccess::GetTimeToComplete(CDO));
 		}
 
-		float Time = Settings.bNoResearchTime ? 0.f : *Original;
+		float Time = GetNoResearchTime() ? 0.f : *Original;
 		if (PT_IsHardDriveResearch(Class.Get()))
 		{
 			// hard drives always use the slider (min 3 s, the alternate choice needs a moment)
 			HardDriveDefaultTime = *Original;
-			Time = Settings.HardDriveTime >= 0.f ? FMath::Max(3.f, Settings.HardDriveTime) : *Original;
+			const float Raw = GetRawHardDriveTime();
+			Time = Raw >= 0.f ? FMath::Max(3.f, Raw) : *Original;
 		}
 
 		FPTGameAccess::SetTimeToComplete(CDO, Time);
@@ -1441,21 +1567,26 @@ void APTSubsystem::ApplyResearchTimes()
 
 void APTSubsystem::SetNoResearchTime(bool bEnable)
 {
+	if (ForwardGlobal(EPTGlobal::NoResearchTime, bEnable)) return;
 	Settings.bNoResearchTime = bEnable;
 	Settings.Save();
 	ApplyResearchTimes();
+	PushServerState();
 }
 
 float APTSubsystem::GetHardDriveTime() const
 {
-	return Settings.HardDriveTime >= 0.f ? Settings.HardDriveTime : HardDriveDefaultTime;
+	const float Raw = GetRawHardDriveTime();
+	return Raw >= 0.f ? Raw : HardDriveDefaultTime;
 }
 
 void APTSubsystem::SetHardDriveTime(float Seconds)
 {
+	if (ForwardGlobal(EPTGlobal::HardDriveTime, Seconds)) return;
 	Settings.HardDriveTime = FMath::RoundToFloat(FMath::Max(3.f, Seconds));
 	Settings.Save();
 	ApplyResearchTimes();
+	PushServerState();
 }
 
 FText APTSubsystem::CompleteCurrentMilestone()
@@ -1757,9 +1888,11 @@ FText APTSubsystem::SetBinding(int32 Index, const FKey& Key)
 
 void APTSubsystem::SetGameSpeedActive(bool bActive)
 {
-	if (bGameSpeedActive != bActive) PlayToggleSound(bActive);
+	if (IsGameSpeedActive() != bActive) PlayToggleSound(bActive);
+	if (ForwardGlobal(EPTGlobal::GameSpeedActive, bActive)) return;
 	bGameSpeedActive = bActive;
 	ApplyGameSpeed();
+	PushServerState();
 }
 
 void APTSubsystem::PlayToggleSound(bool bOn)
@@ -1802,16 +1935,18 @@ void APTSubsystem::PlayTones(const TArray<FVector2D>& Tones)
 
 void APTSubsystem::SetGameSpeed(float Speed)
 {
+	if (ForwardGlobal(EPTGlobal::GameSpeed, Speed)) return;
 	Settings.GameSpeed = FMath::Clamp(FMath::RoundToFloat(Speed * 2.f) / 2.f, 1.f, 10.f); // steps of 0.5
 	Settings.Save();
 	ApplyGameSpeed();
+	PushServerState();
 }
 
 void APTSubsystem::ApplyGameSpeed()
 {
 	PTPerf::FScope PerfScope(PTPerf::GameSpeed);
 	UWorld* World = GetWorld();
-	if (!World) return;
+	if (!World || IsJoinedClient()) return; // the server's game speed comes to the clients by itself
 	const float Wanted = bGameSpeedActive ? Settings.GameSpeed : 1.f;
 	if (!FMath::IsNearlyEqual(UGameplayStatics::GetGlobalTimeDilation(World), Wanted)) UGameplayStatics::SetGlobalTimeDilation(World, Wanted);
 }
@@ -1847,14 +1982,20 @@ FString APTSubsystem::GetWeatherIcon(int32 Index) { return PTWeathers[FMath::Cla
 void APTSubsystem::SetForcedWeather(int32 Index)
 {
 	Index = FMath::Clamp(Index, 0, GetWeatherCount() - 1);
-	const bool bWasForced = Settings.ForcedWeather > 0;
+	if (ForwardGlobal(EPTGlobal::Weather, (float)Index)) return;
+	const int32 Old = Settings.ForcedWeather;
 	Settings.ForcedWeather = Index;
 	Settings.Save();
+	ApplyWeatherChange(Old);
+	PushServerState();
+}
 
-	if (Index == 0)
+void APTSubsystem::ApplyWeatherChange(int32 OldIndex)
+{
+	if (GetForcedWeather() == 0)
 	{
 		// back to the game's own weather: let the current preset roll a new state
-		if (bWasForced)
+		if (OldIndex > 0)
 		{
 			if (AFGSkySphere* Sky = PT_FindSky(GetWorld())) Sky->SetWeatherPreset(Sky->mCurrentWeatherPreset);
 		}
@@ -1866,7 +2007,7 @@ void APTSubsystem::SetForcedWeather(int32 Index)
 void APTSubsystem::ApplyWeather(bool bForce)
 {
 	PTPerf::FScope PerfScope(PTPerf::Weather);
-	const int32 Index = Settings.ForcedWeather;
+	const int32 Index = GetForcedWeather();
 	if (Index <= 0 || Index >= GetWeatherCount()) return;
 
 	if (WeatherClasses.Num() != GetWeatherCount())

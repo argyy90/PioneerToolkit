@@ -3,6 +3,10 @@
 #include "PTLog.h"
 #include "FGCharacterMovementComponent.h"
 #include "FGCharacterPlayer.h"
+#include "FGPlayerController.h"
+#include "FGPlayerState.h"
+#include "PTSubsystem.h"
+#include "Subsystem/SubsystemActorManager.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
 #include "Net/UnrealNetwork.h"
@@ -110,6 +114,26 @@ void UPTRemoteCallObject::Server_SetCollision_Implementation(bool bEnable)
 	}
 	if (bWantNoCollision) StartKeepTimer();
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: no clip %s"), bEnable ? TEXT("off") : TEXT("on"));
+}
+
+void UPTRemoteCallObject::Server_SetGlobal_Implementation(uint8 Key, float Value)
+{
+	if (!CanUse()) return;
+	UWorld* World = GetWorld();
+	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
+	APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;
+	if (!Host) return; // dedicated server: comes later (the toolkit is off there for now)
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s sets %d = %.2f"), *GetNameSafe(GetOwnerPlayerCharacter()), Key, Value);
+	Host->SetGlobalFromClient((EPTGlobal)Key, Value);
+}
+
+void UPTRemoteCallObject::Server_SetGod_Implementation(bool bGod)
+{
+	AFGPlayerController* PC = GetOwnerPlayerController();
+	AFGPlayerState* PS = PC ? PC->GetPlayerState<AFGPlayerState>() : nullptr;
+	if (!PS || !CanUse()) return;
+	PS->SetGodMode(bGod);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s invincible %s"), *GetNameSafe(PS), bGod ? TEXT("on") : TEXT("off"));
 }
 
 void UPTRemoteCallObject::Server_Teleport_Implementation(FVector Location, float Yaw)

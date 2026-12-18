@@ -4,6 +4,21 @@
 #include "FGRemoteCallObject.h"
 #include "PTRemoteCallObject.generated.h"
 
+/** World-wide settings a client may change on the server (sent as a number, kept stable: client and server must agree) */
+enum class EPTGlobal : uint8
+{
+	NoCost = 0,
+	NoPower = 1,
+	NoFuel = 2,
+	GameSpeedActive = 3,
+	GameSpeed = 4,
+	Weather = 5,
+	TimeOfDayPaused = 6,
+	TimeOfDayHours = 7,
+	NoResearchTime = 8,
+	HardDriveTime = 9,
+};
+
 /**
  * Multiplayer bridge: a joined client asks the server to do something for its own player.
  * The game creates one per player controller, but only on a server that has Pioneer Toolkit installed,
@@ -27,6 +42,14 @@ public:
 	/** No clip: collision of the owning player on the server. */
 	UFUNCTION(Server, Reliable)
 	void Server_SetCollision(bool bEnable);
+
+	/** A world-wide setting (EPTGlobal), done by the host's toolkit as if the host changed it. */
+	UFUNCTION(Server, Reliable)
+	void Server_SetGlobal(uint8 Key, float Value);
+
+	/** Invincible for the owning player. */
+	UFUNCTION(Server, Reliable)
+	void Server_SetGod(bool bGod);
 
 	/** Teleports the owning player. */
 	UFUNCTION(Server, Reliable)
