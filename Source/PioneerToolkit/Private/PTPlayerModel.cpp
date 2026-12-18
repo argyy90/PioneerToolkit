@@ -132,8 +132,10 @@ namespace
 	{
 		for (USceneComponent* Child : Mesh3P->GetAttachChildren())
 		{
-			if (Child && IsOutfitPart(Child))
+			// only the pioneer's own parts: equipment on the head (gas mask) sits on the same socket but has its own switch
+			if (Child && Child->GetOwner() == Mesh3P->GetOwner() && IsOutfitPart(Child))
 			{
+				UE_LOG(LogPioneerToolkit, Log, TEXT("Player model: pioneer mask part hidden: %s (socket %s)"), *Child->GetName(), *Child->GetAttachSocketName().ToString());
 				Child->SetHiddenInGame(true, true);
 				GHidden.Add(Child);
 				if (UStaticMeshComponent* Static = Cast<UStaticMeshComponent>(Child))
