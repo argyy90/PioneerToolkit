@@ -107,6 +107,7 @@
  "PioneerToolkit|BindStopwatch": "碼錶",
  "PioneerToolkit|BlueprintDesigner": "藍圖設計器",
  "PioneerToolkit|BlueprintsInfo6": "僅限主機 / 單人。\n載入：讀取遊戲中複製到該世界資料夾的藍圖檔案。建造選單（藍圖分頁）中也有，可隱藏。\n來自其他世界：複製此世界缺少的藍圖並載入，不覆寫任何內容。如果那個世界曾用工具箱載入過一次，類別也會一起帶來。",
+ "PioneerToolkit|BpAskedHost": "主機從其藍圖資料夾載入新藍圖",
  "PioneerToolkit|BpFromWorld2": "來自其他世界的藍圖",
  "PioneerToolkit|BpHostOnly": "只有主機可以載入藍圖",
  "PioneerToolkit|BpHostOnlyImport": "只有主機可以匯入藍圖",

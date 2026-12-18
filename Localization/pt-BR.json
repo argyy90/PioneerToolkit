@@ -107,6 +107,7 @@
  "PioneerToolkit|BindStopwatch": "Cronômetro",
  "PioneerToolkit|BlueprintDesigner": "Projetistas de planta",
  "PioneerToolkit|BlueprintsInfo6": "Só anfitrião / um jogador.\nCarregar: pega os arquivos de projeto copiados para a pasta do mundo durante o jogo. Também no menu de construção (aba Projetos), pode ser ocultado.\nDe outro mundo: copia os projetos que faltam neste mundo e os carrega, nada é sobrescrito. As categorias vêm junto se aquele mundo foi carregado uma vez com o toolkit.",
+ "PioneerToolkit|BpAskedHost": "O anfitrião carrega os novos projetos da pasta de projetos dele",
  "PioneerToolkit|BpFromWorld2": "Projetos de outro mundo",
  "PioneerToolkit|BpHostOnly": "Só o anfitrião pode carregar projetos",
  "PioneerToolkit|BpHostOnlyImport": "Só o anfitrião pode trazer projetos",

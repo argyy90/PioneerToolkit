@@ -62,6 +62,7 @@ enum class EPTAction : uint8
 	GiveItem = 9,
 	AddInventorySlots = 10,
 	ClearFillTrash = 11,
+	ReloadBlueprints = 12,
 };
 
 /**

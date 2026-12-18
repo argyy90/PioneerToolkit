@@ -107,6 +107,7 @@
  "PioneerToolkit|BindStopwatch": "Chronomètre",
  "PioneerToolkit|BlueprintDesigner": "Concepteurs de plans",
  "PioneerToolkit|BlueprintsInfo6": "Hôte / solo uniquement.\nCharger : récupère les fichiers de plan copiés dans le dossier du monde pendant la partie. Aussi dans le menu de construction (onglet Plans), masquable.\nD'un autre monde : copie les plans qui manquent à ce monde et les charge, rien n'est écrasé. Les catégories suivent si ce monde a été chargé une fois avec la boîte à outils.",
+ "PioneerToolkit|BpAskedHost": "L'hôte charge les nouveaux plans depuis son dossier de plans",
  "PioneerToolkit|BpFromWorld2": "Plans d'un autre monde",
  "PioneerToolkit|BpHostOnly": "Seul l'hôte peut charger des plans",
  "PioneerToolkit|BpHostOnlyImport": "Seul l'hôte peut reprendre des plans",

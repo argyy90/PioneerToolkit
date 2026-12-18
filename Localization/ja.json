@@ -107,6 +107,7 @@
  "PioneerToolkit|BindStopwatch": "ストップウォッチ",
  "PioneerToolkit|BlueprintDesigner": "設計図デザイナー",
  "PioneerToolkit|BlueprintsInfo6": "ホスト / シングルプレイのみ。\n読み込む：プレイ中にワールドのフォルダーへコピーしたブループリントを読み込みます。建築メニュー（ブループリントタブ）にもあり、非表示にできます。\n別のワールドから：このワールドにないブループリントをコピーして読み込みます。上書きはしません。そのワールドを一度ツールキット付きで読み込んでいれば、カテゴリーも一緒に来ます。",
+ "PioneerToolkit|BpAskedHost": "ホストが自分のブループリントフォルダーから新しいブループリントを読み込みます",
  "PioneerToolkit|BpFromWorld2": "別のワールドのブループリント",
  "PioneerToolkit|BpHostOnly": "ブループリントを読み込めるのはホストのみです",
  "PioneerToolkit|BpHostOnlyImport": "ブループリントを取り込めるのはホストだけです",

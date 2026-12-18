@@ -783,6 +783,7 @@ FText APTSubsystem::DoActionForClient(EPTAction Action, UClass* Class, int32 Amo
 	case EPTAction::GiveItem: return (Class && Class->IsChildOf(UFGItemDescriptor::StaticClass())) ? GiveItem(Class, FMath::Clamp(Amount, 1, 100000)) : FText::GetEmpty();
 	case EPTAction::AddInventorySlots: return AddInventorySlots(FMath::Clamp(Amount, 1, 500));
 	case EPTAction::ClearFillTrash: ClearInfAll(); return FText::GetEmpty();
+	case EPTAction::ReloadBlueprints: return ReloadBlueprints();
 	default: return FText::GetEmpty();
 	}
 }

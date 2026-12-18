@@ -107,6 +107,7 @@
  "PioneerToolkit|BindStopwatch": "Stoppuhr",
  "PioneerToolkit|BlueprintDesigner": "Blueprint-Designer",
  "PioneerToolkit|BlueprintsInfo6": "Nur Host / Einzelspieler.\nLaden: holt Blaupausen-Dateien, die du während des Spiels in den Ordner der Welt kopierst. Auch im Baumenü (Blaupausen-Tab), ausblendbar.\nAus einer anderen Welt: kopiert die Blaupausen, die dieser Welt fehlen, und lädt sie; nichts wird überschrieben. Kategorien kommen mit, wenn jene Welt einmal mit dem Toolkit geladen wurde.",
+ "PioneerToolkit|BpAskedHost": "Der Host lädt die neuen Blueprints aus seinem Blueprint-Ordner",
  "PioneerToolkit|BpFromWorld2": "Blaupausen aus einer anderen Welt",
  "PioneerToolkit|BpHostOnly": "Nur der Host kann Blaupausen laden",
  "PioneerToolkit|BpHostOnlyImport": "Nur der Host kann Blaupausen übernehmen",

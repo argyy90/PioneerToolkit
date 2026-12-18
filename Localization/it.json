@@ -107,6 +107,7 @@
  "PioneerToolkit|BindStopwatch": "Cronometro",
  "PioneerToolkit|BlueprintDesigner": "Progettisti di schemi",
  "PioneerToolkit|BlueprintsInfo6": "Solo host / giocatore singolo.\nCarica: prende i file di progetto copiati nella cartella del mondo durante il gioco. Anche nel menu di costruzione (scheda Progetti), nascondibile.\nDa un altro mondo: copia i progetti che mancano a questo mondo e li carica, nulla viene sovrascritto. Le categorie arrivano se quel mondo è stato caricato una volta con il toolkit.",
+ "PioneerToolkit|BpAskedHost": "L'host carica i nuovi progetti dalla sua cartella dei progetti",
  "PioneerToolkit|BpFromWorld2": "Progetti da un altro mondo",
  "PioneerToolkit|BpHostOnly": "Solo l'host può caricare i progetti",
  "PioneerToolkit|BpHostOnlyImport": "Solo l'host può importare progetti",

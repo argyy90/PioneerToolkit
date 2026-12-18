@@ -107,6 +107,7 @@
  "PioneerToolkit|BindStopwatch": "Stopwatch",
  "PioneerToolkit|BlueprintDesigner": "Blueprint Designers",
  "PioneerToolkit|BlueprintsInfo6": "Host / single player only.\nLoad: picks up blueprint files copied into the world's folder while playing. Also in the build menu (Blueprints tab), can be hidden.\nFrom another world: copies the blueprints this world lacks and loads them, nothing is overwritten. Categories come along if that world was loaded once with the toolkit.",
+ "PioneerToolkit|BpAskedHost": "The host loads the new blueprints from its blueprint folder",
  "PioneerToolkit|BpFromWorld2": "Blueprints from another world",
  "PioneerToolkit|BpHostOnly": "Only the host can load blueprints",
  "PioneerToolkit|BpHostOnlyImport": "Only the host can take over blueprints",

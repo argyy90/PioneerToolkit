@@ -107,6 +107,7 @@
  "PioneerToolkit|BindStopwatch": "Cronómetro",
  "PioneerToolkit|BlueprintDesigner": "Diseñadores de planos",
  "PioneerToolkit|BlueprintsInfo6": "Solo anfitrión / un jugador.\nCargar: recoge los archivos de planos copiados en la carpeta del mundo mientras juegas. También en el menú de construcción (pestaña Planos), se puede ocultar.\nDe otro mundo: copia los planos que le faltan a este mundo y los carga, no se sobrescribe nada. Las categorías vienen también si ese mundo se cargó una vez con la herramienta.",
+ "PioneerToolkit|BpAskedHost": "El anfitrión carga los nuevos planos desde su carpeta de planos",
  "PioneerToolkit|BpFromWorld2": "Planos de otro mundo",
  "PioneerToolkit|BpHostOnly": "Solo el anfitrión puede cargar planos",
  "PioneerToolkit|BpHostOnlyImport": "Solo el anfitrión puede traer planos",

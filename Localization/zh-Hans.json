@@ -107,6 +107,7 @@
  "PioneerToolkit|BindStopwatch": "秒表",
  "PioneerToolkit|BlueprintDesigner": "蓝图设计器",
  "PioneerToolkit|BlueprintsInfo6": "仅限主机 / 单人。\n加载：读取游戏中复制到该世界文件夹的蓝图文件。建造菜单（蓝图标签页）中也有，可隐藏。\n来自其他世界：复制此世界缺少的蓝图并加载，不覆盖任何内容。如果那个世界曾用工具箱加载过一次，类别也会一起带来。",
+ "PioneerToolkit|BpAskedHost": "主机从其蓝图文件夹加载新蓝图",
  "PioneerToolkit|BpFromWorld2": "来自其他世界的蓝图",
  "PioneerToolkit|BpHostOnly": "只有主机可以加载蓝图",
  "PioneerToolkit|BpHostOnlyImport": "只有主机可以导入蓝图",

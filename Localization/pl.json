@@ -107,6 +107,7 @@
  "PioneerToolkit|BindStopwatch": "Stoper",
  "PioneerToolkit|BlueprintDesigner": "Projektanci schematów",
  "PioneerToolkit|BlueprintsInfo6": "Tylko host / gra jednoosobowa.\nWczytaj: pobiera pliki projektów skopiowane do folderu świata podczas gry. Także w menu budowania (karta Projekty), można ukryć.\nZ innego świata: kopiuje projekty, których brakuje temu światu, i je wczytuje, nic nie jest nadpisywane. Kategorie też, jeśli tamten świat był raz wczytany z zestawem.",
+ "PioneerToolkit|BpAskedHost": "Host wczytuje nowe schematy ze swojego folderu schematów",
  "PioneerToolkit|BpFromWorld2": "Projekty z innego świata",
  "PioneerToolkit|BpHostOnly": "Tylko host może wczytywać projekty",
  "PioneerToolkit|BpHostOnlyImport": "Tylko host może przenosić projekty",

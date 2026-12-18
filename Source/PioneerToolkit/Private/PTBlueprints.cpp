@@ -17,6 +17,7 @@
 
 #include "PTSubsystem.h"
 #include "PTLog.h"
+#include "PTRemoteCallObject.h"
 
 #include "FGBlueprintSubsystem.h"
 #include "FGFactoryBlueprintTypes.h"
@@ -286,6 +287,8 @@ namespace
 
 FText APTSubsystem::ReloadBlueprints()
 {
+	// joined client: the blueprint folder that counts is the host's; the game sends the loaded blueprints to everyone
+	if (IsJoinedClient()) return SendAction(EPTAction::ReloadBlueprints, nullptr, 0, NSLOCTEXT("PioneerToolkit", "BpAskedHost", "The host loads the new blueprints from its blueprint folder"));
 	AFGBlueprintSubsystem* Blueprints = AFGBlueprintSubsystem::Get(GetWorld());
 	if (!Blueprints) return NSLOCTEXT("PioneerToolkit", "BpNoSubsystem", "Blueprints are not ready yet");
 	if (!Blueprints->HasAuthority()) return NSLOCTEXT("PioneerToolkit", "BpHostOnly", "Only the host can load blueprints");

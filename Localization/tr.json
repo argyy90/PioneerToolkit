@@ -107,6 +107,7 @@
  "PioneerToolkit|BindStopwatch": "Kronometre",
  "PioneerToolkit|BlueprintDesigner": "Plan Tasarımcıları",
  "PioneerToolkit|BlueprintsInfo6": "Yalnızca sunucu sahibi / tek oyunculu.\nYükle: oyun sırasında dünyanın klasörüne kopyalanan plan dosyalarını alır. İnşa menüsünde de var (Planlar sekmesi), gizlenebilir.\nBaşka bir dünyadan: bu dünyada eksik olan planları kopyalar ve yükler, hiçbir şeyin üzerine yazılmaz. O dünya araç setiyle bir kez yüklendiyse kategoriler de gelir.",
+ "PioneerToolkit|BpAskedHost": "Ana bilgisayar yeni planları kendi plan klasöründen yükler",
  "PioneerToolkit|BpFromWorld2": "Başka bir dünyadan planlar",
  "PioneerToolkit|BpHostOnly": "Planları yalnızca sunucu sahibi yükleyebilir",
  "PioneerToolkit|BpHostOnlyImport": "Planları yalnızca sunucu sahibi aktarabilir",
