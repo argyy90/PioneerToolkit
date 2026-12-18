@@ -422,7 +422,7 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 8.f, 0.f)
 		[
 			Button(LOCTEXT("Upgrade", "Upgrade"), AccentNow, [Self]() { if (Self.IsValid()) Self->Change(true); }, VisibleIf(CanUp),
-				TAttribute<bool>::CreateLambda([Self]() { return Self.IsValid() && Self->Preview.bHasCost; }))
+				TAttribute<bool>::CreateLambda([Self]() { return Self.IsValid() && (Self->Preview.bHasCost || Self->Preview.bFreeBackUp); }))
 		]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 8.f, 0.f)
 		[

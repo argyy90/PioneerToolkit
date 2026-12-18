@@ -156,6 +156,10 @@ private:
 	TArray<FCost> Costs;
 	float RefundShare = 0.5f;
 	TMap<FName, TWeakObjectPtr<UClass>> ItemClassCache;
+	/** resources (per kind and step) whose missing cost was already written to the log, so the window does not spam it */
+	TSet<FString> NoCostLogged;
+	/** costs not loaded yet (window opened before the start timer ran, or the load failed): load them now */
+	void EnsureCosts();
 	FTimerHandle StartTimer;
 	float StartWait = 0.f;
 	uint64 StartWaitFrame = 0;
