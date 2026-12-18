@@ -330,26 +330,21 @@ namespace PTErrorReport
 
 	const TCHAR* IssuesUrl() { return TEXT("https://github.com/argyy90/PioneerToolkit/issues/new"); }
 
-	void RaiseTestError()
+	void ResetPopupLimit()
 	{
-		{
-			// a test pops up every time (the same error normally pops up once per session)
-			FScopeLock Guard(&Lock);
-			ShownErrors.Reset();
-			PopupCount = 0;
-		}
-		UE_LOG(LogPioneerToolkit, Error, TEXT("Error report test (developer tools): this is not a real error, #%d"), FMath::RandRange(1000, 9999));
+		FScopeLock Guard(&Lock);
+		ShownErrors.Reset();
+		PopupCount = 0;
 	}
 
-	void RaiseTestCrash()
+	void ShowCrash(const FString& Block, const FString& LogName)
 	{
-		CrashBlock = TEXT("LogWindows: Error: === Critical error: ===\nLogWindows: Error: (test from the developer tools, not a real crash)\n")
-			TEXT("LogWindows: Error: [Callstack] 0x0000000000000000 FactoryGameSteam-PioneerToolkit-Win64-Shipping.dll!UnknownFunction []");
+		CrashBlock = Block;
 		{
 			FScopeLock Guard(&Lock);
 			CrashToolkitLines = FString::Join(RecentLines, TEXT("\n"));
 		}
-		CrashLogName = TEXT("FactoryGame-backup-test.log");
+		CrashLogName = LogName;
 		bCrashPending = true;
 		PendingDelegate.Broadcast();
 	}

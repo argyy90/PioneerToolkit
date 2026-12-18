@@ -5,7 +5,6 @@
 #include "UI/SPTMenuInternal.h"
 #include "UI/SPTIrisBuddy.h"
 #include "Dev/PTDev.h"
-#include "PTErrorReport.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -60,8 +59,8 @@ TSharedRef<SWidget> FPTMenuDev::ErrorReportButtons(SPTMenu& Menu)
 			]
 		];
 	};
-	Add(LOCTEXT("DevErrTest", "Test error popup"), []() { PTErrorReport::RaiseTestError(); });
-	Add(LOCTEXT("DevErrCrashPopup", "Test crash popup (fake crash)"), []() { PTErrorReport::RaiseTestCrash(); });
+	Add(LOCTEXT("DevErrTest", "Test error popup"), []() { PTDev::RaiseTestError(); });
+	Add(LOCTEXT("DevErrCrashPopup", "Test crash popup (fake crash)"), []() { PTDev::RaiseTestCrash(); });
 	// a real crash inside the toolkit DLL: the popup should come at the next start (reads the crash from the old log)
 	Add(LOCTEXT("DevErrCrashReal", "Crash the game now (click twice)"), []()
 	{

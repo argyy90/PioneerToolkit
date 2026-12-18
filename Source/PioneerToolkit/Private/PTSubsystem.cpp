@@ -553,10 +553,6 @@ AFGCharacterPlayer* APTSubsystem::GetPlayer() const
 
 // ---------------------------------------------------------------- Menu
 
-void APTSubsystem::ToggleMenu()
-{
-	if (bMenuOpen) CloseMenu(); else OpenMenu();
-}
 
 void APTSubsystem::OpenMenu()
 {
@@ -1591,17 +1587,6 @@ FText APTSubsystem::GiveItem(TSubclassOf<UFGItemDescriptor> ItemClass, int32 Amo
 	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Nx_N_added", "{0}x {1} added"), FText::AsNumber(Added), Name);
 }
 
-FText APTSubsystem::GiveCoupons(int32 Amount)
-{
-	for (const FPTItemEntry& Entry : GetItemList())
-	{
-		if (Entry.ClassName.Contains(TEXT("ResourceSinkCoupon")))
-		{
-			return GiveItem(Entry.Class, Amount);
-		}
-	}
-	return NSLOCTEXT("PioneerToolkit", "T_Coupon_item_not_found", "Coupon item not found");
-}
 
 FText APTSubsystem::AddInventorySlots(int32 Amount)
 {

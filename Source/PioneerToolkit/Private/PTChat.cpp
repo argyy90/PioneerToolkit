@@ -178,11 +178,6 @@ void APTSubsystem::SendChat(const FString& InText)
 	FPTGameAccess::EnterChatMessage(Cast<AFGPlayerController>(GetLocalPC()), Text);
 }
 
-void APTSubsystem::ClearChatHistory()
-{
-	ChatHistory.Reset();
-	SaveChatHistory();
-}
 
 void APTSubsystem::LoadChatHistory()
 {

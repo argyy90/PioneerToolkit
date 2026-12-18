@@ -522,7 +522,6 @@
  "PioneerToolkit|T_Back": "뒤로",
  "PioneerToolkit|T_Choose_the_item": "아이템 선택",
  "PioneerToolkit|T_Completed_N": "완료: {0}",
- "PioneerToolkit|T_Coupon_item_not_found": "쿠폰 아이템을 찾지 못했습니다",
  "PioneerToolkit|T_Drag_to_move_lock_it_in_the_toolkit_menu": "드래그해서 이동 (툴킷 메뉴에서 고정)",
  "PioneerToolkit|T_Enter_send_last_inputs_Esc_close": "Enter 보내기   ·   ↑ ↓ 최근 입력   ·   Esc 닫기",
  "PioneerToolkit|T_ExtractionRate": "채굴 속도 ×{0} → ×{1}",

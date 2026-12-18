@@ -77,10 +77,6 @@ void FPTGameAccess::SetTimeToComplete(UFGSchematic* Schematic, float Seconds)
 	if (Schematic) Schematic->mTimeToComplete = Seconds;
 }
 
-uint8 FPTGameAccess::GetBasePurity(const AFGResourceNode* Node)
-{
-	return Node ? (uint8)Node->mPurity.GetValue() : (uint8)RP_Normal;
-}
 
 uint8 FPTGameAccess::GetPurityOverride(const AFGResourceNode* Node)
 {

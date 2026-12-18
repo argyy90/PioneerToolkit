@@ -114,7 +114,6 @@ public:
 	EPTNodeResult Upgrade(AFGResourceNode* Node, AFGCharacterPlayer* Character);
 	EPTNodeResult Downgrade(AFGResourceNode* Node, AFGCharacterPlayer* Character);
 	bool HasCost(const AFGResourceNode* Node) const;
-	int32 NumUpgraded() const { return Upgraded.Num(); }
 
 	/** reads the cost file again (writes the default one if it is missing); returns a short status line */
 	FString ReloadCosts();

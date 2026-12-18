@@ -143,7 +143,6 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	// Menu
-	void ToggleMenu();
 	void OpenMenu();
 	/** menu language ("auto" or a code); changing it rebuilds the menu next frame */
 	const FString& GetLanguageSetting() const { return Settings.Language; }
@@ -311,7 +310,6 @@ public:
 	// Resource nodes
 	/** all nodes impure / normal / pure: 0 impure, 1 normal, 2 pure, -1 off (only one at a time) */
 	int32 GetAllNodesPurity() const { return Settings.AllNodesPurity; }
-	bool IsAllNodesPurity(int32 Purity) const { return Settings.AllNodesPurity == Purity; }
 	/** on: this purity replaces any other one that was on; off: only if this one is on (originals come back) */
 	void SetAllNodesPurity(int32 Purity, bool bEnable);
 	/** purity the menu's switch uses (side panel): the one that is on, else the last one picked */
@@ -357,7 +355,6 @@ public:
 	void SetNoResearchTime(bool bEnable);
 	/** Effective hard drive research time in seconds */
 	float GetHardDriveTime() const;
-	float GetHardDriveDefaultTime() const { return HardDriveDefaultTime; }
 	void SetHardDriveTime(float Seconds);
 	/** Returns a short result text for the menu */
 	FText CompleteCurrentMilestone();
@@ -384,7 +381,6 @@ public:
 	// Items
 	const TArray<FPTItemEntry>& GetItemList();
 	FText GiveItem(TSubclassOf<UFGItemDescriptor> ItemClass, int32 Amount);
-	FText GiveCoupons(int32 Amount);
 	FText AddInventorySlots(int32 Amount);
 	int32 GetInventorySlotCount() const;
 	bool IsFavoriteItem(const FString& ClassName) const { return Settings.FavoriteItems.Contains(ClassName); }
@@ -513,14 +509,12 @@ public:
 	// Chat
 	bool GetOwnChat() const { return Settings.bOwnChat; }
 	void SetOwnChat(bool bEnable);
-	bool IsChatOpen() const { return bChatOpen; }
 	/** Opens the toolkit chat input (Enter while playing) */
 	bool TryOpenChatFromKey();
 	void OpenChat();
 	void CloseChat();
 	void SendChat(const FString& Text);
 	const TArray<FString>& GetChatHistory() const { return ChatHistory; }
-	void ClearChatHistory();
 	const TArray<FPTChatLine>& GetChatLines() const { return ChatLines; }
 	int32 GetChatRevision() const { return ChatRevision; }
 	/** Chat preview while the menu is open (to see size / font changes live) */
@@ -555,7 +549,6 @@ public:
 	void SaveSettings() const { Settings.Save(); }
 
 	// ---- Iris in the game (easter egg, after the rose was found once; PTIris.cpp)
-	bool IsIrisUnlocked() const { return Settings.bIrisUnlocked; }
 	/** the rose was found: from now on (saved) she can show up in the game */
 	void UnlockIris();
 	bool GetIrisInGame() const { return Settings.bIrisInGame; }

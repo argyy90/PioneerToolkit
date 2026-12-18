@@ -6,6 +6,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "PTPlayerModel.h"
 
 static FLinearColor PT_ColorFromHex(const FString& Hex, const FLinearColor& Fallback)
 {
@@ -268,7 +269,7 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("irisInGame"), bIrisInGame);
 	// added in 1.1.7: older files do not have them, the pioneer stays as it is
 	int32 Model = IrisPlayerModel;
-	if (Root->TryGetNumberField(TEXT("irisPlayerModel"), Model)) IrisPlayerModel = FMath::Clamp(Model, -1, 1);
+	if (Root->TryGetNumberField(TEXT("irisPlayerModel"), Model)) IrisPlayerModel = FMath::Clamp(Model, -1, PTPlayerModel::NumModels - 1);
 	Root->TryGetBoolField(TEXT("irisPioneerMask"), bIrisPioneerMask);
 	Root->TryGetBoolField(TEXT("hideGasMask"), bHideGasMask);
 	Root->TryGetBoolField(TEXT("roseOnStart"), bRoseOnStart);

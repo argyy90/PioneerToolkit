@@ -522,7 +522,6 @@
  "PioneerToolkit|T_Back": "返回",
  "PioneerToolkit|T_Choose_the_item": "选择物品",
  "PioneerToolkit|T_Completed_N": "已完成：{0}",
- "PioneerToolkit|T_Coupon_item_not_found": "未找到兑换券物品",
  "PioneerToolkit|T_Drag_to_move_lock_it_in_the_toolkit_menu": "拖动以移动（可在工具包菜单中锁定）",
  "PioneerToolkit|T_Enter_send_last_inputs_Esc_close": "回车 发送   ·   ↑ ↓ 最近的输入   ·   Esc 关闭",
  "PioneerToolkit|T_ExtractionRate": "开采速率 ×{0} → ×{1}",

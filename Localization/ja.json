@@ -522,7 +522,6 @@
  "PioneerToolkit|T_Back": "戻る",
  "PioneerToolkit|T_Choose_the_item": "アイテムを選択",
  "PioneerToolkit|T_Completed_N": "完了：{0}",
- "PioneerToolkit|T_Coupon_item_not_found": "クーポンアイテムが見つかりません",
  "PioneerToolkit|T_Drag_to_move_lock_it_in_the_toolkit_menu": "ドラッグで移動（ツールキットのメニューで固定）",
  "PioneerToolkit|T_Enter_send_last_inputs_Esc_close": "Enter 送信   ·   ↑ ↓ 最近の入力   ·   Esc 閉じる",
  "PioneerToolkit|T_ExtractionRate": "採掘速度 ×{0} → ×{1}",

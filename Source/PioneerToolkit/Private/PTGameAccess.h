@@ -19,8 +19,6 @@ public:
 	static bool GetGodMode(const AFGPlayerState* PlayerState);
 	static float GetTimeToComplete(const UFGSchematic* Schematic);
 	static void SetTimeToComplete(UFGSchematic* Schematic, float Seconds);
-	/** Level purity of the node (without overrides, e.g. from Node Upgrade) */
-	static uint8 GetBasePurity(const AFGResourceNode* Node);
 	/** Purity override of the node (RP_MAX = none). Saved with the game. */
 	static uint8 GetPurityOverride(const AFGResourceNode* Node);
 	/** Recompute extraction rates of all miners, extractors, well pressurizers and geothermal generators */

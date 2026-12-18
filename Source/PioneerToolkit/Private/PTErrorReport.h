@@ -37,7 +37,7 @@ namespace PTErrorReport
 	/** where players report it */
 	const TCHAR* IssuesUrl();
 
-	/** developer tests (Dev tools): a fake toolkit error as if something failed / the crash popup with a fake crash */
-	void RaiseTestError();
-	void RaiseTestCrash();
+	/** for the developer tests (Dev/PTErrorReportTest.cpp): the same error may pop up again / show a crash block now */
+	void ResetPopupLimit();
+	void ShowCrash(const FString& Block, const FString& LogName);
 }

@@ -522,7 +522,6 @@
  "PioneerToolkit|T_Back": "Volver",
  "PioneerToolkit|T_Choose_the_item": "Elegir el objeto",
  "PioneerToolkit|T_Completed_N": "Completado: {0}",
- "PioneerToolkit|T_Coupon_item_not_found": "Objeto cupón no encontrado",
  "PioneerToolkit|T_Drag_to_move_lock_it_in_the_toolkit_menu": "Arrastrar para mover (bloquéala en el menú del toolkit)",
  "PioneerToolkit|T_Enter_send_last_inputs_Esc_close": "Intro enviar   ·   ↑ ↓ últimas entradas   ·   Esc cerrar",
  "PioneerToolkit|T_ExtractionRate": "Tasa de extracción ×{0} → ×{1}",

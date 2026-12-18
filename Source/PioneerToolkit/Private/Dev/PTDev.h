@@ -15,4 +15,7 @@ namespace PTDev
 	void WatchBuildMenu(class UClass* BuildMenuClass);
 	/** developer only: times the blueprint functions of the build menu, reported by WatchBuildMenu */
 	void ProfileBuildMenu();
+	/** developer only (PTErrorReportTest.cpp): a fake toolkit error / the crash popup with a fake crash */
+	void RaiseTestError();
+	void RaiseTestCrash();
 }
