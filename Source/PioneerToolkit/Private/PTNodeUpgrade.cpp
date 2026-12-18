@@ -175,8 +175,10 @@ FString APTNodeUpgradeSubsystem::ReloadCosts()
 			FFileHelper::SaveStringToFile(Text, *Path);
 		}
 	}
+	bCostFileBroken = false;
 	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
 	{
+		bCostFileBroken = true;
 		// broken file: keep the prices we have (or the defaults on the first load)
 		if (Costs.Num() == 0) FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(FString(NuDefaultCosts)), Root);
 		if (!Root.IsValid()) return TEXT("cost file could not be read");
@@ -403,23 +405,44 @@ FPTNodePreview APTNodeUpgradeSubsystem::MakePreview(AFGResourceNode* Node, AFGCh
 		else
 		{
 			P.bHasCost = false;
-			// write once why there is no price (no line for this node, or an item name the game does not know)
+			// why there is no price: plain technical text for bug reports (shown in the window, logged once per node type and step)
 			const UClass* Res = Node->GetResourceClass();
-			const FString Key = FString::Printf(TEXT("%d|%s|%d"), KindOf(Node), Res ? *Res->GetName() : TEXT("?"), UpStep);
+			const FString ResName = Res ? Res->GetName() : TEXT("?");
+			static const TCHAR* KindNames[4] = { TEXT("solid"), TEXT("oil"), TEXT("well"), TEXT("geyser") };
+			const int32 Kind = KindOf(Node);
+			const FString KindName = Kind >= 0 && Kind < 4 ? KindNames[Kind] : TEXT("?");
+			const TCHAR* StepName = UpStep == 0 ? TEXT("toNormal") : TEXT("toPure");
+			const FString File = FPaths::GetCleanFilename(GetCostFilePath());
+			if (Costs.Num() == 0)
+			{
+				P.NoCostReason = FString::Printf(TEXT("no prices loaded (%s: 0 valid lines%s)"), *File, bCostFileBroken ? TEXT(", not valid JSON") : TEXT(""));
+			}
+			else if (const FCost* C = FindCost(Node))
+			{
+				if (C->Steps[UpStep].Num() == 0)
+				{
+					P.NoCostReason = FString::Printf(TEXT("the %s line for kind=%s resource=%s has no items"), StepName, *KindName, *ResName);
+				}
+				else
+				{
+					FString Unknown;
+					for (const TPair<FName, int32>& It : C->Steps[UpStep])
+					{
+						if (!FindItemClass(It.Key)) Unknown += (Unknown.IsEmpty() ? TEXT("'") : TEXT(", '")) + It.Key.ToString() + TEXT("'");
+					}
+					P.NoCostReason = FString::Printf(TEXT("unknown item %s in the %s line for resource=%s"), *Unknown, StepName, *ResName);
+				}
+			}
+			else
+			{
+				P.NoCostReason = FString::Printf(TEXT("no line for kind=%s resource=%s in %s (%d lines loaded)"), *KindName, *ResName, *File, Costs.Num());
+			}
+			if (bCostFileBroken) P.NoCostReason += TEXT("; cost file is not valid JSON, old/default prices used");
+			const FString Key = FString::Printf(TEXT("%d|%s|%d"), Kind, *ResName, UpStep);
 			if (!NoCostLogged.Contains(Key))
 			{
 				NoCostLogged.Add(Key);
-				FString Why = TEXT("no line for this node in the cost file");
-				if (const FCost* C = FindCost(Node))
-				{
-					Why = C->Steps[UpStep].Num() == 0 ? TEXT("the line has no items for this step") : TEXT("unknown item names:");
-					for (const TPair<FName, int32>& It : C->Steps[UpStep])
-					{
-						if (!FindItemClass(It.Key)) Why += TEXT(" ") + It.Key.ToString();
-					}
-				}
-				UE_LOG(LogPioneerToolkit, Warning, TEXT("Node upgrade: no cost for %s (kind %d, step %d, %d cost lines): %s"),
-					Res ? *Res->GetName() : TEXT("?"), KindOf(Node), UpStep, Costs.Num(), *Why);
+				UE_LOG(LogPioneerToolkit, Warning, TEXT("Node upgrade: no cost: %s"), *P.NoCostReason);
 			}
 		}
 	}

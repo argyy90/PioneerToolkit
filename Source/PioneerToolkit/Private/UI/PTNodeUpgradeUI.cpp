@@ -12,6 +12,7 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/Texture2D.h"
+#include "Interfaces/IPluginManager.h"
 #include "FGCharacterPlayer.h"
 #include "FGPlayerController.h"
 #include "Resources/FGResourceDescriptor.h"
@@ -267,6 +268,17 @@ void UPTNodeUpgradeWindow::Refresh()
 				SNew(STextBlock).Text(APTNodeUpgradeSubsystem::ResultText(EPTNodeResult::NoCost, true, RP_MAX))
 				.Font(Font(10)).ColorAndOpacity(FSlateColor(NuBadColor)).AutoWrapText(true)
 			];
+			if (!Preview.NoCostReason.IsEmpty())
+			{
+				// technical detail for bug reports (English on purpose, a screenshot shows the cause and the mod version)
+				FString Version = TEXT("?");
+				if (const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("PioneerToolkit"))) Version = Plugin->GetDescriptor().VersionName;
+				CostList->AddSlot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)
+				[
+					SNew(STextBlock).Text(FText::Format(LOCTEXT("NoCostReason", "Reason: {0}"), FText::FromString(FString::Printf(TEXT("%s [v%s]"), *Preview.NoCostReason, *Version))))
+					.Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+				];
+			}
 		}
 	}
 	if (Preview.bCanDowngrade)

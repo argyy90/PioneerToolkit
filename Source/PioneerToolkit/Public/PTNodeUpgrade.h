@@ -69,6 +69,8 @@ struct FPTNodePreview
 	bool bLocked = false;
 	EResourcePurity LockedPurity = RP_MAX;
 	bool bHasCost = false;
+	/** why there is no price for the next step (shown under "No upgrade cost", so a screenshot tells the cause) */
+	FString NoCostReason;
 	EResourcePurity Purity = RP_MAX;
 	EResourcePurity Original = RP_MAX;
 	// next step up
@@ -158,6 +160,8 @@ private:
 	TMap<FName, TWeakObjectPtr<UClass>> ItemClassCache;
 	/** resources (per kind and step) whose missing cost was already written to the log, so the window does not spam it */
 	TSet<FString> NoCostLogged;
+	/** the last load of the cost file was not valid JSON (old or default prices are used) */
+	bool bCostFileBroken = false;
 	/** costs not loaded yet (window opened before the start timer ran, or the load failed): load them now */
 	void EnsureCosts();
 	FTimerHandle StartTimer;
