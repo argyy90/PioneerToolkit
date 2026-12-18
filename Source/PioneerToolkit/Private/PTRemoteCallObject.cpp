@@ -16,6 +16,10 @@
 #include "PTNodeUpgradeUI.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
+#include "PTMassUpgrade.h"
+#include "PTMassUpgradeUI.h"
+#include "Buildables/FGBuildable.h"
+#include "FGRecipe.h"
 
 void UPTRemoteCallObject::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -241,6 +245,29 @@ void UPTRemoteCallObject::Server_SetInfChosen_Implementation(UFGInventoryCompone
 	if (Item && !Item->IsChildOf(UFGItemDescriptor::StaticClass())) return;
 	if (Item && !Host->GetSettings().bInfButtons) return;
 	Host->SetInfChosen(Inventory, Slot, TSubclassOf<UFGItemDescriptor>(Item));
+}
+
+void UPTRemoteCallObject::Server_MassUpgrade_Implementation(AFGBuildable* Start, bool bCross, const TArray<FString>& Keys, const TArray<TSubclassOf<UFGRecipe>>& Recipes)
+{
+	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
+	if (!CanUse() || !IsValid(Start) || !Player || Keys.Num() != Recipes.Num() || Keys.Num() > 64) return;
+	FPTMassScan MassScan;
+	PTMassUpgrade::Scan(Start, bCross, MassScan);
+	for (FPTMassGroup& G : MassScan.Groups)
+	{
+		const int32 i = Keys.IndexOfByKey(G.Key);
+		G.bInclude = i != INDEX_NONE;
+		G.Target = i != INDEX_NONE ? G.Targets.IndexOfByKey(Recipes[i]) : INDEX_NONE;
+	}
+	bool bError = true;
+	const FText Line = PTMassUpgrade::Execute(MassScan, Player, bError);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s mass upgrade from %s: %s"), *GetNameSafe(Player), *Start->GetName(), *Line.ToString());
+	Client_MassResult(Line, bError);
+}
+
+void UPTRemoteCallObject::Client_MassResult_Implementation(const FText& Line, bool bError)
+{
+	UPTMassUpgradeWindow::ReceiveResult(Line, bError);
 }
 
 void UPTRemoteCallObject::Server_SetGod_Implementation(bool bGod)

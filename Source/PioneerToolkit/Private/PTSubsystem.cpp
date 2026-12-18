@@ -2617,8 +2617,7 @@ void APTSubsystem::SetUpgradeToolTarget(AActor* Target)
 
 void APTSubsystem::TickUpgradeTool()
 {
-	if (IsJoinedClient()) return; // rebuilding belts / pipes is the server's job
-	APlayerController* PC = GetLocalPC();
+	APlayerController* PC = GetLocalPC(); // joined client: the window sends the change to the server
 	const bool bActive = Settings.bMassUpgradeTool && !bMenuOpen && !UPTMassUpgradeWindow::IsAnyOpen()
 		&& PC && !PC->ShouldShowMouseCursor() && IsUpgradeToolInHands();
 	if (!bActive)
@@ -2638,6 +2637,7 @@ void APTSubsystem::TickUpgradeTool()
 	AFGBuildable* Target = PTMassUpgrade::FindTarget(Player);
 	if (!Target)
 	{
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Mass upgrade tool: nothing found, hits %s"), *PTMassUpgrade::DescribeHits(Player));
 		UpgradeToolMessage = NSLOCTEXT("PioneerToolkit", "T_Nothing_to_upgrade_here_aim_at_a_belt_lift_pipe_", "Nothing to upgrade here: aim at a belt, lift, pipe, pump or power pole");
 		UpgradeToolMessageTime = FPlatformTime::Seconds();
 		return;

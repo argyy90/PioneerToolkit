@@ -371,7 +371,8 @@ AFGBuildable* PTMassUpgrade::FindTarget(AFGCharacterPlayer* Player, FVector* Out
 	const FVector From = Player->GetCameraComponentWorldLocation();
 	const FVector To = From + Player->GetCameraComponentForwardVector() * MuReach;
 	FCollisionQueryParams Params(FName(TEXT("PTMassUpgrade")), true, Player);
-	const ECollisionChannel Channels[] = { ECC_Visibility, ECC_WorldStatic, ECC_WorldDynamic };
+	// the build gun channel too: on a joined client parts are often only hit on it (instances drawn there)
+	const ECollisionChannel Channels[] = { ECC_Visibility, ECC_WorldStatic, ECC_WorldDynamic, ECC_GameTraceChannel5 /* BuildGun, not exported: DefaultEngine.ini */, ECC_GameTraceChannel13 /* Interact */ };
 	for (const ECollisionChannel Channel : Channels)
 	{
 		TArray<FHitResult> Hits;
@@ -405,6 +406,36 @@ AFGBuildable* PTMassUpgrade::FindTarget(AFGCharacterPlayer* Player, FVector* Out
 		}
 	}
 	return nullptr;
+}
+
+FString PTMassUpgrade::DescribeHits(AFGCharacterPlayer* Player)
+{
+	UWorld* World = Player ? Player->GetWorld() : nullptr;
+	if (!World) return FString();
+	const FVector From = Player->GetCameraComponentWorldLocation();
+	const FVector To = From + Player->GetCameraComponentForwardVector() * MuReach;
+	FCollisionQueryParams Params(FName(TEXT("PTMassUpgradeLog")), true, Player);
+	FString Out;
+	const ECollisionChannel Channels[] = { ECC_Visibility, ECC_GameTraceChannel5 /* BuildGun, not exported: DefaultEngine.ini */ };
+	for (const ECollisionChannel Channel : Channels)
+	{
+		TArray<FHitResult> Hits;
+		World->LineTraceMultiByChannel(Hits, From, To, Channel, Params);
+		Out += FString::Printf(TEXT("[ch %d:"), (int32)Channel);
+		for (const FHitResult& Hit : Hits)
+		{
+			AActor* Actor = Hit.GetActor();
+			FString Owner;
+			if (AAbstractInstanceManager* Instances = Cast<AAbstractInstanceManager>(Actor))
+			{
+				FInstanceHandle Handle;
+				Owner = Instances->ResolveHit(Hit, Handle) ? GetNameSafe(Handle.GetOwner()) : FString(TEXT("unresolved"));
+			}
+			Out += FString::Printf(TEXT(" %s/%s%s"), *GetNameSafe(Actor), *GetNameSafe(Hit.GetComponent()), Owner.IsEmpty() ? TEXT("") : *(TEXT("->") + Owner));
+		}
+		Out += TEXT("]");
+	}
+	return Out;
 }
 
 void PTMassUpgrade::Scan(AFGBuildable* Start, bool bCross, FPTMassScan& Out)

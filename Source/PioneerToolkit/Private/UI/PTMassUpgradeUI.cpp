@@ -21,6 +21,8 @@
 
 #include "PTLog.h"
 #include "PTSubsystem.h"
+#include "PTRemoteCallObject.h"
+#include "EngineUtils.h"
 #include "UI/PTStyle.h"
 
 #define LOCTEXT_NAMESPACE "PTMassUpgrade"
@@ -136,6 +138,7 @@ void UPTMassUpgradeWindow::NativeTick(const FGeometry& MyGeometry, float InDelta
 		if (!App.GetPressedMouseButtons().Contains(EKeys::LeftMouseButton)) bDragging = false;
 		else MwWindowOffset = DragStartOffset + (FVector2D(App.GetCursorPos()) - DragStartCursor) / FMath::Max(MyGeometry.Scale, 0.01f);
 	}
+	if (RescanAt > 0.0 && FPlatformTime::Seconds() >= RescanAt) { RescanAt = 0.0; bRescanPending = true; }
 	// rebuilt here, never inside the click of a button that is part of what gets rebuilt
 	if (bRescanPending) { bRescanPending = false; bRefreshPending = false; Rescan(); }
 	else if (bRefreshPending) { bRefreshPending = false; Refresh(); }
@@ -190,8 +193,29 @@ void UPTMassUpgradeWindow::Rescan()
 	{
 		for (const TWeakObjectPtr<AFGBuildable>& P : Scan.Groups[g].Parts) if (P.IsValid()) { Start = P.Get(); break; }
 	}
+	if (!Start && !LastStartLocation.IsZero() && GetWorld())
+	{
+		// joined client: every part was replaced by the server; find a new one where the first part was
+		float Best = 200.f * 200.f;
+		for (TActorIterator<AFGBuildable> It(GetWorld()); It; ++It)
+		{
+			const float Dist = FVector::DistSquared(It->GetActorLocation(), LastStartLocation);
+			if (Dist < Best && PTMassUpgrade::IsSupported(*It)) { Best = Dist; Start = *It; }
+		}
+	}
+	if (Start) LastStartLocation = Start->GetActorLocation();
 	if (Start) PTMassUpgrade::Scan(Start, Scan.bCross, Scan);
 	Refresh();
+}
+
+void UPTMassUpgradeWindow::ReceiveResult(const FText& Line, bool bError)
+{
+	UPTMassUpgradeWindow* Window = MwOpenWindow.Get();
+	if (!Window || Window->bClosing) return;
+	Window->Status = Line;
+	Window->bStatusError = bError;
+	Window->bRefreshPending = true;
+	Window->RescanAt = FPlatformTime::Seconds() + 0.8;
 }
 
 TSharedRef<SWidget> UPTMassUpgradeWindow::MakeCheck(const FText& Label, TFunction<bool()> Get, TFunction<void()> Toggle)
@@ -407,6 +431,28 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::BuildWindow()
 			Button(LOCTEXT("Upgrade", "Upgrade"), AccentNow, [Self]()
 			{
 				if (!Self.IsValid() || !Self->Character.IsValid()) return;
+				if (const APTSubsystem* PT = APTSubsystem::Get(Self.Get()); PT && PT->IsJoinedClient())
+				{
+					// joined client: the server changes the parts and pays from our inventory, then answers (ReceiveResult)
+					UPTRemoteCallObject* Rco = PT->GetServerRco();
+					AFGBuildable* Start = Self->Scan.Start.Get();
+					for (int32 g = 0; !Start && g < Self->Scan.Groups.Num(); ++g)
+					{
+						for (const TWeakObjectPtr<AFGBuildable>& P : Self->Scan.Groups[g].Parts) if (P.IsValid()) { Start = P.Get(); break; }
+					}
+					if (!Rco || !Start) { Self->Status = APTSubsystem::NoServerModText(); Self->bStatusError = true; return; }
+					TArray<FString> Keys;
+					TArray<TSubclassOf<UFGRecipe>> Recipes;
+					for (const FPTMassGroup& G : Self->Scan.Groups)
+					{
+						if (!G.bInclude || !G.Targets.IsValidIndex(G.Target)) continue;
+						Keys.Add(G.Key);
+						Recipes.Add(G.Targets[G.Target]);
+					}
+					Self->LastStartLocation = Start->GetActorLocation();
+					Rco->Server_MassUpgrade(Start, Self->Scan.bCross, Keys, Recipes);
+					return;
+				}
 				bool bError = false;
 				Self->Status = PTMassUpgrade::Execute(Self->Scan, Self->Character.Get(), bError);
 				Self->bStatusError = bError;

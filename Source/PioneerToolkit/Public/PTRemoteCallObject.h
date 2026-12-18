@@ -4,6 +4,8 @@
 #include "FGRemoteCallObject.h"
 
 class AFGResourceNode;
+class AFGBuildable;
+class UFGRecipe;
 #include "PTRemoteCallObject.generated.h"
 
 /** World-wide settings a client may change on the server (sent as a number, kept stable: client and server must agree) */
@@ -115,6 +117,12 @@ public:
 	void Client_NodePreview(AFGResourceNode* Node, const TArray<uint8>& Data);
 	UFUNCTION(Client, Reliable)
 	void Client_NodeResult(AFGResourceNode* Node, uint8 Result, bool bUp, uint8 NewPurity);
+
+	/** Mass upgrade window of a joined client: the server scans the same network again and changes the chosen groups */
+	UFUNCTION(Server, Reliable)
+	void Server_MassUpgrade(AFGBuildable* Start, bool bCross, const TArray<FString>& Keys, const TArray<TSubclassOf<UFGRecipe>>& Recipes);
+	UFUNCTION(Client, Reliable)
+	void Client_MassResult(const FText& Line, bool bError);
 
 	/** Fill / trash buttons of a joined client */
 	UFUNCTION(Server, Reliable)

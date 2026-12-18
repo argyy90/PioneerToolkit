@@ -24,6 +24,8 @@ public:
 
 	static UPTMassUpgradeWindow* Open(AFGPlayerController* PC, AFGCharacterPlayer* Character, AFGBuildable* Start);
 	static bool IsAnyOpen();
+	/** multiplayer, joined client: the server's answer to the upgrade */
+	static void ReceiveResult(const FText& Line, bool bError);
 	void Close();
 
 	virtual void OnEscapePressed_Implementation() override;
@@ -50,6 +52,9 @@ private:
 	bool bClosing = false;
 	bool bRefreshPending = false;
 	bool bRescanPending = false;
+	/** joined client: rescan a moment after the server's answer (the new parts arrive by replication) */
+	double RescanAt = 0.0;
+	FVector LastStartLocation = FVector::ZeroVector;
 
 	FPTMassScan Scan;
 	FPTMassCost Cost;

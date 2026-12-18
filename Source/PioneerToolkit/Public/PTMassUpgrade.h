@@ -66,6 +66,8 @@ namespace PTMassUpgrade
 	/** belt, lift, pipe, pump, power pole or a wire (its pole is used) under the crosshair, or null */
 	AFGBuildable* FindTarget(AFGCharacterPlayer* Player, FVector* OutHitLocation = nullptr);
 	bool IsSupported(const AActor* Actor);
+	/** for the log: what the crosshair hits (when nothing supported is found) */
+	FString DescribeHits(AFGCharacterPlayer* Player);
 	void Scan(AFGBuildable* Start, bool bCross, FPTMassScan& Out);
 	FPTMassCost ComputeCost(const FPTMassScan& Scan, AFGCharacterPlayer* Player);
 	/** items the player can use: inventory plus the dimensional depot */
