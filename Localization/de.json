@@ -300,6 +300,8 @@
  "PioneerToolkit|HideHud": "HUD für Screenshots ausblenden",
  "PioneerToolkit|HideHudKey": "Taste: HUD ausblenden",
  "PioneerToolkit|HostDefault": "Standard",
+ "PioneerToolkit|HostOnlyBarClient": "Lila Optionen funktionieren nur beim Host und bewirken bei dir nichts",
+ "PioneerToolkit|HostOnlyBarHost": "Lila Optionen funktionieren nur für dich als Host, nicht für beigetretene Spieler",
  "PioneerToolkit|HostPassive": "Passiv",
  "PioneerToolkit|HostRetaliate": "Vergeltung",
  "PioneerToolkit|HoverpackRange": "Hoverpack-Reichweite 500 m",

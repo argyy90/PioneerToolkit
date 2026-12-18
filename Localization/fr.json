@@ -300,6 +300,8 @@
  "PioneerToolkit|HideHud": "Masquer le HUD pour les captures",
  "PioneerToolkit|HideHudKey": "Touche : masquer le HUD",
  "PioneerToolkit|HostDefault": "Par défaut",
+ "PioneerToolkit|HostOnlyBarClient": "Les options en violet ne fonctionnent que pour l'hôte et n'ont aucun effet pour toi",
+ "PioneerToolkit|HostOnlyBarHost": "Les options en violet ne fonctionnent que pour toi en tant qu'hôte, pas pour les joueurs qui ont rejoint",
  "PioneerToolkit|HostPassive": "Passive",
  "PioneerToolkit|HostRetaliate": "Riposte",
  "PioneerToolkit|HoverpackRange": "Portée du hoverpack 500 m",

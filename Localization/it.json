@@ -300,6 +300,8 @@
  "PioneerToolkit|HideHud": "Nascondi HUD per gli screenshot",
  "PioneerToolkit|HideHudKey": "Tasto: nascondi HUD",
  "PioneerToolkit|HostDefault": "Predefinita",
+ "PioneerToolkit|HostOnlyBarClient": "Le opzioni in viola funzionano solo per l'host e per te non fanno nulla",
+ "PioneerToolkit|HostOnlyBarHost": "Le opzioni in viola funzionano solo per te come host, non per i giocatori che si sono uniti",
  "PioneerToolkit|HostPassive": "Passiva",
  "PioneerToolkit|HostRetaliate": "Ritorsione",
  "PioneerToolkit|HoverpackRange": "Raggio dell'hoverpack 500 m",

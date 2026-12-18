@@ -70,9 +70,10 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 6.f, 0.f, 4.f)[TimeButtons]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("PauseTime", "Pause time of day"), PT_SUB_CALL(S->IsTimeOfDayPaused(), false), PT_SUB_SET(SetTimeOfDayPaused), LOCTEXT("TipSetTimeOfDayPaused", "The sun stops moving"))]);
 
+	TSharedPtr<STextBlock> PauseGameLabel;
 	TSharedRef<SWidget> Game = MakeGroup(LOCTEXT("GrpGame", "Game"),
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("PauseGame", "Pause game"), PT_SUB_CALL(S->IsGamePausedPT(), false), PT_SUB_SET(SetGamePausedPT), LOCTEXT("TipSetGamePausedPT", "Everything stops, you can still move"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("PauseGame", "Pause game"), PT_SUB_CALL(S->IsGamePausedPT(), false), PT_SUB_SET(SetGamePausedPT), LOCTEXT("TipSetGamePausedPT", "Everything stops, you can still move"), &PauseGameLabel)]
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 12.f, 0.f, 2.f)
 		[
 			SNew(STextBlock).Text(LOCTEXT("GrpGameSpeed", "Game speed")).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
@@ -88,6 +89,7 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)[MakeKeyRow(3, LOCTEXT("GameSpeedKey", "Toggle key"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("GameSpeedHud", "Show game speed on screen"), PT_SUB_CALL(S->GetShowGameSpeedHud(), true), PT_SUB_SET(SetShowGameSpeedHud), LOCTEXT("TipSetShowGameSpeedHud", "Game speed at the left of the screen"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("GameSpeedInfo", "Game speed: factories, day and night and creatures all run faster.\nKey: switches between 1x and this speed.\nStart: every game starts at 1x."))]);
+	MarkHostOnly(PauseGameLabel); // multiplayer: only the host can pause the game
 
 	TSharedRef<SWrapBox> WeatherButtons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 6.f));
 	for (int32 i = 0; i < APTSubsystem::GetWeatherCount(); ++i)

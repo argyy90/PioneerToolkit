@@ -300,6 +300,8 @@
  "PioneerToolkit|HideHud": "Скрыть HUD для скриншотов",
  "PioneerToolkit|HideHudKey": "Клавиша: скрыть HUD",
  "PioneerToolkit|HostDefault": "По умолчанию",
+ "PioneerToolkit|HostOnlyBarClient": "Фиолетовые параметры работают только у хоста и у вас ничего не делают",
+ "PioneerToolkit|HostOnlyBarHost": "Фиолетовые параметры работают только для вас как хоста, а не для присоединившихся игроков",
  "PioneerToolkit|HostPassive": "Пассивно",
  "PioneerToolkit|HostRetaliate": "Ответный удар",
  "PioneerToolkit|HoverpackRange": "Дальность ховерпака 500 м",

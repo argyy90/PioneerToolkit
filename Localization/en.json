@@ -306,6 +306,8 @@
  "PioneerToolkit|HideHud": "Hide HUD for screenshots",
  "PioneerToolkit|HideHudKey": "Hide HUD key",
  "PioneerToolkit|HostDefault": "Default",
+ "PioneerToolkit|HostOnlyBarClient": "Options in purple only work for the host and do nothing for you",
+ "PioneerToolkit|HostOnlyBarHost": "Options in purple only work for you as the host, not for players who joined",
  "PioneerToolkit|HostPassive": "Passive",
  "PioneerToolkit|HostRetaliate": "Retaliate",
  "PioneerToolkit|HoverpackRange": "Hoverpack range 500 m",

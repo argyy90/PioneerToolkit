@@ -113,6 +113,12 @@ private:
 	TArray<FStateVisual> StateVisuals;
 	double NextToggleRefresh = 0.0;
 	void AddStateVisual(TFunction<bool()> IsOn, TFunction<void(bool, const FLinearColor&)> Apply);
+	/** multiplayer: true when joined or hosting (the purple host-only labels and the hint bar at the bottom) */
+	bool IsMultiplayer() const;
+	/** a toggle label (MakeToggle OutLabel) that only works for the host: purple in multiplayer */
+	void MarkHostOnly(const TSharedPtr<class STextBlock>& Label);
+	TSharedRef<SWidget> MakeHostOnlyBar();
+	TSet<const class STextBlock*> HostOnlyLabels;
 	void RefreshStateVisuals();
 	/** outline + text in the accent color while IsOn (panel buttons, choice buttons) */
 	void AddAccentOnOff(const TSharedPtr<class SBorder>& Box, const TSharedPtr<class STextBlock>& Text, TFunction<bool()> IsOn);

@@ -434,7 +434,7 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("BpTabButtonToggle", "Load button in the build menu"), PT_SUB_CALL(S->GetBlueprintTabButton(), true), PT_SUB_SET(SetBlueprintTabButton), LOCTEXT("TipBpTabButtonToggle", "Shows \"Load new blueprints\" next to the tabs while the Blueprints tab is open"))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 6.f, 0.f, 2.f)
 		[
-			FitText(SNew(STextBlock).Text(LOCTEXT("BpFromWorld2", "Blueprints from another world")).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)), HAlign_Left)
+			FitText(SNew(STextBlock).Text(LOCTEXT("BpFromWorld2", "Blueprints from another world")).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(IsMultiplayer() ? HostOnly : TextNormal)), HAlign_Left)
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 3.f)
 		[

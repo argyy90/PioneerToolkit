@@ -35,6 +35,7 @@ namespace PTStyle
 	extern const FLinearColor Warning;     // "Sure?" buttons, key already used
 	extern const FLinearColor FavoriteGold; // favorite stars
 	extern const FLinearColor FicsitOrange;
+	extern const FLinearColor HostOnly;     // multiplayer: options that only work for the host (purple)
 	extern const FLinearColor DefaultAccent; // menu color before the player picks one
 
 	/** spacing steps in px, used for the gaps between the parts of the menu */

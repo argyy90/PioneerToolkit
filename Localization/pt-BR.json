@@ -300,6 +300,8 @@
  "PioneerToolkit|HideHud": "Ocultar HUD para capturas",
  "PioneerToolkit|HideHudKey": "Tecla: ocultar HUD",
  "PioneerToolkit|HostDefault": "Padrão",
+ "PioneerToolkit|HostOnlyBarClient": "Opções em roxo só funcionam para o anfitrião e não fazem nada para você",
+ "PioneerToolkit|HostOnlyBarHost": "Opções em roxo só funcionam para você como anfitrião, não para os jogadores que entraram",
  "PioneerToolkit|HostPassive": "Passiva",
  "PioneerToolkit|HostRetaliate": "Retaliação",
  "PioneerToolkit|HoverpackRange": "Alcance do hoverpack 500 m",

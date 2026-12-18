@@ -292,9 +292,14 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										+ SOverlay::Slot()
 										[
 											SNew(SVerticalBox)
-											+ SVerticalBox::Slot().FillHeight(1.f).Padding(24.f, 30.f, 24.f, 20.f)
+											+ SVerticalBox::Slot().FillHeight(1.f).Padding(TAttribute<FMargin>::CreateLambda([this]() { return FMargin(24.f, 30.f, 24.f, IsMultiplayer() ? 6.f : 20.f); }))
 											[
 												Pages.ToSharedRef()
+											]
+											// multiplayer: what the purple options mean
+											+ SVerticalBox::Slot().AutoHeight()
+											[
+												MakeHostOnlyBar()
 											]
 										]
 									]
@@ -923,12 +928,60 @@ TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Ge
 	if (OutLabel) *OutLabel = Text;
 	TWeakPtr<SBorder> WeakBox = Box;
 	TWeakPtr<STextBlock> WeakText = Text;
-	AddStateVisual(Getter, [WeakBox, WeakText](bool bOn, const FLinearColor& Accent)
+	AddStateVisual(Getter, [this, WeakBox, WeakText](bool bOn, const FLinearColor& Accent)
 	{
 		if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
-		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(bOn ? TextTitle : TextNormal));
+		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(HostOnlyLabels.Contains(T.Get()) ? HostOnly : bOn ? TextTitle : TextNormal));
 	});
 	return Result;
+}
+
+bool SPTMenu::IsMultiplayer() const
+{
+	const APTSubsystem* S = Sub();
+	const UWorld* World = S ? S->GetWorld() : nullptr;
+	return World && World->GetNetMode() != NM_Standalone;
+}
+
+void SPTMenu::MarkHostOnly(const TSharedPtr<STextBlock>& Label)
+{
+	if (!Label.IsValid() || !IsMultiplayer()) return;
+	HostOnlyLabels.Add(Label.Get());
+	Label->SetColorAndOpacity(FSlateColor(HostOnly));
+}
+
+TSharedRef<SWidget> SPTMenu::MakeHostOnlyBar()
+{
+	// multiplayer: a line at the bottom of the window that says what the purple options are
+	const APTSubsystem* S = Sub();
+	const bool bClient = S && S->IsJoinedClient();
+	const FText Hint = bClient
+		? LOCTEXT("HostOnlyBarClient", "Options in purple only work for the host and do nothing for you")
+		: LOCTEXT("HostOnlyBarHost", "Options in purple only work for you as the host, not for players who joined");
+	return SNew(SVerticalBox)
+		.Visibility(IsMultiplayer() ? EVisibility::Visible : EVisibility::Collapsed)
+		+ SVerticalBox::Slot().AutoHeight().Padding(24.f, 0.f)
+		[
+			SNew(SBorder).BorderImage(White()).Padding(0.f).BorderBackgroundColor(FSlateColor(GroupOutline))
+			[
+				SNew(SBox).HeightOverride(1.f)
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(24.f, 5.f, 24.f, 6.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+			[
+				SNew(SBorder).BorderImage(White()).Padding(0.f).BorderBackgroundColor(FSlateColor(HostOnly))
+				[
+					SNew(SBox).WidthOverride(9.f).HeightOverride(9.f)
+				]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				SNew(STextBlock).Text(Hint).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(HostOnly)).AutoWrapText(true)
+			]
+		];
 }
 
 void SPTMenu::AddStateVisual(TFunction<bool()> IsOn, TFunction<void(bool, const FLinearColor&)> Apply)

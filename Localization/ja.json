@@ -300,6 +300,8 @@
  "PioneerToolkit|HideHud": "スクリーンショット用にHUDを隠す",
  "PioneerToolkit|HideHudKey": "キー：HUDを隠す",
  "PioneerToolkit|HostDefault": "デフォルト",
+ "PioneerToolkit|HostOnlyBarClient": "紫のオプションはホストのみ有効で、あなたには効果がありません",
+ "PioneerToolkit|HostOnlyBarHost": "紫のオプションはホストのあなたにのみ有効で、参加したプレイヤーには効きません",
  "PioneerToolkit|HostPassive": "パッシブ",
  "PioneerToolkit|HostRetaliate": "報復",
  "PioneerToolkit|HoverpackRange": "ホバーパックの範囲 500 m",

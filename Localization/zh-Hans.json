@@ -300,6 +300,8 @@
  "PioneerToolkit|HideHud": "截图时隐藏 HUD",
  "PioneerToolkit|HideHudKey": "按键：隐藏 HUD",
  "PioneerToolkit|HostDefault": "默认",
+ "PioneerToolkit|HostOnlyBarClient": "紫色选项仅对主机有效，对你没有作用",
+ "PioneerToolkit|HostOnlyBarHost": "紫色选项仅对作为主机的你有效，对加入的玩家无效",
  "PioneerToolkit|HostPassive": "被动",
  "PioneerToolkit|HostRetaliate": "反击",
  "PioneerToolkit|HoverpackRange": "悬浮背包范围 500 米",

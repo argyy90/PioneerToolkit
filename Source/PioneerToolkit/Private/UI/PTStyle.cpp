@@ -34,6 +34,7 @@ namespace PTStyle
 	const FLinearColor TextDim         = Hex(120, 120, 120);
 	const FLinearColor TextTitle       = Hex(235, 235, 235);
 	const FLinearColor TextMuted       = Hex(150, 150, 150);
+	const FLinearColor HostOnly        = Hex(176, 132, 255);
 	const FLinearColor HudLabel        = Hex(170, 170, 170);
 
 	const FLinearColor Danger          = Hex(237, 91, 76);

@@ -300,6 +300,8 @@
  "PioneerToolkit|HideHud": "Ekran görüntüsü için HUD'u gizle",
  "PioneerToolkit|HideHudKey": "Tuş: HUD'u gizle",
  "PioneerToolkit|HostDefault": "Varsayılan",
+ "PioneerToolkit|HostOnlyBarClient": "Mor seçenekler yalnızca ana bilgisayarda çalışır, sende hiçbir şey yapmaz",
+ "PioneerToolkit|HostOnlyBarHost": "Mor seçenekler yalnızca ana bilgisayar olarak senin için çalışır, katılan oyuncular için değil",
  "PioneerToolkit|HostPassive": "Pasif",
  "PioneerToolkit|HostRetaliate": "Misilleme",
  "PioneerToolkit|HoverpackRange": "Hoverpack menzili 500 m",
