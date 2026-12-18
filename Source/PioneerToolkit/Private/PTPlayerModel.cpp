@@ -183,44 +183,43 @@ namespace
 	/** head-slot equipment (gas mask etc.) we hid: its primitive components */
 	TArray<TWeakObjectPtr<UPrimitiveComponent>> GHiddenGasMask;
 
-	/** components that belong to the head-slot equipment now: the equipment actor, what hangs on it, and what it put
-	    straight onto the pioneer's 3P mesh. Ones that are hidden by someone else (not by us) are left out. */
-	void CollectGasMask(AFGCharacterPlayer* Player, TArray<TWeakObjectPtr<UPrimitiveComponent>>& Out)
+	void ShowGasMask()
+	{
+		// components of an equipment that was put away meanwhile stay invisible anyway (its actor is hidden)
+		for (const TWeakObjectPtr<UPrimitiveComponent>& C : GHiddenGasMask) if (C.IsValid()) C->SetHiddenInGame(false);
+		GHiddenGasMask.Reset();
+	}
+
+	void HideGasMask(AFGCharacterPlayer* Player)
 	{
 		AFGEquipment* Head = Player->GetEquipmentInSlot(EEquipmentSlot::ES_HEAD);
 		if (!Head) return;
-		auto Take = [&Out](UPrimitiveComponent* P)
-		{
-			if (P && (!P->bHiddenInGame || GHiddenGasMask.Contains(TWeakObjectPtr<UPrimitiveComponent>(P)))) Out.AddUnique(P);
-		};
+		// the equipment actor and everything attached to it (its 3P mesh sits on the pioneer's head socket)
 		TArray<AActor*> Actors = { Head };
 		Head->GetAttachedActors(Actors, false, true);
 		for (AActor* A : Actors)
 		{
 			TInlineComponentArray<UPrimitiveComponent*> Prims(A);
-			for (UPrimitiveComponent* P : Prims) Take(P);
+			for (UPrimitiveComponent* P : Prims)
+			{
+				if (!P || P->bHiddenInGame) continue;
+				P->SetHiddenInGame(true);
+				GHiddenGasMask.Add(P);
+			}
 		}
+		// components the equipment put straight onto the pioneer's 3P mesh
 		if (USkeletalMeshComponent* Mesh = Player->GetMesh3P())
 		{
 			for (USceneComponent* Child : Mesh->GetAttachChildren())
 			{
 				UPrimitiveComponent* P = Cast<UPrimitiveComponent>(Child);
-				if (P && P->GetOwner() == Head) Take(P);
+				if (P && !P->bHiddenInGame && P->GetOwner() == Head)
+				{
+					P->SetHiddenInGame(true);
+					GHiddenGasMask.AddUnique(P);
+				}
 			}
 		}
-	}
-
-	/** only what changed: a put-away head item is let go, a new one hidden, the rest is not touched */
-	void UpdateGasMask(AFGCharacterPlayer* Player, bool bHide)
-	{
-		TArray<TWeakObjectPtr<UPrimitiveComponent>> Want;
-		if (bHide && Player) CollectGasMask(Player, Want);
-		// components of an equipment that was put away meanwhile stay invisible anyway (its actor is hidden)
-		for (const TWeakObjectPtr<UPrimitiveComponent>& C : GHiddenGasMask)
-			if (C.IsValid() && !Want.Contains(C)) C->SetHiddenInGame(false);
-		for (const TWeakObjectPtr<UPrimitiveComponent>& C : Want)
-			if (C.IsValid() && !C->bHiddenInGame) C->SetHiddenInGame(true);
-		GHiddenGasMask = MoveTemp(Want);
 	}
 
 	TWeakObjectPtr<APTSubsystem> GSub;
@@ -269,8 +268,9 @@ void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneer
 	if (bWantMaskHidden && !GMaskHidden) { if (USkeletalMeshComponent* Mesh3P = Player->GetMesh3P()) HideOutfit(Mesh3P); }
 	else if (!bWantMaskHidden && GMaskHidden) ShowOutfit();
 
-	// gas mask (head slot): hidden on request, with or without Iris
-	UpdateGasMask(Player, bHideGasMask);
+	// gas mask: shown again and hidden anew, so a newly equipped head item is hidden and a put-away one is let go
+	ShowGasMask();
+	if (bHideGasMask) HideGasMask(Player);
 }
 
 void PTPlayerModel::Start(APTSubsystem* Sub)
