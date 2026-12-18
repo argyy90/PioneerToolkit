@@ -195,36 +195,44 @@ namespace
 		GHiddenEquipment.Reset();
 	}
 
+	/** the equipment itself, or something it spawned (owner chain), e.g. the second Blade Runner on the other leg */
+	bool BelongsTo(const AActor* Actor, const AActor* Equipment)
+	{
+		for (int32 Depth = 0; Actor && Depth < 4; ++Depth, Actor = Actor->GetOwner())
+			if (Actor == Equipment) return true;
+		return false;
+	}
+
+	void HideComponent(UPrimitiveComponent* P)
+	{
+		if (!P || P->bHiddenInGame) return;
+		P->SetHiddenInGame(true);
+		GHiddenEquipment.AddUnique(P);
+	}
+
 	void HideSlot(AFGCharacterPlayer* Player, EEquipmentSlot Slot, int32 Index)
 	{
 		AFGEquipment* Equipment = Player->GetEquipmentInSlot(Slot);
 		const int32 Before = GHiddenEquipment.Num();
 		if (Equipment)
 		{
-			// the equipment actor and everything attached to it (its 3P mesh sits on a socket of the pioneer)
+			// the equipment actor, everything attached to it, and actors it spawned onto the pioneer (one per leg etc.)
 			TArray<AActor*> Actors = { Equipment };
 			Equipment->GetAttachedActors(Actors, false, true);
+			TArray<AActor*> OnPlayer;
+			Player->GetAttachedActors(OnPlayer, true, true);
+			for (AActor* A : OnPlayer) if (A && A != Equipment && BelongsTo(A, Equipment)) Actors.AddUnique(A);
 			for (AActor* A : Actors)
 			{
 				TInlineComponentArray<UPrimitiveComponent*> Prims(A);
-				for (UPrimitiveComponent* P : Prims)
-				{
-					if (!P || P->bHiddenInGame) continue;
-					P->SetHiddenInGame(true);
-					GHiddenEquipment.Add(P);
-				}
+				for (UPrimitiveComponent* P : Prims) HideComponent(P);
 			}
 			// components the equipment put straight onto the pioneer's 3P mesh
 			if (USkeletalMeshComponent* Mesh = Player->GetMesh3P())
 			{
 				for (USceneComponent* Child : Mesh->GetAttachChildren())
 				{
-					UPrimitiveComponent* P = Cast<UPrimitiveComponent>(Child);
-					if (P && !P->bHiddenInGame && P->GetOwner() == Equipment)
-					{
-						P->SetHiddenInGame(true);
-						GHiddenEquipment.AddUnique(P);
-					}
+					if (Child && BelongsTo(Child->GetOwner(), Equipment)) HideComponent(Cast<UPrimitiveComponent>(Child));
 				}
 			}
 		}
@@ -233,6 +241,14 @@ namespace
 		{
 			GHiddenCount[Index] = Count;
 			UE_LOG(LogPioneerToolkit, Log, TEXT("Player model: %d part(s) of %s hidden"), Count, Equipment ? *Equipment->GetClass()->GetName() : TEXT("(empty slot)"));
+			for (int32 i = Before; i < GHiddenEquipment.Num(); ++i)
+				if (UPrimitiveComponent* P = GHiddenEquipment[i].Get())
+					UE_LOG(LogPioneerToolkit, Log, TEXT("Player model:   %s (owner %s, socket %s)"), *P->GetName(), *GetNameSafe(P->GetOwner()), *P->GetAttachSocketName().ToString());
+			// what else hangs on the pioneer: shows a part we did not find
+			if (USkeletalMeshComponent* Mesh = Player->GetMesh3P())
+				for (USceneComponent* Child : Mesh->GetAttachChildren())
+					if (Child) UE_LOG(LogPioneerToolkit, Log, TEXT("Player model:   on the pioneer: %s (%s, owner %s, socket %s, hidden %d)"), *Child->GetName(),
+						*Child->GetClass()->GetName(), *GetNameSafe(Child->GetOwner()), *Child->GetAttachSocketName().ToString(), Child->bHiddenInGame ? 1 : 0);
 		}
 	}
 
