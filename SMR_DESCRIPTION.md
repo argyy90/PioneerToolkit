@@ -32,11 +32,7 @@ All-in-one cheat & utility menu: fly, no cost, teleports, mass & node upgrade, f
 
 Your chibi companion: switch her on with the **Iris** button at the top of the menu.
 
-![Iris: research complete](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/iris_research.png)
-
 ![Iris: Space Elevator phase complete](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/iris_space_elevator.png)
-
-![Iris: power outage](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/iris_power_out.png)
 
 <details>
 <summary><b>All features</b></summary>
@@ -107,6 +103,12 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 
 <details>
 <summary><b>More screenshots</b></summary>
+
+**Iris**
+
+![Iris: research complete](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/iris_research.png)
+
+![Iris: power outage](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/iris_power_out.png)
 
 **Teleports**
 

@@ -27,11 +27,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 
 Your chibi companion: switch her on with the **Iris** button at the top of the menu.
 
-![Iris: research complete](docs/screenshots/iris_research.png)
-
 ![Iris: Space Elevator phase complete](docs/screenshots/iris_space_elevator.png)
-
-![Iris: power outage](docs/screenshots/iris_power_out.png)
 
 <details>
 <summary><b>All features</b></summary>
@@ -101,6 +97,12 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 
 <details>
 <summary><b>More screenshots</b></summary>
+
+**Iris**
+
+![Iris: research complete](docs/screenshots/iris_research.png)
+
+![Iris: power outage](docs/screenshots/iris_power_out.png)
 
 **Teleports**
 
