@@ -138,6 +138,14 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 
 ![Keys and settings](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/settings.png)
 
+**Alternate recipes**
+
+![Alternate recipes](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/alternate_recipes.png)
+
+**Error report**
+
+![Error report](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/error_report.png)
+
 </details>
 
 ![Factory](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/factory.png)

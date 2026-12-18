@@ -132,6 +132,14 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 
 ![Keys and settings](docs/screenshots/settings.png)
 
+**Alternate recipes**
+
+![Alternate recipes](docs/screenshots/alternate_recipes.png)
+
+**Error report**
+
+![Error report](docs/screenshots/error_report.png)
+
 </details>
 
 ![Factory](docs/screenshots/factory.png)
