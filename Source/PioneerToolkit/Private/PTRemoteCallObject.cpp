@@ -272,6 +272,27 @@ void UPTRemoteCallObject::Client_MassResult_Implementation(const FText& Line, bo
 	UPTMassUpgradeWindow::ReceiveResult(Line, bError);
 }
 
+void UPTRemoteCallObject::Server_RequestItemList_Implementation()
+{
+	if (!CanUse() || bItemListSent) return; // once per player
+	bItemListSent = true;
+	TArray<FString> All;
+	APTSubsystem::CollectGivableItemPaths(All);
+	constexpr int32 Part = 100;
+	for (int32 Start = 0; Start < All.Num() || Start == 0; Start += Part)
+	{
+		const int32 Num = FMath::Clamp(All.Num() - Start, 0, Part);
+		TArray<FString> Chunk(All.GetData() + Start, Num);
+		Client_ItemPaths(Chunk, Start + Part >= All.Num());
+	}
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %d item paths sent to %s"), All.Num(), *GetNameSafe(GetOwnerPlayerCharacter()));
+}
+
+void UPTRemoteCallObject::Client_ItemPaths_Implementation(const TArray<FString>& Paths, bool bLast)
+{
+	if (APTSubsystem* Sub = PT_HostSubsystem(this)) Sub->ReceiveItemPaths(Paths, bLast);
+}
+
 void UPTRemoteCallObject::Server_SetLook_Implementation(int8 Model, bool bPioneerMask, uint8 HiddenSlots)
 {
 	AFGPlayerController* PC = GetOwnerPlayerController();

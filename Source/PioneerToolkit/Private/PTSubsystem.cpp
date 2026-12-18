@@ -1904,8 +1904,30 @@ static bool PT_IsGivableItem(UClass* Class)
 	return true;
 }
 
+void APTSubsystem::CollectGivableItemPaths(TArray<FString>& OutPaths)
+{
+	for (TObjectIterator<UClass> It; It; ++It) if (PT_IsGivableItem(*It)) OutPaths.Add(It->GetPathName());
+}
+
+void APTSubsystem::ReceiveItemPaths(const TArray<FString>& Paths, bool bLast)
+{
+	int32 Loaded = 0;
+	for (const FString& Path : Paths)
+	{
+		if (Path.IsEmpty() || FindObject<UClass>(nullptr, *Path)) continue;
+		if (UClass* Class = LoadObject<UClass>(nullptr, *Path)) { ItemClasses.Add(Class); ++Loaded; }
+	}
+	if (Loaded > 0 || bLast) ItemList.Reset(); // built again with them
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: item list from the host: %d paths, %d loaded here"), Paths.Num(), Loaded);
+}
+
 const TArray<FPTItemEntry>& APTSubsystem::GetItemList()
 {
+	if (!bItemPathsRequested && IsJoinedClient())
+	{
+		// the host has every item loaded; here only what was seen so far: ask for its list once
+		if (UPTRemoteCallObject* Rco = GetServerRco()) { Rco->Server_RequestItemList(); bItemPathsRequested = true; }
+	}
 	if (ItemList.Num() > 0) return ItemList;
 
 	TSet<FString> SeenNames;

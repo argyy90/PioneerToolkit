@@ -394,6 +394,10 @@ public:
 
 	// Items
 	const TArray<FPTItemEntry>& GetItemList();
+	/** multiplayer: the host's item classes (a joined client has only the ones loaded so far, e.g. no hoverpack) */
+	static void CollectGivableItemPaths(TArray<FString>& OutPaths);
+	void ReceiveItemPaths(const TArray<FString>& Paths, bool bLast);
+	bool bItemPathsRequested = false;
 	FText GiveItem(TSubclassOf<UFGItemDescriptor> ItemClass, int32 Amount);
 	FText AddInventorySlots(int32 Amount);
 	int32 GetInventorySlotCount() const;

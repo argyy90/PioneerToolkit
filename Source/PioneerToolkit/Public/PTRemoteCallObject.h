@@ -131,6 +131,12 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_SetInfChosen(class UFGInventoryComponent* Inventory, int32 Slot, UClass* Item);
 
+	/** Item list of a joined client: the host sends the paths of all its item classes (in parts) */
+	UFUNCTION(Server, Reliable)
+	void Server_RequestItemList();
+	UFUNCTION(Client, Reliable)
+	void Client_ItemPaths(const TArray<FString>& Paths, bool bLast);
+
 	/** Our Iris look, for the other players */
 	UFUNCTION(Server, Reliable)
 	void Server_SetLook(int8 Model, bool bPioneerMask, uint8 HiddenSlots);
@@ -161,6 +167,7 @@ private:
 	void StopKeepTimer();
 
 	uint8 PlayerFlags = 0;
+	bool bItemListSent = false;
 	bool bWantFly = false;
 	bool bWantNoCollision = false;
 	float WantSpeed = 0.f;

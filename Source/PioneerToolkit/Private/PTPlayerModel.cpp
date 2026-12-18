@@ -19,6 +19,7 @@
 #include "PTServerState.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerState.h"
+#include "GameFramework/PlayerController.h"
 
 namespace
 {
@@ -265,6 +266,10 @@ namespace
 		TArray<TWeakObjectPtr<USceneComponent>> HiddenOutfit;
 		TMap<TWeakObjectPtr<UStaticMeshComponent>, TWeakObjectPtr<UStaticMesh>> RemovedMeshes;
 		TArray<TWeakObjectPtr<UPrimitiveComponent>> HiddenEquipment;
+		// the look last seen for this character (kept while it has no player state, e.g. decoupled camera)
+		int32 LastModel = -1;
+		bool bLastMask = false;
+		uint8 LastHidden = 0;
 	};
 	TMap<TWeakObjectPtr<AFGCharacterPlayer>, FRemoteLook> GRemote;
 
@@ -426,11 +431,23 @@ void PTPlayerModel::ApplyRemote(UWorld* World, const APTServerState* State)
 	{
 		AFGCharacterPlayer* Player = *It;
 		if (!IsValid(Player) || Player->IsLocallyControlled()) continue; // ourselves: Apply
-		const FPTPlayerLook* Look = State ? State->FindLook(Player->GetPlayerState()) : nullptr;
+		// a character without a player state (decoupled camera: the player controls the camera, not the body) keeps
+		// the look it had; the player's own character is not "locally controlled" then either and is skipped here
+		APlayerState* PlayerState = Player->GetPlayerState();
 		FRemoteLook* L = GRemote.Find(Player);
+		if (!PlayerState)
+		{
+			if (L) ApplyRemoteOne(Player, *L, L->LastModel, L->bLastMask, L->LastHidden);
+			continue;
+		}
+		if (APlayerController* PC = World->GetFirstPlayerController(); PC && PC->PlayerState == PlayerState) continue; // ourselves
+		const FPTPlayerLook* Look = State ? State->FindLook(PlayerState) : nullptr;
 		if (!Look && !L) continue; // never changed: nothing to do
 		if (!L) L = &GRemote.Add(Player);
-		ApplyRemoteOne(Player, *L, Look ? Look->Model : -1, Look && Look->bPioneerMask, Look ? Look->HiddenSlots : 0);
+		L->LastModel = Look ? Look->Model : -1;
+		L->bLastMask = Look && Look->bPioneerMask;
+		L->LastHidden = Look ? Look->HiddenSlots : 0;
+		ApplyRemoteOne(Player, *L, L->LastModel, L->bLastMask, L->LastHidden);
 	}
 }
 
