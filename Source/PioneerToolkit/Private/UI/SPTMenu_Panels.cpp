@@ -736,12 +736,21 @@ TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
 			[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisPioneerMask(b); },
 			LOCTEXT("IrisPioneerMaskTip", "Only with Iris: the pioneer's helmet over her head. Off: you see her face."))
 	];
-	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
-	[
-		MakeToggle(LOCTEXT("IrisGasMask", "Gas mask"), [this]() { const APTSubsystem* S = Sub(); return !S || !S->GetHideGasMask(); },
-			[this](bool b) { if (APTSubsystem* S = Sub()) S->SetHideGasMask(!b); },
-			LOCTEXT("IrisGasMaskTip", "Off: the gas mask (or other head equipment) is not shown on your character. Only the look, it still protects you."))
-	];
+	// equipment on the character (with or without Iris): off = not shown, it still works
+	auto AddEquipment = [this, &List](const FText& Label, const FText& Tip, int32 Slot, bool bLast)
+	{
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, bLast ? Spacing::Section : 0.f)
+		[
+			MakeToggle(Label, [this, Slot]() { const APTSubsystem* S = Sub(); return !S || !S->GetHideEquipment(Slot); },
+				[this, Slot](bool b) { if (APTSubsystem* S = Sub()) S->SetHideEquipment(Slot, !b); }, Tip)
+		];
+	};
+	AddEquipment(LOCTEXT("IrisGasMask", "Gas mask"),
+		LOCTEXT("IrisGasMaskTip", "Off: the gas mask (or other head equipment) is not shown on your character. Only the look, it still protects you."), 0, false);
+	AddEquipment(LOCTEXT("IrisBackEquip", "Jetpack / hoverpack"),
+		LOCTEXT("IrisBackEquipTip", "Off: the jetpack, hoverpack (or other back equipment) is not shown on your character. Only the look, it still works."), 1, false);
+	AddEquipment(LOCTEXT("IrisLegEquip", "Blade Runners"),
+		LOCTEXT("IrisLegEquipTip", "Off: the Blade Runners (or other leg equipment) are not shown on your character. Only the look, they still work."), 2, true);
 	auto Add = [this, &List](const FText& Label, TFunction<void(APTSubsystem*, SPTIrisBuddy*)> Play)
 	{
 		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)

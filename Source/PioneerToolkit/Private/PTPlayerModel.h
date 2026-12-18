@@ -13,10 +13,13 @@ namespace PTPlayerModel
 	/** models in Content/PlayerModel: 0 = Iris small (chibi), 1 = Iris grown-up */
 	constexpr int32 NumModels = 2;
 
+	/** equipment slots whose item is not shown on the character (with or without Iris; only the look) */
+	enum EHideSlot : uint8 { HideHead = 1, HideBack = 2, HideLegs = 4 };
+
 	/** brings the local player to the wanted look. Model -1 = the normal pioneer; bPioneerMask = the game's helmet stays
-	    on while an Iris model is on; bHideGasMask = the equipment in the head slot is hidden (with or without Iris).
+	    on while an Iris model is on; HiddenSlots = EHideSlot bits (gas mask, jetpack / hoverpack, Blade Runners).
 	    Cheap when nothing changed, called again after an equipment change or a respawn. */
-	void Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneerMask, bool bHideGasMask);
+	void Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneerMask, uint8 HiddenSlots);
 
 	/** binds the game's equip / unequip events once per world: the look is applied again on the next frame */
 	void Start(APTSubsystem* Sub);

@@ -108,6 +108,8 @@ void FPTSettings::SetDefaults()
 	IrisPlayerModel = -1;
 	bIrisPioneerMask = false;
 	bHideGasMask = false;
+	bHideBackEquipment = false;
+	bHideLegEquipment = false;
 	bRoseOnStart = false;
 	bChristmasOff = false;
 	IrisPos = FVector2D(0.03, -1.0);
@@ -272,6 +274,8 @@ void FPTSettings::Load()
 	if (Root->TryGetNumberField(TEXT("irisPlayerModel"), Model)) IrisPlayerModel = FMath::Clamp(Model, -1, PTPlayerModel::NumModels - 1);
 	Root->TryGetBoolField(TEXT("irisPioneerMask"), bIrisPioneerMask);
 	Root->TryGetBoolField(TEXT("hideGasMask"), bHideGasMask);
+	Root->TryGetBoolField(TEXT("hideBackEquipment"), bHideBackEquipment);
+	Root->TryGetBoolField(TEXT("hideLegEquipment"), bHideLegEquipment);
 	Root->TryGetBoolField(TEXT("roseOnStart"), bRoseOnStart);
 	// added in 1.1.7: older files do not have it, the Christmas look stays on
 	Root->TryGetBoolField(TEXT("christmasOff"), bChristmasOff);
@@ -505,6 +509,8 @@ void FPTSettings::Save() const
 	Root->SetNumberField(TEXT("irisPlayerModel"), IrisPlayerModel);
 	Root->SetBoolField(TEXT("irisPioneerMask"), bIrisPioneerMask);
 	Root->SetBoolField(TEXT("hideGasMask"), bHideGasMask);
+	Root->SetBoolField(TEXT("hideBackEquipment"), bHideBackEquipment);
+	Root->SetBoolField(TEXT("hideLegEquipment"), bHideLegEquipment);
 	Root->SetBoolField(TEXT("roseOnStart"), bRoseOnStart);
 	Root->SetBoolField(TEXT("christmasOff"), bChristmasOff);
 	Root->SetNumberField(TEXT("irisX"), IrisPos.X);

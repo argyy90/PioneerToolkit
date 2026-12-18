@@ -198,6 +198,9 @@ struct FPTSettings
 	bool bIrisPioneerMask = false;
 	/** the equipment in the head slot (gas mask etc.) is not shown on the pioneer */
 	bool bHideGasMask = false;
+	/** the same for the back slot (jetpack, hoverpack) and the leg slot (Blade Runners). Added in 1.1.7: older files do not have them (shown) */
+	bool bHideBackEquipment = false;
+	bool bHideLegEquipment = false;
 	/** easter egg: the menu starts with the rose found (rose look, Iris), once it was found; switch in the Iris panel */
 	bool bRoseOnStart = false;
 	/** Christmas look of the menu (snow, lights, tree; 1 Dec to 15 Jan, local date). true = the player switched it off with

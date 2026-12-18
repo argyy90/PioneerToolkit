@@ -1,5 +1,6 @@
 // Iris as the player model (see PTPlayerModel.h): third-person model, color-only first-person arms, pioneer mask and
-// gas mask hidden on request. Settings in PioneerToolkit.json (irisPlayerModel, irisPioneerMask, hideGasMask).
+// equipment (gas mask, jetpack / hoverpack, Blade Runners) hidden on request. Settings in PioneerToolkit.json
+// (irisPlayerModel, irisPioneerMask, hideGasMask, hideBackEquipment, hideLegEquipment).
 #include "PTPlayerModel.h"
 #include "PTSubsystem.h"
 #include "UObject/StrongObjectPtr.h"
@@ -182,45 +183,56 @@ namespace
 		return true;
 	}
 
-	/** head-slot equipment (gas mask etc.) we hid: its primitive components */
-	TArray<TWeakObjectPtr<UPrimitiveComponent>> GHiddenGasMask;
+	/** equipment we hid (gas mask, jetpack / hoverpack, Blade Runners): its primitive components */
+	TArray<TWeakObjectPtr<UPrimitiveComponent>> GHiddenEquipment;
+	/** how many parts were hidden per slot last time (head, back, legs): logged when it changes */
+	int32 GHiddenCount[3] = { -1, -1, -1 };
 
-	void ShowGasMask()
+	void ShowEquipment()
 	{
 		// components of an equipment that was put away meanwhile stay invisible anyway (its actor is hidden)
-		for (const TWeakObjectPtr<UPrimitiveComponent>& C : GHiddenGasMask) if (C.IsValid()) C->SetHiddenInGame(false);
-		GHiddenGasMask.Reset();
+		for (const TWeakObjectPtr<UPrimitiveComponent>& C : GHiddenEquipment) if (C.IsValid()) C->SetHiddenInGame(false);
+		GHiddenEquipment.Reset();
 	}
 
-	void HideGasMask(AFGCharacterPlayer* Player)
+	void HideSlot(AFGCharacterPlayer* Player, EEquipmentSlot Slot, int32 Index)
 	{
-		AFGEquipment* Head = Player->GetEquipmentInSlot(EEquipmentSlot::ES_HEAD);
-		if (!Head) return;
-		// the equipment actor and everything attached to it (its 3P mesh sits on the pioneer's head socket)
-		TArray<AActor*> Actors = { Head };
-		Head->GetAttachedActors(Actors, false, true);
-		for (AActor* A : Actors)
+		AFGEquipment* Equipment = Player->GetEquipmentInSlot(Slot);
+		const int32 Before = GHiddenEquipment.Num();
+		if (Equipment)
 		{
-			TInlineComponentArray<UPrimitiveComponent*> Prims(A);
-			for (UPrimitiveComponent* P : Prims)
+			// the equipment actor and everything attached to it (its 3P mesh sits on a socket of the pioneer)
+			TArray<AActor*> Actors = { Equipment };
+			Equipment->GetAttachedActors(Actors, false, true);
+			for (AActor* A : Actors)
 			{
-				if (!P || P->bHiddenInGame) continue;
-				P->SetHiddenInGame(true);
-				GHiddenGasMask.Add(P);
-			}
-		}
-		// components the equipment put straight onto the pioneer's 3P mesh
-		if (USkeletalMeshComponent* Mesh = Player->GetMesh3P())
-		{
-			for (USceneComponent* Child : Mesh->GetAttachChildren())
-			{
-				UPrimitiveComponent* P = Cast<UPrimitiveComponent>(Child);
-				if (P && !P->bHiddenInGame && P->GetOwner() == Head)
+				TInlineComponentArray<UPrimitiveComponent*> Prims(A);
+				for (UPrimitiveComponent* P : Prims)
 				{
+					if (!P || P->bHiddenInGame) continue;
 					P->SetHiddenInGame(true);
-					GHiddenGasMask.AddUnique(P);
+					GHiddenEquipment.Add(P);
 				}
 			}
+			// components the equipment put straight onto the pioneer's 3P mesh
+			if (USkeletalMeshComponent* Mesh = Player->GetMesh3P())
+			{
+				for (USceneComponent* Child : Mesh->GetAttachChildren())
+				{
+					UPrimitiveComponent* P = Cast<UPrimitiveComponent>(Child);
+					if (P && !P->bHiddenInGame && P->GetOwner() == Equipment)
+					{
+						P->SetHiddenInGame(true);
+						GHiddenEquipment.AddUnique(P);
+					}
+				}
+			}
+		}
+		const int32 Count = GHiddenEquipment.Num() - Before;
+		if (Count != GHiddenCount[Index])
+		{
+			GHiddenCount[Index] = Count;
+			UE_LOG(LogPioneerToolkit, Log, TEXT("Player model: %d part(s) of %s hidden"), Count, Equipment ? *Equipment->GetClass()->GetName() : TEXT("(empty slot)"));
 		}
 	}
 
@@ -244,7 +256,7 @@ namespace
 	}
 }
 
-void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneerMask, bool bHideGasMask)
+void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneerMask, uint8 HiddenSlots)
 {
 	if (Model >= NumModels) Model = -1;
 	if (!Player)
@@ -270,9 +282,12 @@ void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneer
 	if (bWantMaskHidden && !GMaskHidden) { if (USkeletalMeshComponent* Mesh3P = Player->GetMesh3P()) HideOutfit(Mesh3P); }
 	else if (!bWantMaskHidden && GMaskHidden) ShowOutfit();
 
-	// gas mask: shown again and hidden anew, so a newly equipped head item is hidden and a put-away one is let go
-	ShowGasMask();
-	if (bHideGasMask) HideGasMask(Player);
+	// equipment (gas mask, jetpack / hoverpack, Blade Runners): shown again and hidden anew, so a newly equipped item
+	// is hidden and a put-away one is let go
+	ShowEquipment();
+	if (HiddenSlots & HideHead) HideSlot(Player, EEquipmentSlot::ES_HEAD, 0);
+	if (HiddenSlots & HideBack) HideSlot(Player, EEquipmentSlot::ES_BACK, 1);
+	if (HiddenSlots & HideLegs) HideSlot(Player, EEquipmentSlot::ES_LEGS, 2);
 }
 
 void PTPlayerModel::Start(APTSubsystem* Sub)
@@ -298,7 +313,8 @@ void PTPlayerModel::Stop()
 	AlbedoArms.Reset();
 	GHidden.Reset();
 	GRemovedMeshes.Reset();
-	GHiddenGasMask.Reset();
+	GHiddenEquipment.Reset();
 	GMaskHidden = false;
 	GModelOn = -1;
+	for (int32& Count : GHiddenCount) Count = -1;
 }

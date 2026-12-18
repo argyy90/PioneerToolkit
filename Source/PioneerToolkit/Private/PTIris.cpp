@@ -127,9 +127,17 @@ void APTSubsystem::SetIrisPioneerMask(bool bOn)
 	ApplyPlayerModel();
 }
 
-void APTSubsystem::SetHideGasMask(bool bHide)
+bool APTSubsystem::GetHideEquipment(int32 Slot) const
 {
-	Settings.bHideGasMask = bHide;
+	return Slot == 0 ? Settings.bHideGasMask : Slot == 1 ? Settings.bHideBackEquipment : Slot == 2 && Settings.bHideLegEquipment;
+}
+
+void APTSubsystem::SetHideEquipment(int32 Slot, bool bHide)
+{
+	if (Slot == 0) Settings.bHideGasMask = bHide;
+	else if (Slot == 1) Settings.bHideBackEquipment = bHide;
+	else if (Slot == 2) Settings.bHideLegEquipment = bHide;
+	else return;
 	Settings.Save();
 	ApplyPlayerModel();
 }
@@ -137,8 +145,10 @@ void APTSubsystem::SetHideGasMask(bool bHide)
 void APTSubsystem::ApplyPlayerModel()
 {
 	if (bDedicatedServer || !bWorldStarted) return;
-	// the Iris model belongs to the rose reward; the gas mask switch works on its own
-	PTPlayerModel::Apply(GetPlayer(), Settings.bIrisUnlocked ? Settings.IrisPlayerModel : -1, Settings.bIrisPioneerMask, Settings.bHideGasMask);
+	// the Iris model belongs to the rose reward; the equipment switches work on their own
+	const uint8 HiddenSlots = (Settings.bHideGasMask ? PTPlayerModel::HideHead : 0) | (Settings.bHideBackEquipment ? PTPlayerModel::HideBack : 0)
+		| (Settings.bHideLegEquipment ? PTPlayerModel::HideLegs : 0);
+	PTPlayerModel::Apply(GetPlayer(), Settings.bIrisUnlocked ? Settings.IrisPlayerModel : -1, Settings.bIrisPioneerMask, HiddenSlots);
 }
 
 void APTSubsystem::SetIrisInGame(bool bOn)
@@ -201,7 +211,7 @@ void APTSubsystem::StopIris()
 void APTSubsystem::CheckIris()
 {
 	// player model: a cheap check every 5 s, catches a new character the equip events did not report
-	if (Settings.IrisPlayerModel >= 0 || Settings.bHideGasMask) ApplyPlayerModel();
+	if (Settings.IrisPlayerModel >= 0 || Settings.bHideGasMask || Settings.bHideBackEquipment || Settings.bHideLegEquipment) ApplyPlayerModel();
 	if (!Settings.bIrisUnlocked || !Settings.bIrisInGame || !IrisBuddy.IsValid()) return;
 	const double Now = FPlatformTime::Seconds();
 

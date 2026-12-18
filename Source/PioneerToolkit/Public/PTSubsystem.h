@@ -558,8 +558,9 @@ public:
 	void SetIrisPlayerModel(int32 Model);
 	bool GetIrisPioneerMask() const { return Settings.bIrisPioneerMask; }
 	void SetIrisPioneerMask(bool bOn);
-	bool GetHideGasMask() const { return Settings.bHideGasMask; }
-	void SetHideGasMask(bool bHide);
+	/** equipment not shown on the character, only the look. Slot: 0 = head (gas mask), 1 = back (jetpack, hoverpack), 2 = legs (Blade Runners) */
+	bool GetHideEquipment(int32 Slot) const;
+	void SetHideEquipment(int32 Slot, bool bHide);
 	/** brings the local player to the saved look (also after a respawn or an equipment change) */
 	void ApplyPlayerModel();
 	/** the in-game Iris layer (null before the world has started) */
