@@ -277,6 +277,8 @@
  "PioneerToolkit|Fov": "Görüş alanı",
  "PioneerToolkit|FovTip": "Ne kadar geniş gördüğün. Oyun seçeneklerindeki (Video) Görüş alanı ile aynı ayar, orada kaydedilir.",
  "PioneerToolkit|FovValue": "{0}°",
+ "PioneerToolkit|FpEquipScale": "Birinci şahıs ekipman ölçeği",
+ "PioneerToolkit|FpEquipScaleTip": "Birinci şahıs görünümde aletlerin ve ellerin ne kadar büyük göründüğü. Oyun seçeneklerindeki (Video) ile aynı ayar, orada kaydedilir.",
  "PioneerToolkit|GameSpeedHud": "Oyun hızını ekranda göster",
  "PioneerToolkit|GameSpeedInfo": "Oyun hızı: fabrikalar, gece ve gündüz ve yaratıklar daha hızlı işler.\nTuş: 1x ile bu hız arasında geçiş yapar.\nBaşlangıç: her oyun 1x ile başlar.",
  "PioneerToolkit|GameSpeedKey": "Geçiş tuşu",

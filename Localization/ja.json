@@ -277,6 +277,8 @@
  "PioneerToolkit|Fov": "視野",
  "PioneerToolkit|FovTip": "見える広さ。ゲームのオプション（ビデオ）の視野と同じ設定で、そこに保存されます。",
  "PioneerToolkit|FovValue": "{0}°",
+ "PioneerToolkit|FpEquipScale": "一人称視点の装備スケール",
+ "PioneerToolkit|FpEquipScaleTip": "一人称視点での道具と手の大きさ。ゲームのオプション（ビデオ）と同じ設定で、そこに保存されます。",
  "PioneerToolkit|GameSpeedHud": "ゲーム速度を画面に表示",
  "PioneerToolkit|GameSpeedInfo": "ゲーム速度：工場、昼と夜、生物がすべて速くなります。\nキー：1x とこの速度を切り替えます。\n開始時：どのゲームも 1x で始まります。",
  "PioneerToolkit|GameSpeedKey": "切り替えキー",

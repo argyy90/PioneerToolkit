@@ -277,6 +277,8 @@
  "PioneerToolkit|Fov": "Campo de visão",
  "PioneerToolkit|FovTip": "Quão amplo você vê. A mesma configuração que Campo de visão nas opções do jogo (Vídeo), salva lá.",
  "PioneerToolkit|FovValue": "{0}°",
+ "PioneerToolkit|FpEquipScale": "Escala do equipamento (1ª pessoa)",
+ "PioneerToolkit|FpEquipScaleTip": "O tamanho das ferramentas e mãos em primeira pessoa. A mesma configuração das opções do jogo (Vídeo), salva lá.",
  "PioneerToolkit|GameSpeedHud": "Mostrar velocidade do jogo na tela",
  "PioneerToolkit|GameSpeedInfo": "Velocidade do jogo: fábricas, dia e noite e criaturas ficam mais rápidos.\nTecla: alterna entre 1x e esta velocidade.\nInício: todo jogo começa em 1x.",
  "PioneerToolkit|GameSpeedKey": "Tecla de alternar",

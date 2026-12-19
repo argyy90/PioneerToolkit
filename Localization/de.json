@@ -277,6 +277,8 @@
  "PioneerToolkit|Fov": "Sichtfeld",
  "PioneerToolkit|FovTip": "Wie weit du siehst. Dieselbe Einstellung wie Sichtfeld in den Spieloptionen (Video), dort gespeichert.",
  "PioneerToolkit|FovValue": "{0}°",
+ "PioneerToolkit|FpEquipScale": "Ausrüstungsgröße (Ego-Sicht)",
+ "PioneerToolkit|FpEquipScaleTip": "Wie groß Werkzeuge und Hände in der Ego-Sicht wirken. Dieselbe Einstellung wie in den Spieloptionen (Video), dort gespeichert.",
  "PioneerToolkit|GameSpeedHud": "Spieltempo auf dem Bildschirm zeigen",
  "PioneerToolkit|GameSpeedInfo": "Spieltempo: Fabriken, Tag und Nacht und Kreaturen laufen alle schneller.\nTaste: wechselt zwischen 1x und diesem Tempo.\nStart: jedes Spiel startet mit 1x.",
  "PioneerToolkit|GameSpeedKey": "Umschalt-Taste",

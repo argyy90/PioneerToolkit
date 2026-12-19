@@ -186,9 +186,30 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyBarInfo", "Fly bar: fly on/off and speed buttons on screen.\nMove: drag it by the colored strip."))]);
 
 
-	// range of the game's own field of view slider
-	float FovMin = 70.f, FovMax = 120.f;
-	if (const APTSubsystem* S = Sub()) S->GetFovRange(FovMin, FovMax);
+	// slider for one of the game's own options (PTGameSliders.cpp): range and decimals from the game's slider.
+	// Not found: FOV falls back to 70..120, any other is left out
+	auto GameSlider = [this](const FText& Label, const FText& Tip, const FString& Id, bool bDegrees) -> TSharedRef<SWidget>
+	{
+		float Min = 70.f, Max = 120.f;
+		int32 Digits = 0;
+		const APTSubsystem* Sx = Sub();
+		const bool bFound = Sx && Sx->GetGameSliderRange(Id, Min, Max, Digits);
+		if (!bFound && !bDegrees) return SNullWidget::NullWidget;
+		const float Fallback = bDegrees ? 90.f : Min;
+		return SNew(SBox).Padding(FMargin(0.f, Spacing::Block, 0.f, 0.f)).ToolTipText(Tip)
+		[
+			MakeSlider(Label, Min, Max,
+				[this, Id, Fallback]() { const APTSubsystem* S = Sub(); return S ? S->GetGameSlider(Id, Fallback) : Fallback; },
+				[this, Id](float V) { if (APTSubsystem* S = Sub()) S->SetGameSlider(Id, V); },
+				[Digits, bDegrees](float V)
+				{
+					FNumberFormattingOptions Opt;
+					Opt.SetMinimumFractionalDigits(Digits).SetMaximumFractionalDigits(Digits);
+					const FText Num = FText::AsNumber(V, &Opt);
+					return bDegrees ? FText::Format(LOCTEXT("FovValue", "{0}°"), Num) : Num;
+				})
+		];
+	};
 	TSharedRef<SWidget> Player = MakeGroup(LOCTEXT("GrpPlayer", "Player"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("Invincible", "Invincible"), PT_SUB_CALL(S->IsGod(), false), PT_SUB_SET(SetGod), LOCTEXT("TipSetGod", "You take no damage at all"))]
@@ -196,17 +217,11 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoFallDamage", "No fall damage"), PT_SUB_CALL(S->GetNoFallDamage(), false), PT_SUB_SET(SetNoFallDamage), LOCTEXT("TipSetNoFallDamage", "Falling never hurts"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoRadiation", "No radiation"), PT_SUB_CALL(S->GetNoRadiation(), false), PT_SUB_SET(SetNoRadiation), LOCTEXT("TipSetNoRadiation", "Radiation does not damage you"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HoverpackRange", "Hoverpack range 500 m"), PT_SUB_CALL(S->GetHoverpackRange(), false), PT_SUB_SET(SetHoverpackRange), LOCTEXT("TipSetHoverpackRange", "The hoverpack keeps its power connection up to 500 m away"))]
-		// field of view: the game's own option (Options > Video), so both menus show the same value (PTFov.cpp)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
-		[
-			SNew(SBox).ToolTipText(LOCTEXT("FovTip", "How wide you see. The same setting as Field of view in the game's options (Video), saved there."))
-			[
-				MakeSlider(LOCTEXT("Fov", "Field of view"), FovMin, FovMax,
-					[this]() { const APTSubsystem* S = Sub(); return S ? S->GetFov() : 90.f; },
-					[this](float V) { if (APTSubsystem* S = Sub()) S->SetFov(V); },
-					[](float V) { return FText::Format(LOCTEXT("FovValue", "{0}°"), FText::AsNumber(FMath::RoundToInt(V))); })
-			]
-		]
+		// field of view and first person equipment scale: the game's own options (Options > Video), so both menus show the same value
+		+ SVerticalBox::Slot().AutoHeight()[GameSlider(LOCTEXT("Fov", "Field of view"),
+			LOCTEXT("FovTip", "How wide you see. The same setting as Field of view in the game's options (Video), saved there."), TEXT("FG.FOV"), true)]
+		+ SVerticalBox::Slot().AutoHeight()[GameSlider(LOCTEXT("FpEquipScale", "First person equipment scale"),
+			LOCTEXT("FpEquipScaleTip", "How big your tools and hands look in first person. The same setting as in the game's options (Video), saved there."), TEXT("FG.FirstPersonFOVModifier"), false)]
 );
 
 	// toggle + "Filter" button, like "Show all resources on map"

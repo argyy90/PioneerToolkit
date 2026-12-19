@@ -277,6 +277,8 @@
  "PioneerToolkit|Fov": "Pole widzenia",
  "PioneerToolkit|FovTip": "Jak szeroko widzisz. To samo ustawienie co Pole widzenia w opcjach gry (Obraz), zapisane tam.",
  "PioneerToolkit|FovValue": "{0}°",
+ "PioneerToolkit|FpEquipScale": "Skala wyposażenia (1. osoba)",
+ "PioneerToolkit|FpEquipScaleTip": "Jak duże są narzędzia i dłonie w widoku z pierwszej osoby. To samo ustawienie co w opcjach gry (Obraz), zapisane tam.",
  "PioneerToolkit|GameSpeedHud": "Pokaż prędkość gry na ekranie",
  "PioneerToolkit|GameSpeedInfo": "Prędkość gry: fabryki, dzień i noc oraz stworzenia działają szybciej.\nKlawisz: przełącza między 1x a tą prędkością.\nStart: każda gra zaczyna się od 1x.",
  "PioneerToolkit|GameSpeedKey": "Klawisz przełączania",

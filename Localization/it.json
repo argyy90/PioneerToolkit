@@ -277,6 +277,8 @@
  "PioneerToolkit|Fov": "Campo visivo",
  "PioneerToolkit|FovTip": "Quanto vedi in ampiezza. La stessa impostazione di Campo visivo nelle opzioni del gioco (Video), salvata lì.",
  "PioneerToolkit|FovValue": "{0}°",
+ "PioneerToolkit|FpEquipScale": "Scala equipaggiamento (1ª persona)",
+ "PioneerToolkit|FpEquipScaleTip": "Quanto appaiono grandi attrezzi e mani in prima persona. La stessa impostazione delle opzioni del gioco (Video), salvata lì.",
  "PioneerToolkit|GameSpeedHud": "Mostra la velocità di gioco sullo schermo",
  "PioneerToolkit|GameSpeedInfo": "Velocità di gioco: fabbriche, giorno e notte e creature vanno tutti più veloci.\nTasto: alterna tra 1x e questa velocità.\nAvvio: ogni partita inizia a 1x.",
  "PioneerToolkit|GameSpeedKey": "Tasto di alternanza",

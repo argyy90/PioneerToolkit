@@ -283,6 +283,8 @@
  "PioneerToolkit|Fov": "Field of view",
  "PioneerToolkit|FovTip": "How wide you see. The same setting as Field of view in the game's options (Video), saved there.",
  "PioneerToolkit|FovValue": "{0}°",
+ "PioneerToolkit|FpEquipScale": "First person equipment scale",
+ "PioneerToolkit|FpEquipScaleTip": "How big your tools and hands look in first person. The same setting as in the game's options (Video), saved there.",
  "PioneerToolkit|GameSpeedHud": "Show game speed on screen",
  "PioneerToolkit|GameSpeedInfo": "Game speed: factories, day and night and creatures all run faster.\nKey: switches between 1x and this speed.\nStart: every game starts at 1x.",
  "PioneerToolkit|GameSpeedKey": "Toggle key",

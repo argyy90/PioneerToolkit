@@ -277,6 +277,8 @@
  "PioneerToolkit|Fov": "視野",
  "PioneerToolkit|FovTip": "你能看多寬。與遊戲選項（視訊）中的視野是同一設定，儲存在那裡。",
  "PioneerToolkit|FovValue": "{0}°",
+ "PioneerToolkit|FpEquipScale": "第一人稱裝備縮放",
+ "PioneerToolkit|FpEquipScaleTip": "第一人稱下工具和手的大小。與遊戲選項（視訊）中的設定相同，儲存在那裡。",
  "PioneerToolkit|GameSpeedHud": "在畫面上顯示遊戲速度",
  "PioneerToolkit|GameSpeedInfo": "遊戲速度：工廠、日夜與生物都會更快。\n按鍵：在 1x 與此速度之間切換。\n開始：每次遊戲都從 1x 開始。",
  "PioneerToolkit|GameSpeedKey": "切換鍵",

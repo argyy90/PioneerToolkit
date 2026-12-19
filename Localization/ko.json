@@ -277,6 +277,8 @@
  "PioneerToolkit|Fov": "시야",
  "PioneerToolkit|FovTip": "얼마나 넓게 보이는지. 게임 옵션(비디오)의 시야와 같은 설정이며 그곳에 저장됩니다.",
  "PioneerToolkit|FovValue": "{0}°",
+ "PioneerToolkit|FpEquipScale": "1인칭 장비 크기",
+ "PioneerToolkit|FpEquipScaleTip": "1인칭에서 도구와 손이 얼마나 크게 보이는지. 게임 옵션(비디오)과 같은 설정이며 그곳에 저장됩니다.",
  "PioneerToolkit|GameSpeedHud": "화면에 게임 속도 표시",
  "PioneerToolkit|GameSpeedInfo": "게임 속도: 공장, 낮과 밤, 생물이 모두 더 빨라집니다.\n키: 1x와 이 속도 사이를 전환합니다.\n시작: 모든 게임은 1x로 시작합니다.",
  "PioneerToolkit|GameSpeedKey": "전환 키",
