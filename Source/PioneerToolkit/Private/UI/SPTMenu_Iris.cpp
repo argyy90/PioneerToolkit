@@ -218,22 +218,28 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 		+ SVerticalBox::Slot().AutoHeight()[MomentToggle(LOCTEXT("IrisBigMoments", "Power outage and game completed"),
 			LOCTEXT("IrisBigMomentsTip", "Fright when a fuse blows, celebration when the game is completed. These two come even while a menu is open."), &FPTSettings::bIrisBigMoments)];
 	// "Default values": small, in the card's title line left of the i button
-	// (as wide as its text: a plain text block, FitText would shrink it in the title line's auto-width slot)
-	TSharedRef<SWidget> ResetButton = SNew(SBox).HeightOverride(20.f)
+	// same size and look as the other small buttons of the menu (side panel buttons: 28 high, outline, bold text)
+	TSharedRef<SWidget> ResetButton = SNew(SBox).WidthOverride(110.f).HeightOverride(28.f)
 		[
-			SNew(SButton)
-			.ButtonStyle(&DarkButton())
-			.HAlign(HAlign_Center)
-			.VAlign(VAlign_Center)
-			.ContentPadding(FMargin(8.f, 0.f))
-			.ToolTipText(LOCTEXT("IrisMomentsResetTip", "All of Iris' moments back to their default values"))
-			.OnClicked_Lambda([this]()
-			{
-				if (APTSubsystem* S = Sub()) { S->GetSettings().ResetIrisMoments(); S->OnIrisMomentsChanged(true, true); }
-				return FReply::Handled();
-			})
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlOutline))
+			.Padding(1.f)
 			[
-				SNew(STextBlock).Text(LOCTEXT("IrisMomentsReset", "Default values")).Font(Font(FontSize::Small, true)).ColorAndOpacity(FSlateColor(TextNormal))
+				SNew(SButton)
+				.ButtonStyle(&DarkButton())
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(4.f, 0.f))
+				.ToolTipText(LOCTEXT("IrisMomentsResetTip", "All of Iris' moments back to their default values"))
+				.OnClicked_Lambda([this]()
+				{
+					if (APTSubsystem* S = Sub()) { S->GetSettings().ResetIrisMoments(); S->OnIrisMomentsChanged(true, true); }
+					return FReply::Handled();
+				})
+				[
+					FitText(SNew(STextBlock).Text(LOCTEXT("IrisMomentsReset", "Default values")).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextNormal)))
+				]
 			]
 		];
 	MomentsBox->AddSlot().AutoHeight()[MomentsList];
