@@ -1,7 +1,8 @@
 // Iris as the player model (see PTPlayerModel.h): third-person model, color-only first-person arms, pioneer mask and
 // equipment (gas mask, jetpack / hoverpack, Blade Runners) hidden on request. Settings in PioneerToolkit.json
-// (irisPlayerModel, irisPioneerMask, hideGasMask, hideBackEquipment, hideLegEquipment).
+// (irisPlayerModel, irisPioneerMask, hideGasMask, hideBackEquipment, hideLegEquipment, irisWings).
 #include "PTPlayerModel.h"
+#include "PTIrisWings.h"
 #include "PTSubsystem.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Components/MeshComponent.h"
@@ -191,6 +192,8 @@ namespace
 	TArray<TWeakObjectPtr<UPrimitiveComponent>> GHiddenEquipment;
 	/** how many parts were hidden per slot last time (head, back, legs): logged when it changes */
 	int32 GHiddenCount[3] = { -1, -1, -1 };
+	/** the local player's wings (PTIrisWings.h) */
+	PTIrisWings::FState GWings;
 
 	void ShowEquipment()
 	{
@@ -266,10 +269,12 @@ namespace
 		TArray<TWeakObjectPtr<USceneComponent>> HiddenOutfit;
 		TMap<TWeakObjectPtr<UStaticMeshComponent>, TWeakObjectPtr<UStaticMesh>> RemovedMeshes;
 		TArray<TWeakObjectPtr<UPrimitiveComponent>> HiddenEquipment;
+		PTIrisWings::FState Wings;
 		// the look last seen for this character (kept while it has no player state, e.g. decoupled camera)
 		int32 LastModel = -1;
 		bool bLastMask = false;
 		uint8 LastHidden = 0;
+		uint8 LastWings = 0;
 	};
 	TMap<TWeakObjectPtr<AFGCharacterPlayer>, FRemoteLook> GRemote;
 
@@ -334,7 +339,7 @@ namespace
 		}
 	}
 
-	void ApplyRemoteOne(AFGCharacterPlayer* Player, FRemoteLook& L, int32 Model, bool bPioneerMask, uint8 HiddenSlots)
+	void ApplyRemoteOne(AFGCharacterPlayer* Player, FRemoteLook& L, int32 Model, bool bPioneerMask, uint8 HiddenSlots, uint8 Wings)
 	{
 		USkeletalMeshComponent* Mesh3P = Player->GetMesh3P();
 		if (!Mesh3P) return;
@@ -360,9 +365,11 @@ namespace
 		const bool bWantMaskHidden = L.ModelOn >= 0 && !bPioneerMask;
 		if (bWantMaskHidden && !L.bMaskHidden) RemoteHideOutfit(L, Mesh3P);
 		else if (!bWantMaskHidden && L.bMaskHidden) RemoteShowOutfit(L);
-		if (HiddenSlots != 0 || L.HiddenEquipment.Num() > 0)
+		if (HiddenSlots != 0 || L.HiddenEquipment.Num() > 0) RemoteShowEquipment(L);
+		// wings between showing and hiding: "hide jetpack / hoverpack" wins (also runs with nothing hidden)
+		L.Wings.Sync(Player, PTIrisWings::ToStyle(Wings), (HiddenSlots & PTPlayerModel::HideBack) != 0);
+		if (HiddenSlots != 0)
 		{
-			RemoteShowEquipment(L);
 			if (HiddenSlots & PTPlayerModel::HideHead) RemoteHideSlot(L, Player, EEquipmentSlot::ES_HEAD);
 			if (HiddenSlots & PTPlayerModel::HideBack) RemoteHideSlot(L, Player, EEquipmentSlot::ES_BACK);
 			if (HiddenSlots & PTPlayerModel::HideLegs) RemoteHideSlot(L, Player, EEquipmentSlot::ES_LEGS);
@@ -389,13 +396,14 @@ namespace
 	}
 }
 
-void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneerMask, uint8 HiddenSlots)
+void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneerMask, uint8 HiddenSlots, uint8 Wings)
 {
 	if (Model >= NumModels) Model = -1;
 	if (!Player)
 	{
 		// no character right now (loading, respawn): what we changed belongs to a character that is gone
 		if (!BodySwap.Component.IsValid()) RestoreModel();
+		if (GWings.IsActive()) GWings.Clear();
 		return;
 	}
 
@@ -418,15 +426,24 @@ void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneer
 	// equipment (gas mask, jetpack / hoverpack, Blade Runners): shown again and hidden anew, so a newly equipped item
 	// is hidden and a put-away one is let go
 	ShowEquipment();
+	// wings (with or without Iris) before the hiding: "hide jetpack / hoverpack" wins
+	GWings.Sync(Player, PTIrisWings::ToStyle(Wings), (HiddenSlots & HideBack) != 0);
 	if (HiddenSlots & HideHead) HideSlot(Player, EEquipmentSlot::ES_HEAD, 0);
 	if (HiddenSlots & HideBack) HideSlot(Player, EEquipmentSlot::ES_BACK, 1);
 	if (HiddenSlots & HideLegs) HideSlot(Player, EEquipmentSlot::ES_LEGS, 2);
 }
 
+void PTPlayerModel::SyncWings(AFGCharacterPlayer* Player, uint8 Wings, uint8 HiddenSlots)
+{
+	if (!Player) { if (GWings.IsActive()) GWings.Clear(); return; }
+	if (Wings == 0 && !GWings.IsActive()) return;
+	GWings.Sync(Player, PTIrisWings::ToStyle(Wings), (HiddenSlots & HideBack) != 0);
+}
+
 void PTPlayerModel::ApplyRemote(UWorld* World, const APTServerState* State)
 {
 	if (!World) return;
-	for (auto It = GRemote.CreateIterator(); It; ++It) if (!It->Key.IsValid()) It.RemoveCurrent(); // players who left
+	for (auto It = GRemote.CreateIterator(); It; ++It) if (!It->Key.IsValid()) { It->Value.Wings.Clear(); It.RemoveCurrent(); } // players who left
 	for (TActorIterator<AFGCharacterPlayer> It(World); It; ++It)
 	{
 		AFGCharacterPlayer* Player = *It;
@@ -437,7 +454,7 @@ void PTPlayerModel::ApplyRemote(UWorld* World, const APTServerState* State)
 		FRemoteLook* L = GRemote.Find(Player);
 		if (!PlayerState)
 		{
-			if (L) ApplyRemoteOne(Player, *L, L->LastModel, L->bLastMask, L->LastHidden);
+			if (L) ApplyRemoteOne(Player, *L, L->LastModel, L->bLastMask, L->LastHidden, L->LastWings);
 			continue;
 		}
 		if (APlayerController* PC = World->GetFirstPlayerController(); PC && PC->PlayerState == PlayerState) continue; // ourselves
@@ -447,7 +464,8 @@ void PTPlayerModel::ApplyRemote(UWorld* World, const APTServerState* State)
 		L->LastModel = Look ? Look->Model : -1;
 		L->bLastMask = Look && Look->bPioneerMask;
 		L->LastHidden = Look ? Look->HiddenSlots : 0;
-		ApplyRemoteOne(Player, *L, L->LastModel, L->bLastMask, L->LastHidden);
+		L->LastWings = Look ? Look->Wings : 0;
+		ApplyRemoteOne(Player, *L, L->LastModel, L->bLastMask, L->LastHidden, L->LastWings);
 	}
 }
 
@@ -475,6 +493,7 @@ void PTPlayerModel::Stop()
 	GHidden.Reset();
 	GRemovedMeshes.Reset();
 	GHiddenEquipment.Reset();
+	GWings.Forget();
 	GRemote.Reset();
 	GMaskHidden = false;
 	GModelOn = -1;

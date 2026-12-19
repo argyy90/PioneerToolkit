@@ -355,7 +355,7 @@ void UPTRemoteCallObject::Client_ItemPaths_Implementation(const TArray<FString>&
 	if (APTSubsystem* Sub = PT_HostSubsystem(this)) Sub->ReceiveItemPaths(Paths, bLast);
 }
 
-void UPTRemoteCallObject::Server_SetLook_Implementation(int8 Model, bool bPioneerMask, uint8 HiddenSlots)
+void UPTRemoteCallObject::Server_SetLook_Implementation(int8 Model, bool bPioneerMask, uint8 HiddenSlots, uint8 Wings)
 {
 	AFGPlayerController* PC = GetOwnerPlayerController();
 	APTServerState* State = APTServerState::Get(this);
@@ -363,6 +363,7 @@ void UPTRemoteCallObject::Server_SetLook_Implementation(int8 Model, bool bPionee
 	RawModel = (int8)FMath::Clamp<int32>(Model, -1, 1);
 	bRawPioneerMask = bPioneerMask;
 	RawHiddenSlots = (uint8)(HiddenSlots & 7);
+	RawWings = Wings <= 2 ? Wings : (uint8)0;
 	bHasLook = true;
 	ApplyLook();
 }
@@ -375,7 +376,7 @@ void UPTRemoteCallObject::ApplyLook()
 	// what the admin panel forbids, the others see as the game's default (the player still sees his own choice)
 	const bool bModel = CanUse(EPTPerm::IrisModel);
 	State->SetLook(PC->PlayerState, bModel ? RawModel : (int8)-1, bRawPioneerMask && CanUse(EPTPerm::IrisMask),
-		CanUse(EPTPerm::IrisHideEquipment) ? RawHiddenSlots : (uint8)0);
+		CanUse(EPTPerm::IrisHideEquipment) ? RawHiddenSlots : (uint8)0, CanUse(EPTPerm::IrisWings) ? RawWings : (uint8)0);
 }
 
 void UPTRemoteCallObject::Server_SetGod_Implementation(bool bGod)

@@ -599,6 +599,9 @@ public:
 	/** equipment not shown on the character, only the look. Slot: 0 = head (gas mask), 1 = back (jetpack, hoverpack), 2 = legs (Blade Runners) */
 	bool GetHideEquipment(int32 Slot) const;
 	void SetHideEquipment(int32 Slot, bool bHide);
+	/** Iris wings while a jetpack / hoverpack is equipped (PTIrisWings.h): 0 = off, 1 = angel, 2 = devil */
+	int32 GetIrisWings() const { return Settings.IrisWings; }
+	void SetIrisWings(int32 Style);
 	/** brings the local player to the saved look (also after a respawn or an equipment change) */
 	void ApplyPlayerModel();
 	/** the in-game Iris layer (null before the world has started) */

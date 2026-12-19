@@ -141,7 +141,7 @@ public:
 
 	/** Our Iris look, for the other players */
 	UFUNCTION(Server, Reliable)
-	void Server_SetLook(int8 Model, bool bPioneerMask, uint8 HiddenSlots);
+	void Server_SetLook(int8 Model, bool bPioneerMask, uint8 HiddenSlots, uint8 Wings);
 
 	/** Invincible for the owning player. */
 	UFUNCTION(Server, Reliable)
@@ -179,6 +179,7 @@ private:
 	int8 RawModel = -1;
 	bool bRawPioneerMask = false;
 	uint8 RawHiddenSlots = 0;
+	uint8 RawWings = 0;
 	bool bHasLook = false;
 	bool bWantGod = false;
 

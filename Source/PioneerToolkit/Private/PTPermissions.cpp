@@ -64,6 +64,7 @@ namespace PTPerm
 		Add(EPTPerm::IrisModel, TEXT("irisModel"), PageIris, GIris, LOCTEXT("PermIrisModel", "Iris model (seen by the others)"));
 		Add(EPTPerm::IrisMask, TEXT("irisMask"), PageIris, GIris, LOCTEXT("IrisPioneerMask", "Pioneer mask"));
 		Add(EPTPerm::IrisHideEquipment, TEXT("irisHideEquipment"), PageIris, GIris, LOCTEXT("PermIrisHide", "Hide gas mask, jetpack and blade runners"));
+		Add(EPTPerm::IrisWings, TEXT("irisWings"), PageIris, GIris, LOCTEXT("PermIrisWings", "Wings (seen by the others)"));
 		// what acts on the whole world (machines, nodes, research, time...): it cannot be on for one player only
 		static const EPTPerm World[] = { EPTPerm::BuildLength, EPTPerm::StubbyLifts, EPTPerm::Blueprints, EPTPerm::DepotUpload,
 			EPTPerm::NoPower, EPTPerm::NoFuel, EPTPerm::SinkEverything, EPTPerm::AllNodes, EPTPerm::NodeUpgrade, EPTPerm::FillTrash,

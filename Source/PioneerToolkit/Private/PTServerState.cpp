@@ -42,15 +42,17 @@ void APTServerState::BeginPlay()
 	if (HasAuthority()) bDedicatedServer = IsRunningDedicatedServer();
 }
 
-void APTServerState::SetLook(APlayerState* Player, int8 Model, bool bPioneerMask, uint8 HiddenSlots)
+void APTServerState::SetLook(APlayerState* Player, int8 Model, bool bPioneerMask, uint8 HiddenSlots, uint8 Wings)
 {
 	if (!Player) return;
+	if (Wings > 2) Wings = 0;
 	Looks.RemoveAll([](const FPTPlayerLook& L) { return !IsValid(L.Player); }); // players who left
 	FPTPlayerLook* Found = Looks.FindByPredicate([Player](const FPTPlayerLook& L) { return L.Player == Player; });
 	if (!Found) { Found = &Looks.AddDefaulted_GetRef(); Found->Player = Player; }
 	Found->Model = Model;
 	Found->bPioneerMask = bPioneerMask;
 	Found->HiddenSlots = HiddenSlots;
+	Found->Wings = Wings;
 	ForceNetUpdate();
 }
 

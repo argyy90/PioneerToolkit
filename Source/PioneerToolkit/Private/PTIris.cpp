@@ -152,7 +152,14 @@ void APTSubsystem::ApplyPlayerModel()
 	// the Iris model belongs to the rose reward; the equipment switches work on their own
 	const uint8 HiddenSlots = (Settings.bHideGasMask ? PTPlayerModel::HideHead : 0) | (Settings.bHideBackEquipment ? PTPlayerModel::HideBack : 0)
 		| (Settings.bHideLegEquipment ? PTPlayerModel::HideLegs : 0);
-	PTPlayerModel::Apply(GetPlayer(), Settings.IrisPlayerModel, Settings.bIrisPioneerMask, HiddenSlots);
+	PTPlayerModel::Apply(GetPlayer(), Settings.IrisPlayerModel, Settings.bIrisPioneerMask, HiddenSlots, (uint8)FMath::Clamp(Settings.IrisWings, 0, 2));
+}
+
+void APTSubsystem::SetIrisWings(int32 Style)
+{
+	Settings.IrisWings = FMath::Clamp(Style, 0, 2);
+	Settings.Save();
+	ApplyPlayerModel();
 }
 
 void APTSubsystem::TickLooks(float RealDelta)
@@ -161,23 +168,27 @@ void APTSubsystem::TickLooks(float RealDelta)
 	if (LookTimer > 0.f) return;
 	LookTimer = 0.5f;
 	UWorld* World = GetWorld();
-	if (bDedicatedServer || !bWorldStarted || !World || World->GetNetMode() == NM_Standalone) return;
-	// ours to the others (only when it changed; again once the way to the server is there)
-	const int8 Model = (int8)FMath::Clamp(Settings.IrisPlayerModel, -1, PTPlayerModel::NumModels - 1);
+	if (bDedicatedServer || !bWorldStarted || !World) return;
 	const uint8 Hidden = (Settings.bHideGasMask ? PTPlayerModel::HideHead : 0) | (Settings.bHideBackEquipment ? PTPlayerModel::HideBack : 0)
 		| (Settings.bHideLegEquipment ? PTPlayerModel::HideLegs : 0);
-	const int32 Key = (Model + 1) | (Settings.bIrisPioneerMask ? 0x10 : 0) | (Hidden << 5);
+	const uint8 Wings = (uint8)FMath::Clamp(Settings.IrisWings, 0, 2);
+	// our wings: follow the camera (1st / 3rd person) and a pack the game attached late (cheap, nothing loads twice)
+	PTPlayerModel::SyncWings(GetPlayer(), Wings, Hidden);
+	if (World->GetNetMode() == NM_Standalone) return;
+	// ours to the others (only when it changed; again once the way to the server is there)
+	const int8 Model = (int8)FMath::Clamp(Settings.IrisPlayerModel, -1, PTPlayerModel::NumModels - 1);
+	const int32 Key = (Model + 1) | (Settings.bIrisPioneerMask ? 0x10 : 0) | (Hidden << 5) | (Wings << 8);
 	if (Key != SharedLookKey)
 	{
 		bool bSent = false;
 		if (IsJoinedClient())
 		{
-			if (UPTRemoteCallObject* Rco = GetServerRco()) { Rco->Server_SetLook(Model, Settings.bIrisPioneerMask, Hidden); bSent = true; }
+			if (UPTRemoteCallObject* Rco = GetServerRco()) { Rco->Server_SetLook(Model, Settings.bIrisPioneerMask, Hidden, Wings); bSent = true; }
 		}
 		else if (APTServerState* State = GetServerState())
 		{
 			APlayerController* PC = GetLocalPC();
-			if (PC && PC->PlayerState) { State->SetLook(PC->PlayerState, Model, Settings.bIrisPioneerMask, Hidden); bSent = true; }
+			if (PC && PC->PlayerState) { State->SetLook(PC->PlayerState, Model, Settings.bIrisPioneerMask, Hidden, Wings); bSent = true; }
 		}
 		if (bSent) SharedLookKey = Key;
 	}
@@ -247,7 +258,7 @@ void APTSubsystem::StopIris()
 void APTSubsystem::CheckIris()
 {
 	// player model: a cheap check every 5 s, catches a new character the equip events did not report
-	if (Settings.IrisPlayerModel >= 0 || Settings.bHideGasMask || Settings.bHideBackEquipment || Settings.bHideLegEquipment) ApplyPlayerModel();
+	if (Settings.IrisPlayerModel >= 0 || Settings.bHideGasMask || Settings.bHideBackEquipment || Settings.bHideLegEquipment || Settings.IrisWings != 0) ApplyPlayerModel();
 	if (!Settings.bIrisUnlocked || !Settings.bIrisInGame || !IrisBuddy.IsValid()) return;
 	const double Now = FPlatformTime::Seconds();
 

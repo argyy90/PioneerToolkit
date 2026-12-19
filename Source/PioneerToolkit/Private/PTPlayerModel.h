@@ -22,7 +22,9 @@ namespace PTPlayerModel
 	/** brings the local player to the wanted look. Model -1 = the normal pioneer; bPioneerMask = the game's helmet stays
 	    on while an Iris model is on; HiddenSlots = EHideSlot bits (gas mask, jetpack / hoverpack, Blade Runners).
 	    Cheap when nothing changed, called again after an equipment change or a respawn. */
-	void Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneerMask, uint8 HiddenSlots);
+	void Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneerMask, uint8 HiddenSlots, uint8 Wings);
+	/** Iris wings on the local player only (0 off, 1 angel, 2 devil; PTIrisWings.h): a light re-check for camera changes */
+	void SyncWings(AFGCharacterPlayer* Player, uint8 Wings, uint8 HiddenSlots);
 
 	/** binds the game's equip / unequip events once per world: the look is applied again on the next frame */
 	void Start(APTSubsystem* Sub);

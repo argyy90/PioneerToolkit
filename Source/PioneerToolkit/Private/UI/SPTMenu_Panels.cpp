@@ -751,7 +751,45 @@ TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
 		LOCTEXT("IrisBackEquipTip", "Off: the jetpack, hoverpack (or other back equipment) is not shown on your character. Only the look, it still works."), 1, false);
 	AddEquipment(LOCTEXT("IrisLegEquip", "Blade Runners"),
 		LOCTEXT("IrisLegEquipTip", "Off: the Blade Runners (or other leg equipment) are not shown on your character. Only the look, they still work."), 2, true);
-	auto Add = [this, &List](const FText& Label, TFunction<void(APTSubsystem*, SPTIrisBuddy*)> Play)
+	// wings instead of the jetpack / hoverpack on the back (PTIrisWings.h), with or without Iris, seen by the others
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+	[
+		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("IrisWingsTitle", "Wings"))
+	];
+	const FText WingsTip = LOCTEXT("IrisWingsTip", "Wings on your back while a jetpack or hoverpack is equipped, instead of its look. Flying works as before. The other players see them too. \"Jetpack / hoverpack\" off hides them as well.");
+	auto WingButton = [this, &WingsTip](const FText& Label, int32 Style) -> TSharedRef<SWidget>
+	{
+		TSharedPtr<SBorder> Box;
+		TSharedPtr<STextBlock> Text;
+		TSharedRef<SWidget> Result = SNew(SBox).HeightOverride(28.f)
+		[
+			SAssignNew(Box, SBorder)
+			.BorderImage(White())
+			.Padding(1.f)
+			[
+				SNew(SButton)
+				.ButtonStyle(&DarkButton())
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(4.f, 0.f))
+				.ToolTipText(WingsTip)
+				.OnClicked_Lambda([this, Style]() { if (APTSubsystem* S = Sub()) S->SetIrisWings(Style); RefreshStateVisuals(); return FReply::Handled(); })
+				[
+					FitText(SAssignNew(Text, STextBlock).Text(Label).Font(Font(FontSize::Small, true)))
+				]
+			]
+		];
+		AddAccentOnOff(Box, Text, [this, Style]() { const APTSubsystem* S = Sub(); return S && S->GetIrisWings() == Style; });
+		return Result;
+	};
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[WingButton(LOCTEXT("IrisWingsOff", "Off"), 0)]
+		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)[WingButton(LOCTEXT("IrisWingsAngel", "Angel"), 1)]
+		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[WingButton(LOCTEXT("IrisWingsDevil", "Devil"), 2)]
+	];
+	auto Add =[this, &List](const FText& Label, TFunction<void(APTSubsystem*, SPTIrisBuddy*)> Play)
 	{
 		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
 		[

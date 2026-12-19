@@ -112,6 +112,7 @@ void FPTSettings::SetDefaults()
 	bHideGasMask = false;
 	bHideBackEquipment = false;
 	bHideLegEquipment = false;
+	IrisWings = 0;
 	bRoseOnStart = false;
 	bChristmasOff = false;
 	IrisPos = FVector2D(0.03, -1.0);
@@ -280,6 +281,9 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("hideGasMask"), bHideGasMask);
 	Root->TryGetBoolField(TEXT("hideBackEquipment"), bHideBackEquipment);
 	Root->TryGetBoolField(TEXT("hideLegEquipment"), bHideLegEquipment);
+	// added in 2.0.0: older files do not have it, no wings
+	int32 Wings = IrisWings;
+	if (Root->TryGetNumberField(TEXT("irisWings"), Wings)) IrisWings = FMath::Clamp(Wings, 0, 2);
 	Root->TryGetBoolField(TEXT("roseOnStart"), bRoseOnStart);
 	// added in 1.1.7: older files do not have it, the Christmas look stays on
 	Root->TryGetBoolField(TEXT("christmasOff"), bChristmasOff);
@@ -576,6 +580,7 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("hideGasMask"), bHideGasMask);
 	Root->SetBoolField(TEXT("hideBackEquipment"), bHideBackEquipment);
 	Root->SetBoolField(TEXT("hideLegEquipment"), bHideLegEquipment);
+	Root->SetNumberField(TEXT("irisWings"), IrisWings);
 	Root->SetBoolField(TEXT("roseOnStart"), bRoseOnStart);
 	Root->SetBoolField(TEXT("christmasOff"), bChristmasOff);
 	Root->SetNumberField(TEXT("irisX"), IrisPos.X);

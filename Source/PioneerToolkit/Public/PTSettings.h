@@ -208,6 +208,8 @@ struct FPTSettings
 	/** the same for the back slot (jetpack, hoverpack) and the leg slot (Blade Runners). Added in 1.1.7: older files do not have them (shown) */
 	bool bHideBackEquipment = false;
 	bool bHideLegEquipment = false;
+	/** Iris wings while a jetpack / hoverpack is equipped (2.0.0; older files: off). 0 = off, 1 = angel, 2 = devil */
+	int32 IrisWings = 0;
 	/** easter egg: the menu starts with the rose found (rose look, Iris), once it was found; switch in the Iris panel */
 	bool bRoseOnStart = false;
 	/** Christmas look of the menu (snow, lights, tree; 1 Dec to 15 Jan, local date). true = the player switched it off with
