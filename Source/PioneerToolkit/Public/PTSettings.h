@@ -210,6 +210,22 @@ struct FPTSettings
 	bool bHideLegEquipment = false;
 	/** Iris wings while a jetpack / hoverpack is equipped (2.0.0; older files: off). 0 = off, 1 = angel, 2 = devil, 3 = vector, 4 = prism */
 	int32 IrisWings = 0;
+	/** when Iris shows up in the game (Iris page, "Her moments", 2.0.0; older files do not have them: these defaults, the
+	    values she always had). Minutes / hours / percent; 0 = never. Tips and walks: about every N minutes (random 5/6 N .. 4/3 N
+	    for tips, 3/4 N .. 5/4 N for walks, as before 25-40 and 30-50 min) */
+	float IrisTipMinutes = 30.f;
+	float IrisWalkMinutes = 40.f;
+	float IrisSceneGapMinutes = 3.f;   // pause between two scenes of her own (tips, walks, tired)
+	float IrisAwayMinutes = 5.f;       // no mouse / keyboard: she sits down and waits
+	float IrisLongSessionHours = 2.f;  // tired after this much real play since loading (again every N hours)
+	float IrisTripChance = 12.f;       // percent: a walk ends with a trip
+	float IrisDoorChance = 40.f;       // percent: a walk starts at a door
+	bool bIrisJoy = true;              // milestones, research, Space Elevator phases
+	bool bIrisLateNight = true;        // tired after midnight
+	bool bIrisFallTrip = true;         // trips when you take fall damage
+	bool bIrisBigMoments = true;       // fright at a power outage, celebration when the game is completed (also with the menu open)
+	/** back to the values above */
+	void ResetIrisMoments();
 	/** easter egg: the menu starts with the rose found (rose look, Iris), once it was found; switch in the Iris panel */
 	bool bRoseOnStart = false;
 	/** Christmas look of the menu (snow, lights, tree; 1 Dec to 15 Jan, local date). true = the player switched it off with

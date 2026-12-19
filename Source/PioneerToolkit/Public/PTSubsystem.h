@@ -609,6 +609,8 @@ public:
 	/** Iris wings while a jetpack / hoverpack is equipped (PTIrisWings.h): 0 = off, 1 = angel, 2 = devil */
 	int32 GetIrisWings() const { return Settings.IrisWings; }
 	void SetIrisWings(int32 Style);
+	/** "Her moments" (Iris page) changed: tips / walks count from now with the new interval, then save */
+	void OnIrisMomentsChanged(bool bTips, bool bWalks);
 	/** brings the local player to the saved look (also after a respawn or an equipment change) */
 	void ApplyPlayerModel();
 	/** the in-game Iris layer (null before the world has started) */
@@ -816,7 +818,7 @@ private:
 	double IrisLastFall = -1.0e9;
 	double IrisLastPowerOut = -1.0e9;
 	int32 IrisTipIndex = -1;
-	int32 IrisTiredHours = 0;        // long session: hours she already said something about
+	double IrisTiredHours = 0.0;     // long session: hours she already said something about
 	bool bIrisMidnightDone = false;
 	bool bIrisIdleDone = false;
 	void StartIris();

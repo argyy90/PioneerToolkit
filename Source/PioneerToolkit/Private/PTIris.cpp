@@ -23,21 +23,27 @@
 
 namespace
 {
-	// minutes, real time
-	constexpr double IrisFirstTipMin = 10.0, IrisFirstTipMax = 15.0;
-	constexpr double IrisTipEveryMin = 25.0, IrisTipEveryMax = 40.0;
-	constexpr double IrisFirstWalkMin = 20.0, IrisFirstWalkMax = 30.0;
-	constexpr double IrisWalkEveryMin = 30.0, IrisWalkEveryMax = 50.0;
-	constexpr double IrisSceneGap = 3.0 * 60.0;   // s between two scenes of her own (tips, walks, tired)
-	constexpr double IrisIdleAfter = 5.0 * 60.0;  // s without mouse / keyboard: she sits down and waits
+	// how often she shows up, how long she waits etc. are settings (FPTSettings::IrisTipMinutes ..., Iris page "Her moments").
+	// Tips and walks: "about every N minutes", random around N; the first one of a session comes earlier.
+	// With the defaults (30 / 40 min) these are her old fixed values: tips 25-40 min (first 10-15), walks 30-50 (first 20-30)
 	constexpr double IrisJoyGap = 45.0;           // s between two joy scenes (unlocking many things at once)
 	constexpr double IrisFallGap = 5.0 * 60.0;    // s between two trips on fall damage
 	constexpr double IrisEventsAfterLoad = 20.0;  // s after loading: the game replays unlocks / phases while loading
-	constexpr float IrisTripChance = 0.12f;       // a walk ends with a trip
-	constexpr float IrisDoorChance = 0.4f;        // a walk starts at a door
 	constexpr double IrisPowerGap = 3.0;          // s: one fright for fuses that blow together
+	constexpr double Never = 1.0e12;
 
 	double Minutes(double Min, double Max) { return FMath::FRandRange(Min, Max) * 60.0; }
+	double TipDelay(double N, bool bFirst) { return N <= 0.0 ? Never : bFirst ? Minutes(N / 3.0, N / 2.0) : Minutes(N * 5.0 / 6.0, N * 4.0 / 3.0); }
+	double WalkDelay(double N, bool bFirst) { return N <= 0.0 ? Never : bFirst ? Minutes(N / 2.0, N * 0.75) : Minutes(N * 0.75, N * 1.25); }
+}
+
+void APTSubsystem::OnIrisMomentsChanged(bool bTips, bool bWalks)
+{
+	// a new interval counts from now (a shorter one does not wait for the old, longer timer)
+	const double Now = FPlatformTime::Seconds();
+	if (bTips) IrisNextTip = Now + TipDelay(Settings.IrisTipMinutes, false);
+	if (bWalks) IrisNextStroll = Now + WalkDelay(Settings.IrisWalkMinutes, false);
+	Settings.Save();
 }
 
 FText APTSubsystem::NextIrisTip()
@@ -219,8 +225,8 @@ void APTSubsystem::StartIris()
 {
 	const double Now = FPlatformTime::Seconds();
 	IrisStarted = Now;
-	IrisNextTip = Now + Minutes(IrisFirstTipMin, IrisFirstTipMax);
-	IrisNextStroll = Now + Minutes(IrisFirstWalkMin, IrisFirstWalkMax);
+	IrisNextTip = Now + TipDelay(Settings.IrisTipMinutes, true);
+	IrisNextStroll = Now + WalkDelay(Settings.IrisWalkMinutes, true);
 	UWorld* World = GetWorld();
 	if (!World) return;
 	// events: she is happy about unlocks and a finished Space Elevator phase (bound once per world, checked in the handlers)
@@ -269,9 +275,9 @@ void APTSubsystem::CheckIris()
 	if (Idle < 60.0) bIrisIdleDone = false;
 
 	if (!IrisMayShowUp()) return;
-	const bool bGapOk = Now - IrisLastScene >= IrisSceneGap;
+	const bool bGapOk = Now - IrisLastScene >= Settings.IrisSceneGapMinutes * 60.0;
 
-	if (Idle >= IrisIdleAfter && !bIrisIdleDone)
+	if (Settings.IrisAwayMinutes > 0.f && Idle >= Settings.IrisAwayMinutes * 60.0 && !bIrisIdleDone)
 	{
 		bIrisIdleDone = true;
 		IrisLastScene = Now;
@@ -282,40 +288,40 @@ void APTSubsystem::CheckIris()
 
 	// after midnight (local time), once per session
 	const int32 Hour = FDateTime::Now().GetHour();
-	if (!bIrisMidnightDone && Hour >= 0 && Hour < 4 && Now - IrisStarted > 60.0)
+	if (Settings.bIrisLateNight && !bIrisMidnightDone && Hour >= 0 && Hour < 4 && Now - IrisStarted > 60.0)
 	{
 		bIrisMidnightDone = true;
 		IrisLastScene = Now;
 		IrisBuddy->PlaySit(IrisTiredText(1), false);
 		return;
 	}
-	// long session: every 2 hours of real play since loading
-	if (RealPlaySinceLoad >= (IrisTiredHours + 2) * 3600.0)
+	// long session: every N hours of real play since loading
+	if (Settings.IrisLongSessionHours > 0.f && RealPlaySinceLoad >= (IrisTiredHours + Settings.IrisLongSessionHours) * 3600.0)
 	{
-		IrisTiredHours += 2;
+		IrisTiredHours += Settings.IrisLongSessionHours;
 		IrisLastScene = Now;
 		IrisBuddy->PlaySit(IrisTiredText(0), false);
 		return;
 	}
 	if (Now >= IrisNextTip)
 	{
-		IrisNextTip = Now + Minutes(IrisTipEveryMin, IrisTipEveryMax);
+		IrisNextTip = Now + TipDelay(Settings.IrisTipMinutes, false);
 		IrisLastScene = Now;
 		IrisBuddy->PlayTalk(NextIrisTip());
 		return;
 	}
 	if (Now >= IrisNextStroll)
 	{
-		IrisNextStroll = Now + Minutes(IrisWalkEveryMin, IrisWalkEveryMax);
+		IrisNextStroll = Now + WalkDelay(Settings.IrisWalkMinutes, false);
 		IrisLastScene = Now;
-		IrisBuddy->PlayStroll(FMath::FRand() < 0.5f, FMath::FRand() < IrisTripChance, FMath::FRand() < IrisDoorChance);
+		IrisBuddy->PlayStroll(FMath::FRand() < 0.5f, FMath::FRand() * 100.f < Settings.IrisTripChance, FMath::FRand() * 100.f < Settings.IrisDoorChance);
 	}
 }
 
 void APTSubsystem::OnIrisSchematicPurchased(TSubclassOf<UFGSchematic> Schematic)
 {
 	const double Now = FPlatformTime::Seconds();
-	if (!Schematic || Now - IrisStarted < IrisEventsAfterLoad || Now - IrisLastJoy < IrisJoyGap || !IrisMayShowUp(true)) return;
+	if (!Settings.bIrisJoy || !Schematic || Now - IrisStarted < IrisEventsAfterLoad || Now - IrisLastJoy < IrisJoyGap || !IrisMayShowUp(true)) return;
 	int32 Kind;
 	switch (UFGSchematic::GetType(Schematic))
 	{
@@ -332,7 +338,7 @@ void APTSubsystem::OnIrisSchematicPurchased(TSubclassOf<UFGSchematic> Schematic)
 void APTSubsystem::OnIrisGamePhaseUpdated(UFGGamePhase* Phase, bool bSuppressNarrativeMessages)
 {
 	const double Now = FPlatformTime::Seconds();
-	if (!Phase || bSuppressNarrativeMessages || Now - IrisStarted < IrisEventsAfterLoad || !IrisMayShowUp(true)) return;
+	if (!Settings.bIrisJoy || !Phase || bSuppressNarrativeMessages || Now - IrisStarted < IrisEventsAfterLoad || !IrisMayShowUp(true)) return;
 	IrisLastJoy = IrisLastScene = Now; // the phase unlocks milestones right after: those do not need a second scene
 	IrisBuddy->PlayJoy(IrisJoyText(3));
 }
@@ -340,7 +346,7 @@ void APTSubsystem::OnIrisGamePhaseUpdated(UFGGamePhase* Phase, bool bSuppressNar
 void APTSubsystem::OnIrisFallDamage()
 {
 	const double Now = FPlatformTime::Seconds();
-	if (Now - IrisLastFall < IrisFallGap || !IrisMayShowUp(true)) return;
+	if (!Settings.bIrisFallTrip || Now - IrisLastFall < IrisFallGap || !IrisMayShowUp(true)) return;
 	IrisLastFall = IrisLastScene = Now;
 	IrisBuddy->PlayTrip(IrisFallText());
 }
@@ -350,7 +356,7 @@ void APTSubsystem::OnIrisPowerOut()
 	const double Now = FPlatformTime::Seconds();
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Iris: a fuse blew"));
 	// every power outage (fuses that blow together count once); also with the menu open, replaces what she is doing
-	if (Now - IrisStarted < IrisEventsAfterLoad || Now - IrisLastPowerOut < IrisPowerGap || !IrisMayForce()) return;
+	if (!Settings.bIrisBigMoments || Now - IrisStarted < IrisEventsAfterLoad || Now - IrisLastPowerOut < IrisPowerGap || !IrisMayForce()) return;
 	IrisLastPowerOut = IrisLastScene = Now;
 	IrisBuddy->PlayStartle(IrisPowerText());
 }
@@ -358,7 +364,7 @@ void APTSubsystem::OnIrisPowerOut()
 void APTSubsystem::OnIrisGameCompleted(bool bSuppressNarrativeMessages)
 {
 	const double Now = FPlatformTime::Seconds();
-	if (Now - IrisStarted < IrisEventsAfterLoad || !IrisMayForce()) return; // a completed save fires this while loading
+	if (!Settings.bIrisBigMoments || Now - IrisStarted < IrisEventsAfterLoad || !IrisMayForce()) return; // a completed save fires this while loading
 	IrisLastJoy = IrisLastScene = Now;
 	IrisBuddy->PlayCelebrate(IrisDoneText());
 }

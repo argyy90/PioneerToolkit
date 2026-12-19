@@ -79,7 +79,7 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 	};
 	TSharedRef<SWidget> ModelCard = MakeGroup(LOCTEXT("IrisModelTitle", "Player model"),
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)
@@ -94,12 +94,6 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 			[
 				Model(LOCTEXT("IrisModelAdultBtn", "Grown-up"), LOCTEXT("IrisModelAdultTip", "You play as grown-up Iris (third person and your arms). Only on your PC, other players see the pioneer."), 1)
 			]
-		]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			MakeToggle(LOCTEXT("IrisPioneerMask", "Pioneer mask"), [this]() { const APTSubsystem* S = Sub(); return S && S->GetIrisPioneerMask(); },
-				[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisPioneerMask(b); },
-				LOCTEXT("IrisPioneerMaskTip", "Only with Iris: the pioneer's helmet over her head. Off: you see her face."))
 		]);
 
 	// equipment on the character (with or without Iris): off = not shown, it still works
@@ -110,6 +104,12 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 	};
 	TSharedRef<SWidget> EquipCard = MakeGroup(LOCTEXT("IrisEquipTitle", "Show equipment"),
 		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeToggle(LOCTEXT("IrisPioneerMask", "Pioneer mask"), [this]() { const APTSubsystem* S = Sub(); return S && S->GetIrisPioneerMask(); },
+				[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisPioneerMask(b); },
+				LOCTEXT("IrisPioneerMaskTip", "Only with Iris: the pioneer's helmet over her head. Off: you see her face."))
+		]
 		+ SVerticalBox::Slot().AutoHeight()[Equipment(LOCTEXT("IrisGasMask", "Gas mask"),
 			LOCTEXT("IrisGasMaskTip", "Off: the gas mask (or other head equipment) is not shown on your character. Only the look, it still protects you."), 0)]
 		+ SVerticalBox::Slot().AutoHeight()[Equipment(LOCTEXT("IrisBackEquip", "Jetpack / hoverpack"),
@@ -144,13 +144,91 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[SNew(SSpacer)]
 		]);
 
-	return MakeTwoColumns(
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[IrisCard]
-		+ SVerticalBox::Slot().AutoHeight()[ModelCard],
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[WingsCard]
-		+ SVerticalBox::Slot().AutoHeight()[EquipCard]);
+	// her moments in the game (PTIris.cpp): how often, how long she waits, what she reacts to. Saved, defaults = her old values
+	enum class EUnit { Minutes, Hours, Percent };
+	auto Moment = [this](const FText& Label, const FText& Tip, float FPTSettings::* Member, float Max, float Step, EUnit Unit, bool bOffAtZero, int32 Timer) -> TSharedRef<SWidget>
+	{
+		return SNew(SBox).ToolTipText(Tip)
+		[
+			MakeSlider(Label, 0.f, Max,
+				[this, Member]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().*Member : 0.f; },
+				[this, Member, Step, Timer](float V)
+				{
+					APTSubsystem* S = Sub();
+					if (!S) return;
+					V = FMath::RoundToFloat(V / Step) * Step;
+					if (FMath::IsNearlyEqual(S->GetSettings().*Member, V)) return;
+					S->GetSettings().*Member = V;
+					S->OnIrisMomentsChanged(Timer == 1, Timer == 2); // saves
+				},
+				[Unit, bOffAtZero](float V)
+				{
+					if (bOffAtZero && V <= 0.f) return LOCTEXT("IrisMomentOff", "Never");
+					FNumberFormattingOptions Opt;
+					Opt.SetMaximumFractionalDigits(Unit == EUnit::Hours ? 1 : 0);
+					const FText Num = FText::AsNumber(V, &Opt);
+					switch (Unit)
+					{
+					case EUnit::Hours: return FText::Format(LOCTEXT("IrisMomentHours", "{0} h"), Num);
+					case EUnit::Percent: return FText::Format(LOCTEXT("IrisMomentPercent", "{0} %"), Num);
+					default: return FText::Format(LOCTEXT("IrisMomentMinutes", "{0} min"), Num);
+					}
+				})
+		];
+	};
+	auto MomentToggle = [this](const FText& Label, const FText& Tip, bool FPTSettings::* Member) -> TSharedRef<SWidget>
+	{
+		return MakeToggle(Label, [this, Member]() { APTSubsystem* S = Sub(); return S && S->GetSettings().*Member; },
+			[this, Member](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().*Member = b; S->SaveSettings(); } }, Tip);
+	};
+	TSharedRef<SVerticalBox> MomentsBox = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[Moment(LOCTEXT("IrisTipEvery", "Tip about every"),
+			LOCTEXT("IrisTipEveryTip", "How often she gives a tip (a bit random around this). Far left: never."), &FPTSettings::IrisTipMinutes, 120.f, 5.f, EUnit::Minutes, true, 1)]
+		+ SVerticalBox::Slot().AutoHeight()[Moment(LOCTEXT("IrisWalkEvery", "Walk about every"),
+			LOCTEXT("IrisWalkEveryTip", "How often she takes a walk along the bottom of the screen (a bit random around this). Far left: never."), &FPTSettings::IrisWalkMinutes, 120.f, 5.f, EUnit::Minutes, true, 2)]
+		+ SVerticalBox::Slot().AutoHeight()[Moment(LOCTEXT("IrisWalkTrip", "A walk ends with a trip"),
+			LOCTEXT("IrisWalkTripTip", "Chance that she trips at the end of a walk"), &FPTSettings::IrisTripChance, 100.f, 1.f, EUnit::Percent, false, 0)]
+		+ SVerticalBox::Slot().AutoHeight()[Moment(LOCTEXT("IrisWalkDoor", "A walk starts at a door"),
+			LOCTEXT("IrisWalkDoorTip", "Chance that she comes out of a door for a walk"), &FPTSettings::IrisDoorChance, 100.f, 1.f, EUnit::Percent, false, 0)]
+		+ SVerticalBox::Slot().AutoHeight()[Moment(LOCTEXT("IrisSceneGap", "Pause between her scenes"),
+			LOCTEXT("IrisSceneGapTip", "At least this long between two tips, walks or tired scenes"), &FPTSettings::IrisSceneGapMinutes, 15.f, 1.f, EUnit::Minutes, false, 0)]
+		+ SVerticalBox::Slot().AutoHeight()[Moment(LOCTEXT("IrisAway", "Sits down when you are away"),
+			LOCTEXT("IrisAwayTip", "No mouse or keyboard for this long: she sits down and waits for you. Far left: never."), &FPTSettings::IrisAwayMinutes, 30.f, 1.f, EUnit::Minutes, true, 0)]
+		+ SVerticalBox::Slot().AutoHeight()[Moment(LOCTEXT("IrisLongSession", "Tired after playing"),
+			LOCTEXT("IrisLongSessionTip", "After this much play since loading she gets tired (again every time it passes). Far left: never."), &FPTSettings::IrisLongSessionHours, 6.f, 0.5f, EUnit::Hours, true, 0)]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)[MomentToggle(LOCTEXT("IrisJoy", "Joy over milestones and research"),
+			LOCTEXT("IrisJoyTip", "Milestones, MAM research, alternate recipes and Space Elevator phases"), &FPTSettings::bIrisJoy)]
+		+ SVerticalBox::Slot().AutoHeight()[MomentToggle(LOCTEXT("IrisLateNight", "Tired after midnight"),
+			LOCTEXT("IrisLateNightTip", "Once per session between midnight and 4 am (your clock)"), &FPTSettings::bIrisLateNight)]
+		+ SVerticalBox::Slot().AutoHeight()[MomentToggle(LOCTEXT("IrisFallTrip", "Trips on fall damage"),
+			LOCTEXT("IrisFallTripTip", "When you take fall damage (at most every 5 minutes)"), &FPTSettings::bIrisFallTrip)]
+		+ SVerticalBox::Slot().AutoHeight()[MomentToggle(LOCTEXT("IrisBigMoments", "Power outage and game completed"),
+			LOCTEXT("IrisBigMomentsTip", "Fright when a fuse blows, celebration when the game is completed. These two come even while a menu is open."), &FPTSettings::bIrisBigMoments)]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Section, 0.f, 0.f)
+		[
+			SNew(SBox).HeightOverride(28.f)
+			[
+				MakeButton(LOCTEXT("IrisMomentsReset", "Default values"), [this]()
+				{
+					if (APTSubsystem* S = Sub()) { S->GetSettings().ResetIrisMoments(); S->OnIrisMomentsChanged(true, true); }
+				})
+			]
+		];
+	TSharedRef<SWidget> MomentsCard = MakeGroup(LOCTEXT("GrpIrisMoments", "Her moments"), MomentsBox);
+
+	// more than fits the window: the page scrolls
+	return SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
+		+ SScrollBox::Slot()
+		[
+			MakeTwoColumns(
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[IrisCard]
+				+ SVerticalBox::Slot().AutoHeight()[MomentsCard],
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[ModelCard]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[WingsCard]
+				+ SVerticalBox::Slot().AutoHeight()[EquipCard])
+		];
 }
 
 #undef LOCTEXT_NAMESPACE

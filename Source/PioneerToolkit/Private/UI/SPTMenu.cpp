@@ -137,7 +137,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	Took(TEXT("teleport"));
 	Pages->AddSlot()[MakeDisplayPage()]; // index 8, after World
 	Took(TEXT("display"));
-	Pages->AddSlot()[MakeIrisPage()]; // index 9, after Chat
+	Pages->AddSlot()[MakeIrisPage()]; // index 9, no sidebar button: the Iris button at the top opens it
 	Took(TEXT("iris"));
 	if (APTSubsystem* S = Sub())
 	{
@@ -336,7 +336,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										.ToolTipText(LOCTEXT("RoseBarIrisTestTip", "Iris settings and animations"))
 										[
 											MakeButton(LOCTEXT("RoseBarIrisTest", "Iris"),
-												[this]() { CloseSidePanels(); SetActiveTab(9); RefreshStateVisuals(); })
+												[this]() { CloseSidePanels(); SetActiveTab(ActiveTab == 9 ? IrisReturnTab : 9); RefreshStateVisuals(); })
 										]
 									]
 								]
@@ -674,6 +674,8 @@ void SPTMenu::SetActiveTab(int32 Index)
 		PageFade = 0.f; // the new page fades and slides in
 		StartAnim();
 	}
+	// the Iris button goes back to the page it came from
+	if (Index == 9 && ActiveTab != 9) IrisReturnTab = ActiveTab;
 	// leaving the Iris page ends "Place on screen"
 	if (ActiveTab == 9 && Index != 9)
 		if (APTSubsystem* S = Sub()) if (SPTIrisBuddy* B = S->GetIrisBuddy()) B->SetPlacing(false);
@@ -705,7 +707,6 @@ TSharedRef<SWidget> SPTMenu::MakeSidebar()
 	Box->AddSlot().AutoHeight()[MakeTabButton(4, TEXT("world"),    LOCTEXT("TabWorld", "World"))];
 	Box->AddSlot().AutoHeight()[MakeTabButton(8, TEXT("display"),  LOCTEXT("TabDisplay", "Display & Map"))];
 	Box->AddSlot().AutoHeight()[MakeTabButton(5, TEXT("chat"),     LOCTEXT("TabChat", "Chat"))];
-	Box->AddSlot().AutoHeight()[MakeTabButton(9, TEXT("iris_tab"), LOCTEXT("TabIris", "Iris"))];
 	Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)];
 	Box->AddSlot().AutoHeight()[MakeTabButton(6, TEXT("settings"), LOCTEXT("TabSettings", "Settings"))];
 

@@ -362,6 +362,8 @@ private:
 	TSharedPtr<SWidgetSwitcher> Pages;
 	TSharedPtr<SWidget> Window;
 	int32 ActiveTab = 0;
+	/** page to go back to when the Iris button is clicked again on the Iris page (9) */
+	int32 IrisReturnTab = 0;
 
 	/** Menu animations (1.1.6): the page fades / slides in when the tab changes, sidebar icons light up and grow a little
 	    on hover, the selected tab blends in. Driven from OnSlatePreTick only while something moves (bAnimating),

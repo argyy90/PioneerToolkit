@@ -1,4 +1,4 @@
-"""Sidebar icon of the Iris page: her head (from Resources/Icons/iris.png) in white with soft shading,
+"""(Not used right now: the Iris page has no sidebar button, alex 19.12.2026.) Sidebar icon of the Iris page: her head (from Resources/Icons/iris.png) in white with soft shading,
 the menu tints it grey / white like the other tab icons. -> Resources/Icons/iris_tab.png, embedded as iris_tab.
     python tools/iris_tab.py
 """
