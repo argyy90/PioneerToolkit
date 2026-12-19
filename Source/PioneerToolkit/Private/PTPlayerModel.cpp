@@ -28,10 +28,12 @@ namespace
 	const TCHAR* ModelPaths[PTPlayerModel::NumModels] = {
 		TEXT("/PioneerToolkit/PlayerModel/Chibi/SK_Iris_Chibi.SK_Iris_Chibi"),
 		TEXT("/PioneerToolkit/PlayerModel/Adult/SK_Iris_Adult.SK_Iris_Adult"),
+		TEXT("/PioneerToolkit/PlayerModel/Exo/SK_Iris_Exo.SK_Iris_Exo"),
+		TEXT("/PioneerToolkit/PlayerModel/Scarlet/SK_Iris_Scarlet.SK_Iris_Scarlet"),
 	};
 	int32 GModelOn = -1;
 	/** a model that could not be loaded is not tried again on every equipment change */
-	bool GModelMissing[PTPlayerModel::NumModels] = { false, false };
+	bool GModelMissing[PTPlayerModel::NumModels] = {};
 
 	struct FModelSwap
 	{

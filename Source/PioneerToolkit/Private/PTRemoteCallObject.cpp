@@ -2,6 +2,7 @@
 #include "PTGameAccess.h"
 #include "PTLog.h"
 #include "PTIrisWings.h"
+#include "PTPlayerModel.h"
 #include "FGCharacterMovementComponent.h"
 #include "FGCharacterPlayer.h"
 #include "FGPlayerController.h"
@@ -361,7 +362,7 @@ void UPTRemoteCallObject::Server_SetLook_Implementation(int8 Model, bool bPionee
 	AFGPlayerController* PC = GetOwnerPlayerController();
 	APTServerState* State = APTServerState::Get(this);
 	if (!PC || !PC->PlayerState || !State) return;
-	RawModel = (int8)FMath::Clamp<int32>(Model, -1, 1);
+	RawModel = (int8)FMath::Clamp<int32>(Model, -1, PTPlayerModel::NumModels - 1);
 	bRawPioneerMask = bPioneerMask;
 	RawHiddenSlots = (uint8)(HiddenSlots & 7);
 	RawWings = PTIrisWings::Clamp(Wings);

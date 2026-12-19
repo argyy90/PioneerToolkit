@@ -13,8 +13,9 @@ class UWorld;
 
 namespace PTPlayerModel
 {
-	/** models in Content/PlayerModel: 0 = Iris small (chibi), 1 = Iris grown-up */
-	constexpr int32 NumModels = 2;
+	/** models in Content/PlayerModel: 0 = Iris small (chibi), 1 = Iris grown-up, 2 = Exo, 3 = Scarlet (outfits of grown-up Iris).
+	 *  Saved as irisPlayerModel and sent in multiplayer: only append new models, never reorder. */
+	constexpr int32 NumModels = 4;
 
 	/** equipment slots whose item is not shown on the character (with or without Iris; only the look) */
 	enum EHideSlot : uint8 { HideHead = 1, HideBack = 2, HideLegs = 4 };

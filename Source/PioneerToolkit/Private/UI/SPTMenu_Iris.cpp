@@ -96,7 +96,20 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 				Model(LOCTEXT("IrisModelAdultBtn", "Grown-up"), LOCTEXT("IrisModelAdultTip", "You play as grown-up Iris (third person and your arms)."), 1)
 			]
 		]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("IrisModelInfo", "Pioneer: the normal look of the game.\nSmall / Grown-up: you play as Iris, in third person and with her arms in first person.\nMultiplayer: the others see your look too, if the host allows it (Admin Panel)."))]);
+		// more outfits of grown-up Iris (Astra's skins), second row
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)
+			[
+				Model(LOCTEXT("IrisModelExoBtn", "Exo"), LOCTEXT("IrisModelExoTip", "You play as Iris in her Exo suit (third person and your arms)."), 2)
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)
+			[
+				Model(LOCTEXT("IrisModelScarletBtn", "Scarlet"), LOCTEXT("IrisModelScarletTip", "You play as Iris in her Scarlet outfit (third person and your arms)."), 3)
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("IrisModelInfo", "Pioneer: the normal look of the game.\nSmall / Grown-up / Exo / Scarlet: you play as Iris, in third person and with her arms in first person.\nMultiplayer: the others see your look too, if the host allows it (Admin Panel)."))]);
 
 	// equipment on the character (with or without Iris): off = not shown, it still works
 	auto Equipment = [this](const FText& Label, const FText& Tip, int32 Slot) -> TSharedRef<SWidget>
