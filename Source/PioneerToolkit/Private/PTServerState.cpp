@@ -33,6 +33,7 @@ void APTServerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(APTServerState, Revision);
 	DOREPLIFETIME(APTServerState, Looks);
 	DOREPLIFETIME(APTServerState, bDedicatedServer);
+	DOREPLIFETIME(APTServerState, ClientDenied);
 }
 
 void APTServerState::BeginPlay()

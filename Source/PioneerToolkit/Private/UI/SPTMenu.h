@@ -119,6 +119,11 @@ private:
 	void MarkHostOnly(const TSharedPtr<class STextBlock>& Label);
 	TSharedRef<SWidget> MakeHostOnlyBar();
 	TSet<const class STextBlock*> HostOnlyLabels;
+	/** admin panel: a menu text (toggle, button row, slider, card title) whose option the host can forbid turns purple
+	 *  on a joined client while it is forbidden; found by the text's LOCTEXT key (PTPerm::ForMenuKey) */
+	bool FindPerm(const FText& Label, uint8& OutPerm) const;
+	bool IsPermDeniedHere(uint8 Perm) const;
+	TSharedRef<class STextBlock> PermTint(TSharedRef<class STextBlock> Text, const FText& Label, const FLinearColor& Normal);
 	void RefreshStateVisuals();
 	/** outline + text in the accent color while IsOn (panel buttons, choice buttons) */
 	void AddAccentOnOff(const TSharedPtr<class SBorder>& Box, const TSharedPtr<class STextBlock>& Text, TFunction<bool()> IsOn);

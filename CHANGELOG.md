@@ -9,6 +9,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 ## 1.1.9 – in preparation
 
+**New features**
+
+- Multiplayer: "Player permissions (Admin Panel)" for the host (on a dedicated server: the game's server admins). For every option: "Only me" or "All". What is "Only me" turns purple for the other players and switches off for them. No cost on "Only me": only the admin builds for free. Own key, set in the panel
+
 ## 1.1.8 – live (2026-12-18)
 
 **New features**

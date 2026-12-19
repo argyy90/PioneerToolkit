@@ -73,9 +73,10 @@ void APTSubsystem::TickPlayerExtras()
 	GPTNoRadiation = Settings.bNoRadiation;
 	GPTOneHitKill = Settings.bOneHitKill;
 	// multiplayer: the hooks check each player's own toggles; a joined client tells the server about ours
-	const uint8 Flags = (uint8)((Settings.bNoFallDamage ? EPTPlayerFlag::NoFallDamage : 0) | (Settings.bNoRadiation ? EPTPlayerFlag::NoRadiation : 0)
+	uint8 Flags = (uint8)((Settings.bNoFallDamage ? EPTPlayerFlag::NoFallDamage : 0) | (Settings.bNoRadiation ? EPTPlayerFlag::NoRadiation : 0)
 		| (Settings.bOneHitKill ? EPTPlayerFlag::OneHitKill : 0) | (Settings.bNoAmmo ? EPTPlayerFlag::NoAmmo : 0)
 		| (Settings.bHoverpackRange ? EPTPlayerFlag::HoverpackRange : 0));
+	if (IsJoinedClient() && !IsLocalServerAdmin()) Flags = (uint8)(Flags & ~PTPerm::DeniedPlayerFlags(GetClientDenied())); // admin panel
 	UPTRemoteCallObject::LocalPlayerFlags = Flags;
 	if (IsJoinedClient() && SentPlayerFlags != (int32)Flags)
 	{
@@ -103,6 +104,7 @@ static constexpr float PTHoverpackRange = 50000.f; // 500 m
 
 void APTSubsystem::SetHoverpackRange(bool bEnable)
 {
+	if (bEnable && BlockedByHost(EPTPerm::HoverpackRange)) return;
 	Settings.bHoverpackRange = bEnable;
 	Settings.Save();
 	UPTRemoteCallObject::LocalPlayerFlags = (uint8)(bEnable ? (UPTRemoteCallObject::LocalPlayerFlags | EPTPlayerFlag::HoverpackRange) : (UPTRemoteCallObject::LocalPlayerFlags & ~EPTPlayerFlag::HoverpackRange));

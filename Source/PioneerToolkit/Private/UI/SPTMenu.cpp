@@ -5,6 +5,8 @@
 #include "UI/SPTMenuInternal.h"
 #include "UI/SPTChristmas.h"
 #include "PTServerState.h"
+#include "PTPermissions.h"
+#include "Internationalization/Text.h"
 #include "Dev/PTDev.h"
 // SPTDoggo.h holds TStrongObjectPtr members of these types: complete them for non-unity builds
 #include "AkAudioEvent.h"
@@ -868,7 +870,7 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
-					SNew(STextBlock).Text(Title).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextTitle))
+					PermTint(SNew(STextBlock).Text(Title).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextTitle)), Title, TextTitle)
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
 				[
@@ -929,11 +931,22 @@ TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Ge
 	if (OutLabel) *OutLabel = Text;
 	TWeakPtr<SBorder> WeakBox = Box;
 	TWeakPtr<STextBlock> WeakText = Text;
-	AddStateVisual(Getter, [this, WeakBox, WeakText](bool bOn, const FLinearColor& Accent)
+	uint8 Perm = 0;
+	const bool bPerm = FindPerm(Label, Perm);
+	AddStateVisual(Getter, [this, WeakBox, WeakText, bPerm, Perm](bool bOn, const FLinearColor& Accent)
 	{
 		if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
-		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(HostOnlyLabels.Contains(T.Get()) ? HostOnly : bOn ? TextTitle : TextNormal));
+		const bool bPurple = (bPerm && IsPermDeniedHere(Perm));
+		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(HostOnlyLabels.Contains(T.Get()) || bPurple ? HostOnly : bOn ? TextTitle : TextNormal));
 	});
+	if (bPerm)
+	{
+		// the host changes it while the menu is open: color again (the toggle's own visual only reacts to on / off)
+		AddStateVisual([this, Perm]() { return IsPermDeniedHere(Perm); }, [this, WeakText, Getter](bool bDenied, const FLinearColor&)
+		{
+			if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(HostOnlyLabels.Contains(T.Get()) || bDenied ? HostOnly : Getter() ? TextTitle : TextNormal));
+		});
+	}
 	return Result;
 }
 
@@ -942,6 +955,34 @@ bool SPTMenu::IsMultiplayer() const
 	const APTSubsystem* S = Sub();
 	const UWorld* World = S ? S->GetWorld() : nullptr;
 	return World && World->GetNetMode() != NM_Standalone;
+}
+
+bool SPTMenu::FindPerm(const FText& Label, uint8& OutPerm) const
+{
+	if (!IsMultiplayer()) return false;
+	const TOptional<FString> Key = FTextInspector::GetKey(Label);
+	EPTPerm Perm = EPTPerm::Count;
+	if (!Key.IsSet() || !PTPerm::ForMenuKey(Key.GetValue(), Perm)) return false;
+	OutPerm = (uint8)Perm;
+	return true;
+}
+
+bool SPTMenu::IsPermDeniedHere(uint8 Perm) const
+{
+	const APTSubsystem* S = Sub();
+	return S && S->IsPermDenied((EPTPerm)Perm);
+}
+
+TSharedRef<STextBlock> SPTMenu::PermTint(TSharedRef<STextBlock> Text, const FText& Label, const FLinearColor& Normal)
+{
+	uint8 Perm = 0;
+	if (!FindPerm(Label, Perm)) return Text;
+	TWeakPtr<STextBlock> WeakText = Text;
+	AddStateVisual([this, Perm]() { return IsPermDeniedHere(Perm); }, [WeakText, Normal](bool bDenied, const FLinearColor&)
+	{
+		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(bDenied ? HostOnly : Normal));
+	});
+	return Text;
 }
 
 void SPTMenu::MarkHostOnly(const TSharedPtr<STextBlock>& Label)
@@ -954,15 +995,21 @@ void SPTMenu::MarkHostOnly(const TSharedPtr<STextBlock>& Label)
 TSharedRef<SWidget> SPTMenu::MakeHostOnlyBar()
 {
 	// multiplayer: a line at the bottom of the window that says what the purple options are
-	const APTSubsystem* S = Sub();
-	const bool bClient = S && S->IsJoinedClient();
-	const APTServerState* State = S ? APTServerState::Get(S) : nullptr;
-	const bool bDedicated = bClient && State && State->bDedicatedServer;
-	const FText Hint = bDedicated
-		? LOCTEXT("HostOnlyBarDedicated", "Options in purple only work for a host player and are not available on a dedicated server")
-		: bClient
-		? LOCTEXT("HostOnlyBarClient", "Options in purple only work for the host and do nothing for you")
-		: LOCTEXT("HostOnlyBarHost", "Options in purple only work for you as the host, not for players who joined");
+	// (texts by lambda: a server admin can log in while playing, the server state arrives a moment after joining)
+	auto Hint = [this]()
+	{
+		const APTSubsystem* S = Sub();
+		const bool bClient = S && S->IsJoinedClient();
+		const APTServerState* State = S ? APTServerState::Get(S) : nullptr;
+		const bool bDedicated = bClient && State && State->bDedicatedServer;
+		if (bDedicated && S->IsLocalServerAdmin())
+			return LOCTEXT("HostOnlyBarAdmin", "You are a server admin: everything works for you. Purple options need a host player");
+		if (bDedicated)
+			return LOCTEXT("HostOnlyBarDedicated2", "Options in purple are turned off by the server admin or need a host player");
+		if (bClient)
+			return LOCTEXT("HostOnlyBarClient2", "Options in purple are turned off by the host or only work for the host");
+		return LOCTEXT("HostOnlyBarHost", "Options in purple only work for you as the host, not for players who joined");
+	};
 	return SNew(SVerticalBox)
 		.Visibility(IsMultiplayer() ? EVisibility::Visible : EVisibility::Collapsed)
 		+ SVerticalBox::Slot().AutoHeight().Padding(24.f, 0.f)
@@ -984,7 +1031,26 @@ TSharedRef<SWidget> SPTMenu::MakeHostOnlyBar()
 			]
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 			[
-				SNew(STextBlock).Text(Hint).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(HostOnly)).AutoWrapText(true)
+				SNew(STextBlock).Text_Lambda(Hint).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(HostOnly)).AutoWrapText(true)
+			]
+			// host / server admin: the admin panel (what joined players may use)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f, 0.f, 0.f)
+			[
+				SNew(SBox).HeightOverride(24.f).MinDesiredWidth(150.f)
+				.Visibility_Lambda([this]() { const APTSubsystem* S = Sub(); return S && S->CanEditPermissions() ? EVisibility::Visible : EVisibility::Collapsed; })
+				[
+					SNew(SButton)
+					.ButtonStyle(&DarkButton())
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					.ContentPadding(FMargin(10.f, 0.f))
+					.ToolTipText(LOCTEXT("AdminBtnTip", "Choose what the players who joined may use"))
+					.OnClicked_Lambda([this]() { if (APTSubsystem* S = Sub()) S->OpenAdminPanel(); return FReply::Handled(); })
+					[
+						SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(HostOnly))
+						.Text(LOCTEXT("AdminBtn", "Player permissions"))
+					]
+				]
 			]
 		];
 }
@@ -1056,7 +1122,7 @@ TSharedRef<SWidget> SPTMenu::MakeLabeledButton(const FText& Label, const FText& 
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(21.f, 0.f, 8.f, 0.f)
 			[
-				FitText(SNew(STextBlock).Text(Label).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)), HAlign_Left)
+				FitText(PermTint(SNew(STextBlock).Text(Label).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)), Label, TextNormal), HAlign_Left)
 			]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
@@ -1091,7 +1157,7 @@ TSharedRef<SWidget> SPTMenu::MakeSlider(const FText& Label, float Min, float Max
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 4.f, 0.f, 4.f)
 		[
-			SNew(STextBlock).Text(Label).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+			PermTint(SNew(STextBlock).Text(Label).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)), Label, TextNormal)
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
 		[

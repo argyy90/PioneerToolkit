@@ -53,6 +53,8 @@ struct FPTSettings
 	FKey FlyKey;
 	/** optional key: hide the HUD for screenshots (game HUD and the toolkit's widgets) */
 	FKey HideHudKey;
+	/** optional key: "Player permissions (Admin Panel)" for the host / server admins */
+	FKey AdminPanelKey;
 	float StopwatchShowSeconds = 5.f;
 	bool bStopwatchBarOn = true;
 	bool bStopwatchLocked = false;
@@ -151,6 +153,8 @@ struct FPTSettings
 	bool bInfButtons = true;
 	/** unlock / unresearch buttons the toolkit adds to the MAM and the HUB (research, milestone, research tree) */
 	bool bUnlockButtons = true;
+	/** multiplayer admin panel: EPTPerm bits that joined clients may not use (0 = everything allowed) */
+	uint64 ClientDenied = 0;
 	/** Chat window: 0 bottom left, 1 middle left, 2 bottom right, 3 middle right, 4 free (dragged) */
 	int32 ChatPosMode = 0;
 	FVector2D ChatPos = FVector2D(24.f, 400.f);

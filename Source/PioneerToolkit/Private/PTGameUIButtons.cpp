@@ -2,6 +2,7 @@
 // on top of the game UI, next to those windows, so the game's own layout is never changed.
 
 #include "PTSubsystem.h"
+#include "PTPermissions.h"
 #include "PTPerf.h"
 #include "PTLog.h"
 #include "PTRemoteCallObject.h"
@@ -112,7 +113,7 @@ void APTSubsystem::InjectMamButton(UUserWidget* NodeInfo)
 		{
 			// switched off in the toolkit (Research page, the host decides)
 			const APTSubsystem* S = WeakSelf.Get();
-			return S && S->GetUnlockButtons() ? EVisibility::Visible : EVisibility::Collapsed;
+			return S && S->GetUnlockButtons() && !S->IsPermDenied(EPTPerm::Unlock) ? EVisibility::Visible : EVisibility::Collapsed;
 		})
 		[
 			SNew(SBorder).BorderImage(PTStyle::White()).Padding(1.f).BorderBackgroundColor(FSlateColor(PTStyle::WindowOutline))

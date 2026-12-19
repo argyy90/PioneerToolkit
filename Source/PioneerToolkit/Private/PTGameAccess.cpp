@@ -215,7 +215,17 @@ static bool PT_IsNoCost(const UObject* Context)
 {
 	const UWorld* World = Context ? Context->GetWorld() : nullptr;
 	const AFGGameState* GS = World ? World->GetGameState<AFGGameState>() : nullptr;
-	return GS && GS->GetCheatNoCost();
+	if (GS && GS->GetCheatNoCost()) return true;
+	// No cost only for the admin (admin panel): the player's own build cost rule
+	const AActor* Actor = Cast<AActor>(Context);
+	const APawn* Pawn = Actor ? Cast<APawn>(Actor->GetInstigator() ? Actor->GetInstigator() : Actor->GetOwner()) : nullptr;
+	const AFGPlayerState* PS = Pawn ? Pawn->GetPlayerState<AFGPlayerState>() : nullptr;
+	return PS && PS->GetPlayerRules().NoBuildCost;
+}
+
+void FPTGameAccess::SetNoBuildCost(AFGPlayerState* PlayerState, bool bNoCost)
+{
+	if (PlayerState && PlayerState->GetPlayerRules().NoBuildCost != bNoCost) PlayerState->SetNoBuildCost(bNoCost);
 }
 
 void FPTGameAccess::InstallJetpackFuelHook()

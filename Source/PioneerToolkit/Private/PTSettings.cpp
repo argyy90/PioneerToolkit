@@ -7,6 +7,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "PTPlayerModel.h"
+#include "PTPermissions.h"
 
 static FLinearColor PT_ColorFromHex(const FString& Hex, const FLinearColor& Fallback)
 {
@@ -98,6 +99,7 @@ void FPTSettings::SetDefaults()
 	HealKey = FKey();
 	FlyKey = FKey();
 	HideHudKey = FKey();
+	AdminPanelKey = FKey();
 	StopwatchShowSeconds = 5.f;
 	bStopwatchLocked = false;
 	StopwatchPos = FVector2D(40.f, 140.f);
@@ -260,6 +262,7 @@ void FPTSettings::Load()
 	ReadKey(TEXT("healKey"), HealKey);
 	ReadKey(TEXT("flyKey"), FlyKey);
 	ReadKey(TEXT("hideHudKey"), HideHudKey);
+	ReadKey(TEXT("adminPanelKey"), AdminPanelKey);
 	double SwShow = StopwatchShowSeconds;
 	if (Root->TryGetNumberField(TEXT("stopwatchShowSeconds"), SwShow)) StopwatchShowSeconds = FMath::Clamp((float)SwShow, 1.f, 61.f);
 	Root->TryGetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);
@@ -401,6 +404,17 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("ownChat"), bOwnChat);
 	Root->TryGetBoolField(TEXT("infButtons"), bInfButtons);
 	Root->TryGetBoolField(TEXT("unlockButtons"), bUnlockButtons);
+	// admin panel: { "fly": true, "noCost": false, ... }; a missing key (older file, new option) = allowed
+	ClientDenied = 0;
+	const TSharedPtr<FJsonObject>* Perms = nullptr;
+	if (Root->TryGetObjectField(TEXT("clientPermissions"), Perms) && Perms && Perms->IsValid())
+	{
+		for (const PTPerm::FInfo& Info : PTPerm::All())
+		{
+			bool bAllowed = true;
+			if ((*Perms)->TryGetBoolField(Info.Key, bAllowed) && !bAllowed) ClientDenied |= PTPerm::Bit(Info.Perm);
+		}
+	}
 	Root->TryGetNumberField(TEXT("chatPosMode"), ChatPosMode);
 	double ChatX = ChatPos.X, ChatY = ChatPos.Y;
 	if (Root->TryGetNumberField(TEXT("chatX"), ChatX) && Root->TryGetNumberField(TEXT("chatY"), ChatY)) ChatPos = FVector2D(ChatX, ChatY);
@@ -548,6 +562,7 @@ void FPTSettings::Save() const
 	Root->SetStringField(TEXT("healKey"), HealKey.IsValid() ? HealKey.GetFName().ToString() : FString());
 	Root->SetStringField(TEXT("flyKey"), FlyKey.IsValid() ? FlyKey.GetFName().ToString() : FString());
 	Root->SetStringField(TEXT("hideHudKey"), HideHudKey.IsValid() ? HideHudKey.GetFName().ToString() : FString());
+	Root->SetStringField(TEXT("adminPanelKey"), AdminPanelKey.IsValid() ? AdminPanelKey.GetFName().ToString() : FString());
 	Root->SetNumberField(TEXT("stopwatchShowSeconds"), StopwatchShowSeconds);
 	Root->SetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);
 	Root->SetNumberField(TEXT("stopwatchX"), StopwatchPos.X);
@@ -625,6 +640,11 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("ownChat"), bOwnChat);
 	Root->SetBoolField(TEXT("infButtons"), bInfButtons);
 	Root->SetBoolField(TEXT("unlockButtons"), bUnlockButtons);
+	{
+		TSharedRef<FJsonObject> Perms = MakeShared<FJsonObject>();
+		for (const PTPerm::FInfo& Info : PTPerm::All()) Perms->SetBoolField(Info.Key, (ClientDenied & PTPerm::Bit(Info.Perm)) == 0);
+		Root->SetObjectField(TEXT("clientPermissions"), Perms);
+	}
 	Root->SetNumberField(TEXT("chatPosMode"), ChatPosMode);
 	Root->SetNumberField(TEXT("chatX"), ChatPos.X);
 	Root->SetNumberField(TEXT("chatY"), ChatPos.Y);

@@ -20,6 +20,7 @@
 
 #include "PTLog.h"
 #include "PTSubsystem.h"
+#include "PTPermissions.h"
 #include "PTPerf.h"
 #include "UI/PTStyle.h"
 #include "UI/PTWidgetUtil.h"
@@ -463,7 +464,7 @@ void SPTInfButtons::FindTargets()
 		T.bPicker = bPicker;
 	};
 
-	if (S && S->GetSettings().bInfButtons)
+	if (S && S->GetSettings().bInfButtons && !S->IsPermDenied(EPTPerm::FillTrash))
 	{
 		static const FObjectPropertyBase* InteractProp = FindFProperty<FObjectPropertyBase>(UFGInteractWidget::StaticClass(), TEXT("mInteractObject"));
 		TArray<UObject*> Found;

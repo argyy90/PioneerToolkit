@@ -22,6 +22,9 @@
 #include "PTMassUpgradeUI.h"
 #include "Buildables/FGBuildable.h"
 #include "FGRecipe.h"
+#include "EngineUtils.h"
+
+static APTSubsystem* PT_HostSubsystem(const UObject* Context);
 
 void UPTRemoteCallObject::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -52,7 +55,10 @@ bool UPTRemoteCallObject::HasPlayerFlag(const AActor* Actor, uint8 Flag)
 	if (Controller->IsLocalController()) return (LocalPlayerFlags & Flag) != 0;
 	AFGPlayerController* PC = Cast<AFGPlayerController>(const_cast<AController*>(Controller));
 	const UPTRemoteCallObject* Rco = PC ? PC->GetRemoteCallObjectOfClass<UPTRemoteCallObject>() : nullptr;
-	return Rco && (Rco->PlayerFlags & Flag) != 0;
+	if (!Rco || (Rco->PlayerFlags & Flag) == 0) return false;
+	// admin panel: a cheat the host forbids for joined players does nothing, even if the client still sends it
+	const APTServerState* State = APTServerState::Get(Rco);
+	return !State || Rco->IsServerAdminPlayer() || (PTPerm::DeniedPlayerFlags(State->ClientDenied) & Flag) == 0;
 }
 
 void UPTRemoteCallObject::Server_SetPlayerFlags_Implementation(uint8 Flags)
@@ -72,6 +78,60 @@ void UPTRemoteCallObject::Server_SetPlayerFlags_Implementation(uint8 Flags)
 bool UPTRemoteCallObject::CanUse() const
 {
 	return true; // installed on the server = everyone may use it
+}
+
+bool UPTRemoteCallObject::IsServerAdminPlayer() const
+{
+	// only on a dedicated server: there the game's server admins are the "host" of the admin panel
+	if (!IsRunningDedicatedServer()) return false;
+	const AFGPlayerController* PC = const_cast<UPTRemoteCallObject*>(this)->GetOwnerPlayerController();
+	const AFGPlayerState* PS = PC ? PC->GetPlayerState<AFGPlayerState>() : nullptr;
+	return PS && PS->IsServerAdmin();
+}
+
+bool UPTRemoteCallObject::CanUse(EPTPerm Perm) const
+{
+	if (!CanUse()) return false;
+	if (IsServerAdminPlayer()) return true;
+	const APTServerState* State = APTServerState::Get(this);
+	const bool bAllowed = !State || (State->ClientDenied & PTPerm::Bit(Perm)) == 0;
+	if (!bAllowed) UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s may not use option %d (admin panel)"), *GetNameSafe(const_cast<UPTRemoteCallObject*>(this)->GetOwnerPlayerCharacter()), (int32)Perm);
+	return bAllowed;
+}
+
+void UPTRemoteCallObject::Server_SetClientDenied_Implementation(uint64 Denied)
+{
+	if (!IsServerAdminPlayer()) return; // the host changes it directly; other players may not
+	if (APTSubsystem* Host = PT_HostSubsystem(this)) Host->SetClientDenied(Denied);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: admin %s changed the client permissions"), *GetNameSafe(GetOwnerPlayerCharacter()));
+}
+
+void UPTRemoteCallObject::EnforcePermsForAll(const UObject* WorldContext)
+{
+	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	if (!World) return;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		AFGPlayerController* PC = Cast<AFGPlayerController>(It->Get());
+		if (!PC || PC->IsLocalController()) continue; // the host itself is never limited
+		if (UPTRemoteCallObject* Rco = PC->GetRemoteCallObjectOfClass<UPTRemoteCallObject>()) Rco->EnforcePerms();
+	}
+}
+
+void UPTRemoteCallObject::EnforcePerms()
+{
+	if (bWantFly && !CanUse(EPTPerm::Fly)) Server_SetFly_Implementation(false, 0.f, 0.f);
+	if (bWantNoCollision && !CanUse(EPTPerm::NoClip)) Server_SetCollision_Implementation(true);
+	if (bWantGod && !CanUse(EPTPerm::Invincible))
+	{
+		AFGPlayerController* PC = GetOwnerPlayerController();
+		if (AFGPlayerState* PS = PC ? PC->GetPlayerState<AFGPlayerState>() : nullptr) PS->SetGodMode(false);
+	}
+	if (PlayerFlags & EPTPlayerFlag::HoverpackRange)
+	{
+		if (APTSubsystem* Host = PT_HostSubsystem(this)) Host->ApplyHoverpackRange();
+	}
+	if (bHasLook) ApplyLook();
 }
 
 void UPTRemoteCallObject::ApplyFlySpeeds(UFGCharacterMovementComponent* Move, float Speed, float SprintSpeed)
@@ -114,7 +174,7 @@ void UPTRemoteCallObject::Server_SetFly_Implementation(bool bFly, float Speed, f
 {
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
 	UFGCharacterMovementComponent* Move = Player ? Player->GetFGMovementComponent() : nullptr;
-	if (!Move || !CanUse()) return;
+	if (!Move || !CanUse() || (bFly && !CanUse(EPTPerm::Fly))) return; // landing always works
 	bWantFly = bFly;
 	if (bFly)
 	{
@@ -141,7 +201,7 @@ void UPTRemoteCallObject::Server_SetFly_Implementation(bool bFly, float Speed, f
 
 void UPTRemoteCallObject::Server_SetFlySpeed_Implementation(float Speed, float SprintSpeed)
 {
-	if (!CanUse()) return;
+	if (!CanUse(EPTPerm::Fly)) return;
 	WantSpeed = Speed;
 	WantSprint = SprintSpeed;
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
@@ -150,7 +210,7 @@ void UPTRemoteCallObject::Server_SetFlySpeed_Implementation(float Speed, float S
 
 void UPTRemoteCallObject::Server_SetCollision_Implementation(bool bEnable)
 {
-	if (!CanUse()) return;
+	if (!CanUse() || (!bEnable && !CanUse(EPTPerm::NoClip))) return; // collision back always works
 	// the client asks for no collision only while it flies. Not checked against the server's movement mode here:
 	// the server can still be "walking" for a moment (older client moves), that refused no clip before.
 	bWantNoCollision = !bEnable;
@@ -164,7 +224,8 @@ void UPTRemoteCallObject::Server_SetCollision_Implementation(bool bEnable)
 
 void UPTRemoteCallObject::Server_SetGlobal_Implementation(uint8 Key, float Value)
 {
-	if (!CanUse()) return;
+	EPTPerm Perm = EPTPerm::Count;
+	if (!CanUse() || (PTPerm::ForGlobal(Key, Perm) && !CanUse(Perm))) return;
 	UWorld* World = GetWorld();
 	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
 	APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;
@@ -175,7 +236,8 @@ void UPTRemoteCallObject::Server_SetGlobal_Implementation(uint8 Key, float Value
 
 void UPTRemoteCallObject::Server_Action_Implementation(uint8 Action, UClass* Class, int32 Amount)
 {
-	if (!CanUse()) return;
+	EPTPerm Perm = EPTPerm::Count;
+	if (!CanUse() || (PTPerm::ForAction(Action, Perm) && !CanUse(Perm))) return;
 	UWorld* World = GetWorld();
 	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
 	APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;
@@ -188,7 +250,7 @@ static APTSubsystem* PT_HostSubsystem(const UObject* Context);
 
 void UPTRemoteCallObject::Server_NodePreview_Implementation(AFGResourceNode* Node)
 {
-	if (!CanUse()) return;
+	if (!CanUse(EPTPerm::NodeUpgrade)) return;
 	if (const APTSubsystem* Host = PT_HostSubsystem(this); Host && !Host->GetNodeUpgradeEnabled()) return; // the host turned it off
 	APTNodeUpgradeSubsystem* Sub = APTNodeUpgradeSubsystem::Get(this);
 	FPTNodePreview Preview = Sub && IsValid(Node) ? Sub->MakePreview(Node, GetOwnerPlayerCharacter()) : FPTNodePreview();
@@ -200,7 +262,7 @@ void UPTRemoteCallObject::Server_NodePreview_Implementation(AFGResourceNode* Nod
 
 void UPTRemoteCallObject::Server_NodeChange_Implementation(AFGResourceNode* Node, bool bUp)
 {
-	if (!CanUse()) return;
+	if (!CanUse(EPTPerm::NodeUpgrade)) return;
 	if (const APTSubsystem* Host = PT_HostSubsystem(this); Host && !Host->GetNodeUpgradeEnabled()) return;
 	APTNodeUpgradeSubsystem* Sub = APTNodeUpgradeSubsystem::Get(this);
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
@@ -236,7 +298,7 @@ void UPTRemoteCallObject::Server_SetInfMode_Implementation(UFGInventoryComponent
 {
 	APTSubsystem* Host = PT_HostSubsystem(this);
 	if (!CanUse() || !Host || !IsValid(Inventory) || !Inventory->GetOwner() || Mode > 2) return;
-	if (Mode != 0 && !Host->GetSettings().bInfButtons) return; // the host turned the buttons off (stopping still works)
+	if (Mode != 0 && (!Host->GetSettings().bInfButtons || !CanUse(EPTPerm::FillTrash))) return; // the host turned the buttons off (stopping still works)
 	Host->SetInfMode(Inventory, Slot, (EPTInfMode)Mode);
 }
 
@@ -245,14 +307,14 @@ void UPTRemoteCallObject::Server_SetInfChosen_Implementation(UFGInventoryCompone
 	APTSubsystem* Host = PT_HostSubsystem(this);
 	if (!CanUse() || !Host || !IsValid(Inventory) || !Inventory->GetOwner()) return;
 	if (Item && !Item->IsChildOf(UFGItemDescriptor::StaticClass())) return;
-	if (Item && !Host->GetSettings().bInfButtons) return;
+	if (Item && (!Host->GetSettings().bInfButtons || !CanUse(EPTPerm::FillTrash))) return;
 	Host->SetInfChosen(Inventory, Slot, TSubclassOf<UFGItemDescriptor>(Item));
 }
 
 void UPTRemoteCallObject::Server_MassUpgrade_Implementation(AFGBuildable* Start, bool bCross, const TArray<FString>& Keys, const TArray<TSubclassOf<UFGRecipe>>& Recipes)
 {
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
-	if (!CanUse() || !IsValid(Start) || !Player || Keys.Num() != Recipes.Num() || Keys.Num() > 64) return;
+	if (!CanUse(EPTPerm::MassUpgrade) || !IsValid(Start) || !Player || Keys.Num() != Recipes.Num() || Keys.Num() > 64) return;
 	FPTMassScan MassScan;
 	PTMassUpgrade::Scan(Start, bCross, MassScan);
 	for (FPTMassGroup& G : MassScan.Groups)
@@ -298,14 +360,30 @@ void UPTRemoteCallObject::Server_SetLook_Implementation(int8 Model, bool bPionee
 	AFGPlayerController* PC = GetOwnerPlayerController();
 	APTServerState* State = APTServerState::Get(this);
 	if (!PC || !PC->PlayerState || !State) return;
-	State->SetLook(PC->PlayerState, (int8)FMath::Clamp<int32>(Model, -1, 1), bPioneerMask, (uint8)(HiddenSlots & 7));
+	RawModel = (int8)FMath::Clamp<int32>(Model, -1, 1);
+	bRawPioneerMask = bPioneerMask;
+	RawHiddenSlots = (uint8)(HiddenSlots & 7);
+	bHasLook = true;
+	ApplyLook();
+}
+
+void UPTRemoteCallObject::ApplyLook()
+{
+	AFGPlayerController* PC = GetOwnerPlayerController();
+	APTServerState* State = APTServerState::Get(this);
+	if (!PC || !PC->PlayerState || !State) return;
+	// what the admin panel forbids, the others see as the game's default (the player still sees his own choice)
+	const bool bModel = CanUse(EPTPerm::IrisModel);
+	State->SetLook(PC->PlayerState, bModel ? RawModel : (int8)-1, bRawPioneerMask && CanUse(EPTPerm::IrisMask),
+		CanUse(EPTPerm::IrisHideEquipment) ? RawHiddenSlots : (uint8)0);
 }
 
 void UPTRemoteCallObject::Server_SetGod_Implementation(bool bGod)
 {
 	AFGPlayerController* PC = GetOwnerPlayerController();
 	AFGPlayerState* PS = PC ? PC->GetPlayerState<AFGPlayerState>() : nullptr;
-	if (!PS || !CanUse()) return;
+	if (!PS || !CanUse() || (bGod && !CanUse(EPTPerm::Invincible))) return;
+	bWantGod = bGod;
 	PS->SetGodMode(bGod);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s invincible %s"), *GetNameSafe(PS), bGod ? TEXT("on") : TEXT("off"));
 }
@@ -313,7 +391,7 @@ void UPTRemoteCallObject::Server_SetGod_Implementation(bool bGod)
 void UPTRemoteCallObject::Server_Teleport_Implementation(FVector Location, float Yaw)
 {
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
-	if (!Player || !CanUse()) return;
+	if (!Player || !CanUse(EPTPerm::Teleport)) return;
 	if (Player->TeleportTo(Location, FRotator(0.f, Yaw, 0.f), false, true))
 	{
 		if (UCharacterMovementComponent* Move = Player->GetCharacterMovement()) Move->StopMovementImmediately();

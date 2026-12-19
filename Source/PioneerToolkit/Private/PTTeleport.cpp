@@ -208,6 +208,7 @@ FText APTSubsystem::DoTeleport(const FVector& Location, float Yaw, const FString
 	// joined client: the server moves the player (else it pulls the player back); without the toolkit there, nothing
 	UPTRemoteCallObject* Rco = GetServerRco();
 	if (IsJoinedClient() && !Rco) return NoServerModText();
+	if (BlockedByHost(EPTPerm::Teleport)) return NSLOCTEXT("PioneerToolkit", "PermDeniedTitle", "Turned off by the host");
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Player) return NSLOCTEXT("PioneerToolkit", "T_No_player", "No player");
 

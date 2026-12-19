@@ -16,6 +16,7 @@ class UFGSchematic;
 class UTexture2D;
 enum class EPTGlobal : uint8; // PTRemoteCallObject.h
 enum class EPTAction : uint8; // PTRemoteCallObject.h
+enum class EPTPerm : uint8; // PTPermissions.h
 
 /** One entry of the item list */
 struct FPTItemEntry
@@ -176,6 +177,22 @@ public:
 	class UPTRemoteCallObject* GetServerRco() const;
 	/** Joined client, server without the toolkit */
 	static FText NoServerModText();
+	// ---- admin panel (1.1.9): what joined clients may use. The host / dedicated server admins can use everything.
+	/** EPTPerm bits joined clients may not use: the host's own setting, on a client the server's */
+	uint64 GetClientDenied() const;
+	/** host: saves and sends it; dedicated server admin: asks the server */
+	void SetClientDenied(uint64 Denied);
+	void SetClientAllowed(EPTPerm Perm, bool bAllowed);
+	/** this machine is a joined client and the host forbids it (always false for host, single player, server admins) */
+	bool IsPermDenied(EPTPerm Perm) const;
+	/** IsPermDenied + a short note on screen: use at the start of a client action */
+	bool BlockedByHost(EPTPerm Perm);
+	/** this player may open the admin panel: the host of a multiplayer game, or a server admin on a dedicated server */
+	bool CanEditPermissions() const;
+	bool IsLocalServerAdmin() const;
+	void OpenAdminPanel();
+	void CloseAdminPanel();
+	bool IsAdminPanelOpen() const;
 	/** Host: a joined client changed a world-wide setting (through UPTRemoteCallObject) */
 	void SetGlobalFromClient(EPTGlobal Key, float Value);
 	/** Hoverpack range on every hoverpack, each by its player's toggle */
@@ -209,7 +226,7 @@ public:
 	/** the category part; Moved/NewCats tell what changed, returns an error text or empty */
 	FText ApplySavedBlueprintSorting(const FString& File, int32& OutMoved, int32& OutNewCats);
 	bool GetNoFallDamage() const { return Settings.bNoFallDamage; }
-	void SetNoFallDamage(bool bEnable) { Settings.bNoFallDamage = bEnable; Settings.Save(); }
+	void SetNoFallDamage(bool bEnable);
 	bool GetNoAmmo() const { return Settings.bNoAmmo; }
 	bool GetSinkEverything() const { return Settings.bSinkEverything; }
 	void SetSinkEverything(bool bEnable);
@@ -228,7 +245,7 @@ public:
 	void ApplySinkEverything();
 	bool GetTrashEverything() const { return Settings.bTrashEverything; }
 	bool GetNoRadiation() const { return Settings.bNoRadiation; }
-	void SetNoRadiation(bool bEnable) { Settings.bNoRadiation = bEnable; Settings.Save(); }
+	void SetNoRadiation(bool bEnable);
 	bool GetHoverpackRange() const { return Settings.bHoverpackRange; }
 	void SetHoverpackRange(bool bEnable);
 	bool GetBeltLengthUnlimited() const { return Settings.bBeltLengthUnlimited; }
@@ -267,9 +284,9 @@ public:
 	void SetTrashEverything(bool bEnable);
 	/** every item discardable while "sink everything" or "trash everything" is on */
 	void ApplyDiscardOverride();
-	void SetNoAmmo(bool bEnable) { Settings.bNoAmmo = bEnable; Settings.Save(); }
+	void SetNoAmmo(bool bEnable);
 	bool GetOneHitKill() const { return Settings.bOneHitKill; }
-	void SetOneHitKill(bool bEnable) { Settings.bOneHitKill = bEnable; Settings.Save(); }
+	void SetOneHitKill(bool bEnable);
 	bool GetShowEnemyHealth() const { return Settings.bShowEnemyHealth; }
 	/** local player controller (for widgets that project world positions) */
 	APlayerController* GetLocalPlayerController() const { return GetLocalPC(); }
@@ -695,6 +712,12 @@ private:
 	void ApplyNodePurity();
 	/** Re-applies the saved cheat toggles after loading a game */
 	bool ApplySavedCheats();
+	/** admin panel, No cost on and "only me": the global cheat stays off, the host (server admins) get the game's own
+	 *  per-player build cost rule instead. Runs every second on the host / server (new players, admin logins). */
+	void ApplyNoCostScope();
+	bool IsNoCostOnlyMe() const;
+	TSet<TWeakObjectPtr<class AFGPlayerState>> NoCostFlagged;
+	bool bNoCostWasOnlyMe = false;
 	FText UnlockSchematicsOfTypes(const TArray<uint8>& Types, const FText& What);
 	void CreateHud();
 	void SyncChatLines();
@@ -743,6 +766,9 @@ private:
 	TSharedPtr<SWidget> NoticesContainer;
 	/** "Alternate recipes" window (Research browser button), above the menu */
 	TSharedPtr<class SPTAltRecipes> AltRecipes;
+	TSharedPtr<class SPTAdminPanel> AdminPanel;
+	TSharedPtr<SWidget> AdminPanelContainer;
+	double LastDeniedNoteTime = 0.0;
 	TSharedPtr<SWidget> AltRecipesContainer;
 	/** error report popup (UI/SPTErrorReport, PTErrorReport.h): an error of the toolkit, with "Copy report"; above everything */
 	TSharedPtr<class SPTErrorReport> ErrorReport;
@@ -825,6 +851,8 @@ private:
 	void ApplyWorldSettingsChange(const FPTWorldSettings& Old);
 	void RestoreStubbyLifts();
 	int32 SeenServerRevision = -1;
+	uint64 SeenClientDenied = 0; // joined client: what the host had forbidden at the last look (own cheats switched off)
+	void SwitchOffDeniedOwnCheats(uint64 Denied);
 	int32 SentPlayerFlags = -1;
 	int32 SeenInfRevision = -1;
 	int32 PushedInfRevision = -1;

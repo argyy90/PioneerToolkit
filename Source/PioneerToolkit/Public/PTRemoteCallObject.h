@@ -6,6 +6,7 @@
 class AFGResourceNode;
 class AFGBuildable;
 class UFGRecipe;
+#include "PTPermissions.h"
 #include "PTRemoteCallObject.generated.h"
 
 /** World-wide settings a client may change on the server (sent as a number, kept stable: client and server must agree) */
@@ -146,6 +147,18 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_SetGod(bool bGod);
 
+	/** Admin panel: the whole "clients may not use" mask (EPTPerm bits); only a server admin on a dedicated server
+	 *  (the host changes it directly) */
+	UFUNCTION(Server, Reliable)
+	void Server_SetClientDenied(uint64 Denied);
+
+	/** Server: switches off what joined players have on and may no longer use (after the admin panel changed) */
+	static void EnforcePermsForAll(const UObject* WorldContext);
+	void EnforcePerms();
+
+	/** Server: this player is a server admin of a dedicated server (may use and change everything) */
+	bool IsServerAdminPlayer() const;
+
 	/** Teleports the owning player. */
 	UFUNCTION(Server, Reliable)
 	void Server_Teleport(FVector Location, float Yaw);
@@ -159,6 +172,15 @@ public:
 private:
 	/** The one place that decides whether this player may use the toolkit on this server. */
 	bool CanUse() const;
+	/** ... and this part of it (admin panel: the host can forbid options for joined players) */
+	bool CanUse(EPTPerm Perm) const;
+	/** the look as the player chose it (the server shows only what the admin panel allows) */
+	void ApplyLook();
+	int8 RawModel = -1;
+	bool bRawPioneerMask = false;
+	uint8 RawHiddenSlots = 0;
+	bool bHasLook = false;
+	bool bWantGod = false;
 
 	/** Server: keeps fly speeds and collision applied while this player flies. The game resets them (mode changes,
 	 *  older client moves arriving after Server_SetFly), and different numbers on server and client = the server keeps

@@ -66,5 +66,7 @@ public:
 	// the server is a dedicated server (no host player): set in BeginPlay, not in the constructor, so it differs
 	// from the class default and really gets sent
 	UPROPERTY(Replicated) bool bDedicatedServer = false;
+	/** admin panel: EPTPerm bits joined clients may not use (the host's / server's FPTSettings::ClientDenied) */
+	UPROPERTY(Replicated) uint64 ClientDenied = 0;
 	virtual void BeginPlay() override;
 };

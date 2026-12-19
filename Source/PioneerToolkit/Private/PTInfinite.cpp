@@ -298,6 +298,7 @@ TSubclassOf<UFGItemDescriptor> APTSubsystem::GetInfChosen(UFGInventoryComponent*
 void APTSubsystem::SetInfChosen(UFGInventoryComponent* Inventory, int32 Slot, TSubclassOf<UFGItemDescriptor> Item)
 {
 	if (!Inventory) return;
+	if (Item && BlockedByHost(EPTPerm::FillTrash)) return;
 	if (IsJoinedClient())
 	{
 		// the host keeps the jobs; ours follow from the server (PullInfState)
@@ -318,6 +319,7 @@ void APTSubsystem::SetInfChosen(UFGInventoryComponent* Inventory, int32 Slot, TS
 void APTSubsystem::SetInfMode(UFGInventoryComponent* Inventory, int32 Slot, EPTInfMode Mode)
 {
 	if (!Inventory) return;
+	if (Mode != EPTInfMode::None && BlockedByHost(EPTPerm::FillTrash)) return; // stopping always works
 	if (IsJoinedClient())
 	{
 		// the host fills / empties; the list here is updated right away and then follows the server (PullInfState)

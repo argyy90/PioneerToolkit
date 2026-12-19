@@ -44,6 +44,8 @@ public:
 	static void InstallGameChatHook();
 	/** every jetpack picks its fuel again (after No cost was switched); No cost off: fuel "paid" for free is dropped */
 	static void RefreshJetpackFuel(UWorld* World, bool bNoCost);
+	/** the game's own per-player "No build cost" rule (admin panel: No cost only for the admin) */
+	static void SetNoBuildCost(AFGPlayerState* PlayerState, bool bNoCost);
 	/** conveyor lift hologram height limit; returns the value before */
 	static float SetLiftMaxHeight(class AFGConveyorLiftHologram* Hologram, float MaxHeight);
 	/** stubby lifts: minimum height of a lift hologram (returns the value before), and the short minimum the game

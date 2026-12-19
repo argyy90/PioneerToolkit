@@ -80,10 +80,12 @@
 #include "FGPlayerController.h"
 #include "PTRemoteCallObject.h"
 #include "PTServerState.h"
+#include "PTPermissions.h"
 #include "UI/SPTIrisBuddy.h"
 #include "UI/SPTNotices.h"
 #include "UI/SPTGameButtons.h"
 #include "UI/SPTAltRecipes.h"
+#include "UI/SPTAdminPanel.h"
 #include "UI/SPTErrorReport.h"
 #include "PTErrorReport.h"
 #include "UI/SPTInfButtons.h"
@@ -361,6 +363,11 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	{
 		ToggleStopwatch();
 	}
+	else if (PC && !bMenuOpen && Settings.AdminPanelKey.IsValid() && PC->WasInputKeyJustPressed(Settings.AdminPanelKey) && CanEditPermissions())
+	{
+		OpenMenu(); // the panel lives on top of the (hidden) menu
+		OpenAdminPanel();
+	}
 	else if (PC && !bMenuOpen && Settings.HealKey.IsValid() && PC->WasInputKeyJustPressed(Settings.HealKey))
 	{
 		HealPlayer();
@@ -381,7 +388,8 @@ void APTSubsystem::Tick(float DeltaSeconds)
 			&& !UPTNodeUpgradeWindow::IsAnyOpen() && UPTNodeUpgradeWindow::SecondsSinceClose() > 0.3;
 		AFGCharacterPlayer* Player = GetPlayer();
 		AFGResourceNode* Node = bFree && Player ? APTNodeUpgradeSubsystem::FindLookedAtNode(Player) : nullptr;
-		if (Node) UPTNodeUpgradeWindow::Open(Cast<AFGPlayerController>(PC), Player, Node);
+		if (Node && BlockedByHost(EPTPerm::NodeUpgrade)) {}
+		else if (Node) UPTNodeUpgradeWindow::Open(Cast<AFGPlayerController>(PC), Player, Node);
 		else UE_LOG(LogPioneerToolkit, Display, TEXT("Node upgrade key: no node found (free %d, player %d)"), bFree ? 1 : 0, Player ? 1 : 0);
 	}
 	else if (bMenuOpen && Menu.IsValid())
@@ -394,7 +402,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		}
 		// ...or switch back to game input (cursor hidden, character moves)
 		// the "Alternate recipes" window above the menu is part of it (its search box, its scroll bar drag)
-		const bool bAltHasInput = (AltRecipes.IsValid() && AltRecipes->OwnsInput()) || (ErrorReport.IsValid() && ErrorReport->OwnsInput());
+		const bool bAltHasInput = (AltRecipes.IsValid() && AltRecipes->OwnsInput()) || (AdminPanel.IsValid() && AdminPanel->OwnsInput()) || (ErrorReport.IsValid() && ErrorReport->OwnsInput());
 		if (PC && FSlateApplication::IsInitialized() && !bAltHasInput && (!PC->ShouldShowMouseCursor() || !Menu->HasAnyUserFocusOrFocusedDescendants()))
 		{
 			FSlateApplication& App = FSlateApplication::Get();
@@ -647,6 +655,8 @@ APTServerState* APTSubsystem::GetServerState() const
 bool APTSubsystem::ForwardGlobal(EPTGlobal Key, float Value)
 {
 	if (!IsJoinedClient()) return false;
+	EPTPerm Perm = EPTPerm::Count;
+	if (PTPerm::ForGlobal((uint8)Key, Perm) && BlockedByHost(Perm)) return true; // the host forbids it: nothing happens
 	if (UPTRemoteCallObject* Rco = GetServerRco()) Rco->Server_SetGlobal((uint8)Key, Value);
 	return true; // without the toolkit on the server nothing happens
 }
@@ -654,13 +664,16 @@ bool APTSubsystem::ForwardGlobal(EPTGlobal Key, float Value)
 void APTSubsystem::PushServerState()
 {
 	if (IsJoinedClient()) return;
+	ApplyNoCostScope(); // every second: players who joined, admin logins
 	APTServerState* State = GetServerState();
 	if (!State) return; // single player: nobody to tell
 	const bool bChanged = State->bGameSpeedActive != bGameSpeedActive || State->GameSpeed != Settings.GameSpeed
 		|| State->ForcedWeather != Settings.ForcedWeather || State->bTimeOfDayPaused != Settings.bTimeOfDayPaused
 		|| State->bNoResearchTime != Settings.bNoResearchTime || State->HardDriveTime != Settings.HardDriveTime
-		|| State->World != FPTWorldSettings::From(Settings);
+		|| State->World != FPTWorldSettings::From(Settings) || State->ClientDenied != Settings.ClientDenied;
 	if (!bChanged) return;
+	const bool bPermsChanged = State->ClientDenied != Settings.ClientDenied;
+	State->ClientDenied = Settings.ClientDenied;
 	State->bGameSpeedActive = bGameSpeedActive;
 	State->GameSpeed = Settings.GameSpeed;
 	State->ForcedWeather = Settings.ForcedWeather;
@@ -670,6 +683,7 @@ void APTSubsystem::PushServerState()
 	State->World = FPTWorldSettings::From(Settings);
 	++State->Revision;
 	State->ForceNetUpdate();
+	if (bPermsChanged) UPTRemoteCallObject::EnforcePermsForAll(this); // what a client has on now and may no longer use
 }
 
 void APTSubsystem::TickServerState()
@@ -678,6 +692,13 @@ void APTSubsystem::TickServerState()
 	if (State && State->InfRevision != SeenInfRevision) PullInfState();
 	if (!State || State->Revision == SeenServerRevision) return;
 	SeenServerRevision = State->Revision;
+	if (State->ClientDenied != SeenClientDenied)
+	{
+		// the host set something to "only me": what we have on of it is switched off here too (the server already ignores it)
+		const uint64 NewlyDenied = State->ClientDenied & ~SeenClientDenied;
+		SeenClientDenied = State->ClientDenied;
+		if (NewlyDenied && !IsLocalServerAdmin()) SwitchOffDeniedOwnCheats(NewlyDenied);
+	}
 	// what only shows on this screen: the weather, research times in the MAM / HUB
 	if (State->ForcedWeather != SeenServerWeather)
 	{
@@ -811,6 +832,8 @@ FText APTSubsystem::SendAction(EPTAction Action, UClass* Class, int32 Amount, co
 {
 	UPTRemoteCallObject* Rco = GetServerRco();
 	if (!Rco) return NoServerModText();
+	EPTPerm Perm = EPTPerm::Count;
+	if (PTPerm::ForAction((uint8)Action, Perm) && BlockedByHost(Perm)) return NSLOCTEXT("PioneerToolkit", "PermDeniedTitle", "Turned off by the host");
 	Rco->Server_Action((uint8)Action, Class, Amount);
 	return Predicted;
 }
@@ -930,6 +953,7 @@ void APTSubsystem::OpenMenu()
 	}
 	if (!Menu.IsValid()) PrewarmMenu();
 	if (!Menu.IsValid() || !MenuContainer.IsValid()) return;
+	MenuContainer->SetVisibility(EVisibility::Visible); // hidden while the admin panel was open
 	Viewport->AddViewportWidgetContent(MenuContainer.ToSharedRef(), 1000);
 	Menu->OnMenuShown();
 
@@ -1040,14 +1064,16 @@ void APTSubsystem::PrewarmMenu()
 void APTSubsystem::ApplyMenuInputMode(APlayerController* PC)
 {
 	if (!PC || !Menu.IsValid()) return;
+	// the admin panel hides the menu while it is open: it gets the keys (Esc, its key)
+	const TSharedPtr<SWidget> Target = AdminPanel.IsValid() && AdminPanel->IsOpen() ? StaticCastSharedPtr<SWidget>(AdminPanel) : StaticCastSharedPtr<SWidget>(Menu);
 	FInputModeUIOnly Mode;
-	Mode.SetWidgetToFocus(Menu);
+	Mode.SetWidgetToFocus(Target);
 	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	PC->SetInputMode(Mode);
 	PC->SetShowMouseCursor(true);
 	if (FSlateApplication::IsInitialized())
 	{
-		FSlateApplication::Get().SetKeyboardFocus(Menu, EFocusCause::SetDirectly);
+		FSlateApplication::Get().SetKeyboardFocus(Target, EFocusCause::SetDirectly);
 	}
 }
 
@@ -1209,6 +1235,11 @@ void APTSubsystem::CreateHud()
 	AltRecipesContainer = SNew(SWeakWidget).PossiblyNullContent(AltRecipes.ToSharedRef());
 	AddOverlay(Viewport, AltRecipesContainer.ToSharedRef(), 1003);
 
+	// "Player permissions" (admin panel) above the menu, collapsed until the host opens it
+	SAssignNew(AdminPanel, SPTAdminPanel).Subsystem(this);
+	AdminPanelContainer = SNew(SWeakWidget).PossiblyNullContent(AdminPanel.ToSharedRef());
+	AddOverlay(Viewport, AdminPanelContainer.ToSharedRef(), 1003);
+
 	// error report popup above everything of the toolkit (collapsed until an error is caught)
 	SAssignNew(ErrorReport, SPTErrorReport).Accent_Lambda([this]() { return Settings.Accent; })
 		.OnClosed(FSimpleDelegate::CreateUObject(this, &APTSubsystem::OnErrorReportClosed));
@@ -1225,6 +1256,7 @@ void APTSubsystem::RemoveHud()
 		if (HudContainer.IsValid()) Viewport->RemoveViewportWidgetContent(HudContainer.ToSharedRef());
 		if (GameButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(GameButtonsContainer.ToSharedRef());
 		if (AltRecipesContainer.IsValid()) Viewport->RemoveViewportWidgetContent(AltRecipesContainer.ToSharedRef());
+		if (AdminPanelContainer.IsValid()) Viewport->RemoveViewportWidgetContent(AdminPanelContainer.ToSharedRef());
 		if (ErrorReportContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ErrorReportContainer.ToSharedRef());
 		if (InfButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(InfButtonsContainer.ToSharedRef());
 		if (EnemyHealthContainer.IsValid()) Viewport->RemoveViewportWidgetContent(EnemyHealthContainer.ToSharedRef());
@@ -1262,6 +1294,8 @@ void APTSubsystem::RemoveHud()
 	GameButtons.Reset();
 	AltRecipesContainer.Reset();
 	AltRecipes.Reset();
+	AdminPanelContainer.Reset();
+	AdminPanel.Reset();
 	ErrorReportContainer.Reset();
 	ErrorReport.Reset();
 	InfButtonsContainer.Reset();
@@ -1291,7 +1325,7 @@ void APTSubsystem::TickFlyResume(float RealDelta)
 {
 	// joined client: the server spawns the character where it was, but not flying (on a dedicated server our fly is
 	// not part of the save): with fly on and the character in the air, start flying again once per character
-	if (!IsJoinedClient() || !Settings.bFlyEnabled) return;
+	if (!IsJoinedClient() || !Settings.bFlyEnabled || IsPermDenied(EPTPerm::Fly)) return;
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Player || FlyResumeChecked.Get() == Player) return;
 	UFGCharacterMovementComponent* Move = Player->GetFGMovementComponent();
@@ -1317,6 +1351,7 @@ void APTSubsystem::StartFlying()
 	if (!Player) return;
 	if (IsJoinedClient())
 	{
+		if (BlockedByHost(EPTPerm::Fly)) return;
 		// the game's Server_CheatFly is refused by the server: our RCO does it (only if the server has the toolkit)
 		UPTRemoteCallObject* Rco = GetServerRco();
 		const FPTFlyPreset* Preset = GetActiveFlyPreset();
@@ -1343,6 +1378,7 @@ void APTSubsystem::StartFlying()
 
 void APTSubsystem::SetFly(bool bEnable)
 {
+	if (bEnable && BlockedByHost(EPTPerm::Fly)) return;
 	Settings.bFlyEnabled = bEnable;
 	Settings.Save();
 
@@ -1368,6 +1404,7 @@ void APTSubsystem::SetFly(bool bEnable)
 
 void APTSubsystem::SetNoClip(bool bEnable)
 {
+	if (bEnable && BlockedByHost(EPTPerm::NoClip)) return;
 	Settings.bNoClip = bEnable;
 	Settings.Save();
 	UpdateNoClip();
@@ -1379,7 +1416,7 @@ void APTSubsystem::UpdateNoClip()
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Player) return;
 	// no collision only while flying, otherwise we would fall through the ground
-	const bool bWantCollision = !(Settings.bNoClip && IsFlying());
+	const bool bWantCollision = !(Settings.bNoClip && IsFlying() && !IsPermDenied(EPTPerm::NoClip));
 	if (IsJoinedClient())
 	{
 		// the server checks collision too: tell it once per change (both sides must agree)
@@ -1468,6 +1505,7 @@ bool APTSubsystem::IsGod() const
 
 void APTSubsystem::SetGod(bool bEnable)
 {
+	if (bEnable && BlockedByHost(EPTPerm::Invincible)) return;
 	APlayerController* PC = GetLocalPC();
 	Settings.bGod = bEnable;
 	Settings.Save();
@@ -1484,6 +1522,7 @@ void APTSubsystem::SetGod(bool bEnable)
 
 void APTSubsystem::HealPlayer()
 {
+	if (BlockedByHost(EPTPerm::Heal)) return;
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (UFGHealthComponent* Health = Player ? Player->GetHealthComponent() : nullptr)
 	{
@@ -1499,10 +1538,26 @@ static AFGGameState* PT_GetGameState(const UObject* Ctx)
 	return World ? World->GetGameState<AFGGameState>() : nullptr;
 }
 
-bool APTSubsystem::GetNoCost() const  { const AFGGameState* GS = PT_GetGameState(this); return GS && GS->GetCheatNoCost(); }
+bool APTSubsystem::GetNoCost() const
+{
+	if (!IsJoinedClient() && IsNoCostOnlyMe()) return true;
+	const AFGGameState* GS = PT_GetGameState(this);
+	if (GS && GS->GetCheatNoCost()) return true;
+	// dedicated server admin with No cost "only me": the own build cost rule
+	const APlayerController* PC = IsJoinedClient() ? GetLocalPC() : nullptr;
+	const AFGPlayerState* PS = PC ? PC->GetPlayerState<AFGPlayerState>() : nullptr;
+	return PS && PS->IsServerAdmin() && PS->GetPlayerRules().NoBuildCost;
+}
 bool APTSubsystem::GetNoPower() const { const AFGGameState* GS = PT_GetGameState(this); return GS && GS->GetCheatNoPower(); }
 bool APTSubsystem::GetNoFuel() const  { const AFGGameState* GS = PT_GetGameState(this); return GS && GS->GetCheatNoFuel(); }
-void APTSubsystem::SetNoCost(bool b)  { if (ForwardGlobal(EPTGlobal::NoCost, b)) return; Settings.bNoCost = b;  Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoCost(b); }
+void APTSubsystem::SetNoCost(bool b)
+{
+	if (ForwardGlobal(EPTGlobal::NoCost, b)) return;
+	Settings.bNoCost = b;
+	Settings.Save();
+	if (AFGGameState* GS = PT_GetGameState(this)) if (!IsNoCostOnlyMe()) GS->SetCheatNoCost(b);
+	ApplyNoCostScope();
+}
 void APTSubsystem::SetNoPower(bool b) { if (ForwardGlobal(EPTGlobal::NoPower, b)) return; Settings.bNoPower = b; Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoPower(b); }
 void APTSubsystem::SetNoFuel(bool b)  { if (ForwardGlobal(EPTGlobal::NoFuel, b)) return; Settings.bNoFuel = b;  Settings.Save(); if (AFGGameState* GS = PT_GetGameState(this)) GS->SetCheatNoFuel(b); }
 
@@ -1523,7 +1578,8 @@ bool APTSubsystem::ApplySavedCheats()
 		return true;
 	}
 
-	if (GS->GetCheatNoCost() != Settings.bNoCost) GS->SetCheatNoCost(Settings.bNoCost);
+	if (IsNoCostOnlyMe()) ApplyNoCostScope();
+	else if (GS->GetCheatNoCost() != Settings.bNoCost) GS->SetCheatNoCost(Settings.bNoCost);
 	if (GS->GetCheatNoPower() != Settings.bNoPower) GS->SetCheatNoPower(Settings.bNoPower);
 	if (GS->GetCheatNoFuel() != Settings.bNoFuel) GS->SetCheatNoFuel(Settings.bNoFuel);
 	if (FPTGameAccess::GetGodMode(PS) != Settings.bGod) PS->SetGodMode(Settings.bGod);
@@ -2143,7 +2199,8 @@ FKey APTSubsystem::GetBinding(int32 Index) const
 	case 4: return Settings.StopwatchKey;
 	case 5: return Settings.HealKey;
 	case 6: return Settings.FlyKey;
-	default: return Settings.HideHudKey;
+	case 7: return Settings.HideHudKey;
+	default: return Settings.AdminPanelKey;
 	}
 }
 
@@ -2158,13 +2215,14 @@ FText APTSubsystem::GetBindingName(int32 Index)
 	case 4: return NSLOCTEXT("PioneerToolkit", "BindStopwatch", "Stopwatch");
 	case 5: return NSLOCTEXT("PioneerToolkit", "BindHeal", "Heal me");
 	case 6: return NSLOCTEXT("PioneerToolkit", "BindFly", "Fly on / off");
-	default: return NSLOCTEXT("PioneerToolkit", "BindHideHud", "Hide HUD");
+	case 7: return NSLOCTEXT("PioneerToolkit", "BindHideHud", "Hide HUD");
+	default: return NSLOCTEXT("PioneerToolkit", "BindAdminPanel", "Player permissions");
 	}
 }
 
 FText APTSubsystem::SetBinding(int32 Index, const FKey& Key)
 {
-	FKey* Keys[] = { &Settings.MenuKey, &Settings.NodeUpgradeKey, &Settings.ChatKey, &Settings.GameSpeedKey, &Settings.StopwatchKey, &Settings.HealKey, &Settings.FlyKey, &Settings.HideHudKey };
+	FKey* Keys[] = { &Settings.MenuKey, &Settings.NodeUpgradeKey, &Settings.ChatKey, &Settings.GameSpeedKey, &Settings.StopwatchKey, &Settings.HealKey, &Settings.FlyKey, &Settings.HideHudKey, &Settings.AdminPanelKey };
 	constexpr int32 NumKeys = UE_ARRAY_COUNT(Keys);
 	Index = FMath::Clamp(Index, 0, NumKeys - 1);
 	if (Index >= 3 && (Key == EKeys::BackSpace || Key == EKeys::Delete))
@@ -2664,7 +2722,7 @@ void APTSubsystem::TickNodeHint(float RealDelta)
 	PTPerf::FScope PerfScope(PTPerf::NodeHint);
 	FText Key;
 	AFGCharacterPlayer* Player = GetPlayer();
-	if (Settings.bNodeUpgradeEnabled && Settings.AllNodesPurity < 0 && Player && Settings.NodeUpgradeKey.IsValid())
+	if (Settings.bNodeUpgradeEnabled && Settings.AllNodesPurity < 0 && Player && Settings.NodeUpgradeKey.IsValid() && !IsPermDenied(EPTPerm::NodeUpgrade))
 	{
 		const AFGResourceNode* Node = APTNodeUpgradeSubsystem::ResolveNode(Player->GetBestUsableActor());
 		const APTNodeUpgradeSubsystem* NodeSub = APTNodeUpgradeSubsystem::Get(this);
@@ -2765,6 +2823,7 @@ void APTSubsystem::TickUpgradeTool()
 		return;
 	}
 	SetUpgradeToolTarget(nullptr);
+	if (BlockedByHost(EPTPerm::MassUpgrade)) return;
 	UPTMassUpgradeWindow::Open(Cast<AFGPlayerController>(PC), Player, Target);
 }
 
