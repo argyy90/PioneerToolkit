@@ -19,10 +19,25 @@
 
 namespace PTIrisWings
 {
-	enum class EStyle : uint8 { Off = 0, Angel = 1, Devil = 2 };
-	constexpr int32 NumStyles = 3;
+	/** saved as a number (irisWings) and sent in multiplayer: new styles go at the end */
+	enum class EStyle : uint8 { Off = 0, Angel = 1, Devil = 2, Vector = 3, Prism = 4 };
+	constexpr int32 NumStyles = 5;
 
-	inline EStyle ToStyle(int32 Value) { return Value == 1 ? EStyle::Angel : Value == 2 ? EStyle::Devil : EStyle::Off; }
+	inline EStyle ToStyle(int32 Value) { return Value > 0 && Value < NumStyles ? (EStyle)Value : EStyle::Off; }
+	/** a saved / received value that is not a known style is "off" */
+	inline uint8 Clamp(int32 Value) { return (uint8)ToStyle(Value); }
+
+	inline const TCHAR* MeshPath(EStyle Style)
+	{
+		switch (Style)
+		{
+		case EStyle::Angel: return TEXT("/PioneerToolkit/PlayerModel/Wings/SM_Iris_Angel.SM_Iris_Angel");
+		case EStyle::Devil: return TEXT("/PioneerToolkit/PlayerModel/Wings/SM_Iris_Devil.SM_Iris_Devil");
+		case EStyle::Vector: return TEXT("/PioneerToolkit/PlayerModel/Wings/SM_Iris_Vector.SM_Iris_Vector");
+		case EStyle::Prism: return TEXT("/PioneerToolkit/PlayerModel/Wings/SM_Iris_Prism.SM_Iris_Prism");
+		default: return nullptr;
+		}
+	}
 
 	/** the pack's own third-person mesh (not the 1P one, not the exhaust effects) */
 	inline USkeletalMeshComponent* FindPack3P(AActor* Gear, bool bJet)
@@ -115,9 +130,7 @@ namespace PTIrisWings
 			}
 			if (!C || Current != Style || !C->GetStaticMesh())
 			{
-				const TCHAR* Path = Style == EStyle::Angel
-					? TEXT("/PioneerToolkit/PlayerModel/Wings/SM_Iris_Angel.SM_Iris_Angel")
-					: TEXT("/PioneerToolkit/PlayerModel/Wings/SM_Iris_Devil.SM_Iris_Devil");
+				const TCHAR* Path = MeshPath(Style);
 				UStaticMesh* Asset = LoadObject<UStaticMesh>(nullptr, Path);
 				if (!Asset)
 				{

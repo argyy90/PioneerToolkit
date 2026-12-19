@@ -11,7 +11,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Iris panel: wings (Off / Angel / Devil) on your back while a jetpack or hoverpack is equipped, also seen by the other players. Flying works as before
+- Iris panel: wings (Off / Angel / Devil / Vector / Prism) on your back while a jetpack or hoverpack is equipped, also seen by the other players. Flying works as before
 
 ## 1.1.9 – live (2026-12-19)
 

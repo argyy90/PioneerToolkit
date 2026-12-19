@@ -787,7 +787,10 @@ TSharedRef<SWidget> SPTMenu::MakeIrisTestPanel()
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[WingButton(LOCTEXT("IrisWingsOff", "Off"), 0)]
 		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)[WingButton(LOCTEXT("IrisWingsAngel", "Angel"), 1)]
-		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[WingButton(LOCTEXT("IrisWingsDevil", "Devil"), 2)]
+		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)[WingButton(LOCTEXT("IrisWingsDevil", "Devil"), 2)]
+		// names of Astra's designs, the same in every language
+		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)[WingButton(LOCTEXT("IrisWingsVector", "Vector"), 3)]
+		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[WingButton(LOCTEXT("IrisWingsPrism", "Prism"), 4)]
 	];
 	auto Add =[this, &List](const FText& Label, TFunction<void(APTSubsystem*, SPTIrisBuddy*)> Play)
 	{

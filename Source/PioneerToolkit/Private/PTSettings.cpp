@@ -7,6 +7,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "PTPlayerModel.h"
+#include "PTIrisWings.h"
 #include "PTPermissions.h"
 
 static FLinearColor PT_ColorFromHex(const FString& Hex, const FLinearColor& Fallback)
@@ -283,7 +284,7 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("hideLegEquipment"), bHideLegEquipment);
 	// added in 2.0.0: older files do not have it, no wings
 	int32 Wings = IrisWings;
-	if (Root->TryGetNumberField(TEXT("irisWings"), Wings)) IrisWings = FMath::Clamp(Wings, 0, 2);
+	if (Root->TryGetNumberField(TEXT("irisWings"), Wings)) IrisWings = PTIrisWings::Clamp(Wings);
 	Root->TryGetBoolField(TEXT("roseOnStart"), bRoseOnStart);
 	// added in 1.1.7: older files do not have it, the Christmas look stays on
 	Root->TryGetBoolField(TEXT("christmasOff"), bChristmasOff);

@@ -7,6 +7,7 @@
 #include "PTLog.h"
 #include "UI/SPTIrisBuddy.h"
 #include "PTPlayerModel.h"
+#include "PTIrisWings.h"
 #include "PTRemoteCallObject.h"
 #include "PTServerState.h"
 #include "GameFramework/PlayerController.h"
@@ -152,12 +153,12 @@ void APTSubsystem::ApplyPlayerModel()
 	// the Iris model belongs to the rose reward; the equipment switches work on their own
 	const uint8 HiddenSlots = (Settings.bHideGasMask ? PTPlayerModel::HideHead : 0) | (Settings.bHideBackEquipment ? PTPlayerModel::HideBack : 0)
 		| (Settings.bHideLegEquipment ? PTPlayerModel::HideLegs : 0);
-	PTPlayerModel::Apply(GetPlayer(), Settings.IrisPlayerModel, Settings.bIrisPioneerMask, HiddenSlots, (uint8)FMath::Clamp(Settings.IrisWings, 0, 2));
+	PTPlayerModel::Apply(GetPlayer(), Settings.IrisPlayerModel, Settings.bIrisPioneerMask, HiddenSlots, PTIrisWings::Clamp(Settings.IrisWings));
 }
 
 void APTSubsystem::SetIrisWings(int32 Style)
 {
-	Settings.IrisWings = FMath::Clamp(Style, 0, 2);
+	Settings.IrisWings = PTIrisWings::Clamp(Style);
 	Settings.Save();
 	ApplyPlayerModel();
 }
@@ -171,7 +172,7 @@ void APTSubsystem::TickLooks(float RealDelta)
 	if (bDedicatedServer || !bWorldStarted || !World) return;
 	const uint8 Hidden = (Settings.bHideGasMask ? PTPlayerModel::HideHead : 0) | (Settings.bHideBackEquipment ? PTPlayerModel::HideBack : 0)
 		| (Settings.bHideLegEquipment ? PTPlayerModel::HideLegs : 0);
-	const uint8 Wings = (uint8)FMath::Clamp(Settings.IrisWings, 0, 2);
+	const uint8 Wings = PTIrisWings::Clamp(Settings.IrisWings);
 	// our wings: follow the camera (1st / 3rd person) and a pack the game attached late (cheap, nothing loads twice)
 	PTPlayerModel::SyncWings(GetPlayer(), Wings, Hidden);
 	if (World->GetNetMode() == NM_Standalone) return;

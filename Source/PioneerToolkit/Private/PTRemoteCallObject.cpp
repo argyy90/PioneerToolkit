@@ -1,6 +1,7 @@
 #include "PTRemoteCallObject.h"
 #include "PTGameAccess.h"
 #include "PTLog.h"
+#include "PTIrisWings.h"
 #include "FGCharacterMovementComponent.h"
 #include "FGCharacterPlayer.h"
 #include "FGPlayerController.h"
@@ -363,7 +364,7 @@ void UPTRemoteCallObject::Server_SetLook_Implementation(int8 Model, bool bPionee
 	RawModel = (int8)FMath::Clamp<int32>(Model, -1, 1);
 	bRawPioneerMask = bPioneerMask;
 	RawHiddenSlots = (uint8)(HiddenSlots & 7);
-	RawWings = Wings <= 2 ? Wings : (uint8)0;
+	RawWings = PTIrisWings::Clamp(Wings);
 	bHasLook = true;
 	ApplyLook();
 }
