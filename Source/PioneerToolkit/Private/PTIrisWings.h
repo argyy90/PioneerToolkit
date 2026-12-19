@@ -13,6 +13,8 @@
 #include "FGCharacterPlayer.h"
 #include "Equipment/FGHoverPack.h"
 #include "Equipment/FGJetPack.h"
+#include "FGPhotoModeComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "PTLog.h"
 
 namespace PTIrisWings
@@ -49,6 +51,8 @@ namespace PTIrisWings
 		TWeakObjectPtr<UStaticMeshComponent> Wings;
 		/** the pack mesh we hid (only ours is shown again) */
 		TWeakObjectPtr<USkeletalMeshComponent> HiddenPack;
+		/** the character last synced: in photo mode (decoupled camera) the controller has another pawn, the wings stay on it */
+		TWeakObjectPtr<AFGCharacterPlayer> Character;
 		EStyle Current = EStyle::Off;
 
 		void Restore()
@@ -70,6 +74,7 @@ namespace PTIrisWings
 		{
 			Wings.Reset();
 			HiddenPack.Reset();
+			Character.Reset();
 			Current = EStyle::Off;
 		}
 
@@ -79,6 +84,7 @@ namespace PTIrisWings
 		void Sync(AFGCharacterPlayer* Player, EStyle Style, bool bHideBack)
 		{
 			static const FName Socket(TEXT("backpack"));
+			if (IsValid(Player)) Character = Player;
 			UWorld* World = IsValid(Player) ? Player->GetWorld() : nullptr;
 			if (!World || World->GetNetMode() == NM_DedicatedServer || bHideBack || Style == EStyle::Off)
 			{
@@ -143,8 +149,11 @@ namespace PTIrisWings
 				UE_LOG(LogPioneerToolkit, Log, TEXT("Iris wings: %s on %s (pack mesh %s hidden)"), *Asset->GetName(),
 					*GetNameSafe(Player->GetPlayerState()), *Pack->GetName());
 			}
-			// first person: our own body is not seen, the wings neither
-			const bool bFirst = Player->IsLocallyControlled() && Player->GetCameraMode() == ECameraMode::ECM_FirstPerson;
+			// first person: our own body is not seen, the wings neither. Photo mode shows the body (camera mode stays 1st person)
+			const APlayerController* PC = Cast<APlayerController>(Player->GetController());
+			const UFGPhotoModeComponent* Photo = PC ? UFGPhotoModeComponent::GetUFGPhotoModeComponent(PC) : nullptr;
+			const bool bFirst = Player->IsLocallyControlled() && Player->GetCameraMode() == ECameraMode::ECM_FirstPerson
+				&& !(Photo && Photo->GetIsPhotoModeOn());
 			const bool bHide = bFirst || Body->bHiddenInGame || !Body->IsVisible();
 			if (C->bHiddenInGame != bHide) C->SetHiddenInGame(bHide, false);
 			if (HiddenPack.Get() != Pack) Restore();

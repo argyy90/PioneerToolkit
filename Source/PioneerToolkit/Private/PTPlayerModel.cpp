@@ -403,7 +403,8 @@ void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneer
 	{
 		// no character right now (loading, respawn): what we changed belongs to a character that is gone
 		if (!BodySwap.Component.IsValid()) RestoreModel();
-		if (GWings.IsActive()) GWings.Clear();
+		// photo mode (decoupled camera): the controller has another pawn, the character keeps its wings (see SyncWings)
+		if (AFGCharacterPlayer* Last = GWings.Character.Get()) GWings.Sync(Last, PTIrisWings::ToStyle(Wings), (HiddenSlots & HideBack) != 0);
 		return;
 	}
 
@@ -435,7 +436,9 @@ void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneer
 
 void PTPlayerModel::SyncWings(AFGCharacterPlayer* Player, uint8 Wings, uint8 HiddenSlots)
 {
-	if (!Player) { if (GWings.IsActive()) GWings.Clear(); return; }
+	// photo mode with a decoupled camera: the controller has another pawn; our character still shows the wings
+	if (!Player) Player = GWings.Character.Get();
+	if (!Player) return;
 	if (Wings == 0 && !GWings.IsActive()) return;
 	GWings.Sync(Player, PTIrisWings::ToStyle(Wings), (HiddenSlots & HideBack) != 0);
 }
