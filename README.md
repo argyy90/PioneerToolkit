@@ -22,6 +22,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md)
 - **Research browser** – unlock or unresearch milestones and MAM research, no research time
 - **14 languages** – follows the game language, or pick one with the flag button
 - **Iris, your chibi companion** – cheers on your milestones, research and Space Elevator phases, shares tips, takes a walk; you can even play as her
+- **Multiplayer** – with a host or on a dedicated server; in the Admin Panel the host decides what the other players may use
 
 ## Meet Iris
 
@@ -86,8 +87,12 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 **Chat**
 - Optional own chat window with history, copyable text and commands (`!menu`, `!fly`, `!tp`, `!speed`, `!day`, ...)
 
+**Multiplayer**
+- Works with a host or on a dedicated server: joined players use the toolkit too, world settings follow the host
+- Player permissions (Admin Panel): the host (on a dedicated server the game's server admins) sets every option to *Only me* or *All*, e.g. fly for everyone but no cost only for the host. What the others may not use is purple for them
+
 **Keys**
-- Menu, Node Upgrade, chat, game speed, stopwatch, heal, fly and hide HUD can be bound
+- Menu, Node Upgrade, chat, game speed, stopwatch, heal, fly, hide HUD and the Admin Panel can be bound
 
 **Languages**
 - English, Deutsch, Français, Español, Português (Brasil), Русский, Polski, Italiano, Українська, Türkçe, 日本語, 한국어, 简体中文, 繁體中文
