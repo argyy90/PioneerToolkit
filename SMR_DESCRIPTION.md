@@ -160,7 +160,7 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 
 ## Good to know
 
-- **Multiplayer:** works with a host or on a dedicated server. Every player and the server need exactly the same Pioneer Toolkit version. Joined players can use the toolkit too; world settings (no cost, time, game speed, weather, factory and build limits) are shared and follow the host. Options only the host can change are shown in purple.
+- **Multiplayer:** works with a host or on a dedicated server. Every player and the server need exactly the same Pioneer Toolkit version. Joined players can use the toolkit too; world settings (no cost, time, game speed, weather, factory and build limits) are shared and follow the host. Options only the host can change are shown in purple. The host (on a dedicated server: the game's server admins) decides in "Player permissions (Admin Panel)" what the others may use: "Only me" or "All" for every option.
 - Settings are stored in `Saved/PioneerToolkit*.json` (game saves are not changed by the settings).
 - Two small fixes are always active: a guard against a known game crash when a broken conveyor chain is rebuilt on a worker thread, and a repair of broken conveyor chains when a save is loaded.
 - Turning an option off restores the game's own values.
