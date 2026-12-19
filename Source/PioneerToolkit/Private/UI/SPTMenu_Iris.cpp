@@ -59,16 +59,14 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPlaceRow()
 
 TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 {
-	// Iris settings (for everyone) as cards: Iris (in game, where she stands; rose parts once found), player model,
-	// equipment, wings. (Animation test buttons: dev tools, SPTMenu_Dev.cpp)
-	TSharedRef<SVerticalBox> IrisBox = SNew(SVerticalBox);
-	IrisBox->AddSlot().AutoHeight()[MakeRoseSettings()];
+	// Iris settings (for everyone) as cards. Left: Iris (in the game on / off and her moments), Rose (once found).
+	// Right: where she stands, player model, wings, equipment. (Animation test buttons: dev tools, SPTMenu_Dev.cpp)
 	// public text, short: the rose and its tricks are only explained in the rose part, once found
 	const FText Info = LOCTEXT("IrisInfo", "In game, Iris shows up now and then:\n• a tip about every half hour\n• cheers for milestones, research and the Space Elevator\n• a walk, tired late at night, a trip on fall damage\nNot while a menu is open.\n\nPlace on screen: drag the frame where she should stand.");
 	// a nudge for those who have not found the easter egg yet (alex, 18.12.2026: Shift may be named here)
 	const FText EggHint = LOCTEXT("IrisEggHint", "Surprise: hold Shift and click the logo (top left) 5 times quickly.");
-	IrisBox->AddSlot().AutoHeight()[MakeInfo(FText::Join(FText::FromString(TEXT("\n\n")), Info, EggHint))];
-	TSharedRef<SWidget> IrisCard = MakeGroup(LOCTEXT("GrpIris", "Iris"), IrisBox);
+	// where she stands in the game: its own card at the top right
+	TSharedRef<SWidget> PlaceCard = MakeGroup(LOCTEXT("GrpIrisPlace", "Where she stands"), MakeIrisPlaceRow());
 
 	// Iris as the player model (PTPlayerModel.cpp): only the look on this PC, saved. -1 = the normal pioneer
 	auto Model = [this](const FText& Label, const FText& Tip, int32 Value) -> TSharedRef<SWidget>
@@ -181,7 +179,16 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 		return MakeToggle(Label, [this, Member]() { APTSubsystem* S = Sub(); return S && S->GetSettings().*Member; },
 			[this, Member](bool b) { if (APTSubsystem* S = Sub()) { S->GetSettings().*Member = b; S->SaveSettings(); } }, Tip);
 	};
+	// everything below the switch only matters while she shows up in the game: dimmed while it is off
+	auto InGameOn = [this]() { const APTSubsystem* S = Sub(); return S && S->GetIrisInGame(); };
 	TSharedRef<SVerticalBox> MomentsBox = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		[
+			MakeToggle(LOCTEXT("IrisInGameToggle", "Iris shows up while you play"), InGameOn,
+				[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisInGame(b); },
+				LOCTEXT("IrisInGameToggleTip", "On: now and then Iris appears on your screen while you play (tips, walks, joy, tired). Off: none of the moments below."))
+		];
+	TSharedRef<SVerticalBox> MomentsList = SNew(SVerticalBox).IsEnabled_Lambda(InGameOn)
 		+ SVerticalBox::Slot().AutoHeight()[Moment(LOCTEXT("IrisTipEvery", "Tip about every"),
 			LOCTEXT("IrisTipEveryTip", "How often she gives a tip (a bit random around this). Far left: never."), &FPTSettings::IrisTipMinutes, 120.f, 5.f, EUnit::Minutes, true, 1)]
 		+ SVerticalBox::Slot().AutoHeight()[Moment(LOCTEXT("IrisWalkEvery", "Walk about every"),
@@ -214,7 +221,12 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 				})
 			]
 		];
-	TSharedRef<SWidget> MomentsCard = MakeGroup(LOCTEXT("GrpIrisMoments", "Her moments"), MomentsBox);
+	MomentsBox->AddSlot().AutoHeight()[MomentsList];
+	MomentsBox->AddSlot().AutoHeight()[MakeInfo(FText::Join(FText::FromString(TEXT("\n\n")), Info, EggHint))];
+	TSharedRef<SWidget> MomentsCard = MakeGroup(LOCTEXT("GrpIris", "Iris"), MomentsBox);
+	// easter egg reward (transparency, Iris next to the window, rose look ...): only once the rose was found
+	TSharedRef<SWidget> RoseCard = MakeRoseSettings();
+
 
 	// more than fits the window: the page scrolls
 	return SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
@@ -222,9 +234,11 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 		[
 			MakeTwoColumns(
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[IrisCard]
-				+ SVerticalBox::Slot().AutoHeight()[MomentsCard],
+				+ SVerticalBox::Slot().AutoHeight()[MomentsCard]
+				// collapsed (with its gap) until the rose was found
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Card, 0.f, 0.f)[RoseCard],
 				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[PlaceCard]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[ModelCard]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[WingsCard]
 				+ SVerticalBox::Slot().AutoHeight()[EquipCard])

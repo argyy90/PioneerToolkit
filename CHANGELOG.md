@@ -12,7 +12,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 **New features**
 
 - Iris page: wings (Off / Angel / Devil / Vector / Prism) on your back while a jetpack or hoverpack is equipped, also seen by the other players. Flying works as before
-- Iris page: "Her moments": how often she gives tips and takes walks, pauses, when she gets tired, what she reacts to (defaults = as before)
+- Iris page: choose how often she gives tips and takes walks, pauses, when she gets tired and what she reacts to (defaults = as before)
 - Player card: sliders for field of view and first person equipment scale (the same settings as in the game's video options)
 
 **Improvements**
