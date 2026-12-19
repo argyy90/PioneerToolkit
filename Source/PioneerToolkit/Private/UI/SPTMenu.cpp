@@ -4,6 +4,7 @@
 #include "UI/SPTMenu.h"
 #include "UI/SPTMenuInternal.h"
 #include "UI/SPTChristmas.h"
+#include "UI/SPTIrisBuddy.h"
 #include "PTServerState.h"
 #include "PTPermissions.h"
 #include "Internationalization/Text.h"
@@ -94,7 +95,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	if (FSlateApplication::IsInitialized()) PreTickHandle = FSlateApplication::Get().OnPreTick().AddSP(this, &SPTMenu::OnSlatePreTick);
 	if (APTSubsystem* S = Sub())
 	{
-		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, 8);
+		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, 9);
 		if (S->bOpenLanguagePanelOnBuild) { bLanguagePanelOpen = true; S->bOpenLanguagePanelOnBuild = false; }
 		WindowOffset = S->GetSettings().WindowOffset;
 	}
@@ -136,6 +137,8 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	Took(TEXT("teleport"));
 	Pages->AddSlot()[MakeDisplayPage()]; // index 8, after World
 	Took(TEXT("display"));
+	Pages->AddSlot()[MakeIrisPage()]; // index 9, after Chat
+	Took(TEXT("iris"));
 	if (APTSubsystem* S = Sub())
 	{
 		BuiltItemCount = S->GetItemList().Num();
@@ -226,11 +229,6 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
 			MakeSidePanelSlot([this]() { return bCollectibleFilterOpen && ActiveTab == 8; }, MakeCollectibleFilterPanel())
-		]
-		// easter egg: test buttons for Iris' animations (rose bar), same place as the other side panels
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bIrisTestPanelOpen; }, MakeIrisTestPanel())
 		]
 		// easter egg: Iris stands left of the window once the rose was found (feet on the window's bottom line, clicks go through)
 		+ SOverlay::Slot()
@@ -331,14 +329,14 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted))
 										.Text(TitleWithVersion())
 									]
-									// Iris settings in a side panel (for everyone; the rose settings in it only once the rose was found)
+									// shortcut to the Iris page (for everyone; the rose settings there only once the rose was found)
 									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f, 0.f, 0.f)
 									[
 										SNew(SBox).WidthOverride(54.f).HeightOverride(20.f)
 										.ToolTipText(LOCTEXT("RoseBarIrisTestTip", "Iris settings and animations"))
 										[
 											MakeButton(LOCTEXT("RoseBarIrisTest", "Iris"),
-												[this]() { const bool bOpen = !bIrisTestPanelOpen; CloseSidePanels(); bIrisTestPanelOpen = bOpen; CloseInfoPopup(); })
+												[this]() { CloseSidePanels(); SetActiveTab(9); RefreshStateVisuals(); })
 										]
 									]
 								]
@@ -676,6 +674,9 @@ void SPTMenu::SetActiveTab(int32 Index)
 		PageFade = 0.f; // the new page fades and slides in
 		StartAnim();
 	}
+	// leaving the Iris page ends "Place on screen"
+	if (ActiveTab == 9 && Index != 9)
+		if (APTSubsystem* S = Sub()) if (SPTIrisBuddy* B = S->GetIrisBuddy()) B->SetPlacing(false);
 	ActiveTab = Index;
 	CloseInfoPopup();
 	if (APTSubsystem* S = Sub())
@@ -704,6 +705,7 @@ TSharedRef<SWidget> SPTMenu::MakeSidebar()
 	Box->AddSlot().AutoHeight()[MakeTabButton(4, TEXT("world"),    LOCTEXT("TabWorld", "World"))];
 	Box->AddSlot().AutoHeight()[MakeTabButton(8, TEXT("display"),  LOCTEXT("TabDisplay", "Display & Map"))];
 	Box->AddSlot().AutoHeight()[MakeTabButton(5, TEXT("chat"),     LOCTEXT("TabChat", "Chat"))];
+	Box->AddSlot().AutoHeight()[MakeTabButton(9, TEXT("iris_tab"), LOCTEXT("TabIris", "Iris"))];
 	Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)];
 	Box->AddSlot().AutoHeight()[MakeTabButton(6, TEXT("settings"), LOCTEXT("TabSettings", "Settings"))];
 
@@ -1560,7 +1562,6 @@ void SPTMenu::CloseSidePanels()
 	bVehSpeedPanelOpen[0] = bVehSpeedPanelOpen[1] = false;
 	bNodePurityPanelOpen = false;
 	bDepotUploadPanelOpen = false;
-	bIrisTestPanelOpen = false;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeSidePanelSlot(TFunction<bool()> IsOpen, TSharedRef<SWidget> Panel, bool bFullHeight)

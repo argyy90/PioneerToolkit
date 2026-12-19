@@ -1,0 +1,156 @@
+// Iris page (test 19.12.2026, before: side panel next to the window): Iris in the game, player model, equipment, wings.
+// Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
+#include "UI/SPTMenuInternal.h"
+#include "UI/SPTIrisBuddy.h"
+
+#define LOCTEXT_NAMESPACE "PioneerToolkit"
+
+using namespace PTStyle;
+using namespace PTMenuUtil;
+
+TSharedRef<SWidget> SPTMenu::MakeIrisChoiceButton(const FText& Label, const FText& Tip, TFunction<bool()> IsOn, TFunction<void()> OnClick)
+{
+	// one button of a choice row (player model, wings): readable text that wraps to a second line instead of shrinking
+	TSharedPtr<SBorder> Box;
+	TSharedPtr<STextBlock> Text;
+	TSharedRef<SWidget> Result = SNew(SBox).HeightOverride(34.f)
+	[
+		SAssignNew(Box, SBorder)
+		.BorderImage(White())
+		.Padding(1.f)
+		[
+			SNew(SButton)
+			.ButtonStyle(&DarkButton())
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Center)
+			.ContentPadding(FMargin(3.f, 0.f))
+			.ToolTipText(Tip)
+			.OnClicked_Lambda([this, OnClick]() { OnClick(); RefreshStateVisuals(); return FReply::Handled(); })
+			[
+				SAssignNew(Text, STextBlock).Text(Label).Font(Font(FontSize::Body, true))
+				.Justification(ETextJustify::Center).AutoWrapText(true)
+			]
+		]
+	];
+	AddAccentOnOff(Box, Text, IsOn);
+	return Result;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeIrisPlaceRow()
+{
+	// where Iris stands in the game: "Place" shows a frame to drag (lit while on), "Default" puts her back
+	auto Buddy = [this]() -> SPTIrisBuddy* { APTSubsystem* S = Sub(); return S ? S->GetIrisBuddy() : nullptr; };
+	return SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)
+		[
+			MakeIrisChoiceButton(LOCTEXT("IrisPlace", "Place on screen"),
+				LOCTEXT("IrisPlaceTip", "Shows a frame for the room she needs: drag it where she should stand. Click again to finish."),
+				[Buddy]() { const SPTIrisBuddy* B = Buddy(); return B && B->IsPlacing(); },
+				[Buddy]() { if (SPTIrisBuddy* B = Buddy()) B->SetPlacing(!B->IsPlacing()); })
+		]
+		+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)
+		[
+			MakeIrisChoiceButton(LOCTEXT("IrisPlaceReset", "Default place"),
+				LOCTEXT("IrisPlaceResetTip", "Back to where she stands at first"),
+				[]() { return false; },
+				[this]() { if (APTSubsystem* S = Sub()) S->ResetIrisSpot(); })
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeIrisPage()
+{
+	// Iris settings (for everyone) as cards: Iris (in game, where she stands; rose parts once found), player model,
+	// equipment, wings. (Animation test buttons: dev tools, SPTMenu_Dev.cpp)
+	TSharedRef<SVerticalBox> IrisBox = SNew(SVerticalBox);
+	IrisBox->AddSlot().AutoHeight()[MakeRoseSettings()];
+	// public text, short: the rose and its tricks are only explained in the rose part, once found
+	const FText Info = LOCTEXT("IrisInfo", "In game, Iris shows up now and then:\n• a tip about every half hour\n• cheers for milestones, research and the Space Elevator\n• a walk, tired late at night, a trip on fall damage\nNot while a menu is open.\n\nPlace on screen: drag the frame where she should stand.");
+	// a nudge for those who have not found the easter egg yet (alex, 18.12.2026: Shift may be named here)
+	const FText EggHint = LOCTEXT("IrisEggHint", "Surprise: hold Shift and click the logo (top left) 5 times quickly.");
+	IrisBox->AddSlot().AutoHeight()[MakeInfo(FText::Join(FText::FromString(TEXT("\n\n")), Info, EggHint))];
+	TSharedRef<SWidget> IrisCard = MakeGroup(LOCTEXT("GrpIris", "Iris"), IrisBox);
+
+	// Iris as the player model (PTPlayerModel.cpp): only the look on this PC, saved. -1 = the normal pioneer
+	auto Model = [this](const FText& Label, const FText& Tip, int32 Value) -> TSharedRef<SWidget>
+	{
+		return MakeIrisChoiceButton(Label, Tip,
+			[this, Value]() { const APTSubsystem* S = Sub(); return S && S->GetIrisPlayerModel() == Value; },
+			[this, Value]() { if (APTSubsystem* S = Sub()) S->SetIrisPlayerModel(Value); });
+	};
+	TSharedRef<SWidget> ModelCard = MakeGroup(LOCTEXT("IrisModelTitle", "Player model"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)
+			[
+				Model(LOCTEXT("IrisModelPioneer", "Pioneer"), LOCTEXT("IrisModelPioneerTip", "The normal pioneer of the game"), -1)
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)
+			[
+				Model(LOCTEXT("IrisModelSmallBtn", "Small"), LOCTEXT("IrisModelSmallTip", "You play as little Iris (third person and your arms). Only on your PC, other players see the pioneer."), 0)
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)
+			[
+				Model(LOCTEXT("IrisModelAdultBtn", "Grown-up"), LOCTEXT("IrisModelAdultTip", "You play as grown-up Iris (third person and your arms). Only on your PC, other players see the pioneer."), 1)
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeToggle(LOCTEXT("IrisPioneerMask", "Pioneer mask"), [this]() { const APTSubsystem* S = Sub(); return S && S->GetIrisPioneerMask(); },
+				[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisPioneerMask(b); },
+				LOCTEXT("IrisPioneerMaskTip", "Only with Iris: the pioneer's helmet over her head. Off: you see her face."))
+		]);
+
+	// equipment on the character (with or without Iris): off = not shown, it still works
+	auto Equipment = [this](const FText& Label, const FText& Tip, int32 Slot) -> TSharedRef<SWidget>
+	{
+		return MakeToggle(Label, [this, Slot]() { const APTSubsystem* S = Sub(); return !S || !S->GetHideEquipment(Slot); },
+			[this, Slot](bool b) { if (APTSubsystem* S = Sub()) S->SetHideEquipment(Slot, !b); }, Tip);
+	};
+	TSharedRef<SWidget> EquipCard = MakeGroup(LOCTEXT("IrisEquipTitle", "Show equipment"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[Equipment(LOCTEXT("IrisGasMask", "Gas mask"),
+			LOCTEXT("IrisGasMaskTip", "Off: the gas mask (or other head equipment) is not shown on your character. Only the look, it still protects you."), 0)]
+		+ SVerticalBox::Slot().AutoHeight()[Equipment(LOCTEXT("IrisBackEquip", "Jetpack / hoverpack"),
+			LOCTEXT("IrisBackEquipTip", "Off: the jetpack, hoverpack (or other back equipment) is not shown on your character. Only the look, it still works."), 1)]
+		+ SVerticalBox::Slot().AutoHeight()[Equipment(LOCTEXT("IrisLegEquip", "Blade Runners"),
+			LOCTEXT("IrisLegEquipTip", "Off: the Blade Runners (or other leg equipment) are not shown on your character. Only the look, they still work."), 2)]);
+
+	// wings instead of the jetpack / hoverpack on the back (PTIrisWings.h), with or without Iris, seen by the others.
+	// Two rows of three so the names stay readable.
+	const FText WingsTip = LOCTEXT("IrisWingsTip", "Wings on your back while a jetpack or hoverpack is equipped, instead of its look. Flying works as before. The other players see them too. \"Jetpack / hoverpack\" off hides them as well.");
+	auto Wing = [this, WingsTip](const FText& Label, int32 Style) -> TSharedRef<SWidget>
+	{
+		return MakeIrisChoiceButton(Label, WingsTip,
+			[this, Style]() { const APTSubsystem* S = Sub(); return S && S->GetIrisWings() == Style; },
+			[this, Style]() { if (APTSubsystem* S = Sub()) S->SetIrisWings(Style); });
+	};
+	TSharedRef<SWidget> WingsCard = MakeGroup(LOCTEXT("IrisWingsTitle", "Wings"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[Wing(LOCTEXT("IrisWingsOff", "Off"), 0)]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)[Wing(LOCTEXT("IrisWingsAngel", "Angel"), 1)]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[Wing(LOCTEXT("IrisWingsDevil", "Devil"), 2)]
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			// names of Astra's designs, the same in every language
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[Wing(LOCTEXT("IrisWingsVector", "Vector"), 3)]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)[Wing(LOCTEXT("IrisWingsPrism", "Prism"), 4)]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[SNew(SSpacer)]
+		]);
+
+	return MakeTwoColumns(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[IrisCard]
+		+ SVerticalBox::Slot().AutoHeight()[ModelCard],
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[WingsCard]
+		+ SVerticalBox::Slot().AutoHeight()[EquipCard]);
+}
+
+#undef LOCTEXT_NAMESPACE

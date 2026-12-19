@@ -249,9 +249,9 @@ private:
 	bool bDepotUploadPanelOpen = false;
 	/** button right of a menu row that opens / closes one of the side panels (accent while open) */
 	TSharedRef<SWidget> MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag);
-	/** easter egg: test buttons for Iris' animations (button in the rose bar) */
-	TSharedRef<SWidget> MakeIrisTestPanel();
-	/** button of a choice row in the Iris panel (player model, wings, place): text wraps instead of shrinking */
+	/** Iris page (index 9, SPTMenu_Iris.cpp): Iris in the game, player model, equipment, wings */
+	TSharedRef<SWidget> MakeIrisPage();
+	/** button of a choice row on the Iris page (player model, wings, place): text wraps instead of shrinking */
 	TSharedRef<SWidget> MakeIrisChoiceButton(const FText& Label, const FText& Tip, TFunction<bool()> IsOn, TFunction<void()> OnClick);
 	/** "Place on screen" + "Default place" under "In game" */
 	TSharedRef<SWidget> MakeIrisPlaceRow();
@@ -264,7 +264,6 @@ private:
 	bool bDraggingDev = false;
 	FVector2D DevOffset = FVector2D::ZeroVector;
 	bool bDevPlaced = false;
-	bool bIrisTestPanelOpen = false;
 	TSharedPtr<class SVerticalBox> InfList;
 	/** machine type dropdown above the list (All + every type that has jobs) and the stop button of the chosen type.
 	    The dropdown is built once; its options are only refilled in RebuildInfList. */
