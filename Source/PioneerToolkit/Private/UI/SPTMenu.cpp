@@ -1769,6 +1769,10 @@ TSharedRef<SWidget> SPTMenu::MakeRoseSettings()
 				[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisInGame(b); },
 				LOCTEXT("RoseBarIrisGameTip", "Iris also shows up in the game now and then: tips, joy over milestones, a walk, tired late at night"))
 		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		[
+			MakeIrisPlaceRow()
+		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 		SNew(SVerticalBox).Visibility_Lambda(RoseOnly)

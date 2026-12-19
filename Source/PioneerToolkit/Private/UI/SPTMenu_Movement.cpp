@@ -186,6 +186,9 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyBarInfo", "Fly bar: fly on/off and speed buttons on screen.\nMove: drag it by the colored strip."))]);
 
 
+	// range of the game's own field of view slider
+	float FovMin = 70.f, FovMax = 120.f;
+	if (const APTSubsystem* S = Sub()) S->GetFovRange(FovMin, FovMax);
 	TSharedRef<SWidget> Player = MakeGroup(LOCTEXT("GrpPlayer", "Player"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("Invincible", "Invincible"), PT_SUB_CALL(S->IsGod(), false), PT_SUB_SET(SetGod), LOCTEXT("TipSetGod", "You take no damage at all"))]
@@ -193,6 +196,17 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoFallDamage", "No fall damage"), PT_SUB_CALL(S->GetNoFallDamage(), false), PT_SUB_SET(SetNoFallDamage), LOCTEXT("TipSetNoFallDamage", "Falling never hurts"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoRadiation", "No radiation"), PT_SUB_CALL(S->GetNoRadiation(), false), PT_SUB_SET(SetNoRadiation), LOCTEXT("TipSetNoRadiation", "Radiation does not damage you"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HoverpackRange", "Hoverpack range 500 m"), PT_SUB_CALL(S->GetHoverpackRange(), false), PT_SUB_SET(SetHoverpackRange), LOCTEXT("TipSetHoverpackRange", "The hoverpack keeps its power connection up to 500 m away"))]
+		// field of view: the game's own option (Options > Video), so both menus show the same value (PTFov.cpp)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			SNew(SBox).ToolTipText(LOCTEXT("FovTip", "How wide you see. The same setting as Field of view in the game's options (Video), saved there."))
+			[
+				MakeSlider(LOCTEXT("Fov", "Field of view"), FovMin, FovMax,
+					[this]() { const APTSubsystem* S = Sub(); return S ? S->GetFov() : 90.f; },
+					[this](float V) { if (APTSubsystem* S = Sub()) S->SetFov(V); },
+					[](float V) { return FText::Format(LOCTEXT("FovValue", "{0}°"), FText::AsNumber(FMath::RoundToInt(V))); })
+			]
+		]
 );
 
 	// toggle + "Filter" button, like "Show all resources on map"

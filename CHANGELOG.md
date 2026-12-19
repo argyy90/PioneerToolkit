@@ -12,6 +12,11 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 **New features**
 
 - Iris panel: wings (Off / Angel / Devil / Vector / Prism) on your back while a jetpack or hoverpack is equipped, also seen by the other players. Flying works as before
+- Player card: field of view slider (the same setting as in the game's video options)
+
+**Improvements**
+
+- Iris panel: tidier, in groups (in game, player model, equipment, wings) with bigger buttons and a shorter info text
 
 ## 1.1.9 – live (2026-12-19)
 

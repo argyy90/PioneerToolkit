@@ -251,6 +251,10 @@ private:
 	TSharedRef<SWidget> MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag);
 	/** easter egg: test buttons for Iris' animations (button in the rose bar) */
 	TSharedRef<SWidget> MakeIrisTestPanel();
+	/** button of a choice row in the Iris panel (player model, wings, place): text wraps instead of shrinking */
+	TSharedRef<SWidget> MakeIrisChoiceButton(const FText& Label, const FText& Tip, TFunction<bool()> IsOn, TFunction<void()> OnClick);
+	/** "Place on screen" + "Default place" under "In game" */
+	TSharedRef<SWidget> MakeIrisPlaceRow();
 	// developer / test tools: UI/SPTMenu_Dev.cpp registers them itself, so that file can be left out of a release
 	friend struct FPTMenuDev;
 	// the dev tools window: opened by a click on the player name (developer only), floats on its own, draggable

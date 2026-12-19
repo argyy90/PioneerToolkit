@@ -306,6 +306,12 @@ public:
 	/** the game option "Arachnophobia Mode" (Options > Gameplay, per player): stingers shown as cats */
 	bool GetArachnophobiaMode() const;
 	void SetArachnophobiaMode(bool bOn);
+	/** the game option "Field of view" (Options > Video, FG.FOV, per player, PTFov.cpp): read and written like the creature options,
+	 *  so the toolkit and the game's menu always show the same value. Nothing is kept in PioneerToolkit.json. */
+	float GetFov() const;
+	void SetFov(float Degrees);
+	/** the range of the game's own slider (fallback 70..120) */
+	void GetFovRange(float& OutMin, float& OutMax) const;
 
 	// Photo mode and screenshots (PTPhotoMode.cpp): in the game's photo mode, and while the game hides its HUD,
 	// the toolkit's widgets on screen are hidden too
