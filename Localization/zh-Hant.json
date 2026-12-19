@@ -407,6 +407,7 @@
  "PioneerToolkit|IrisMomentOff": "從不",
  "PioneerToolkit|IrisMomentPercent": "{0} %",
  "PioneerToolkit|IrisMomentsReset": "預設值",
+ "PioneerToolkit|IrisMomentsResetTip": "Iris 的所有時刻恢復為預設值",
  "PioneerToolkit|IrisName": "Iris",
  "PioneerToolkit|IrisPioneerMask": "先驅者面罩",
  "PioneerToolkit|IrisPioneerMaskTip": "僅限Iris：她頭上戴著先驅者的頭盔。關閉：可以看到她的臉。",

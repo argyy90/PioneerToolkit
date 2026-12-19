@@ -407,6 +407,7 @@
  "PioneerToolkit|IrisMomentOff": "Nie",
  "PioneerToolkit|IrisMomentPercent": "{0} %",
  "PioneerToolkit|IrisMomentsReset": "Standardwerte",
+ "PioneerToolkit|IrisMomentsResetTip": "Alle Momente von Iris zurück auf die Standardwerte",
  "PioneerToolkit|IrisName": "Iris",
  "PioneerToolkit|IrisPioneerMask": "Pionier-Maske",
  "PioneerToolkit|IrisPioneerMaskTip": "Nur mit Iris: der Helm des Pioniers über ihrem Kopf. Aus: du siehst ihr Gesicht.",

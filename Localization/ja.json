@@ -407,6 +407,7 @@
  "PioneerToolkit|IrisMomentOff": "なし",
  "PioneerToolkit|IrisMomentPercent": "{0} %",
  "PioneerToolkit|IrisMomentsReset": "初期値",
+ "PioneerToolkit|IrisMomentsResetTip": "アイリスの出番をすべて初期値に戻す",
  "PioneerToolkit|IrisName": "アイリス",
  "PioneerToolkit|IrisPioneerMask": "パイオニアのマスク",
  "PioneerToolkit|IrisPioneerMaskTip": "アイリスのときのみ：頭にパイオニアのヘルメット。オフ：顔が見えます。",

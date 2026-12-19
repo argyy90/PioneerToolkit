@@ -407,6 +407,7 @@
  "PioneerToolkit|IrisMomentOff": "안 함",
  "PioneerToolkit|IrisMomentPercent": "{0}%",
  "PioneerToolkit|IrisMomentsReset": "기본값",
+ "PioneerToolkit|IrisMomentsResetTip": "아이리스의 모든 순간을 기본값으로 되돌리기",
  "PioneerToolkit|IrisName": "아이리스",
  "PioneerToolkit|IrisPioneerMask": "개척자 마스크",
  "PioneerToolkit|IrisPioneerMaskTip": "아이리스일 때만: 머리 위에 개척자 헬멧. 끄면 얼굴이 보입니다.",

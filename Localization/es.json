@@ -407,6 +407,7 @@
  "PioneerToolkit|IrisMomentOff": "Nunca",
  "PioneerToolkit|IrisMomentPercent": "{0} %",
  "PioneerToolkit|IrisMomentsReset": "Valores por defecto",
+ "PioneerToolkit|IrisMomentsResetTip": "Todos los momentos de Iris vuelven a sus valores por defecto",
  "PioneerToolkit|IrisName": "Iris",
  "PioneerToolkit|IrisPioneerMask": "Máscara de pionero",
  "PioneerToolkit|IrisPioneerMaskTip": "Solo con Iris: el casco del pionero sobre su cabeza. Desactivado: ves su cara.",

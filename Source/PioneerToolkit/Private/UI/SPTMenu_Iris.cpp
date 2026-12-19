@@ -210,20 +210,29 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 		+ SVerticalBox::Slot().AutoHeight()[MomentToggle(LOCTEXT("IrisFallTrip", "Trips on fall damage"),
 			LOCTEXT("IrisFallTripTip", "When you take fall damage (at most every 5 minutes)"), &FPTSettings::bIrisFallTrip)]
 		+ SVerticalBox::Slot().AutoHeight()[MomentToggle(LOCTEXT("IrisBigMoments", "Power outage and game completed"),
-			LOCTEXT("IrisBigMomentsTip", "Fright when a fuse blows, celebration when the game is completed. These two come even while a menu is open."), &FPTSettings::bIrisBigMoments)]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Section, 0.f, 0.f)
+			LOCTEXT("IrisBigMomentsTip", "Fright when a fuse blows, celebration when the game is completed. These two come even while a menu is open."), &FPTSettings::bIrisBigMoments)];
+	// "Default values": small, in the card's title line left of the i button
+	// (as wide as its text: a plain text block, FitText would shrink it in the title line's auto-width slot)
+	TSharedRef<SWidget> ResetButton = SNew(SBox).HeightOverride(20.f)
 		[
-			SNew(SBox).HeightOverride(28.f)
+			SNew(SButton)
+			.ButtonStyle(&DarkButton())
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			.ContentPadding(FMargin(8.f, 0.f))
+			.ToolTipText(LOCTEXT("IrisMomentsResetTip", "All of Iris' moments back to their default values"))
+			.OnClicked_Lambda([this]()
+			{
+				if (APTSubsystem* S = Sub()) { S->GetSettings().ResetIrisMoments(); S->OnIrisMomentsChanged(true, true); }
+				return FReply::Handled();
+			})
 			[
-				MakeButton(LOCTEXT("IrisMomentsReset", "Default values"), [this]()
-				{
-					if (APTSubsystem* S = Sub()) { S->GetSettings().ResetIrisMoments(); S->OnIrisMomentsChanged(true, true); }
-				})
+				SNew(STextBlock).Text(LOCTEXT("IrisMomentsReset", "Default values")).Font(Font(FontSize::Small, true)).ColorAndOpacity(FSlateColor(TextNormal))
 			]
 		];
 	MomentsBox->AddSlot().AutoHeight()[MomentsList];
 	MomentsBox->AddSlot().AutoHeight()[MakeInfo(FText::Join(FText::FromString(TEXT("\n\n")), Info, EggHint))];
-	TSharedRef<SWidget> MomentsCard = MakeGroup(LOCTEXT("GrpIris", "Iris"), MomentsBox);
+	TSharedRef<SWidget> MomentsCard = MakeGroup(LOCTEXT("GrpIris", "Iris"), MomentsBox, ResetButton);
 	// easter egg reward (transparency, Iris next to the window, rose look ...): only once the rose was found
 	TSharedRef<SWidget> RoseCard = MakeRoseSettings();
 

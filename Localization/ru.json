@@ -407,6 +407,7 @@
  "PioneerToolkit|IrisMomentOff": "Никогда",
  "PioneerToolkit|IrisMomentPercent": "{0} %",
  "PioneerToolkit|IrisMomentsReset": "По умолчанию",
+ "PioneerToolkit|IrisMomentsResetTip": "Все моменты Ирис — обратно к значениям по умолчанию",
  "PioneerToolkit|IrisName": "Ирис",
  "PioneerToolkit|IrisPioneerMask": "Маска пионера",
  "PioneerToolkit|IrisPioneerMaskTip": "Только с Ирис: шлем пионера на её голове. Выкл.: видно её лицо.",

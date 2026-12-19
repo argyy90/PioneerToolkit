@@ -407,6 +407,7 @@
  "PioneerToolkit|IrisMomentOff": "Asla",
  "PioneerToolkit|IrisMomentPercent": "%{0}",
  "PioneerToolkit|IrisMomentsReset": "Varsayılan değerler",
+ "PioneerToolkit|IrisMomentsResetTip": "Iris'in tüm anları varsayılan değerlere döner",
  "PioneerToolkit|IrisName": "Iris",
  "PioneerToolkit|IrisPioneerMask": "Öncü maskesi",
  "PioneerToolkit|IrisPioneerMaskTip": "Sadece Iris ile: öncünün kaskı başında. Kapalı: yüzünü görürsün.",
