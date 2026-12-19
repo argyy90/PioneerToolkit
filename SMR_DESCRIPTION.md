@@ -146,6 +146,10 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 
 ![Error report](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/error_report.png)
 
+**Player permissions (Admin Panel, multiplayer)**
+
+![Player permissions (Admin Panel)](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/admin_panel.png)
+
 </details>
 
 ![Factory](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/factory.png)

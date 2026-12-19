@@ -140,6 +140,10 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 
 ![Error report](docs/screenshots/error_report.png)
 
+**Player permissions (Admin Panel, multiplayer)**
+
+![Player permissions (Admin Panel)](docs/screenshots/admin_panel.png)
+
 </details>
 
 ![Factory](docs/screenshots/factory.png)
