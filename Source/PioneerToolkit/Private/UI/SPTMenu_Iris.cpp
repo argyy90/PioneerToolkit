@@ -62,11 +62,14 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 	// Iris settings (for everyone) as cards. Left: Iris (in the game on / off and her moments), Rose (once found).
 	// Right: where she stands, player model, wings, equipment. (Animation test buttons: dev tools, SPTMenu_Dev.cpp)
 	// public text, short: the rose and its tricks are only explained in the rose part, once found
-	const FText Info = LOCTEXT("IrisInfo", "In game, Iris shows up now and then:\n• a tip about every half hour\n• cheers for milestones, research and the Space Elevator\n• a walk, tired late at night, a trip on fall damage\nNot while a menu is open.\n\nPlace on screen: drag the frame where she should stand.");
+	const FText Info = LOCTEXT("IrisInfo", "While you play, Iris shows up now and then:\n• tips\n• cheers for milestones, research and the Space Elevator\n• walks, tired late at night, a trip on fall damage\nNot while a menu is open. Below you choose how often and what she reacts to.");
 	// a nudge for those who have not found the easter egg yet (alex, 18.12.2026: Shift may be named here)
 	const FText EggHint = LOCTEXT("IrisEggHint", "Surprise: hold Shift and click the logo (top left) 5 times quickly.");
 	// where she stands in the game: its own card at the top right
-	TSharedRef<SWidget> PlaceCard = MakeGroup(LOCTEXT("GrpIrisPlace", "Where she stands"), MakeIrisPlaceRow());
+	TSharedRef<SWidget> PlaceCard = MakeGroup(LOCTEXT("GrpIrisPlace", "Where she stands"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[MakeIrisPlaceRow()]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("IrisPlaceInfo", "Place on screen: a frame shows the room she needs, drag it where she should stand. Click again or leave this page to finish.\nDefault place: back to where she stood at first."))]);
 
 	// Iris as the player model (PTPlayerModel.cpp): only the look on this PC, saved. -1 = the normal pioneer
 	auto Model = [this](const FText& Label, const FText& Tip, int32 Value) -> TSharedRef<SWidget>
@@ -86,13 +89,14 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 			]
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)
 			[
-				Model(LOCTEXT("IrisModelSmallBtn", "Small"), LOCTEXT("IrisModelSmallTip", "You play as little Iris (third person and your arms). Only on your PC, other players see the pioneer."), 0)
+				Model(LOCTEXT("IrisModelSmallBtn", "Small"), LOCTEXT("IrisModelSmallTip", "You play as little Iris (third person and your arms)."), 0)
 			]
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)
 			[
-				Model(LOCTEXT("IrisModelAdultBtn", "Grown-up"), LOCTEXT("IrisModelAdultTip", "You play as grown-up Iris (third person and your arms). Only on your PC, other players see the pioneer."), 1)
+				Model(LOCTEXT("IrisModelAdultBtn", "Grown-up"), LOCTEXT("IrisModelAdultTip", "You play as grown-up Iris (third person and your arms)."), 1)
 			]
-		]);
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("IrisModelInfo", "Pioneer: the normal look of the game.\nSmall / Grown-up: you play as Iris, in third person and with her arms in first person.\nMultiplayer: the others see your look too, if the host allows it (Admin Panel)."))]);
 
 	// equipment on the character (with or without Iris): off = not shown, it still works
 	auto Equipment = [this](const FText& Label, const FText& Tip, int32 Slot) -> TSharedRef<SWidget>
@@ -113,7 +117,8 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 		+ SVerticalBox::Slot().AutoHeight()[Equipment(LOCTEXT("IrisBackEquip", "Jetpack / hoverpack"),
 			LOCTEXT("IrisBackEquipTip", "Off: the jetpack, hoverpack (or other back equipment) is not shown on your character. Only the look, it still works."), 1)]
 		+ SVerticalBox::Slot().AutoHeight()[Equipment(LOCTEXT("IrisLegEquip", "Blade Runners"),
-			LOCTEXT("IrisLegEquipTip", "Off: the Blade Runners (or other leg equipment) are not shown on your character. Only the look, they still work."), 2)]);
+			LOCTEXT("IrisLegEquipTip", "Off: the Blade Runners (or other leg equipment) are not shown on your character. Only the look, they still work."), 2)]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("IrisEquipInfo", "Off: the piece is not shown on your character. Only the look, it still works.\nPioneer mask: only with Iris, the pioneer's helmet over her head.\nJetpack / hoverpack off also hides the wings.\nMultiplayer: the others see it like you."))]);
 
 	// wings instead of the jetpack / hoverpack on the back (PTIrisWings.h), with or without Iris, seen by the others.
 	// Two rows of three so the names stay readable.
@@ -140,7 +145,8 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[Wing(LOCTEXT("IrisWingsVector", "Vector"), 3)]
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)[Wing(LOCTEXT("IrisWingsPrism", "Prism"), 4)]
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[SNew(SSpacer)]
-		]);
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("IrisWingsInfo", "Wings on your back instead of the jetpack or hoverpack, only while one is equipped. Flying works as before.\nWith or without Iris as the player model.\nMultiplayer: the others see them too."))]);
 
 	// her moments in the game (PTIris.cpp): how often, how long she waits, what she reacts to. Saved, defaults = her old values
 	enum class EUnit { Minutes, Hours, Percent };
