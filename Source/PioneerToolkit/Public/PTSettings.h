@@ -55,6 +55,13 @@ struct FPTSettings
 	FKey HideHudKey;
 	/** optional key: "Player permissions (Admin Panel)" for the host / server admins */
 	FKey AdminPanelKey;
+	/** Teleport requests of other players (Players panel of the Teleport page, 2.0.0): keys to accept / decline one.
+	    Only read while a request is shown. Older files do not have them: these defaults; an empty string = no key */
+	FKey AcceptTeleportKey = EKeys::PageUp;
+	FKey DeclineTeleportKey = EKeys::PageDown;
+	/** other players can not bring me to them (no request is shown, it is declined right away). Default on; older files
+	    do not have it: on, so nobody is moved by surprise after the update */
+	bool bBlockTeleportRequests = true;
 	float StopwatchShowSeconds = 5.f;
 	bool bStopwatchBarOn = true;
 	bool bStopwatchLocked = false;

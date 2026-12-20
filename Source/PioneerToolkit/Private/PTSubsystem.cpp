@@ -353,7 +353,11 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	{
 		if (!bMenuOpen && !bChatOpen) OpenMenu();
 	}
-	if (PC && !bMenuOpen && PC->WasInputKeyJustPressed(Settings.MenuKey))
+	if (TickBringRequest(PC))
+	{
+		// a teleport request was answered with its key (PTPlayerTeleport.cpp): no other action for that key this frame
+	}
+	else if (PC && !bMenuOpen && PC->WasInputKeyJustPressed(Settings.MenuKey))
 	{
 		OpenMenu();
 	}
@@ -1097,6 +1101,8 @@ FKey APTSubsystem::GetBinding(int32 Index) const
 	case 5: return Settings.HealKey;
 	case 6: return Settings.FlyKey;
 	case 7: return Settings.HideHudKey;
+	case 9: return Settings.AcceptTeleportKey;
+	case 10: return Settings.DeclineTeleportKey;
 	default: return Settings.AdminPanelKey;
 	}
 }
@@ -1113,13 +1119,16 @@ FText APTSubsystem::GetBindingName(int32 Index)
 	case 5: return NSLOCTEXT("PioneerToolkit", "BindHeal", "Heal me");
 	case 6: return NSLOCTEXT("PioneerToolkit", "BindFly", "Fly on / off");
 	case 7: return NSLOCTEXT("PioneerToolkit", "BindHideHud", "Hide HUD");
+	case 9: return NSLOCTEXT("PioneerToolkit", "BindTpAccept", "Accept teleport request");
+	case 10: return NSLOCTEXT("PioneerToolkit", "BindTpDecline", "Decline teleport request");
 	default: return NSLOCTEXT("PioneerToolkit", "BindAdminPanel", "Player permissions");
 	}
 }
 
 FText APTSubsystem::SetBinding(int32 Index, const FKey& Key)
 {
-	FKey* Keys[] = { &Settings.MenuKey, &Settings.NodeUpgradeKey, &Settings.ChatKey, &Settings.GameSpeedKey, &Settings.StopwatchKey, &Settings.HealKey, &Settings.FlyKey, &Settings.HideHudKey, &Settings.AdminPanelKey };
+	FKey* Keys[] = { &Settings.MenuKey, &Settings.NodeUpgradeKey, &Settings.ChatKey, &Settings.GameSpeedKey, &Settings.StopwatchKey, &Settings.HealKey, &Settings.FlyKey, &Settings.HideHudKey, &Settings.AdminPanelKey,
+		&Settings.AcceptTeleportKey, &Settings.DeclineTeleportKey };
 	constexpr int32 NumKeys = UE_ARRAY_COUNT(Keys);
 	Index = FMath::Clamp(Index, 0, NumKeys - 1);
 	if (Index >= 3 && (Key == EKeys::BackSpace || Key == EKeys::Delete))

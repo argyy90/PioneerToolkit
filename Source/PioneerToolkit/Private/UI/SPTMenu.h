@@ -333,6 +333,15 @@ private:
 	FString NewTeleportName;
 	TSharedPtr<class SEditableTextBox> NewTeleportBox;
 	FText TeleportStatus;
+	/** Players panel (Teleport page, multiplayer): block switch, accept / decline keys, other players with Go to / Bring.
+	    The rows are rebuilt (in OnSlatePreTick) only when players come or go. */
+	TSharedRef<SWidget> MakePlayersPanel();
+	void SyncPlayerList();
+	bool bPlayersPanelOpen = false;
+	TSharedPtr<class SVerticalBox> PlayerList;
+	TArray<TWeakObjectPtr<class APlayerState>> PlayerListShown;
+	TArray<FString> PlayerListNames;
+	double NextPlayerListCheck = 0.0;
 	/** result of the last "Reload blueprints" click (Factory page, Building card) */
 	FText BlueprintStatus;
 	/** "Sorting from another world": the worlds with remembered categories, filled when the list opens */

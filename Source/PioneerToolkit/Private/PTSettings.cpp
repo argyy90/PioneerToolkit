@@ -107,6 +107,9 @@ void FPTSettings::SetDefaults()
 	FlyKey = FKey();
 	HideHudKey = FKey();
 	AdminPanelKey = FKey();
+	AcceptTeleportKey = EKeys::PageUp;
+	DeclineTeleportKey = EKeys::PageDown;
+	bBlockTeleportRequests = true;
 	StopwatchShowSeconds = 5.f;
 	bStopwatchLocked = false;
 	StopwatchPos = FVector2D(40.f, 140.f);
@@ -282,6 +285,17 @@ void FPTSettings::Load()
 	ReadKey(TEXT("flyKey"), FlyKey);
 	ReadKey(TEXT("hideHudKey"), HideHudKey);
 	ReadKey(TEXT("adminPanelKey"), AdminPanelKey);
+	// keys with a default that may also be cleared: an empty string in the file = no key (the others fall back to the default)
+	auto ReadKeyOrNone = [&Root](const TCHAR* Field, FKey& Out)
+	{
+		FString KeyName;
+		if (!Root->TryGetStringField(Field, KeyName)) return; // older file: default
+		const FKey Key(*KeyName);
+		Out = KeyName.IsEmpty() ? FKey() : Key.IsValid() ? Key : Out;
+	};
+	ReadKeyOrNone(TEXT("acceptTeleportKey"), AcceptTeleportKey);
+	ReadKeyOrNone(TEXT("declineTeleportKey"), DeclineTeleportKey);
+	Root->TryGetBoolField(TEXT("blockTeleportRequests"), bBlockTeleportRequests);
 	double SwShow = StopwatchShowSeconds;
 	if (Root->TryGetNumberField(TEXT("stopwatchShowSeconds"), SwShow)) StopwatchShowSeconds = FMath::Clamp((float)SwShow, 1.f, 61.f);
 	Root->TryGetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);
@@ -603,6 +617,9 @@ void FPTSettings::Save() const
 	Root->SetStringField(TEXT("flyKey"), FlyKey.IsValid() ? FlyKey.GetFName().ToString() : FString());
 	Root->SetStringField(TEXT("hideHudKey"), HideHudKey.IsValid() ? HideHudKey.GetFName().ToString() : FString());
 	Root->SetStringField(TEXT("adminPanelKey"), AdminPanelKey.IsValid() ? AdminPanelKey.GetFName().ToString() : FString());
+	Root->SetStringField(TEXT("acceptTeleportKey"), AcceptTeleportKey.IsValid() ? AcceptTeleportKey.GetFName().ToString() : FString());
+	Root->SetStringField(TEXT("declineTeleportKey"), DeclineTeleportKey.IsValid() ? DeclineTeleportKey.GetFName().ToString() : FString());
+	Root->SetBoolField(TEXT("blockTeleportRequests"), bBlockTeleportRequests);
 	Root->SetNumberField(TEXT("stopwatchShowSeconds"), StopwatchShowSeconds);
 	Root->SetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);
 	Root->SetNumberField(TEXT("stopwatchX"), StopwatchPos.X);

@@ -16,6 +16,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Player card: sliders for field of view and first person equipment scale (the same settings as in the game's video options)
 - Player card: third person view on / off
 - Locker: "Player model" section and "Wings" sections above the helmets (Pioneer, Iris small / grown-up, Exo, Scarlet; wing styles), the locker preview shows your choice
+- Multiplayer, Teleport page: "Players" panel to teleport to another player or bring one to you. Bringing asks the other player first (accept / decline with a key, Page Up / Page Down by default); "Block teleport requests" is on by default. Both options can be limited in the admin panel
 
 **Improvements**
 

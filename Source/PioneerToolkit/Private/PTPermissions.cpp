@@ -30,6 +30,8 @@ namespace PTPerm
 		Add(EPTPerm::NoAmmo, TEXT("noAmmo"), PageMovement, GCombat, LOCTEXT("NoAmmo", "No ammo"));
 
 		Add(EPTPerm::Teleport, TEXT("teleport"), PageTeleport, LOCTEXT("TabTeleport", "Teleport"), LOCTEXT("PermTeleport", "Teleport (saved locations, map, back)"));
+		Add(EPTPerm::TeleportToPlayer, TEXT("teleportToPlayer"), PageTeleport, LOCTEXT("TabTeleport", "Teleport"), LOCTEXT("PermTpToPlayer", "Teleport to a player"));
+		Add(EPTPerm::BringPlayer, TEXT("bringPlayer"), PageTeleport, LOCTEXT("TabTeleport", "Teleport"), LOCTEXT("PermBringPlayer", "Bring a player (they must accept)"));
 
 		const FText GBuilding = LOCTEXT("GrpBuilding", "Building");
 		const FText GProduction = LOCTEXT("GrpProduction", "Production");
@@ -185,6 +187,8 @@ namespace PTPerm
 			Keys.Add(TEXT("GrpTeleports"), EPTPerm::Teleport);
 			Keys.Add(TEXT("GrpPosition"), EPTPerm::Teleport);
 			Keys.Add(TEXT("TpBackLabel"), EPTPerm::Teleport);
+			Keys.Add(TEXT("TpPlayerGo"), EPTPerm::TeleportToPlayer);
+			Keys.Add(TEXT("TpPlayerBring"), EPTPerm::BringPlayer);
 			Keys.Add(TEXT("NoCost"), EPTPerm::NoCost);
 			Keys.Add(TEXT("BeltUnlimited"), EPTPerm::BuildLength);
 			Keys.Add(TEXT("StubbyLifts"), EPTPerm::StubbyLifts);

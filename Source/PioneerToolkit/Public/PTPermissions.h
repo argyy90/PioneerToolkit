@@ -44,6 +44,8 @@ enum class EPTPerm : uint8
 	IrisMask = 32,
 	IrisHideEquipment = 33,
 	IrisWings = 34,
+	TeleportToPlayer = 35,
+	BringPlayer = 36,
 	Count
 };
 

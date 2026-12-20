@@ -4,6 +4,7 @@
 #include "FGRemoteCallObject.h"
 
 class AFGResourceNode;
+class APlayerState;
 class AFGBuildable;
 class UFGRecipe;
 #include "PTPermissions.h"
@@ -48,6 +49,34 @@ namespace EPTPlayerFlag
 		HoverpackRange = 1 << 4,
 	};
 }
+
+/** Answer to a bring request (sent as a number, kept stable) */
+enum class EPTBringAnswer : uint8
+{
+	Decline = 0,
+	Accept = 1,
+	Blocked = 2,   // "Others can bring me" is off: declined without asking
+	NoAnswer = 3,  // the time ran out
+	Busy = 4,      // another request is shown right now
+};
+
+/** How a player teleport went, told to the player it concerns (sent as a number, kept stable) */
+enum class EPTPlayerTpResult : uint8
+{
+	WentTo = 0,        // you were teleported to {0}
+	Asked = 1,         // request sent to {0}, waiting for the answer
+	Brought = 2,       // {0} accepted and was brought to you
+	Declined = 3,      // {0} declined
+	Blocked = 4,       // {0} does not take teleport requests
+	NoAnswer = 5,      // {0} did not answer
+	InVehicle = 6,     // {0} sits in a vehicle or travels through a hypertube
+	NotAvailable = 7,  // {0} is not there (offline, dead, respawning)
+	Busy = 8,          // {0} has another request open
+	Denied = 9,        // turned off by the host (admin panel)
+	SelfInVehicle = 10,// you sit in a vehicle / hypertube: get out first
+	Failed = 11,       // no free spot found next to {0}
+	BroughtYou = 12,   // to the moved player: you were brought to {0}
+};
 
 /** One-off actions a client asks the server for (sent as a number, kept stable) */
 enum class EPTAction : uint8
@@ -167,6 +196,25 @@ public:
 	/** Teleports the owning player. */
 	UFUNCTION(Server, Reliable)
 	void Server_Teleport(FVector Location, float Yaw);
+
+	/** Players panel (PTPlayerTeleport.cpp): the owning player goes to another player (the server finds the spot) */
+	UFUNCTION(Server, Reliable)
+	void Server_TeleportToPlayer(APlayerState* Target);
+	/** ... or asks another player to be brought here; that player answers with Server_BringAnswer */
+	UFUNCTION(Server, Reliable)
+	void Server_BringPlayer(APlayerState* Target);
+	/** the owning player's answer to a bring request (EPTBringAnswer) */
+	UFUNCTION(Server, Reliable)
+	void Server_BringAnswer(int32 RequestId, uint8 Answer);
+	/** to the owning player: someone wants to bring them (toast with the accept / decline keys) */
+	UFUNCTION(Client, Reliable)
+	void Client_BringRequest(int32 RequestId, const FString& FromName);
+	/** to the owning player: how a player teleport went (EPTPlayerTpResult, the other player's name) */
+	UFUNCTION(Client, Reliable)
+	void Client_PlayerTpResult(uint8 Result, const FString& Name);
+	/** to the owning player: the server moved them (so the client follows at once and gets a "Back" spot) */
+	UFUNCTION(Client, Reliable)
+	void Client_PlayerTpMoved(FVector Location, float Yaw, FVector From, float FromYaw);
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginDestroy() override;

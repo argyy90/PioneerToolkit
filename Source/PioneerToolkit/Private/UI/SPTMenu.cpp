@@ -86,6 +86,8 @@ void SPTMenu::OnSlatePreTick(float DeltaTime)
 		if (bFavoritesPanelOpen && S->GetFavoritesRevision() != FavoriteListRevision) SyncFavoriteList();
 		// fill / trash list: rebuilt only when a job was added, removed or got another item
 		if (bInfListPanelOpen && S->GetInfRevision() != InfListRevision) RebuildInfList();
+		// players panel: rows for players who joined / left (a look twice a second, only while it is open)
+		if (bPlayersPanelOpen && ActiveTab == 7) SyncPlayerList();
 	}
 }
 
@@ -190,6 +192,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
 			MakeSidePanelSlot([this]() { return bFavoritesPanelOpen && ActiveTab == 3; }, MakeFavoritesPanel())
+		]
+		// other players (Teleport page, multiplayer), same place: go to / bring them, block requests, answer keys
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeSidePanelSlot([this]() { return bPlayersPanelOpen && ActiveTab == 7; }, MakePlayersPanel())
 		]
 		// unlimited length kinds (Factory page), same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
@@ -1673,6 +1680,7 @@ void SPTMenu::CloseSidePanels()
 	bUnresearchRiskOpen = false;
 	bFlySpeedPanelOpen = false;
 	bFavoritesPanelOpen = false;
+	bPlayersPanelOpen = false;
 	bTimeBarPanelOpen = false;
 	bLengthPanelOpen = false;
 	bInfListPanelOpen = false;

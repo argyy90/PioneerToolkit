@@ -385,7 +385,8 @@ public:
 	/** Running, or stopped less than the "show after stop" time ago */
 	bool ShouldShowStopwatch() const;
 
-	// Key bindings: 0 = menu, 1 = Node Upgrade, 2 = chat, 3 = game speed, 4 = stopwatch, 5 = heal, 6 = fly, 7 = hide HUD (3 and up can be empty)
+	// Key bindings: 0 = menu, 1 = Node Upgrade, 2 = chat, 3 = game speed, 4 = stopwatch, 5 = heal, 6 = fly, 7 = hide HUD,
+	// 8 = player permissions, 9 / 10 = accept / decline a teleport request (3 and up can be empty)
 	FKey GetBinding(int32 Index) const;
 	/** Sets a key; if another action already uses it, that action gets the old key (swap) */
 	/** empty when done, otherwise why not (key used by menu / Node Upgrade / chat) */
@@ -591,6 +592,29 @@ public:
 	FText TeleportBack();
 	/** Current player location (cm), false if there is no player */
 	bool GetPlayerLocation(FVector& Out) const;
+
+	// Player teleport (Players panel of the Teleport page, PTPlayerTeleport.cpp): go to a player, or bring one here
+	// (they are asked and answer with a key; "Others can bring me" off = declined without asking)
+	/** the other players of this session (player states, for their names) */
+	void GetOtherPlayers(TArray<class APlayerState*>& Out) const;
+	/** the outcome arrives as a toast and in GetPlayerTpStatus (from the server on a joined client) */
+	void TeleportToPlayer(class APlayerState* Target);
+	void BringPlayer(class APlayerState* Target);
+	bool GetBlockTeleportRequests() const { return Settings.bBlockTeleportRequests; }
+	void SetBlockTeleportRequests(bool bBlock);
+	/** last result of a player teleport (shown in the Players panel too) */
+	const FText& GetPlayerTpStatus() const { return PlayerTpStatus; }
+	static FText PlayerTpResultText(uint8 Result, const FString& Name);
+	/** server side (host / dedicated server): the requests of a player (From), checked there */
+	void ServerTeleportToPlayer(class AFGPlayerController* From, class APlayerState* Target);
+	void ServerBringPlayer(class AFGPlayerController* From, class APlayerState* Target);
+	void ServerBringAnswer(class AFGPlayerController* Answerer, int32 RequestId, uint8 Answer);
+	/** tells a player how it went (EPTPlayerTpResult): the host's own player directly, a joined client through its RCO */
+	void TellPlayerTp(class AFGPlayerController* PC, uint8 Result, const FString& Name);
+	/** this machine's player (from the server's calls, or directly on the host) */
+	void ReceiveBringRequest(int32 RequestId, const FString& FromName);
+	void ReceivePlayerTpResult(uint8 Result, const FString& Name);
+	void ReceivePlayerTpMoved(const FVector& Location, float Yaw, const FVector& From, float FromYaw);
 
 	FPTSettings& GetSettings() { return Settings; }
 	const FPTSettings& GetSettings() const { return Settings; }
@@ -954,6 +978,42 @@ private:
 	void LoadTeleports();
 	void SaveTeleports() const;
 	FText DoTeleport(const FVector& Location, float Yaw, const FString& What);
+	// player teleport (PTPlayerTeleport.cpp)
+	/** server: open bring requests (the asked player has not answered yet) */
+	struct FPTServerBring
+	{
+		int32 Id = 0;
+		TWeakObjectPtr<class AFGPlayerController> From;
+		TWeakObjectPtr<class AFGPlayerController> To;
+		FTimerHandle Timer;
+	};
+	TArray<FPTServerBring> ServerBrings;
+	int32 NextBringId = 1;
+	/** this machine's player: the request shown in the toast (Id 0 = none) */
+	struct FPTLocalBring
+	{
+		int32 Id = 0;
+		FString FromName;
+		double ExpireAt = 0.0;
+		int32 ShownLeft = -1;
+	};
+	FPTLocalBring BringRequest;
+	/** this machine's player asked someone: name and end of the 30 s, for the countdown in the "waiting" toast */
+	struct FPTLocalWait
+	{
+		FString Name;
+		double ExpireAt = 0.0;
+		int32 ShownLeft = -1;
+	};
+	FPTLocalWait BringWait;
+	void ShowBringWaitToast();
+	FText PlayerTpStatus;
+	/** every frame: countdowns of a shown request / our own open request, timeout, accept / decline key; true = a key answered it */
+	bool TickBringRequest(APlayerController* PC);
+	void ShowBringToast();
+	void AnswerBringRequest(uint8 Answer);
+	void SendBringAnswer(int32 RequestId, uint8 Answer);
+	bool ServerMovePlayer(class AFGPlayerController* PC, class AFGCharacterPlayer* Character, const FVector& Spot, float Yaw);
 	TSharedPtr<class SPTTeleportBar> TpBar;
 	TSharedPtr<SWidget> TpBarContainer;
 	TSharedPtr<class SPTFavBar> FavBar;
