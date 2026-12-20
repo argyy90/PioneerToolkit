@@ -210,6 +210,9 @@ public:
 	bool IsGod() const;
 	void SetGod(bool bEnable);
 	void HealPlayer();
+	/** Player card: your own pioneer's camera, first or third person (only this PC, nothing saved; PTPlayerExtras.cpp) */
+	bool IsThirdPerson() const;
+	void SetThirdPerson(bool bEnable);
 	/** loads blueprint files that were put into the world's blueprint folder while playing (host / single player only,
 	 *  PTBlueprints.cpp); returns the text for the menu */
 	FText ReloadBlueprints();

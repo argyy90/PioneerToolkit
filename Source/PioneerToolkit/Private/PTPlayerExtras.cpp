@@ -1,4 +1,4 @@
-// Player extras: no fall damage, no ammo.
+// Player extras: no fall damage, no ammo, third person camera.
 
 #include "PTSubsystem.h"
 #include "PTPerf.h"
@@ -88,6 +88,7 @@ void APTSubsystem::TickPlayerExtras()
 	if (Settings.bNoAmmo && Player->HasAuthority())
 	{
 		static TMap<TWeakObjectPtr<AFGWeapon>, bool> WasReloading;
+		if (WasReloading.Num() > 16) for (auto It = WasReloading.CreateIterator(); It; ++It) if (!It->Key.IsValid()) It.RemoveCurrent(); // weapons dropped or dismantled
 		for (AFGEquipment* Equipment : Player->GetActiveEquipments())
 		{
 			FixEmptyReload(Cast<AFGWeapon>(Equipment), WasReloading);
@@ -129,4 +130,24 @@ void APTSubsystem::ApplyHoverpackRange()
 		RadiusProp->SetPropertyValue_InContainer(Pack, Wanted);
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Hoverpack range: %s %.0f -> %.0f cm"), *Pack->GetClass()->GetName(), Current, Wanted);
 	}
+}
+
+// ---------------------------------------------------------------- Third person
+
+bool APTSubsystem::IsThirdPerson() const
+{
+	// the target mode: during the game's camera transition it already shows where it goes
+	const AFGCharacterPlayer* Player = GetPlayer();
+	return Player && Player->GetTargetCameraMode() == ECameraMode::ECM_ThirdPerson;
+}
+
+void APTSubsystem::SetThirdPerson(bool bEnable)
+{
+	// only the camera of this PC: the game itself switches the local view (vehicles do the same), the server is not involved
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (!Player) return;
+	const ECameraMode Wanted = bEnable ? ECameraMode::ECM_ThirdPerson : ECameraMode::ECM_FirstPerson;
+	if (Player->GetTargetCameraMode() == Wanted && Player->GetCameraMode() == Wanted) return;
+	Player->SetCameraMode(Wanted);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Camera: %s"), bEnable ? TEXT("third person") : TEXT("first person"));
 }

@@ -216,6 +216,7 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("Heal", "Heal me"), LOCTEXT("HealBtn", "Heal"), [this]() { if (APTSubsystem* S = Sub()) S->HealPlayer(); })]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoFallDamage", "No fall damage"), PT_SUB_CALL(S->GetNoFallDamage(), false), PT_SUB_SET(SetNoFallDamage), LOCTEXT("TipSetNoFallDamage", "Falling never hurts"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoRadiation", "No radiation"), PT_SUB_CALL(S->GetNoRadiation(), false), PT_SUB_SET(SetNoRadiation), LOCTEXT("TipSetNoRadiation", "Radiation does not damage you"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ThirdPerson", "Third person"), PT_SUB_CALL(S->IsThirdPerson(), false), PT_SUB_SET(SetThirdPerson), LOCTEXT("TipSetThirdPerson", "See your pioneer from behind. Off = the normal first person view"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HoverpackRange", "Hoverpack range 500 m"), PT_SUB_CALL(S->GetHoverpackRange(), false), PT_SUB_SET(SetHoverpackRange), LOCTEXT("TipSetHoverpackRange", "The hoverpack keeps its power connection up to 500 m away"))]
 		// field of view and first person equipment scale: the game's own options (Options > Video), so both menus show the same value
 		+ SVerticalBox::Slot().AutoHeight()[GameSlider(LOCTEXT("Fov", "Field of view"),
