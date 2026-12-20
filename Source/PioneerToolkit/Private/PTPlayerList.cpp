@@ -64,7 +64,7 @@ void PTPlayerList::Build(UWorld* World, TArray<FPTPlayerListEntry>& Out)
 		}
 
 		// the character; while driving the controller owns the vehicle
-		APawn* Pawn = PC ? PC->GetPawn() : PS->GetPawn();
+		APawn* Pawn = PC ? PC->GetPawn() : static_cast<APawn*>(PS->GetPawn());
 		AFGCharacterPlayer* Character = Cast<AFGCharacterPlayer>(Pawn);
 		bool bVehicle = false;
 		if (!Character)
