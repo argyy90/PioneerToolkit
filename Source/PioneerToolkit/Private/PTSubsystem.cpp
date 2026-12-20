@@ -504,8 +504,9 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	if (!bNodePurityApplied && GetPlayer())
 	{
 		bNodePurityApplied = true;
-		if (Settings.AllNodesPurity >= 0) ApplyNodePurity();
+		ApplyNodePurity(); // also when off: a save from while it was on gets its originals back
 	}
+	CheckNodePurityForget();
 
 	// keep our fly speeds applied (the game may reset them, e.g. after loading)
 	FlyReapplyTimer -= RealDelta;
@@ -559,8 +560,9 @@ void APTSubsystem::TickDedicatedServer()
 	if (!bNodePurityApplied)
 	{
 		bNodePurityApplied = true;
-		if (Settings.AllNodesPurity >= 0) ApplyNodePurity();
+		ApplyNodePurity(); // also when off: a save from while it was on gets its originals back
 	}
+	CheckNodePurityForget();
 }
 
 // ---------------------------------------------------------------- event checks
@@ -2887,6 +2889,8 @@ void APTSubsystem::SetNodePurityChoice(int32 Purity)
 // The original purity overrides are kept in Saved/PioneerToolkit_NodePurity.json per save session while one of
 // all nodes impure / normal / pure is on, because the override itself is saved with the game. They are recorded
 // once, when the first mode goes on; switching directly to another mode keeps them, only "off" restores them.
+// After "off" they stay in the file until the game was saved with the restored nodes: a save from while it was on
+// (loaded without saving in between) still has the forced purities, and gets the originals back when it is loaded.
 static FString PT_NodePurityFile()
 {
 	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("PioneerToolkit_NodePurity.json"));
@@ -2920,6 +2924,7 @@ void APTSubsystem::ApplyNodePurity()
 	}
 
 	const int32 Mode = Settings.AllNodesPurity; // -1 off, else the purity every node gets
+	if (Mode < 0 && !Root->HasField(Session)) return; // off and nothing to restore
 	auto SaveRoot = [&Root]()
 	{
 		FString Out;
@@ -2986,14 +2991,30 @@ void APTSubsystem::ApplyNodePurity()
 		}
 	}
 
-	// while on: the originals stay in the file (saved above); when switched off they are restored and forgotten
-	if (Mode < 0 && Root->HasField(Session))
-	{
-		Root->RemoveField(Session);
-		SaveRoot();
-	}
+	// while on: the originals stay in the file (saved above). Off: restored, and forgotten once the game is saved
+	// (CheckNodePurityForget); until then a reload of an older save restores them again
+	if (Mode < 0) NodePurityForgetAfter = FPlatformTime::Seconds();
+	else NodePurityForgetAfter = -1.0;
 
 	if (bChanged) FPTGameAccess::RefreshAllExtractors(World);
+}
+
+void APTSubsystem::CheckNodePurityForget()
+{
+	// cheap: one comparison per tick until the game saved after "off"
+	if (NodePurityForgetAfter < 0.0 || GPTLastSaveTime <= NodePurityForgetAfter) return;
+	NodePurityForgetAfter = -1.0;
+	if (Settings.AllNodesPurity >= 0 || IsJoinedClient()) return; // switched on again: the originals are needed
+	const AFGGameState* GS = PT_GetGameState(this);
+	if (!GS) return;
+	TSharedPtr<FJsonObject> Root;
+	if (PTSafeFile::LoadJsonObject(PT_NodePurityFile(), Root) != PTSafeFile::EResult::Ok) return; // kept: restoring again is harmless
+	const FString Session = GS->GetSessionName().IsEmpty() ? FString(TEXT("default")) : GS->GetSessionName();
+	if (!Root->HasField(Session)) return;
+	Root->RemoveField(Session);
+	FString Out;
+	FJsonSerializer::Serialize(Root.ToSharedRef(), TJsonWriterFactory<>::Create(&Out));
+	if (PTSafeFile::SaveText(PT_NodePurityFile(), Out)) UE_LOG(LogPioneerToolkit, Display, TEXT("Node purity: game saved with the original purities, stored originals of '%s' removed"), *Session);
 }
 
 // ---------------------------------------------------------------- Research browser

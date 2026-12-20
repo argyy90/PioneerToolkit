@@ -22,6 +22,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 **Bug fixes**
 
 - Settings, teleports, fill / trash jobs, node purity and node prices are no longer reset when their file is damaged or in use by another program (a damaged file is kept as a .broken copy)
+- All nodes impure / normal / pure: switching it off and then loading a save from while it was on (without saving in between) gives the nodes their real purity back
 
 ## 1.1.9 – live (2026-12-19)
 

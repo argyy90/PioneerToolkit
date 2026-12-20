@@ -722,6 +722,9 @@ private:
 	void ApplyResearchTimes();
 	void ApplyFog();
 	void ApplyNodePurity();
+	/** node purity switched off: the originals are kept until the game was saved with them (FPlatformTime seconds, -1 = nothing waiting) */
+	double NodePurityForgetAfter = -1.0;
+	void CheckNodePurityForget();
 	/** Re-applies the saved cheat toggles after loading a game */
 	bool ApplySavedCheats();
 	/** admin panel, No cost on and "only me": the global cheat stays off, the host (server admins) get the game's own
