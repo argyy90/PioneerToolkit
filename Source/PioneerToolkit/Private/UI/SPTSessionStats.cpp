@@ -128,7 +128,7 @@ void SPTSessionStats::Construct(const FArguments& InArgs)
 			return FText::Format(LOCTEXT("StatsTileDismantled", "dismantled: {0}"), StatsNumber(Shown().Dismantled));
 		}), false);
 	AddTile(MakeTile(LOCTEXT("StatsTileProduced", "Items produced"), GameNumber([](const FPTStatsData& D) { return D.Produced; }),
-		[]() { return LOCTEXT("StatsTileProducedSub", "by machines"); }), false);
+		[this]() { return bWholeSave ? LOCTEXT("StatsTileDeathsSaveSub", "counted since 2.0.1") : LOCTEXT("StatsTileProducedSub", "by machines"); }), false);
 	AddTile(MakeTile(LOCTEXT("StatsTileSink", "Sink points"), GameNumber([](const FPTStatsData& D) { return D.SinkPoints; }),
 		[]() { return LOCTEXT("StatsTileSinkSub", "AWESOME Sink"); }), false);
 	AddTile(MakeTile(LOCTEXT("StatsTileDeaths", "Deaths"),

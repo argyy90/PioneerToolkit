@@ -21,6 +21,14 @@
 #include "Creature/FGCreature.h"
 #include "ItemAmount.h"
 #include "Resources/FGItemDescriptor.h"
+#include "Resources/FGExtractableResourceInterface.h"
+#include "Resources/FGResourceDescriptor.h"
+#include "Buildables/FGBuildableManufacturer.h"
+#include "Buildables/FGBuildableResourceExtractor.h"
+#include "FGRecipe.h"
+#include <atomic>
+#include "Misc/ScopeLock.h"
+#include "UObject/SoftObjectPath.h"
 #include "Patching/NativeHookManager.h"
 
 #include "PTLog.h"
@@ -36,7 +44,6 @@ namespace PTSessionStats
 		// ---- the game's statistics. Their maps are private: read by name through reflection, with a type check,
 		// so a game update that renames or changes one only hides that number (nothing crashes, nothing is logged
 		// as an error: the error report popup would show up for it)
-		using FProducedMap = TMap<TSubclassOf<UFGItemDescriptor>, uint64>;
 		using FBuiltMap = TMap<TSubclassOf<AActor>, FActorBuiltData>;
 		using FKilledMap = TMap<TSubclassOf<AFGCreature>, int32>;
 		using FPerPlayerItemsMap = TMap<TObjectPtr<AFGPlayerState>, FMappedItemAmount>;
@@ -61,12 +68,6 @@ namespace PTSessionStats
 			if (bClassKey ? !Prop->KeyProp->IsA<FClassProperty>() : !Prop->KeyProp->IsA<FObjectPropertyBase>()) return nullptr;
 			const FStructProperty* Value = CastField<FStructProperty>(Prop->ValueProp);
 			return Value && Value->Struct && Value->Struct->GetFName() == FName(StructName) ? Prop : nullptr;
-		}
-
-		const FProducedMap* GetProduced(const AFGStatisticsSubsystem* Stats)
-		{
-			static const FMapProperty* Prop = ClassKeyedMap<FUInt64Property>(TEXT("mItemsProduced"));
-			return Prop ? Prop->ContainerPtrToValuePtr<FProducedMap>(Stats) : nullptr;
 		}
 
 		const FBuiltMap* GetBuilt(const AFGStatisticsSubsystem* Stats)
@@ -122,6 +123,50 @@ namespace PTSessionStats
 			return Sink ? Sink->GetNumTotalPoints(EResourceSinkTrack::RST_Default) + Sink->GetNumTotalPoints(EResourceSinkTrack::RST_Exploration) : 0;
 		}
 
+		// ---- production: counted by the toolkit. The game's own mItemsProduced / per-minute maps stay empty
+		// (tested 20.12.2026: a constructor making concrete, nothing counted). Hook on Factory_ProductionCycleCompleted
+		// (FPTGameAccess::InstallProductionHook). Factories tick on several threads: the counter is under a lock.
+		FCriticalSection GProducedLock;
+		/** made since the world started (only where factories run: single player, host, server) */
+		TMap<const UClass*, int64> GProduced;
+		/** the counter every 10 s of game time, the last ~70 s (game thread): "per minute right now" */
+		struct FProducedSnapshot
+		{
+			double Time = 0.0;
+			TMap<const UClass*, int64> Counts;
+		};
+		TArray<FProducedSnapshot> GProducedHistory;
+		TWeakObjectPtr<UWorld> GHistoryWorld;
+		double GNextProducedSnapshot = 0.0;
+		/** produced in this save before this session (Stats.json, by class path; single player / host) */
+		TMap<FString, int64> GProducedAtLoad;
+
+		void AddProduced(const UClass* Item, int64 Count)
+		{
+			if (!Item || Count <= 0) return;
+			FScopeLock Lock(&GProducedLock);
+			GProduced.FindOrAdd(Item) += Count;
+		}
+
+		TMap<const UClass*, int64> CopyProduced()
+		{
+			FScopeLock Lock(&GProducedLock);
+			return GProduced;
+		}
+
+		/** whole save: before this session (file) + this session */
+		void ReadProduced(TMap<const UClass*, int64>& Out)
+		{
+			Out = CopyProduced();
+			for (const auto& Pair : GProducedAtLoad)
+			{
+				if (const UClass* Class = FSoftClassPath(Pair.Key).ResolveClass()) Out.FindOrAdd(Class) += Pair.Value;
+			}
+		}
+
+		/** per item and game minute, from the counter now and the oldest snapshot of the last minute */
+		void ReadPerMinute(UWorld* World, TArray<FPTStatCount>& Out);
+
 		/** everything the game counts, read once (baseline and Build use the same reading) */
 		struct FReading
 		{
@@ -143,13 +188,11 @@ namespace PTSessionStats
 			Out = FReading();
 			if (!World) return;
 			Out.SinkPoints = SinkPoints(World);
+			ReadProduced(Out.Produced);
+			ReadPerMinute(World, Out.PerMinute);
 			AFGStatisticsSubsystem* Stats = AFGStatisticsSubsystem::Get(World);
 			if (!Stats) return;
 			Out.bValid = true;
-			if (const FProducedMap* Produced = GetProduced(Stats))
-			{
-				for (const auto& Pair : *Produced) if (Pair.Key) Out.Produced.Add(Pair.Key.Get(), (int64)FMath::Min<uint64>(Pair.Value, (uint64)MAX_int64));
-			}
 			if (const FBuiltMap* Built = GetBuilt(Stats))
 			{
 				for (const auto& Pair : *Built)
@@ -167,16 +210,32 @@ namespace PTSessionStats
 			}
 			Out.Crafted = SumFor(GetPerPlayerItems(Stats, true), Player);
 			Out.PickedUp = SumFor(GetPerPlayerItems(Stats, false), Player);
-			for (const auto& Pair : Stats->mItemsProducedPerFrequencyMap)
-			{
-				if (Pair.Key && Pair.Value > 0) Out.PerMinute.Add(MakeCount(Pair.Key.Get(), Pair.Value));
-			}
 		}
 
 		void SortAndCut(TArray<FPTStatCount>& List)
 		{
 			List.Sort([](const FPTStatCount& A, const FPTStatCount& B) { return A.Count > B.Count; });
 			if (List.Num() > MaxListEntries) List.SetNum(MaxListEntries);
+		}
+
+		void ReadPerMinute(UWorld* World, TArray<FPTStatCount>& Out)
+		{
+			Out.Reset();
+			if (!World || World != GHistoryWorld.Get() || GProducedHistory.Num() == 0) return;
+			const double Now = World->GetTimeSeconds();
+			const FProducedSnapshot* Old = nullptr;
+			for (const FProducedSnapshot& Snap : GProducedHistory)
+			{
+				if (Now - Snap.Time <= 61.0) { Old = &Snap; break; } // oldest one within the last minute
+			}
+			if (!Old || Now - Old->Time < 9.0) return; // too short to say anything yet
+			const double Scale = 60.0 / (Now - Old->Time);
+			for (const auto& Pair : CopyProduced())
+			{
+				const int64* Before = Old->Counts.Find(Pair.Key);
+				const int64 Made = Pair.Value - (Before ? *Before : 0);
+				if (Made > 0) Out.Add(MakeCount(Pair.Key, FMath::RoundToInt64(Made * Scale)));
+			}
 		}
 
 		/** Map - Base (only what grew), sorted and cut */
@@ -207,6 +266,8 @@ namespace PTSessionStats
 		int32 GSaveDeathsAtLoad = 0;
 		double GSessionCm[NumMoveKinds] = { 0.0, 0.0, 0.0 };
 		double GSaveCmAtLoad[NumMoveKinds] = { 0.0, 0.0, 0.0 };
+		bool bIsClient = false;   // joined client: no production here, nothing of it in the file
+		double GNextFileWrite = 0.0;
 		bool bFileLocked = false; // the file was there but could not be read: not written over
 		FVector GLastPos = FVector::ZeroVector;
 		bool bHasLastPos = false;
@@ -245,6 +306,7 @@ namespace PTSessionStats
 		{
 			GSaveDeathsAtLoad = 0;
 			for (double& Cm : GSaveCmAtLoad) Cm = 0.0;
+			GProducedAtLoad.Reset();
 			TSharedPtr<FJsonObject> Root;
 			const PTSafeFile::EResult Loaded = PTSafeFile::LoadJsonObject(StatsFilePath(), Root);
 			bFileLocked = Loaded == PTSafeFile::EResult::Unreadable;
@@ -257,6 +319,15 @@ namespace PTSessionStats
 			for (int32 Kind = 0; Kind < NumMoveKinds; ++Kind)
 			{
 				if ((*Entry)->TryGetNumberField(MoveKey(Kind), Value)) GSaveCmAtLoad[Kind] = FMath::Max(0.0, Value) * 100.0;
+			}
+			const TSharedPtr<FJsonObject>* Produced = nullptr;
+			if (!bIsClient && (*Entry)->TryGetObjectField(TEXT("produced"), Produced) && Produced && Produced->IsValid())
+			{
+				for (const auto& Pair : (*Produced)->Values)
+				{
+					double Count = 0.0;
+					if (Pair.Value.IsValid() && Pair.Value->TryGetNumber(Count) && Count > 0.0) GProducedAtLoad.Add(Pair.Key, (int64)Count);
+				}
 			}
 		}
 
@@ -279,6 +350,15 @@ namespace PTSessionStats
 			else Entry = MakeShared<FJsonObject>();
 			Entry->SetNumberField(TEXT("deaths"), GetSaveDeaths());
 			for (int32 Kind = 0; Kind < NumMoveKinds; ++Kind) Entry->SetNumberField(MoveKey(Kind), FMath::RoundToDouble(GetSaveMeters(Kind)));
+			if (!bIsClient)
+			{
+				// produced items of the whole save: before this session + this session, by class path
+				TMap<FString, int64> All = GProducedAtLoad;
+				for (const auto& Pair : CopyProduced()) if (Pair.Key) All.FindOrAdd(Pair.Key->GetPathName()) += Pair.Value;
+				TSharedRef<FJsonObject> Produced = MakeShared<FJsonObject>();
+				for (const auto& Pair : All) Produced->SetNumberField(Pair.Key, (double)Pair.Value);
+				Entry->SetObjectField(TEXT("produced"), Produced);
+			}
 			Saves->SetObjectField(GSaveKey, Entry);
 			Root->SetObjectField(TEXT("saves"), Saves);
 			FString Text;
@@ -372,10 +452,13 @@ namespace PTSessionStats
 	{
 		GWorld = World;
 		GSaveKey = SaveKeyOf(World);
+		bIsClient = World && World->GetNetMode() == NM_Client;
+		ResetProduction();
 		GSessionDeaths = 0;
 		for (double& Cm : GSessionCm) Cm = 0.0;
 		bHasLastPos = false;
 		GNextSample = 0.0;
+		GNextFileWrite = 0.0;
 		bHasServerStats = false;
 		GServerSession = FPTStatsData();
 		GServerSave = FPTStatsData();
@@ -404,6 +487,14 @@ namespace PTSessionStats
 		const double Now = FPlatformTime::Seconds();
 		if (Now < GNextSample) return;
 		GNextSample = Now + 1.0;
+		TickProduction(World);
+		// the save totals now and then too (a crash would lose them otherwise)
+		if (GNextFileWrite == 0.0) GNextFileWrite = Now + 300.0;
+		else if (Now >= GNextFileWrite)
+		{
+			GNextFileWrite = Now + 300.0;
+			WriteSaveTotals();
+		}
 		if (!World || World->IsPaused() || !Pawn) { bHasLastPos = false; return; }
 		const FVector Pos = Pawn->GetActorLocation();
 		if (bHasLastPos)
@@ -417,6 +508,58 @@ namespace PTSessionStats
 	}
 
 	const FBaseline& LocalBaseline() { return GLocalBaseline; }
+
+	void ResetProduction()
+	{
+		{
+			FScopeLock Lock(&GProducedLock);
+			GProduced.Reset();
+		}
+		GProducedHistory.Reset();
+		GHistoryWorld.Reset();
+		GNextProducedSnapshot = 0.0;
+	}
+
+	void TickProduction(UWorld* World)
+	{
+		if (!World || World->GetNetMode() == NM_Client) return;
+		const double Now = World->GetTimeSeconds();
+		if (World != GHistoryWorld.Get())
+		{
+			GProducedHistory.Reset();
+			GHistoryWorld = World;
+			GNextProducedSnapshot = 0.0;
+		}
+		if (Now < GNextProducedSnapshot) return;
+		GNextProducedSnapshot = Now + 10.0;
+		FProducedSnapshot& Snap = GProducedHistory.AddDefaulted_GetRef();
+		Snap.Time = Now;
+		Snap.Counts = CopyProduced();
+		while (GProducedHistory.Num() > 1 && Now - GProducedHistory[0].Time > 75.0) GProducedHistory.RemoveAt(0);
+	}
+
+	void OnProductionCycle(AFGBuildableFactory* Factory)
+	{
+		static std::atomic<bool> bLoggedFirst{false};
+		if (!bLoggedFirst.exchange(true) && Factory)
+		{
+			UE_LOG(LogPioneerToolkit, Display, TEXT("Session statistics: first production cycle seen (%s)"), *Factory->GetClass()->GetName());
+		}
+		// any factory thread: only reads of this building and the recipe's class default, then the locked counter
+		if (const AFGBuildableManufacturer* Manufacturer = Cast<AFGBuildableManufacturer>(Factory))
+		{
+			const TSubclassOf<UFGRecipe> Recipe = Manufacturer->GetCurrentRecipe();
+			if (!Recipe) return;
+			for (const FItemAmount& Product : UFGRecipe::GetProducts(Recipe)) AddProduced(Product.ItemClass.Get(), Product.Amount);
+		}
+		else if (const AFGBuildableResourceExtractor* Extractor = Cast<AFGBuildableResourceExtractor>(Factory))
+		{
+			// miners, oil pumps, water extractors, resource well extractors
+			const TScriptInterface<IFGExtractableResourceInterface> Resource = Extractor->GetExtractableResource();
+			const IFGExtractableResourceInterface* Interface = Resource.GetInterface();
+			if (Interface) AddProduced(Interface->GetResourceClass().Get(), Extractor->GetNumExtractedItemsPerCycle());
+		}
+	}
 
 	int32 GetSessionDeaths() { return GSessionDeaths; }
 	int32 GetSaveDeaths() { return GSaveDeathsAtLoad + GSessionDeaths; }

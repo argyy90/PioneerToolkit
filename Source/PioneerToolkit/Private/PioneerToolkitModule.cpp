@@ -30,6 +30,7 @@ public:
 		FPTGameAccess::InstallFuseHook();
 		FPTGameAccess::InstallDepotUploadHook();
 		FPTGameAccess::InstallLockerWindowHook();
+		FPTGameAccess::InstallProductionHook(); // Session statistics: items produced
 		PTSessionStats::InstallDeathHook(); // Session statistics and Iris: deaths of the local player
 	}
 

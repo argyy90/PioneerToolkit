@@ -13,6 +13,7 @@
 class UWorld;
 class APawn;
 class AFGPlayerState;
+class AFGBuildableFactory;
 
 /** what the game's statistics said at one moment: "this session" is measured from here
     (host / single player: PTSessionStats::LocalBaseline, server: one per joined player in its UPTRemoteCallObject) */
@@ -50,6 +51,12 @@ namespace PTSessionStats
 	void OnWorldEnd(UWorld* World);
 	/** once a frame from APTSubsystem::Tick (measures every second): distance of the local player */
 	void Tick(UWorld* World, APawn* Pawn);
+	/** production cycle done (hook, any factory thread): its products (manufacturers) or resource (extractors) are counted */
+	void OnProductionCycle(AFGBuildableFactory* Factory);
+	/** counter back to 0 (world started; dedicated server: a save loaded) */
+	void ResetProduction();
+	/** every second where factories run (single player, host, dedicated server): "per minute" snapshots */
+	void TickProduction(UWorld* World);
 	/** host / single player: the baseline taken when the world started */
 	const FBaseline& LocalBaseline();
 

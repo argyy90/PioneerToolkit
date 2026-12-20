@@ -37,6 +37,8 @@
 #include "Creature/FGCreature.h"
 #include "GameFramework/Controller.h"
 #include "Patching/NativeHookManager.h"
+#include "Buildables/FGBuildableFactory.h"
+#include "PTSessionStats.h"
 #include "Equipment/FGJetPack.h"
 #include "FGGameState.h"
 #include "FGSaveSession.h"
@@ -578,5 +580,18 @@ void FPTGameAccess::InstallLockerWindowHook()
 		PTLocker::OnWindowDestructed(Self);
 	});
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Locker window hook installed"));
+#endif
+}
+
+void FPTGameAccess::InstallProductionHook()
+{
+#if !WITH_EDITOR
+	// "Call this when we finished a production cycle, like produced a recipe or extracted an ore" (game header).
+	// Only the base class has it (fracking extractors override and call it): one hook for all factories.
+	// Runs on the factory threads: PTSessionStats only reads the building and counts under a lock.
+	SUBSCRIBE_METHOD_VIRTUAL_AFTER(AFGBuildableFactory::Factory_ProductionCycleCompleted, GetMutableDefault<AFGBuildableFactory>(), [](AFGBuildableFactory* Self, float OverProductionRate)
+	{
+		PTSessionStats::OnProductionCycle(Self);
+	});
 #endif
 }

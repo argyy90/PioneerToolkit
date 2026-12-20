@@ -74,6 +74,8 @@ public:
 	/** Locker: the game's interact windows (UFGInteractWidget, protected NativeConstruct / NativeDestruct) tell PTLocker
 	    when they open and close; only the locker window ("Customize Pioneer") is used */
 	static void InstallLockerWindowHook();
+	/** Session statistics: counts the products of every finished production cycle (PTSessionStats::OnProductionCycle) */
+	static void InstallProductionHook();
 	/** uploader factory tick while the depot upload switch is on: counts the items due at the chosen rate, uploads them on the game thread */
 	static void DepotUploadTick(class AFGCentralStorageContainer* Self, float DeltaTime, float Progress);
 };

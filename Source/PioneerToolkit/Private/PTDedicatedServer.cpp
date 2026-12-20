@@ -2,6 +2,7 @@
 // Part of APTSubsystem (PTSubsystem.h); the actor itself, tick, menu, HUD and settings are in PTSubsystem.cpp.
 
 #include "PTSubsystem.h"
+#include "PTSessionStats.h"
 #include "FGGameState.h"
 #include "FGTimeSubsystem.h"
 #include "PTLog.h"
@@ -19,6 +20,7 @@ void APTSubsystem::TickDedicatedServer()
 		PushServerState();
 		if (Settings.bDepotUploadFast) ApplyDepotUpload(true);
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Dedicated server: world loaded, server part started"));
+		PTSessionStats::ResetProduction(); // Session statistics: production of this save from now on
 	}
 	const float RealDelta = FApp::GetDeltaTime();
 	GameSpeedTimer -= RealDelta;
@@ -36,6 +38,7 @@ void APTSubsystem::TickDedicatedServer()
 		}
 	}
 	TickInf();
+	PTSessionStats::TickProduction(GetWorld()); // "per minute" snapshots
 	RunEventChecks(RealDelta);
 	SinkTimer -= RealDelta;
 	if (SinkTimer <= 0.f)
