@@ -257,10 +257,7 @@ void SPTMenu::RebuildInfList()
 				{
 					if (Entry.Building.IsValid() && Entry.Building->GetClass() == WeakFilter.Get()) Stop.Add(TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>(Entry.Inventory, Entry.Slot));
 				}
-				for (const TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>& Job : Stop)
-				{
-					if (UFGInventoryComponent* Inventory = Job.Key.Get()) Sx->SetInfMode(Inventory, Job.Value, EPTInfMode::None);
-				}
+				Sx->StopInfJobs(Stop); // saves once, not once per job
 			}));
 		}
 	}

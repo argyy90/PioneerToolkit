@@ -354,7 +354,18 @@ void APTSubsystem::SetInfMode(UFGInventoryComponent* Inventory, int32 Slot, EPTI
 		if (Entry.Mode == EPTInfMode::Fill && !IsJoinedClient()) FillInf(Entry);
 	}
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Fill/trash: %s %s slot %d -> %d"), *GetNameSafe(Inventory->GetOwner()), *Inventory->GetName(), Slot, (int32)Mode);
-	SaveInf();
+	if (!bInfBatch) SaveInf();
+}
+
+void APTSubsystem::StopInfJobs(const TArray<TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>>& Jobs)
+{
+	bInfBatch = true;
+	for (const TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>& Job : Jobs)
+	{
+		if (UFGInventoryComponent* Inventory = Job.Key.Get()) SetInfMode(Inventory, Job.Value, EPTInfMode::None);
+	}
+	bInfBatch = false;
+	SaveInf(); // once for all of them
 }
 
 int32 APTSubsystem::GetInfCount(EPTInfMode Mode) const
@@ -449,6 +460,7 @@ void APTSubsystem::TickInf()
 				if (!Building) continue;
 				TArray<UFGInventoryComponent*> Inventories;
 				GetInfInventories(Building, Inventories);
+				bool bFound = false;
 				for (UFGInventoryComponent* Inventory : Inventories)
 				{
 					if (Inventory->GetFName() != Pending.InventoryName) continue;
@@ -457,8 +469,10 @@ void APTSubsystem::TickInf()
 					if (!Pending.ItemPath.IsEmpty()) Pending.Item = LoadClass<UFGItemDescriptor>(nullptr, *Pending.ItemPath);
 					if (Pending.bChosen && Pending.Item) InfChosen.Add(TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>(Inventory, Pending.Slot), Pending.Item);
 					if (FindInf(Inventory, Pending.Slot) == INDEX_NONE) InfEntries.Add(Pending);
+					bFound = true;
 					break;
 				}
+				if (!bFound) continue; // building there, its inventory not (yet): stays waiting like a missing building
 				InfPending.RemoveAt(i);
 				++InfRevision;
 			}

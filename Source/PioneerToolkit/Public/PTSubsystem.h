@@ -545,6 +545,8 @@ public:
 	/** name of a machine, container or vehicle as the game shows it ("Constructor") */
 	FText GetInfBuildingName(const AActor* Building) const;
 	void ClearInfAll();
+	/** stops several jobs and saves the list once ("Stop all" of a machine type) */
+	void StopInfJobs(const TArray<TPair<TWeakObjectPtr<class UFGInventoryComponent>, int32>>& Jobs);
 	/** items the slot accepts (fuel list of generators and vehicles), sorted by name */
 	void GetInfCandidates(class UFGInventoryComponent* Inventory, int32 Slot, TArray<TSubclassOf<class UFGItemDescriptor>>& Out);
 	/** item picked in the list (nullptr = automatic: what is in the slot) */
@@ -871,6 +873,8 @@ private:
 	int32 SentPlayerFlags = -1;
 	int32 SeenInfRevision = -1;
 	int32 PushedInfRevision = -1;
+	/** joined client: some of the host's jobs point to buildings not here yet; tried again at this time (FPlatformTime, <0 = none) */
+	double InfPullRetryAt = -1.0;
 	/** host: the fill / trash jobs into APTServerState; joined client: the host's jobs into InfEntries */
 	void PushInfState();
 	void PullInfState();
@@ -1051,6 +1055,8 @@ private:
 	float InfResolveTimer = 0.f;
 	int32 InfResolveTries = 0;
 	FString InfSession;
+	/** StopInfJobs: SetInfMode leaves the saving to it */
+	bool bInfBatch = false;
 	int32 InfRevision = 0;
 	void TickInf();
 	void LoadInf();

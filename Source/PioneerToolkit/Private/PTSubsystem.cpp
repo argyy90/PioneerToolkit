@@ -712,7 +712,7 @@ void APTSubsystem::PushServerState()
 void APTSubsystem::TickServerState()
 {
 	const APTServerState* State = IsJoinedClient() ? GetServerState() : nullptr;
-	if (State && State->InfRevision != SeenInfRevision) PullInfState();
+	if (State && (State->InfRevision != SeenInfRevision || (InfPullRetryAt >= 0.0 && FPlatformTime::Seconds() >= InfPullRetryAt))) PullInfState();
 	if (!State || State->Revision == SeenServerRevision) return;
 	SeenServerRevision = State->Revision;
 	if (State->ClientDenied != SeenClientDenied)
@@ -799,12 +799,19 @@ void APTSubsystem::PullInfState()
 {
 	const APTServerState* State = GetServerState();
 	if (!State) return;
+	const bool bRetry = SeenInfRevision == State->InfRevision; // same list, buildings that were missing may be here now
+	const int32 OldNum = InfEntries.Num();
 	SeenInfRevision = State->InfRevision;
+	InfPullRetryAt = -1.0;
 	InfEntries.Reset();
 	InfChosen.Reset();
 	for (const FPTInfNet& Net : State->Inf)
 	{
-		if (!Net.Building || !Net.Inventory) continue; // not streamed in here yet
+		if (!Net.Building || !Net.Inventory)
+		{
+			InfPullRetryAt = FPlatformTime::Seconds() + 5.0; // not streamed in here yet: looked at again later
+			continue;
+		}
 		FPTInfEntry& Entry = InfEntries.AddDefaulted_GetRef();
 		Entry.Building = Net.Building.Get();
 		Entry.Inventory = Net.Inventory.Get();
@@ -816,7 +823,7 @@ void APTSubsystem::PullInfState()
 		Entry.bChosen = Net.bChosen;
 		if (Net.bChosen && Net.Item) InfChosen.Add(TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>(Net.Inventory.Get(), Net.Slot), TSubclassOf<UFGItemDescriptor>(Net.Item.Get()));
 	}
-	++InfRevision;
+	if (!bRetry || InfEntries.Num() != OldNum) ++InfRevision; // the panel is only rebuilt when something changed
 }
 
 void APTSubsystem::SetGlobalFromClient(EPTGlobal Key, float Value)

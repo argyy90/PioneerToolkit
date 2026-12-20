@@ -19,11 +19,16 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 - Iris has her own page in the menu (Iris button at the top, click again to go back): cards for in game, player model, equipment and wings, bigger buttons and a shorter info text
 
+**Performance**
+
+- Fill / trash list: "Stop all" saves the list once instead of once per job
+
 **Bug fixes**
 
 - Settings, teleports, fill / trash jobs, node purity and node prices are no longer reset when their file is damaged or in use by another program (a damaged file is kept as a .broken copy)
 - All nodes impure / normal / pure: switching it off and then loading a save from while it was on (without saving in between) gives the nodes their real purity back
 - Dedicated server: "Pause time of day", No cost, No power and No fuel are applied again after a server restart; trash / sink settings no longer stay on items after the server loads another save
+- Fill / trash: saved jobs whose machine loads late are no longer dropped, and in multiplayer the list also shows jobs on far away machines once they are loaded
 
 ## 1.1.9 – live (2026-12-19)
 
