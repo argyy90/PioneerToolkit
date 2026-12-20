@@ -81,7 +81,8 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 **Iris**
 - A chibi companion in the game (optional, Iris button at the top of the menu): tips about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen, tired late at night, a fright when the power goes out
 - Drag her where she should stand on the screen
-- Play as Iris: small or grown-up Iris as your character (third person and your arms, only on your PC)
+- Play as Iris: four skins (Adult, Chibi, Exo, Scarlet) as your character, with matching arms in first person; pick one on the Iris page or in the locker (the locker preview shows it)
+- Wings on your back while a jetpack or hoverpack is equipped: Angel, Devil, Vector, Prism (also seen by the other players)
 - Hide equipment on your character: gas mask, jetpack / hoverpack and Blade Runners (only the look, they still work)
 
 **Chat**
@@ -179,7 +180,7 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 ## Made with AI assistance
 
 The source code, the menu icons, the logo, the texts and the translations were created with generative AI (Claude by Anthropic),
-directed, tested and reviewed by the author. The pictures of Iris and of the menu easter egg were generated with Adobe Firefly and Google Gemini. Details: see the *AI Usage Transparency* section in `SMR_DESCRIPTION.md`.
+directed, tested and reviewed by the author. The pictures of Iris and of the menu easter egg were generated with Adobe Firefly and Google Gemini. The Iris player models, their arms, the wings and the player model pictures were created with ChatGPT (model "Astra"). Details: see the *AI Usage Transparency* section in `SMR_DESCRIPTION.md`.
 
 ## Bugs, ideas
 
