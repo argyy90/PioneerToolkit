@@ -160,33 +160,4 @@ void APTSubsystem::ApplyNoCostScope()
 	bNoCostWasOnlyMe = bOnlyMe;
 }
 
-// per-player cheats: on a joined client the host may forbid them (the server ignores them then anyway)
-void APTSubsystem::SetNoFallDamage(bool bEnable)
-{
-	if (bEnable && BlockedByHost(EPTPerm::NoFallDamage)) return;
-	Settings.bNoFallDamage = bEnable;
-	Settings.Save();
-}
-
-void APTSubsystem::SetNoRadiation(bool bEnable)
-{
-	if (bEnable && BlockedByHost(EPTPerm::NoRadiation)) return;
-	Settings.bNoRadiation = bEnable;
-	Settings.Save();
-}
-
-void APTSubsystem::SetNoAmmo(bool bEnable)
-{
-	if (bEnable && BlockedByHost(EPTPerm::NoAmmo)) return;
-	Settings.bNoAmmo = bEnable;
-	Settings.Save();
-}
-
-void APTSubsystem::SetOneHitKill(bool bEnable)
-{
-	if (bEnable && BlockedByHost(EPTPerm::OneHitKill)) return;
-	Settings.bOneHitKill = bEnable;
-	Settings.Save();
-}
-
 #undef LOCTEXT_NAMESPACE

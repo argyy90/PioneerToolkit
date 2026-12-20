@@ -47,6 +47,14 @@
 
 #include "PTGameAccess.h"
 #include "PTLog.h"
+#include "PTSubsystem.h"
+#include "GameFramework/PlayerController.h"
+#include "Resources/FGItemDescriptor.h"
+#include "Equipment/FGEquipment.h"
+#include "FGInventoryComponentEquipment.h"
+#include "PTPermissions.h"
+#include "PTPerf.h"
+#include "PTMassUpgradeUI.h"
 
 #define LOCTEXT_NAMESPACE "PTMassUpgrade"
 
@@ -747,3 +755,98 @@ FText PTMassUpgrade::PartName(const AFGBuildable* Part)
 }
 
 #undef LOCTEXT_NAMESPACE
+
+void APTSubsystem::SetMassUpgradeTool(bool bEnable)
+{
+	if (bEnable && BlockedByHost(EPTPerm::MassUpgrade)) return; // admin panel: switching off always works
+	Settings.bMassUpgradeTool = bEnable;
+	Settings.Save();
+	ItemList.Reset(); // the tool shows up in / leaves the item list
+	if (bEnable) return;
+	// off: take the tool away again (inventory and hands)
+	if (AFGCharacterPlayer* Player = GetPlayer())
+	{
+		const TSubclassOf<UFGItemDescriptor> Tool = UPTUpgradeToolDescriptor::StaticClass();
+		if (UFGInventoryComponent* Inv = Player->GetInventory())
+		{
+			const int32 Num = Inv->GetNumItems(Tool);
+			if (Num > 0) Inv->Remove(Tool, Num);
+		}
+		if (UFGInventoryComponentEquipment* Arms = Player->GetEquipmentSlot(EEquipmentSlot::ES_ARMS))
+		{
+			const int32 Num = Arms->GetNumItems(Tool);
+			if (Num > 0) Arms->Remove(Tool, Num);
+		}
+	}
+}
+
+FText APTSubsystem::GiveUpgradeTool()
+{
+	if (BlockedByHost(EPTPerm::MassUpgrade)) return NSLOCTEXT("PioneerToolkit", "PermDeniedTitle", "Turned off by the host");
+	if (!Settings.bMassUpgradeTool) return NSLOCTEXT("PioneerToolkit", "T_Turn_on_the_mass_upgrade_tool_first", "Turn on the mass upgrade tool first");
+	UPTUpgradeToolDescriptor::Setup(nullptr); // in case the game item was not loaded yet at start
+	if (!UPTUpgradeToolDescriptor::IsUsable()) return NSLOCTEXT("PioneerToolkit", "T_No_game_hand_tool_found_to_use_see_the_log", "No game hand tool found to use, see the log");
+	return GiveItem(UPTUpgradeToolDescriptor::StaticClass(), 1);
+}
+
+bool APTSubsystem::IsUpgradeToolInHands() const
+{
+	const AFGCharacterPlayer* Player = GetPlayer();
+	// the hand tool is a borrowed game one: our item must be the active one AND its tool must really be in the hands
+	// (with the build gun out, the item stays "active" in the hands slot)
+	if (!Player || Player->GetActiveEquipmentItem(EEquipmentSlot::ES_ARMS).GetItemClass() != UPTUpgradeToolDescriptor::StaticClass()) return false;
+	const AFGEquipment* Held = Player->GetEquipmentInSlot(EEquipmentSlot::ES_ARMS);
+	const UClass* ToolClass = UFGEquipmentDescriptor::GetEquipmentClass(UPTUpgradeToolDescriptor::StaticClass());
+	const AFGBuildGun* BuildGun = Player->GetBuildGun();
+	if (BuildGun && BuildGun->IsEquipped()) return false; // building / dismantling: the click belongs to the build gun
+	return Held && ToolClass && Held->GetClass() == ToolClass && Held->IsEquipped();
+}
+
+FText APTSubsystem::GetUpgradeToolHint() const
+{
+	if (!Settings.bMassUpgradeTool || !IsUpgradeToolInHands()) return FText::GetEmpty();
+	if (FPlatformTime::Seconds() - UpgradeToolMessageTime < 2.5) return UpgradeToolMessage;
+	if (const AFGBuildable* Target = Cast<AFGBuildable>(UpgradeToolTarget.Get()))
+	{
+		return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Mass_upgrade_N_left_click", "Mass upgrade: {0}  -  left click"), PTMassUpgrade::PartName(Target));
+	}
+	return NSLOCTEXT("PioneerToolkit", "T_Mass_upgrade_aim_at_a_belt_lift_pipe_pump_or_pow", "Mass upgrade: aim at a belt, lift, pipe, pump or power pole and left click");
+}
+
+void APTSubsystem::SetUpgradeToolTarget(AActor* Target)
+{
+	// shown by a marker in the HUD (the game's outline does not draw belts and instanced parts)
+	UpgradeToolTarget = Target;
+}
+
+void APTSubsystem::TickUpgradeTool()
+{
+	APlayerController* PC = GetLocalPC(); // joined client: the window sends the change to the server
+	const bool bActive = Settings.bMassUpgradeTool && !bMenuOpen && !UPTMassUpgradeWindow::IsAnyOpen()
+		&& PC && !PC->ShouldShowMouseCursor() && IsUpgradeToolInHands();
+	if (!bActive)
+	{
+		SetUpgradeToolTarget(nullptr);
+		return;
+	}
+	AFGCharacterPlayer* Player = GetPlayer();
+	// outline what the crosshair is on (a few times per second)
+	UpgradeToolTraceTimer -= FApp::GetDeltaTime();
+	if (UpgradeToolTraceTimer <= 0.f)
+	{
+		UpgradeToolTraceTimer = 0.08f;
+		SetUpgradeToolTarget(PTMassUpgrade::FindTarget(Player, &UpgradeToolHit));
+	}
+	if (!PC->WasInputKeyJustPressed(EKeys::LeftMouseButton)) return;
+	AFGBuildable* Target = PTMassUpgrade::FindTarget(Player);
+	if (!Target)
+	{
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Mass upgrade tool: nothing found, hits %s"), *PTMassUpgrade::DescribeHits(Player));
+		UpgradeToolMessage = NSLOCTEXT("PioneerToolkit", "T_Nothing_to_upgrade_here_aim_at_a_belt_lift_pipe_", "Nothing to upgrade here: aim at a belt, lift, pipe, pump or power pole");
+		UpgradeToolMessageTime = FPlatformTime::Seconds();
+		return;
+	}
+	SetUpgradeToolTarget(nullptr);
+	if (BlockedByHost(EPTPerm::MassUpgrade)) return;
+	UPTMassUpgradeWindow::Open(Cast<AFGPlayerController>(PC), Player, Target);
+}

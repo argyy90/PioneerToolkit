@@ -26,6 +26,9 @@
 #include "PTPerf.h"
 #include "PTSubsystem.h"
 #include "PTSafeFile.h"
+#include "GameFramework/PlayerController.h"
+#include "PTPermissions.h"
+#include "Resources/FGResourceNode.h"
 
 #define LOCTEXT_NAMESPACE "PTNodeUpgrade"
 
@@ -666,3 +669,43 @@ FText APTNodeUpgradeSubsystem::ResultText(EPTNodeResult Result, bool bUp, EResou
 }
 
 #undef LOCTEXT_NAMESPACE
+
+bool APTSubsystem::NodeKeyPressed(APlayerController* PC)
+{
+	// own edge detection on the key state: works even when the game's input did not report "just pressed"
+	const bool bDown = PC && PC->IsInputKeyDown(Settings.NodeUpgradeKey);
+	const bool bPressed = bDown && !bNodeKeyWasDown;
+	bNodeKeyWasDown = bDown;
+	return bPressed || (PC && PC->WasInputKeyJustPressed(Settings.NodeUpgradeKey) && !bDown);
+}
+
+void APTSubsystem::TickNodeHint(float RealDelta)
+{
+	// "Press [Y] to upgrade this node" under the game's look-at prompt: only for nodes that can still go up
+	NodeHintTimer -= RealDelta;
+	if (NodeHintTimer > 0.f) return;
+	NodeHintTimer = 0.1f;
+	PTPerf::FScope PerfScope(PTPerf::NodeHint);
+	FText Key;
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (Settings.bNodeUpgradeEnabled && Settings.AllNodesPurity < 0 && Player && Settings.NodeUpgradeKey.IsValid() && !IsPermDenied(EPTPerm::NodeUpgrade))
+	{
+		const AFGResourceNode* Node = APTNodeUpgradeSubsystem::ResolveNode(Player->GetBestUsableActor());
+		const APTNodeUpgradeSubsystem* NodeSub = APTNodeUpgradeSubsystem::Get(this);
+		// a joined client has no node upgrade subsystem (server only, it holds the prices): show the line for every
+		// node that can still go up, the window then asks the server for the price
+		const bool bHasCost = IsJoinedClient() ? true : (NodeSub && NodeSub->HasCost(Node));
+		if (Node && Node->GetResourcePurity() != RP_Pure && bHasCost) Key = Settings.NodeUpgradeKey.GetDisplayName();
+	}
+	UPTNodeHintRow::SetKey(Key);
+}
+
+void APTSubsystem::SetNodeUpgradeEnabled(bool bEnable)
+{
+	if (ForwardGlobal(EPTGlobal::NodeUpgradeEnabled, bEnable ? 1.f : 0.f)) return;
+	Settings.bNodeUpgradeEnabled = bEnable;
+	Settings.Save();
+	NodeHintTimer = 0.f; // show / hide the "Press Y" line
+	if (!bEnable) UPTNodeUpgradeWindow::CloseAny();
+	PushServerState();
+}

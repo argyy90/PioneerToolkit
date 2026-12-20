@@ -22,6 +22,7 @@
 #include "UObject/UObjectHash.h"
 #include "FGResearchManager.h"
 #include "FGResearchTree.h"
+#include "Engine/World.h"
 
 namespace
 {
@@ -262,4 +263,12 @@ void APTSubsystem::RefreshOpenMamTree()
 
 		UE_LOG(LogPioneerToolkit, Error, TEXT("MAM refresh: no known function of the research tree grid found"));
 	}
+}
+
+void APTSubsystem::SetUnlockButtons(bool bEnable)
+{
+	if (ForwardGlobal(EPTGlobal::UnlockButtons, bEnable ? 1.f : 0.f)) return;
+	Settings.bUnlockButtons = bEnable;
+	Settings.Save();
+	PushServerState();
 }

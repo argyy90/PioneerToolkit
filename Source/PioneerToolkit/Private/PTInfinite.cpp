@@ -33,6 +33,7 @@
 #include <atomic>
 #include "Patching/NativeHookManager.h"
 #include "PTSafeFile.h"
+#include "Engine/World.h"
 
 // Trash on an output: belts pull a finished item out of the machine in the factory tick, before the game thread
 // can delete it (nuclear waste leaves the plant at once). A hook on the pull drops items that are set to trash.
@@ -605,4 +606,12 @@ void APTSubsystem::SaveInf()
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
 	FJsonSerializer::Serialize(Root.ToSharedRef(), Writer);
 	PTSafeFile::SaveText(InfFile(), Out);
+}
+
+void APTSubsystem::SetInfButtons(bool bEnable)
+{
+	if (ForwardGlobal(EPTGlobal::InfButtons, bEnable ? 1.f : 0.f)) return;
+	Settings.bInfButtons = bEnable;
+	Settings.Save();
+	PushServerState();
 }
