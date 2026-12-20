@@ -1,7 +1,7 @@
 // Clear inventory (2.0.1, alex 20.12.2026): a button next to the trash can of the game's inventory window empties the
 // player's main inventory after the game's own "OK / Cancel" popup. Equipment, hand slots and the hotbar stay.
 // Multiplayer: the inventory belongs to the server, a joined client sends EPTAction::ClearInventory (admin right
-// EPTPerm::ClearInventory). The button is put into the game's own row (mSortAndTrash), like the MAM button.
+// EPTPerm::ClearInventory). The button sits in the game's own row (mSortAndTrash, an Overlay) left of the trash can.
 
 #include "PTSubsystem.h"
 #include "PTPermissions.h"
@@ -18,6 +18,8 @@
 #include "Components/NativeWidgetHost.h"
 #include "Components/PanelWidget.h"
 #include "Components/HorizontalBox.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
@@ -151,28 +153,51 @@ void APTSubsystem::InjectClearInventoryButton(UUserWidget* Addon)
 	if (!Addon || !Addon->WidgetTree || ClearInvInjectFailed.Contains(Addon)) return;
 	if (const TWeakObjectPtr<UWidget>* Old = ClearInvInjected.Find(Addon); Old && Old->IsValid() && (*Old)->GetParent()) return;
 
+	// The game's row is an Overlay (sort button left, trash can right, log 20.12.2026): our button is laid on top,
+	// left of the trash can, placed by the trash can's geometry every frame. Horizontal / vertical box: inserted before it.
 	UPanelWidget* Row = Cast<UPanelWidget>(FindAddonWidget(Addon, TEXT("mSortAndTrash")));
+	UOverlay* Overlay = Cast<UOverlay>(Row);
 	UHorizontalBox* HBox = Cast<UHorizontalBox>(Row);
 	UVerticalBox* VBox = Cast<UVerticalBox>(Row);
-	if (!HBox && !VBox)
+	UWidget* Trash = FindAddonWidget(Addon, TEXT("mTrash"));
+	if ((!Overlay && !HBox && !VBox) || (Overlay && !Trash))
 	{
 		ClearInvInjectFailed.Add(Addon);
-		UE_LOG(LogPioneerToolkit, Display, TEXT("Clear inventory: row mSortAndTrash %s (%s), no button"),
-			Row ? TEXT("has an unknown type") : TEXT("not found"), Row ? *Row->GetClass()->GetName() : TEXT("-"));
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Clear inventory: row mSortAndTrash %s (%s), trash can %s, no button"),
+			Row ? TEXT("found") : TEXT("not found"), Row ? *Row->GetClass()->GetName() : TEXT("-"), Trash ? TEXT("found") : TEXT("not found"));
 		return;
 	}
-	// right after the trash can: the child of the row that holds mTrash, else at the end
-	UWidget* TrashChild = FindAddonWidget(Addon, TEXT("mTrash"));
+	// box: the child of the row that holds mTrash (our button goes before it), else at the end
+	UWidget* TrashChild = Trash;
 	while (TrashChild && TrashChild->GetParent() != Row) TrashChild = TrashChild->GetParent();
 	const int32 TrashIndex = TrashChild ? Row->GetChildIndex(TrashChild) : INDEX_NONE;
-	const int32 Index = TrashIndex != INDEX_NONE ? TrashIndex + 1 : Row->GetChildrenCount();
+	const int32 Index = TrashIndex != INDEX_NONE ? TrashIndex : Row->GetChildrenCount();
 
+	constexpr float ButtonWidth = 96.f;
+	constexpr float Gap = 8.f;
+	const bool bOverlay = Overlay != nullptr;
 	TWeakObjectPtr<APTSubsystem> WeakSelf = this;
 	TWeakObjectPtr<UUserWidget> WeakAddon = Addon;
+	TWeakObjectPtr<UWidget> WeakTrash = Trash;
+	TWeakObjectPtr<UWidget> WeakRow = Row;
 	auto HasResult = []() { return FPlatformTime::Seconds() - GClearResultTime < 2.5; };
+	// overlay: top left of the trash can in the row's space and its height (Z = 0: not laid out yet)
+	auto TrashBox = [WeakTrash, WeakRow]() -> FVector3f
+	{
+		const UWidget* T = WeakTrash.Get();
+		const UWidget* R = WeakRow.Get();
+		const TSharedPtr<SWidget> TS = T ? T->GetCachedWidget() : nullptr;
+		const TSharedPtr<SWidget> RS = R ? R->GetCachedWidget() : nullptr;
+		if (!TS.IsValid() || !RS.IsValid()) return FVector3f::ZeroVector;
+		const FGeometry& RG = RS->GetTickSpaceGeometry();
+		const FGeometry& TG = TS->GetTickSpaceGeometry();
+		const FVector2D TopLeft = RG.AbsoluteToLocal(TG.GetAbsolutePosition());
+		const FVector2D BottomRight = RG.AbsoluteToLocal(TG.GetAbsolutePosition() + TG.GetAbsoluteSize());
+		return FVector3f((float)TopLeft.X, (float)TopLeft.Y, (float)(BottomRight.Y - TopLeft.Y));
+	};
 
-	TSharedRef<SWidget> Button = SNew(SBox).MinDesiredWidth(96.f).MinDesiredHeight(36.f)
-		.Visibility_Lambda([WeakSelf, WeakAddon]()
+	TSharedRef<SWidget> Button = SNew(SBox)
+		.Visibility_Lambda([WeakSelf, WeakAddon, bOverlay, TrashBox]()
 		{
 			const APTSubsystem* S = WeakSelf.Get();
 			if (!S || !S->GetClearInventoryButton() || S->IsPermDenied(EPTPerm::ClearInventory)) return EVisibility::Collapsed;
@@ -181,38 +206,57 @@ void APTSubsystem::InjectClearInventoryButton(UUserWidget* Addon)
 			const UObject* Shown = ShownInventory(WeakAddon.Get(), bKnown);
 			const AFGCharacterPlayer* Player = S->GetPlayer();
 			if (bKnown && (!Player || Shown != Player->GetInventory())) return EVisibility::Collapsed;
-			return EVisibility::Visible;
+			if (bOverlay && TrashBox().Z <= 1.f) return EVisibility::Hidden; // trash can not laid out yet
+			// the empty space around the button lets clicks and drag & drop through to the game (trash can)
+			return EVisibility::SelfHitTestInvisible;
 		})
-		.ToolTipText(LOCTEXT("ClearInvTip", "Removes all items from your inventory (asks first). Equipment stays."))
+		.Padding_Lambda([bOverlay, TrashBox, ButtonWidth, Gap]()
+		{
+			if (!bOverlay) return FMargin(0.f);
+			const FVector3f Box = TrashBox();
+			return FMargin(FMath::Max(0.f, Box.X - ButtonWidth - Gap), FMath::Max(0.f, Box.Y), 0.f, 0.f);
+		})
 		[
-			SNew(SBorder).BorderImage(PTStyle::White()).Padding(1.f).BorderBackgroundColor(FSlateColor(PTStyle::DangerDark))
+			SNew(SBox)
+			.WidthOverride(ButtonWidth)
+			.HeightOverride_Lambda([bOverlay, TrashBox]() -> FOptionalSize
+			{
+				if (!bOverlay) return FOptionalSize();
+				const float H = TrashBox().Z;
+				return H > 1.f ? FOptionalSize(H) : FOptionalSize(36.f);
+			})
+			.MinDesiredHeight(36.f)
+			.ToolTipText(LOCTEXT("ClearInvTip", "Removes all items from your inventory (asks first). Equipment stays."))
 			[
-				SNew(SButton)
-				.ButtonStyle(&PTStyle::DarkButton())
-				.HAlign(HAlign_Center)
-				.VAlign(VAlign_Center)
-				.IsEnabled_Lambda([WeakSelf]() { const APTSubsystem* S = WeakSelf.Get(); return S && S->CountInventoryStacks() > 0; })
-				.OnClicked_Lambda([WeakSelf]()
-				{
-					if (APTSubsystem* S = WeakSelf.Get()) S->RequestClearInventory();
-					return FReply::Handled();
-				})
+				SNew(SBorder).BorderImage(PTStyle::White()).Padding(1.f).BorderBackgroundColor(FSlateColor(PTStyle::DangerDark))
 				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 5.f, 0.f)
+					SNew(SButton)
+					.ButtonStyle(&PTStyle::DarkButton())
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					.IsEnabled_Lambda([WeakSelf]() { const APTSubsystem* S = WeakSelf.Get(); return S && S->CountInventoryStacks() > 0; })
+					.OnClicked_Lambda([WeakSelf]()
+					{
+						if (APTSubsystem* S = WeakSelf.Get()) S->RequestClearInventory();
+						return FReply::Handled();
+					})
 					[
-						SNew(SBox).WidthOverride(16.f).HeightOverride(16.f)
-						.Visibility_Lambda([HasResult]() { return HasResult() ? EVisibility::Collapsed : EVisibility::Visible; })
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 5.f, 0.f)
 						[
-							SNew(SImage).Image(PTStyle::Icon(TEXT("trash"))).ColorAndOpacity(FSlateColor(PTStyle::Danger))
+							SNew(SBox).WidthOverride(16.f).HeightOverride(16.f)
+							.Visibility_Lambda([HasResult]() { return HasResult() ? EVisibility::Collapsed : EVisibility::Visible; })
+							[
+								SNew(SImage).Image(PTStyle::Icon(TEXT("trash"))).ColorAndOpacity(FSlateColor(PTStyle::Danger))
+							]
 						]
-					]
-					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-					[
-						SNew(STextBlock)
-						.Font(PTStyle::Font(11, true))
-						.ColorAndOpacity(FSlateColor(PTStyle::Danger))
-						.Text_Lambda([HasResult]() { return HasResult() ? GClearResult : LOCTEXT("ClearInvButton", "Clear"); })
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+						[
+							SNew(STextBlock)
+							.Font(PTStyle::Font(11, true))
+							.ColorAndOpacity(FSlateColor(PTStyle::Danger))
+							.Text_Lambda([HasResult]() { return HasResult() ? GClearResult : LOCTEXT("ClearInvButton", "Clear"); })
+						]
 					]
 				]
 			]
@@ -220,47 +264,60 @@ void APTSubsystem::InjectClearInventoryButton(UUserWidget* Addon)
 
 	UNativeWidgetHost* Host = Addon->WidgetTree->ConstructWidget<UNativeWidgetHost>(UNativeWidgetHost::StaticClass());
 	Host->SetContent(Button);
-	UPanelSlot* NewSlot = Row->InsertChildAt(Index, Host);
 
-	// Slate only appends new slots: build the box again in the new order
-	const TSharedPtr<SWidget> Cached = Row->GetCachedWidget();
-	if (HBox)
+	if (Overlay)
 	{
-		if (UHorizontalBoxSlot* HSlot = Cast<UHorizontalBoxSlot>(NewSlot))
+		// on top of the row (added last = drawn last), placed by the padding above
+		if (UOverlaySlot* OSlot = Cast<UOverlaySlot>(Overlay->AddChild(Host)))
 		{
-			HSlot->SetVerticalAlignment(VAlign_Fill);
-			HSlot->SetPadding(FMargin(8.f, 0.f, 0.f, 0.f));
-		}
-		if (Cached.IsValid() && Cached->GetType() == FName(TEXT("SHorizontalBox")))
-		{
-			TSharedRef<SHorizontalBox> Box = StaticCastSharedRef<SHorizontalBox>(Cached.ToSharedRef());
-			Box->ClearChildren();
-			for (UPanelSlot* PanelSlot : HBox->GetSlots())
-			{
-				if (UHorizontalBoxSlot* S = Cast<UHorizontalBoxSlot>(PanelSlot)) S->BuildSlot(Box);
-			}
+			OSlot->SetHorizontalAlignment(HAlign_Left);
+			OSlot->SetVerticalAlignment(VAlign_Top);
 		}
 	}
 	else
 	{
-		if (UVerticalBoxSlot* VSlot = Cast<UVerticalBoxSlot>(NewSlot))
+		UPanelSlot* NewSlot = Row->InsertChildAt(Index, Host);
+		// Slate only appends new slots: build the box again in the new order
+		const TSharedPtr<SWidget> Cached = Row->GetCachedWidget();
+		if (HBox)
 		{
-			VSlot->SetHorizontalAlignment(HAlign_Fill);
-			VSlot->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
-		}
-		if (Cached.IsValid() && Cached->GetType() == FName(TEXT("SVerticalBox")))
-		{
-			TSharedRef<SVerticalBox> Box = StaticCastSharedRef<SVerticalBox>(Cached.ToSharedRef());
-			Box->ClearChildren();
-			for (UPanelSlot* PanelSlot : VBox->GetSlots())
+			if (UHorizontalBoxSlot* HSlot = Cast<UHorizontalBoxSlot>(NewSlot))
 			{
-				if (UVerticalBoxSlot* S = Cast<UVerticalBoxSlot>(PanelSlot)) S->BuildSlot(Box);
+				HSlot->SetVerticalAlignment(VAlign_Fill);
+				HSlot->SetPadding(FMargin(0.f, 0.f, Gap, 0.f));
+			}
+			if (Cached.IsValid() && Cached->GetType() == FName(TEXT("SHorizontalBox")))
+			{
+				TSharedRef<SHorizontalBox> Box = StaticCastSharedRef<SHorizontalBox>(Cached.ToSharedRef());
+				Box->ClearChildren();
+				for (UPanelSlot* PanelSlot : HBox->GetSlots())
+				{
+					if (UHorizontalBoxSlot* S = Cast<UHorizontalBoxSlot>(PanelSlot)) S->BuildSlot(Box);
+				}
+			}
+		}
+		else
+		{
+			if (UVerticalBoxSlot* VSlot = Cast<UVerticalBoxSlot>(NewSlot))
+			{
+				VSlot->SetHorizontalAlignment(HAlign_Fill);
+				VSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+			}
+			if (Cached.IsValid() && Cached->GetType() == FName(TEXT("SVerticalBox")))
+			{
+				TSharedRef<SVerticalBox> Box = StaticCastSharedRef<SVerticalBox>(Cached.ToSharedRef());
+				Box->ClearChildren();
+				for (UPanelSlot* PanelSlot : VBox->GetSlots())
+				{
+					if (UVerticalBoxSlot* S = Cast<UVerticalBoxSlot>(PanelSlot)) S->BuildSlot(Box);
+				}
 			}
 		}
 	}
 	ClearInvInjected.Add(Addon, Host);
-	UE_LOG(LogPioneerToolkit, Display, TEXT("Clear inventory: button placed in %s (slot %d, trash can %s)"),
-		*Row->GetClass()->GetName(), Index, TrashIndex != INDEX_NONE ? TEXT("found") : TEXT("not found"));
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Clear inventory: button placed in %s (%s, trash can %s)"),
+		*Row->GetClass()->GetName(), bOverlay ? TEXT("on top, left of the trash can") : *FString::Printf(TEXT("slot %d"), Index),
+		TrashIndex != INDEX_NONE ? TEXT("found") : TEXT("not found"));
 }
 
 #undef LOCTEXT_NAMESPACE
