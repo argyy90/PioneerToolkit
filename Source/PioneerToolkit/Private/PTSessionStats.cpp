@@ -25,6 +25,7 @@
 #include "Resources/FGResourceDescriptor.h"
 #include "Buildables/FGBuildableManufacturer.h"
 #include "Buildables/FGBuildableResourceExtractor.h"
+#include "Buildables/FGBuildableResourceExtractorBase.h"
 #include "FGRecipe.h"
 #include <atomic>
 #include "Misc/ScopeLock.h"
@@ -127,6 +128,12 @@ namespace PTSessionStats
 		// (tested 20.12.2026: a constructor making concrete, nothing counted). Hook on Factory_ProductionCycleCompleted
 		// (FPTGameAccess::InstallProductionHook). Factories tick on several threads: the counter is under a lock.
 		FCriticalSection GProducedLock;
+		// fields read by reflection, not through the game's FORCEINLINE getters: those are compiled into our DLL with the
+		// field offsets of our headers, which would read garbage after a game patch moves the field. Looked up on the game thread.
+		const FObjectPropertyBase* GPropRecipe = nullptr;      // AFGBuildableManufacturer::mCurrentRecipe
+		const FIntProperty* GPropItemsPerCycle = nullptr;      // AFGBuildableResourceExtractor::mItemsPerCycle
+		const FObjectPropertyBase* GPropResource = nullptr;    // AFGBuildableResourceExtractorBase::mExtractableResource
+		bool bPropsLooked = false;
 		/** made since the world started (only where factories run: single player, host, server) */
 		TMap<const UClass*, int64> GProduced;
 		/** the counter every 10 s of game time, the last ~70 s (game thread): "per minute right now" */
@@ -511,6 +518,15 @@ namespace PTSessionStats
 
 	void ResetProduction()
 	{
+		if (!bPropsLooked)
+		{
+			bPropsLooked = true;
+			GPropRecipe = CastField<FClassProperty>(FindFProperty<FProperty>(AFGBuildableManufacturer::StaticClass(), TEXT("mCurrentRecipe")));
+			GPropItemsPerCycle = CastField<FIntProperty>(FindFProperty<FProperty>(AFGBuildableResourceExtractor::StaticClass(), TEXT("mItemsPerCycle")));
+			GPropResource = CastField<FObjectProperty>(FindFProperty<FProperty>(AFGBuildableResourceExtractorBase::StaticClass(), TEXT("mExtractableResource")));
+			UE_LOG(LogPioneerToolkit, Display, TEXT("Session statistics: production fields recipe %s, items per cycle %s, resource %s"),
+				GPropRecipe ? TEXT("ok") : TEXT("MISSING"), GPropItemsPerCycle ? TEXT("ok") : TEXT("MISSING"), GPropResource ? TEXT("ok") : TEXT("MISSING"));
+		}
 		{
 			FScopeLock Lock(&GProducedLock);
 			GProduced.Reset();
@@ -546,18 +562,20 @@ namespace PTSessionStats
 			UE_LOG(LogPioneerToolkit, Display, TEXT("Session statistics: first production cycle seen (%s)"), *Factory->GetClass()->GetName());
 		}
 		// any factory thread: only reads of this building and the recipe's class default, then the locked counter
+		// a field missing after a game patch: that kind is simply not counted (logged once in ResetProduction)
 		if (const AFGBuildableManufacturer* Manufacturer = Cast<AFGBuildableManufacturer>(Factory))
 		{
-			const TSubclassOf<UFGRecipe> Recipe = Manufacturer->GetCurrentRecipe();
-			if (!Recipe) return;
+			if (!GPropRecipe) return;
+			UClass* Recipe = Cast<UClass>(GPropRecipe->GetObjectPropertyValue_InContainer(Manufacturer));
+			if (!Recipe || !Recipe->IsChildOf(UFGRecipe::StaticClass())) return;
 			for (const FItemAmount& Product : UFGRecipe::GetProducts(Recipe)) AddProduced(Product.ItemClass.Get(), Product.Amount);
 		}
 		else if (const AFGBuildableResourceExtractor* Extractor = Cast<AFGBuildableResourceExtractor>(Factory))
 		{
 			// miners, oil pumps, water extractors, resource well extractors
-			const TScriptInterface<IFGExtractableResourceInterface> Resource = Extractor->GetExtractableResource();
-			const IFGExtractableResourceInterface* Interface = Resource.GetInterface();
-			if (Interface) AddProduced(Interface->GetResourceClass().Get(), Extractor->GetNumExtractedItemsPerCycle());
+			if (!GPropItemsPerCycle || !GPropResource) return;
+			const IFGExtractableResourceInterface* Interface = Cast<IFGExtractableResourceInterface>(GPropResource->GetObjectPropertyValue_InContainer(Extractor));
+			if (Interface) AddProduced(Interface->GetResourceClass().Get(), GPropItemsPerCycle->GetPropertyValue_InContainer(Extractor));
 		}
 	}
 
