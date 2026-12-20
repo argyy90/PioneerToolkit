@@ -486,11 +486,30 @@ UClass* SPTSessionStats::DescriptorOf(UClass* BuildingClass)
 	return Found ? Found->Get() : nullptr;
 }
 
+UClass* SPTSessionStats::IconFallbackFor(UClass* BuildingClass)
+{
+	// a parent class with a descriptor (variants), else the HUB for its built-in parts (biomass burner, terminal,
+	// storage box, crafting bench: placed with the HUB, they have no build descriptor of their own)
+	for (UClass* Super = BuildingClass ? BuildingClass->GetSuperClass() : nullptr; Super; Super = Super->GetSuperClass())
+	{
+		if (UClass* Desc = DescriptorOf(Super)) return Desc;
+	}
+	const FString Name = BuildingClass ? BuildingClass->GetName() : FString();
+	if (!Name.Contains(TEXT("Integrated")) && !Name.Contains(TEXT("Hub"))) return nullptr;
+	for (const TPair<const UClass*, TWeakObjectPtr<UClass>>& Pair : Descriptors)
+	{
+		const UClass* Placed = Pair.Key;
+		if (Placed && Placed->GetName().StartsWith(TEXT("Build_TradingPost"))) return Pair.Value.Get();
+	}
+	return nullptr;
+}
+
 const FSlateBrush* SPTSessionStats::BrushFor(UClass* Class, bool bBuilding)
 {
 	if (!Class) return nullptr;
 	if (const TSharedPtr<FSlateBrush>* Found = Brushes.Find(TWeakObjectPtr<UClass>(Class))) return Found->Get();
 	UClass* Item = bBuilding ? DescriptorOf(Class) : Class;
+	if (bBuilding && !Item) Item = IconFallbackFor(Class);
 	UTexture2D* Texture = Item && Item->IsChildOf(UFGItemDescriptor::StaticClass()) ? UFGItemDescriptor::GetSmallIcon(Item) : nullptr;
 	TSharedPtr<FSlateBrush> Brush;
 	if (Texture)

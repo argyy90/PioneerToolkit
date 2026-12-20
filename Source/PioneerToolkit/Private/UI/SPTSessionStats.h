@@ -62,6 +62,7 @@ private:
 	FText NameFor(UClass* Class, bool bBuilding);
 	/** building class -> its build descriptor (name, icon), made once */
 	UClass* DescriptorOf(UClass* BuildingClass);
+	UClass* IconFallbackFor(UClass* BuildingClass);
 
 	TWeakObjectPtr<APTSubsystem> Subsystem;
 	bool bOpen = false;
