@@ -1,6 +1,7 @@
 #include "UI/SPTHud.h"
 
 #include "PTSubsystem.h"
+#include "PTSessionStatsData.h"
 #include "UI/PTStyle.h"
 
 #include "Widgets/SBoxPanel.h"
@@ -230,6 +231,21 @@ TSharedRef<SWidget> SPTHud::MakePlaytimeToast()
 						+ Cell(LOCTEXT("ToastBuildings", "Buildings"), [this]() { return StatBuildings; })
 					]
 				]
+				// this session in one line, and where the details are (a click on the popup opens Session statistics)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 5.f, 0.f, 0.f)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+					[
+						SNew(STextBlock).Font(PTStyle::FontOutlined(9, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))
+						.Text_Lambda([this]() { return StatSession; })
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+					[
+						SNew(STextBlock).Text(LOCTEXT("ToastStatsHint", "Click: statistics")).Font(PTStyle::FontOutlined(9, true))
+						.ColorAndOpacity(FSlateColor(PTStyle::HudLabel))
+					]
+				]
 			]
 		];
 }
@@ -252,8 +268,22 @@ void SPTHud::SetPreTick(bool bOn)
 
 bool SPTHud::HandleClickAt(const FVector2D& ScreenPos)
 {
-	const APTSubsystem* S = Subsystem.Get();
+	APTSubsystem* S = Subsystem.Get();
 	if (!S || !S->GetShowTimeBar() || !BarPart.IsValid()) return false;
+	// a click on the open popup: Session statistics (2.0.1)
+	if (bToastOpen && Toast.IsValid())
+	{
+		const FGeometry& TG = Toast->GetPaintSpaceGeometry();
+		const FVector2D TL = TG.AbsoluteToLocal(ScreenPos);
+		const FVector2D TS = TG.GetLocalSize();
+		if (TS.X > 0.f && TL.X >= 0.f && TL.Y >= 0.f && TL.X <= TS.X && TL.Y <= TS.Y)
+		{
+			bToastOpen = false;
+			SetPreTick(true); // fades out
+			S->OpenSessionStats();
+			return true;
+		}
+	}
 	// the whole bar, a little larger, easier to hit
 	const FGeometry& G = BarPart->GetPaintSpaceGeometry();
 	const FVector2D Local = G.AbsoluteToLocal(ScreenPos);
@@ -274,6 +304,20 @@ void SPTHud::TogglePlaytime()
 		StatPhase = Stats.Phase.IsEmpty() ? FText::FromString(TEXT("-")) : Stats.Phase;
 		StatMilestones = FText::AsNumber(Stats.Milestones);
 		StatBuildings = FText::AsNumber(Stats.Buildings);
+		// this session (2.0.1): built and sink points; joined client: the server's last answer (a new one is asked for)
+		StatSession = FText::GetEmpty();
+		if (APTSubsystem* MS = Subsystem.Get())
+		{
+			FPTStatsData Session;
+			FPTStatsData Save;
+			bool bNoServerMod = false;
+			MS->RequestSessionStats();
+			if (MS->GetSessionStats(Session, Save, bNoServerMod))
+			{
+				StatSession = FText::Format(LOCTEXT("ToastSessionStats", "This session: +{0} built, +{1} sink points"),
+					FText::AsNumber(Session.Built), FText::AsNumber(Session.SinkPoints));
+			}
+		}
 		bSteamKnown = S && S->GetSteamPlaySeconds() >= 0; // reads Steam's file the first time only
 		ToastCloseAt = FPlatformTime::Seconds() + ToastShowSeconds;
 		if (ToastAnim <= 0.f) ApplyToastVisual(); // shown at 0 opacity before the first frame moves it

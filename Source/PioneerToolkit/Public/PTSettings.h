@@ -55,6 +55,8 @@ struct FPTSettings
 	FKey HideHudKey;
 	/** optional key: "Player permissions (Admin Panel)" for the host / server admins */
 	FKey AdminPanelKey;
+	/** opens the Session statistics window (2.0.1; none = no key) */
+	FKey StatsKey;
 	/** Teleport requests of other players (Players panel of the Teleport page, 2.0.0): keys to accept / decline one.
 	    Only read while a request is shown. Older files do not have them: these defaults; an empty string = no key */
 	FKey AcceptTeleportKey = EKeys::PageUp;

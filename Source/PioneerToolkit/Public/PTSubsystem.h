@@ -17,6 +17,7 @@ class UTexture2D;
 enum class EPTGlobal : uint8; // PTRemoteCallObject.h
 enum class EPTAction : uint8; // PTRemoteCallObject.h
 enum class EPTPerm : uint8; // PTPermissions.h
+struct FPTStatsData; // PTSessionStatsData.h
 
 /** One entry of the item list */
 struct FPTItemEntry
@@ -420,6 +421,18 @@ public:
 	void OpenAltRecipes();
 	void CloseAltRecipes();
 	bool IsAltRecipesOpen() const;
+
+	// Session statistics (2.0.1, PTSessionStats.cpp, UI/SPTSessionStats)
+	/** own window on top of the hidden menu (World page, playtime popup, its key); opens the menu when it is closed */
+	void OpenSessionStats();
+	/** back to the menu, or closes the menu too when the window was opened with its key */
+	void CloseSessionStats();
+	bool IsSessionStatsOpen() const;
+	/** the numbers for the window: true = the game's statistics are in OutSession / OutSave (single player / host: read
+	    now; joined client: the server's last answer). bOutNoServerMod: joined a server without the toolkit. */
+	bool GetSessionStats(FPTStatsData& OutSession, FPTStatsData& OutSave, bool& bOutNoServerMod);
+	/** joined client: asks the server for new numbers (the answer comes later) */
+	void RequestSessionStats();
 
 	// Items
 	const TArray<FPTItemEntry>& GetItemList();
@@ -825,6 +838,15 @@ private:
 	TSharedPtr<SWidget> AdminPanelContainer;
 	double LastDeniedNoteTime = 0.0;
 	TSharedPtr<SWidget> AltRecipesContainer;
+	/** "Session statistics" window (UI/SPTSessionStats), above the hidden menu */
+	TSharedPtr<class SPTSessionStats> SessionStats;
+	TSharedPtr<SWidget> SessionStatsContainer;
+	/** opened with its key while the menu was closed: closing the window closes the menu too */
+	bool bStatsClosesMenu = false;
+	/** joined client: the server was asked to note where "this session" starts */
+	bool bStatsBaselineAsked = false;
+	/** distance of the local player, the joined client's first request (PTSessionStats.cpp) */
+	void TickSessionStats();
 	/** error report popup (UI/SPTErrorReport, PTErrorReport.h): an error of the toolkit, with "Copy report"; above everything */
 	TSharedPtr<class SPTErrorReport> ErrorReport;
 	TSharedPtr<SWidget> ErrorReportContainer;

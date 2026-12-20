@@ -71,6 +71,11 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("PauseTime", "Pause time of day"), PT_SUB_CALL(S->IsTimeOfDayPaused(), false), PT_SUB_SET(SetTimeOfDayPaused), LOCTEXT("TipSetTimeOfDayPaused", "The sun stops moving"))]);
 
 	TSharedPtr<STextBlock> PauseGameLabel;
+	// title line of the Game card: the Session statistics window (2.0.1)
+	TSharedPtr<SWidget> StatsButton = MakeHeaderButton(LOCTEXT("StatsBtn", "Statistics"), GetAccent(),
+		[this]() { const APTSubsystem* S = Sub(); return S && S->IsSessionStatsOpen(); },
+		[this]() { if (APTSubsystem* S = Sub()) { CloseSidePanels(); S->OpenSessionStats(); } },
+		LOCTEXT("StatsBtnTip", "Session statistics: what you built, produced and sank this session or in the whole save, deaths and distance"));
 	TSharedRef<SWidget> Game = MakeGroup(LOCTEXT("GrpGame", "Game"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("PauseGame", "Pause game"), PT_SUB_CALL(S->IsGamePausedPT(), false), PT_SUB_SET(SetGamePausedPT), LOCTEXT("TipSetGamePausedPT", "Everything stops, you can still move"), &PauseGameLabel)]
@@ -88,7 +93,7 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)[MakeKeyRow(3, LOCTEXT("GameSpeedKey", "Toggle key"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("GameSpeedHud", "Show game speed on screen"), PT_SUB_CALL(S->GetShowGameSpeedHud(), true), PT_SUB_SET(SetShowGameSpeedHud), LOCTEXT("TipSetShowGameSpeedHud", "Game speed at the left of the screen"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("GameSpeedInfo", "Game speed: factories, day and night and creatures all run faster.\nKey: switches between 1x and this speed.\nStart: every game starts at 1x."))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("GameSpeedInfo", "Game speed: factories, day and night and creatures all run faster.\nKey: switches between 1x and this speed.\nStart: every game starts at 1x."))], StatsButton);
 	MarkHostOnly(PauseGameLabel); // multiplayer: only the host can pause the game
 
 	TSharedRef<SWrapBox> WeatherButtons = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 6.f));

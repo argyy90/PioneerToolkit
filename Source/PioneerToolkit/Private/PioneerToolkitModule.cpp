@@ -3,6 +3,7 @@
 #include "PTLog.h"
 #include "PTGameAccess.h"
 #include "PTErrorReport.h"
+#include "PTSessionStats.h"
 
 DEFINE_LOG_CATEGORY(LogPioneerToolkit);
 
@@ -29,6 +30,7 @@ public:
 		FPTGameAccess::InstallFuseHook();
 		FPTGameAccess::InstallDepotUploadHook();
 		FPTGameAccess::InstallLockerWindowHook();
+		PTSessionStats::InstallDeathHook(); // Session statistics and Iris: deaths of the local player
 	}
 
 	virtual void ShutdownModule() override

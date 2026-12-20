@@ -46,6 +46,8 @@ private:
 	FDelegateHandle PreTickHandle;
 	/** read once when the popup opens (counting buildings is not for every frame) */
 	FText StatPhase, StatMilestones, StatBuildings;
+	/** "This session: +312 built, +48,000 sink points" (2.0.1, read when the popup opens) */
+	FText StatSession;
 	bool bSteamKnown = false;
 
 	TWeakObjectPtr<APTSubsystem> Subsystem;

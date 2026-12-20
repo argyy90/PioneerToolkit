@@ -8,6 +8,8 @@ class APlayerState;
 class AFGBuildable;
 class UFGRecipe;
 #include "PTPermissions.h"
+#include "PTSessionStatsData.h"
+struct FPTStatsBaseline; // PTSessionStats.h
 #include "PTRemoteCallObject.generated.h"
 
 /** World-wide settings a client may change on the server (sent as a number, kept stable: client and server must agree) */
@@ -217,6 +219,13 @@ public:
 	UFUNCTION(Client, Reliable)
 	void Client_PlayerTpMoved(FVector Location, float Yaw, FVector From, float FromYaw);
 
+	/** Session statistics of a joined client (PTSessionStats.cpp): bBaselineOnly = right after joining, the server
+	 *  notes where "this session" starts for this player; else it answers with this session and the whole save */
+	UFUNCTION(Server, Reliable)
+	void Server_RequestSessionStats(bool bBaselineOnly);
+	UFUNCTION(Client, Reliable)
+	void Client_SessionStats(const FPTStatsData& Session, const FPTStatsData& Save);
+
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginDestroy() override;
 
@@ -246,6 +255,9 @@ private:
 
 	uint8 PlayerFlags = 0;
 	bool bItemListSent = false;
+	/** Session statistics: this player's numbers when they joined (server) and the last answer's time */
+	TSharedPtr<FPTStatsBaseline> StatsBaseline;
+	double LastStatsSentTime = -100.0;
 	bool bWantFly = false;
 	bool bWantNoCollision = false;
 	float WantSpeed = 0.f;

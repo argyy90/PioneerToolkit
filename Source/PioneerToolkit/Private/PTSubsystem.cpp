@@ -82,6 +82,8 @@
 #include "UI/SPTGameButtons.h"
 #include "UI/SPTAltRecipes.h"
 #include "UI/SPTAdminPanel.h"
+#include "UI/SPTSessionStats.h"
+#include "PTSessionStats.h"
 #include "UI/SPTErrorReport.h"
 #include "PTErrorReport.h"
 #include "UI/SPTInfButtons.h"
@@ -206,6 +208,7 @@ void APTSubsystem::StartWhenLoaded()
 	PrewarmMenu(); // ~80 ms, right after the loading screen
 	PushServerState(); // multiplayer: the clients see the host's world-wide settings
 	StartIris();
+	PTSessionStats::OnWorldStarted(GetWorld()); // baseline of "this session", deaths / distance of this save
 	if (Settings.bDepotUploadFast) ApplyDepotUpload(true); // uploaders that read the time before the toolkit started
 	PTBuildMenuSearch::SetEnabled(Settings.bFastBuildMenuSearch);
 	PTBuildMenuSearch::Install(); // once per game session
@@ -241,6 +244,7 @@ void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		return;
 	}
 	StopIris();
+	PTSessionStats::OnWorldEnd(GetWorld()); // deaths / distance of this save to the file
 	StopNotices(); // the game's panel visible again, autosave events unbound
 	PTBuildMenuSearch::OnWorldEnd();
 	GPTOwnChatActive = false; // main menu and the next world: game chat key works until our chat says otherwise
@@ -374,6 +378,10 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		OpenMenu(); // the panel lives on top of the (hidden) menu
 		OpenAdminPanel();
 	}
+	else if (PC && !bMenuOpen && Settings.StatsKey.IsValid() && PC->WasInputKeyJustPressed(Settings.StatsKey))
+	{
+		OpenSessionStats(); // opens the (hidden) menu under it
+	}
 	else if (PC && !bMenuOpen && Settings.HealKey.IsValid() && PC->WasInputKeyJustPressed(Settings.HealKey))
 	{
 		HealPlayer();
@@ -408,7 +416,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		}
 		// ...or switch back to game input (cursor hidden, character moves)
 		// the "Alternate recipes" window above the menu is part of it (its search box, its scroll bar drag)
-		const bool bAltHasInput = (AltRecipes.IsValid() && AltRecipes->OwnsInput()) || (AdminPanel.IsValid() && AdminPanel->OwnsInput()) || (ErrorReport.IsValid() && ErrorReport->OwnsInput());
+		const bool bAltHasInput = (AltRecipes.IsValid() && AltRecipes->OwnsInput()) || (AdminPanel.IsValid() && AdminPanel->OwnsInput()) || (SessionStats.IsValid() && SessionStats->OwnsInput()) || (ErrorReport.IsValid() && ErrorReport->OwnsInput());
 		if (PC && FSlateApplication::IsInitialized() && !bAltHasInput && (!PC->ShouldShowMouseCursor() || !Menu->HasAnyUserFocusOrFocusedDescendants()))
 		{
 			FSlateApplication& App = FSlateApplication::Get();
@@ -470,6 +478,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		}
 	}
 	TickInf();
+	TickSessionStats();
 	TickLooks(RealDelta);
 	TickNodeHint(RealDelta);
 	TickUpgradeTool();
@@ -767,7 +776,8 @@ void APTSubsystem::ApplyMenuInputMode(APlayerController* PC)
 {
 	if (!PC || !Menu.IsValid()) return;
 	// the admin panel hides the menu while it is open: it gets the keys (Esc, its key)
-	const TSharedPtr<SWidget> Target = AdminPanel.IsValid() && AdminPanel->IsOpen() ? StaticCastSharedPtr<SWidget>(AdminPanel) : StaticCastSharedPtr<SWidget>(Menu);
+	TSharedPtr<SWidget> Target = AdminPanel.IsValid() && AdminPanel->IsOpen() ? StaticCastSharedPtr<SWidget>(AdminPanel) : StaticCastSharedPtr<SWidget>(Menu);
+	if (SessionStats.IsValid() && SessionStats->IsOpen()) Target = SessionStats; // the same for the statistics window
 	FInputModeUIOnly Mode;
 	Mode.SetWidgetToFocus(Target);
 	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
@@ -942,6 +952,11 @@ void APTSubsystem::CreateHud()
 	AdminPanelContainer = SNew(SWeakWidget).PossiblyNullContent(AdminPanel.ToSharedRef());
 	AddOverlay(Viewport, AdminPanelContainer.ToSharedRef(), 1003);
 
+	// "Session statistics" above the menu, collapsed until opened (World page, playtime popup, its key)
+	SAssignNew(SessionStats, SPTSessionStats).Subsystem(this);
+	SessionStatsContainer = SNew(SWeakWidget).PossiblyNullContent(SessionStats.ToSharedRef());
+	AddOverlay(Viewport, SessionStatsContainer.ToSharedRef(), 1003);
+
 	// error report popup above everything of the toolkit (collapsed until an error is caught)
 	SAssignNew(ErrorReport, SPTErrorReport).Accent_Lambda([this]() { return Settings.Accent; })
 		.OnClosed(FSimpleDelegate::CreateUObject(this, &APTSubsystem::OnErrorReportClosed));
@@ -959,6 +974,7 @@ void APTSubsystem::RemoveHud()
 		if (GameButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(GameButtonsContainer.ToSharedRef());
 		if (AltRecipesContainer.IsValid()) Viewport->RemoveViewportWidgetContent(AltRecipesContainer.ToSharedRef());
 		if (AdminPanelContainer.IsValid()) Viewport->RemoveViewportWidgetContent(AdminPanelContainer.ToSharedRef());
+		if (SessionStatsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(SessionStatsContainer.ToSharedRef());
 		if (ErrorReportContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ErrorReportContainer.ToSharedRef());
 		if (InfButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(InfButtonsContainer.ToSharedRef());
 		if (EnemyHealthContainer.IsValid()) Viewport->RemoveViewportWidgetContent(EnemyHealthContainer.ToSharedRef());
@@ -998,6 +1014,8 @@ void APTSubsystem::RemoveHud()
 	AltRecipes.Reset();
 	AdminPanelContainer.Reset();
 	AdminPanel.Reset();
+	SessionStatsContainer.Reset();
+	SessionStats.Reset();
 	ErrorReportContainer.Reset();
 	ErrorReport.Reset();
 	InfButtonsContainer.Reset();
@@ -1103,6 +1121,7 @@ FKey APTSubsystem::GetBinding(int32 Index) const
 	case 7: return Settings.HideHudKey;
 	case 9: return Settings.AcceptTeleportKey;
 	case 10: return Settings.DeclineTeleportKey;
+	case 11: return Settings.StatsKey;
 	default: return Settings.AdminPanelKey;
 	}
 }
@@ -1121,6 +1140,7 @@ FText APTSubsystem::GetBindingName(int32 Index)
 	case 7: return NSLOCTEXT("PioneerToolkit", "BindHideHud", "Hide HUD");
 	case 9: return NSLOCTEXT("PioneerToolkit", "BindTpAccept", "Accept teleport request");
 	case 10: return NSLOCTEXT("PioneerToolkit", "BindTpDecline", "Decline teleport request");
+	case 11: return NSLOCTEXT("PioneerToolkit", "BindStats", "Session statistics");
 	default: return NSLOCTEXT("PioneerToolkit", "BindAdminPanel", "Player permissions");
 	}
 }
@@ -1128,7 +1148,7 @@ FText APTSubsystem::GetBindingName(int32 Index)
 FText APTSubsystem::SetBinding(int32 Index, const FKey& Key)
 {
 	FKey* Keys[] = { &Settings.MenuKey, &Settings.NodeUpgradeKey, &Settings.ChatKey, &Settings.GameSpeedKey, &Settings.StopwatchKey, &Settings.HealKey, &Settings.FlyKey, &Settings.HideHudKey, &Settings.AdminPanelKey,
-		&Settings.AcceptTeleportKey, &Settings.DeclineTeleportKey };
+		&Settings.AcceptTeleportKey, &Settings.DeclineTeleportKey, &Settings.StatsKey };
 	constexpr int32 NumKeys = UE_ARRAY_COUNT(Keys);
 	Index = FMath::Clamp(Index, 0, NumKeys - 1);
 	if (Index >= 3 && (Key == EKeys::BackSpace || Key == EKeys::Delete))

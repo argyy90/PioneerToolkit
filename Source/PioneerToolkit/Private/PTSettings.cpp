@@ -107,6 +107,7 @@ void FPTSettings::SetDefaults()
 	FlyKey = FKey();
 	HideHudKey = FKey();
 	AdminPanelKey = FKey();
+	StatsKey = FKey();
 	AcceptTeleportKey = EKeys::PageUp;
 	DeclineTeleportKey = EKeys::PageDown;
 	bBlockTeleportRequests = true;
@@ -296,6 +297,7 @@ void FPTSettings::Load()
 	};
 	ReadKeyOrNone(TEXT("acceptTeleportKey"), AcceptTeleportKey);
 	ReadKeyOrNone(TEXT("declineTeleportKey"), DeclineTeleportKey);
+	ReadKeyOrNone(TEXT("statsKey"), StatsKey); // 2.0.1, older files: no key
 	Root->TryGetBoolField(TEXT("blockTeleportRequests"), bBlockTeleportRequests);
 	double SwShow = StopwatchShowSeconds;
 	if (Root->TryGetNumberField(TEXT("stopwatchShowSeconds"), SwShow)) StopwatchShowSeconds = FMath::Clamp((float)SwShow, 1.f, 61.f);
@@ -621,6 +623,7 @@ void FPTSettings::Save() const
 	Root->SetStringField(TEXT("adminPanelKey"), AdminPanelKey.IsValid() ? AdminPanelKey.GetFName().ToString() : FString());
 	Root->SetStringField(TEXT("acceptTeleportKey"), AcceptTeleportKey.IsValid() ? AcceptTeleportKey.GetFName().ToString() : FString());
 	Root->SetStringField(TEXT("declineTeleportKey"), DeclineTeleportKey.IsValid() ? DeclineTeleportKey.GetFName().ToString() : FString());
+	Root->SetStringField(TEXT("statsKey"), StatsKey.IsValid() ? StatsKey.GetFName().ToString() : FString());
 	Root->SetBoolField(TEXT("blockTeleportRequests"), bBlockTeleportRequests);
 	Root->SetNumberField(TEXT("stopwatchShowSeconds"), StopwatchShowSeconds);
 	Root->SetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);
