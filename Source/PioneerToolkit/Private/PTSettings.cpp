@@ -603,6 +603,12 @@ FPTSettings FPTSettings::GetOwn() const
 // FBatchSave: Save() calls in between only mark the file as due
 static int32 GPTSaveBatch = 0;
 static bool GPTSaveDue = false;
+static uint32 GPTSettingsRevision = 0;
+
+uint32 FPTSettings::GetRevision()
+{
+	return GPTSettingsRevision;
+}
 
 FPTSettings::FBatchSave::FBatchSave(const FPTSettings& InSettings)
 	: Settings(InSettings)
@@ -619,6 +625,7 @@ FPTSettings::FBatchSave::~FBatchSave()
 
 void FPTSettings::Save() const
 {
+	++GPTSettingsRevision;
 	if (GPTSettingsFileLocked) return; // see Load: never write the defaults over the player's file
 	if (GPTSaveBatch > 0) { GPTSaveDue = true; return; }
 	// joined a multiplayer game: keep the player's own world settings in the file, not the server's

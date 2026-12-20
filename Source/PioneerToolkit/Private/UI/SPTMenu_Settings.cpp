@@ -537,7 +537,7 @@ TSharedRef<SWidget> SPTMenu::MakeProfilesGroup()
 					.OptionsSource(&ProfileOptions)
 					.ButtonStyle(&DarkButton())
 					.ContentPadding(FMargin(8.f, 0.f))
-					.ToolTipText(LOCTEXT("TipProfileChoose", "Switch to another profile: its settings are applied right away"))
+					.ToolTipText(LOCTEXT("TipProfileChoose2", "Switch to another profile: its settings are applied right away. Changes you did not save are dropped"))
 					.OnGenerateWidget_Lambda([ProfileName](TSharedPtr<int32> Option) -> TSharedRef<SWidget>
 					{
 						return SNew(SBox).Padding(FMargin(6.f, 3.f))
@@ -552,8 +552,14 @@ TSharedRef<SWidget> SPTMenu::MakeProfilesGroup()
 						if (APTSubsystem* S = Sub()) S->SwitchSettingsProfile(*Option);
 					})
 					[
+						// "*": changes that are not saved in the profile yet (Save button)
 						TrackAccent(SNew(STextBlock).Font(Font(FontSize::Body, true))
-						.Text_Lambda([ProfileName]() { return ProfileName(PTProfiles::GetActive()); }))
+						.Text_Lambda([this, ProfileName]()
+						{
+							const FText Name = ProfileName(PTProfiles::GetActive());
+							const APTSubsystem* S = Sub();
+							return S && PTProfiles::IsModified(S->GetSettings()) ? FText::Format(LOCTEXT("ProfileUnsaved", "{0} *"), Name) : Name;
+						}))
 					]
 				]
 			]
@@ -588,7 +594,7 @@ TSharedRef<SWidget> SPTMenu::MakeProfilesGroup()
 				if (!S || !ProfileNameBox.IsValid()) return;
 				const FString Name = PTProfiles::CleanName(ProfileNameBox->GetText().ToString());
 				const uint8 Result = S->AddSettingsProfile(Name);
-				SetProfileStatus(Result, FText::Format(LOCTEXT("ProfileAdded", "Profile \"{0}\" created. Changes from now on are kept in it."), FText::AsCultureInvariant(Name)));
+				SetProfileStatus(Result, FText::Format(LOCTEXT("ProfileAdded2", "Profile \"{0}\" created."), FText::AsCultureInvariant(Name)));
 				if (Result == (uint8)PTProfiles::EResult::Ok) ProfileNameBox->SetText(FText::GetEmpty());
 				RefreshProfileOptions();
 			})
@@ -606,6 +612,13 @@ TSharedRef<SWidget> SPTMenu::MakeProfilesGroup()
 			})
 		];
 
+	TSharedRef<SWidget> SaveRow = MakeLabeledButton(LOCTEXT("ProfileSaveLabel", "Save changes in this profile"), LOCTEXT("ProfileSave", "Save"), [this]()
+	{
+		APTSubsystem* S = Sub();
+		if (!S) return;
+		SetProfileStatus((uint8)PTProfiles::StoreActive(S->GetSettings().GetOwn()), LOCTEXT("ProfileSaved", "Saved."));
+	});
+
 	TSharedRef<SWidget> DeleteRow = MakeConfirmButton(LOCTEXT("ProfileDeleteLabel", "Delete this profile"), LOCTEXT("ProfileDelete", "Delete"), [this]() -> FText
 	{
 		APTSubsystem* S = Sub();
@@ -620,6 +633,7 @@ TSharedRef<SWidget> SPTMenu::MakeProfilesGroup()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)[ChooseRow]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[NameRow]
+		+ SVerticalBox::Slot().AutoHeight()[SaveRow]
 		+ SVerticalBox::Slot().AutoHeight()[DeleteRow]
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 2.f, 0.f, 0.f)
 		[
@@ -630,9 +644,9 @@ TSharedRef<SWidget> SPTMenu::MakeProfilesGroup()
 			.ColorAndOpacity_Lambda([this]() { return FSlateColor(bProfileStatusError ? Danger : Good); })
 			.Visibility_Lambda([this]() { return ProfileStatus.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
 		]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ProfilesInfo",
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ProfilesInfo2",
 			"Profiles: different sets of settings, e.g. one for building and one for exploring. Pick one in the list and its settings are used right away.\n"
-			"Changes: everything you change belongs to the active profile and is kept in it when you switch.\n"
+			"Save: keeps the settings in use in the active profile. Only Save changes a profile: a * after the name means there are changes that are not saved, and switching drops them.\n"
 			"New: a new profile with the settings in use (type a name first). Rename: gives the active profile the typed name. Delete: removes the active profile (click twice) and switches to the first one.\n"
 			"Not part of a profile: language, key bindings, saved colors, flying right now, Iris found.\n"
 			"Multiplayer: as a joined player, the world settings of a profile are kept for your own games; the server's stay in use."))]);

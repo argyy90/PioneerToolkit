@@ -262,6 +262,8 @@ struct FPTSettings
 	void FromJson(const TSharedPtr<class FJsonObject>& Root);
 	/** the player's own values: as a joined client the world fields hold the server's (OwnWorldValues) */
 	FPTSettings GetOwn() const;
+	/** counts up with every Save() (also inside a batch): lets others notice changes cheaply (profiles: unsaved marker) */
+	static uint32 GetRevision();
 
 	/** while one of these lives, Save() calls only mark the file as due; it is written once when the last one ends */
 	struct FBatchSave

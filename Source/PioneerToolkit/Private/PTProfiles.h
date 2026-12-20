@@ -2,8 +2,8 @@
 // PioneerToolkit.json stays as it was and keeps the settings in use; the profiles are in Saved/PioneerToolkit_Profiles.json.
 // A profile holds the same JSON as PioneerToolkit.json (FPTSettings::ToJson) without the fields that belong to this PC
 // (IsMachineKey: language, key bindings, saved colors, ...), so new settings end up in the profiles without changes here.
-// Changes always belong to the active profile: switching first stores the settings in use there, then applies the other one
-// (APTSubsystem::SwitchSettingsProfile, PTProfiles.cpp).
+// A profile is only written when the player clicks Save (alex, 20.12.2026): switching applies the other profile, changes
+// that were not saved are dropped (APTSubsystem::SwitchSettingsProfile, PTProfiles.cpp). IsModified shows "*" for them.
 
 #pragma once
 
@@ -38,13 +38,15 @@ namespace PTProfiles
 	/** a field of PioneerToolkit.json that is not part of a profile (it stays as it is when switching) */
 	bool IsMachineKey(const FString& Key);
 
-	/** stores the settings in use in the active profile */
-	void StoreActive(const FPTSettings& Own);
+	/** Save button: stores the settings in use in the active profile */
+	EResult StoreActive(const FPTSettings& Own);
+	/** the settings in use differ from the saved active profile (checked again only after a settings Save or a profile change) */
+	bool IsModified(const FPTSettings& Settings);
 	/** the settings the profile gives: Own with the profile's fields; a field the profile does not have (older profile) = default */
 	bool Build(int32 Index, const FPTSettings& Own, FPTSettings& Out);
 	void SetActive(int32 Index);
 
-	/** new profile from the settings in use; it becomes the active one */
+	/** new profile from the settings in use; it becomes the active one (the one active before keeps what it had saved) */
 	EResult Add(const FString& Name, const FPTSettings& Own);
 	EResult Rename(int32 Index, const FString& Name);
 	/** removes the profile (not the last one); the active one: no profile is active afterwards */

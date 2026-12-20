@@ -11,6 +11,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "Policies/CondensedJsonPrintPolicy.h"
 
 namespace PTProfiles
 {
@@ -26,6 +27,7 @@ namespace PTProfiles
 	static int32 GActive = -1;
 	static bool GLoaded = false;
 	static bool GFileLocked = false;
+	static uint32 GProfilesRevision = 0; // counts up with every change of the profiles (IsModified)
 
 	static FString FilePath()
 	{
@@ -64,6 +66,7 @@ namespace PTProfiles
 
 	static void SaveFile()
 	{
+		++GProfilesRevision;
 		if (GFileLocked) return;
 		TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 		Root->SetNumberField(TEXT("version"), 1);
@@ -148,11 +151,36 @@ namespace PTProfiles
 	int32 GetActive() { return GActive; }
 	bool IsFileLocked() { return GFileLocked; }
 
-	void StoreActive(const FPTSettings& Own)
+	EResult StoreActive(const FPTSettings& Own)
 	{
-		if (GFileLocked || !GProfiles.IsValidIndex(GActive)) return;
+		if (GFileLocked) return EResult::FileLocked;
+		if (!GProfiles.IsValidIndex(GActive)) return EResult::NotFound;
 		GProfiles[GActive].Data = Capture(Own);
 		SaveFile();
+		return EResult::Ok;
+	}
+
+	static FString ToText(const TSharedRef<FJsonObject>& Object)
+	{
+		FString Out;
+		const TSharedRef<TJsonWriter<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>> Writer = TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Out);
+		FJsonSerializer::Serialize(Object, Writer);
+		return Out;
+	}
+
+	bool IsModified(const FPTSettings& Settings)
+	{
+		static uint32 CheckedSettings = MAX_uint32;
+		static uint32 CheckedProfiles = MAX_uint32;
+		static bool bModified = false;
+		if (CheckedSettings == FPTSettings::GetRevision() && CheckedProfiles == GProfilesRevision) return bModified;
+		CheckedSettings = FPTSettings::GetRevision();
+		CheckedProfiles = GProfilesRevision;
+		// both through the same steps (profile -> settings -> JSON), so fields an older profile does not have count as default
+		const FPTSettings Own = Settings.GetOwn();
+		FPTSettings Saved;
+		bModified = Build(GActive, Own, Saved) && ToText(Capture(Saved)) != ToText(Capture(Own));
+		return bModified;
 	}
 
 	bool Build(int32 Index, const FPTSettings& Own, FPTSettings& Out)
@@ -189,7 +217,6 @@ namespace PTProfiles
 		if (Clean.IsEmpty()) return EResult::NameEmpty;
 		if (FindName(Clean) != INDEX_NONE) return EResult::NameUsed;
 		if (GProfiles.Num() >= MaxProfiles) return EResult::TooMany;
-		StoreActive(Own); // the changes so far belong to the profile that was active
 		GActive = GProfiles.Add(FProfile(Clean, Capture(Own)));
 		SaveFile();
 		return EResult::Ok;
@@ -214,6 +241,7 @@ namespace PTProfiles
 		if (!GProfiles.IsValidIndex(Index)) return EResult::NotFound;
 		if (GProfiles.Num() <= 1) return EResult::LastOne;
 		GProfiles.RemoveAt(Index);
+		++GProfilesRevision;
 		if (GActive == Index) GActive = -1;
 		else if (GActive > Index) --GActive;
 		SaveFile();
@@ -231,8 +259,7 @@ bool APTSubsystem::SwitchSettingsProfile(int32 Index)
 	if (PTProfiles::IsFileLocked() || Index == PTProfiles::GetActive()) return false;
 	FPTSettings Target;
 	if (!PTProfiles::Build(Index, Own, Target)) return false;
-	PTProfiles::StoreActive(Own); // changes since the last switch belong to the profile that was active
-	PTProfiles::SetActive(Index);
+	PTProfiles::SetActive(Index); // changes that were not saved (Save button) are dropped
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Profiles: switching to \"%s\""), *PTProfiles::GetName(Index));
 	ApplySettings(Target);
 	return true;
@@ -251,7 +278,7 @@ uint8 APTSubsystem::DeleteSettingsProfile()
 	PTProfiles::EnsureLoaded(Own);
 	const int32 Active = PTProfiles::GetActive();
 	const PTProfiles::EResult Result = PTProfiles::Remove(Active);
-	// the settings in use were the deleted profile's: go on with the first one
+	// the deleted profile was the active one: go on with the first one
 	if (Result == PTProfiles::EResult::Ok && Active >= 0) SwitchSettingsProfile(0);
 	return (uint8)Result;
 }
