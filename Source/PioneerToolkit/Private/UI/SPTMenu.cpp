@@ -363,23 +363,6 @@ void SPTMenu::Construct(const FArguments& InArgs)
 												[this]() { CloseSidePanels(); SetActiveTab(ActiveTab == 9 ? IrisReturnTab : 9); RefreshStateVisuals(); })
 										]
 									]
-									// multiplayer: the "Players" window (who is online, state, distance, ping; go to / bring)
-									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
-									[
-										SNew(SBox).WidthOverride(64.f).HeightOverride(20.f)
-										.Visibility_Lambda([this]() { return IsMultiplayer() ? EVisibility::Visible : EVisibility::Collapsed; })
-										.ToolTipText(LOCTEXT("PlayerListBtnTip", "Who is in this game: state, health, distance, ping and online time. Go to or bring a player"))
-										[
-											MakeButton(LOCTEXT("PlayerListBtn", "Players"),
-												[this]()
-												{
-													APTSubsystem* S = Sub();
-													if (!S) return;
-													if (S->IsPlayerListOpen()) S->ClosePlayerList();
-													else { CloseSidePanels(); S->OpenPlayerList(); }
-												})
-										]
-									]
 								]
 								+ SOverlay::Slot()
 								.HAlign(HAlign_Center)
@@ -411,6 +394,27 @@ void SPTMenu::Construct(const FArguments& InArgs)
 											.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
 											.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? S->GetLocalPlayerName() : FString()); })
 										]
+									]
+								]
+								// multiplayer: the "Players" window (who is online, state, distance, ping; go to / bring),
+								// left of the Christmas tree (in its place when the tree is not shown)
+								+ SOverlay::Slot()
+								.HAlign(HAlign_Right)
+								.VAlign(VAlign_Top)
+								.Padding(TAttribute<FMargin>::CreateLambda([]() { return FMargin(0.f, 4.f, PTChristmas::IsSeason() ? 100.f : 72.f, 0.f); }))
+								[
+									SNew(SBox).WidthOverride(64.f).HeightOverride(20.f)
+									.Visibility_Lambda([this]() { return IsMultiplayer() ? EVisibility::Visible : EVisibility::Collapsed; })
+									.ToolTipText(LOCTEXT("PlayerListBtnTip", "Who is in this game: state, health, distance, ping and online time. Go to or bring a player"))
+									[
+										MakeButton(LOCTEXT("PlayerListBtn", "Players"),
+											[this]()
+											{
+												APTSubsystem* S = Sub();
+												if (!S) return;
+												if (S->IsPlayerListOpen()) S->ClosePlayerList();
+												else { CloseSidePanels(); S->OpenPlayerList(); }
+											})
 									]
 								]
 								// Christmas look on / off (tree left of the flag, only there from 1 Dec to 15 Jan)
