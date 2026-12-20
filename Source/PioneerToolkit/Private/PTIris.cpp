@@ -73,61 +73,214 @@ FText APTSubsystem::NextIrisTip()
 	};
 	constexpr int32 Num = UE_ARRAY_COUNT(Tips);
 	IrisTipIndex = IrisTipIndex < 0 ? FMath::RandRange(0, Num - 1) : (IrisTipIndex + 1) % Num;
-	return Tips[IrisTipIndex];
+	// the tips are the same for every personality; the others put a line of their own in front
+	static const FText Intros[3][2] =
+	{
+		{ LOCTEXT("IrisTipIntroSarc1", "Listen up, genius: {0}"), LOCTEXT("IrisTipIntroSarc2", "Not that you asked, but: {0}") },
+		{ LOCTEXT("IrisTipIntroCalm1", "A small thought: {0}"), LOCTEXT("IrisTipIntroCalm2", "Whenever you're ready: {0}") },
+		{ LOCTEXT("IrisTipIntroChaos1", "PSST! TIP TIME! {0}"), LOCTEXT("IrisTipIntroChaos2", "Okay okay okay, listen: {0}") },
+	};
+	const int32 P = FMath::Clamp(Settings.IrisPersonality, 0, 3);
+	if (P == 0) return Tips[IrisTipIndex];
+	return FText::Format(Intros[P - 1][FMath::RandRange(0, 1)], Tips[IrisTipIndex]);
 }
 
-FText APTSubsystem::IrisJoyText(int32 Kind)
+int32 APTSubsystem::IrisPersonalityNow = 0;
+
+namespace
 {
-	switch (Kind)
+	int32 IrisPers(int32 Personality) { return FMath::Clamp(Personality < 0 ? APTSubsystem::IrisPersonalityNow : Personality, 0, 3); }
+
+	/** one of Num lines, not the same as last time (per moment) */
+	int32 IrisVariant(int32 Num, int32& Last)
 	{
-	case 1: return LOCTEXT("IrisJoyResearch", "Research complete! Let's see what's new.");
-	case 2: return LOCTEXT("IrisJoyAlternate", "A new alternate recipe! Time to try it out.");
-	case 3: return LOCTEXT("IrisJoyPhase", "Space Elevator phase complete! FICSIT is proud of us!");
-	case 4: return LOCTEXT("IrisJoyHub", "HUB upgrade done! Our base is growing.");
-	default: return LOCTEXT("IrisJoyMilestone", "Milestone complete! On to the next one!");
+		if (Num <= 1) return 0;
+		int32 Pick = FMath::RandRange(0, Num - 1);
+		if (Pick == Last) Pick = (Pick + 1) % Num;
+		Last = Pick;
+		return Pick;
 	}
 }
 
-FText APTSubsystem::IrisTiredText(int32 Kind)
+// Iris' lines by personality (0 friendly = her original lines, 1 sarcastic, 2 calm, 3 chaotic).
+// The friendly keys are the old ones (translations stay); the others have their own keys (..._Sarc / _Calm / _Chaos).
+FText APTSubsystem::IrisJoyText(int32 Kind, int32 Personality)
 {
-	switch (Kind)
+	Kind = FMath::Clamp(Kind, 0, 4); // 0 milestone, 1 research, 2 alternate, 3 phase, 4 HUB
+	static const FText Lines[4][5] =
 	{
-	case 1: return LOCTEXT("IrisTiredMidnight", "It's past midnight... the factory runs fine without us for a while.");
-	case 2: return LOCTEXT("IrisTiredIdle", "Still there? I'll just sit here for a bit.");
-	default: return LOCTEXT("IrisTiredLong", "We have been building for a long time... how about a short break?");
-	}
+		{
+			LOCTEXT("IrisJoyMilestone", "Milestone complete! On to the next one!"),
+			LOCTEXT("IrisJoyResearch", "Research complete! Let's see what's new."),
+			LOCTEXT("IrisJoyAlternate", "A new alternate recipe! Time to try it out."),
+			LOCTEXT("IrisJoyPhase", "Space Elevator phase complete! FICSIT is proud of us!"),
+			LOCTEXT("IrisJoyHub", "HUB upgrade done! Our base is growing."),
+		},
+		{
+			LOCTEXT("IrisJoyMilestone_Sarc", "A milestone. Wow. Only took forever."),
+			LOCTEXT("IrisJoyResearch_Sarc", "Research done. Look at us, being scientists."),
+			LOCTEXT("IrisJoyAlternate_Sarc", "An alternate recipe. Because the normal one was too easy, right?"),
+			LOCTEXT("IrisJoyPhase_Sarc", "Space Elevator phase complete. FICSIT might even remember your name now."),
+			LOCTEXT("IrisJoyHub_Sarc", "HUB upgrade. Our shed is slightly less of a shed now."),
+		},
+		{
+			LOCTEXT("IrisJoyMilestone_Calm", "Milestone complete. Nice and steady."),
+			LOCTEXT("IrisJoyResearch_Calm", "Research complete. Take your time looking at what's new."),
+			LOCTEXT("IrisJoyAlternate_Calm", "A new alternate recipe. No rush, try it when it fits."),
+			LOCTEXT("IrisJoyPhase_Calm", "Space Elevator phase complete. Well done. Take a moment to enjoy it."),
+			LOCTEXT("IrisJoyHub_Calm", "HUB upgrade done. One calm step at a time."),
+		},
+		{
+			LOCTEXT("IrisJoyMilestone_Chaos", "MILESTONE! I'm screaming! The conveyor belts are screaming!"),
+			LOCTEXT("IrisJoyResearch_Chaos", "RESEARCH DONE! Science! SCIENCE! What did we unlock?!"),
+			LOCTEXT("IrisJoyAlternate_Chaos", "NEW RECIPE! Let's rebuild EVERYTHING! Right now!"),
+			LOCTEXT("IrisJoyPhase_Chaos", "PHASE COMPLETE! Space Elevator party! Who brought the snacks?!"),
+			LOCTEXT("IrisJoyHub_Chaos", "HUB UPGRADE! Bigger base! Bigger chaos! I love it!"),
+		},
+	};
+	return Lines[IrisPers(Personality)][Kind];
 }
 
-FText APTSubsystem::IrisFallText()
+FText APTSubsystem::IrisTiredText(int32 Kind, int32 Personality)
 {
-	return LOCTEXT("IrisFall", "Ouch! Careful with those falls, pioneer!");
-}
-
-FText APTSubsystem::IrisDoneText()
-{
-	return LOCTEXT("IrisDone", "We did it! Project Assembly is on its way. Thank you, pioneer!");
-}
-
-FText APTSubsystem::IrisDeathText(int32 SaveDeaths, bool bAgain, bool bFall)
-{
-	const FText Num = FText::AsNumber(FMath::Max(1, SaveDeaths));
-	if (SaveDeaths <= 1) return LOCTEXT("IrisDeathFirst", "Oh no, you didn't make it! Don't worry, the factory waited for you.");
-	if (bAgain) return FText::Format(LOCTEXT("IrisDeathAgain", "Again?! That was death number {0} in this save. Take a deep breath, pioneer."), Num);
-	if (SaveDeaths == 10 || SaveDeaths == 25 || SaveDeaths == 50 || SaveDeaths % 100 == 0)
+	Kind = FMath::Clamp(Kind, 0, 2); // 0 long session, 1 after midnight, 2 idle
+	static const FText Lines[4][3] =
 	{
-		return FText::Format(LOCTEXT("IrisDeathRound", "{0} deaths in this save! That's an anniversary... let's not celebrate it."), Num);
-	}
-	if (bFall) return FText::Format(LOCTEXT("IrisDeathFall", "Gravity won again... Death number {0} in this save. Careful up there!"), Num);
+		{
+			LOCTEXT("IrisTiredLong", "We have been building for a long time... how about a short break?"),
+			LOCTEXT("IrisTiredMidnight", "It's past midnight... the factory runs fine without us for a while."),
+			LOCTEXT("IrisTiredIdle", "Still there? I'll just sit here for a bit."),
+		},
+		{
+			LOCTEXT("IrisTiredLong_Sarc", "Hours of building. Your chair must really love you."),
+			LOCTEXT("IrisTiredMidnight_Sarc", "Past midnight. Sure, sleep is overrated."),
+			LOCTEXT("IrisTiredIdle_Sarc", "Oh, don't mind me. I'll just sit here. Waiting. Forever."),
+		},
+		{
+			LOCTEXT("IrisTiredLong_Calm", "We've been at it for a while. A short break would feel good."),
+			LOCTEXT("IrisTiredMidnight_Calm", "It's late. The factory will still be here tomorrow."),
+			LOCTEXT("IrisTiredIdle_Calm", "Take your time. I'll rest here until you're back."),
+		},
+		{
+			LOCTEXT("IrisTiredLong_Chaos", "We've been building for AGES! Snack break? Dance break? Both?!"),
+			LOCTEXT("IrisTiredMidnight_Chaos", "It's past midnight! Night shift! Spooky factory hours!"),
+			LOCTEXT("IrisTiredIdle_Chaos", "Helloooo? Did you leave? I'm counting conveyor belts. 1... 2... 7?"),
+		},
+	};
+	return Lines[IrisPers(Personality)][Kind];
+}
+
+FText APTSubsystem::IrisFallText(int32 Personality)
+{
+	static const FText Lines[4][2] =
+	{
+		{ LOCTEXT("IrisFall", "Ouch! Careful with those falls, pioneer!"), FText() },
+		{ LOCTEXT("IrisFall_Sarc1", "Gravity 1, pioneer 0."), LOCTEXT("IrisFall_Sarc2", "Nice landing. Said nobody ever.") },
+		{ LOCTEXT("IrisFall_Calm1", "Breathe. The ground isn't going anywhere."), LOCTEXT("IrisFall_Calm2", "Easy now. Maybe the stairs next time.") },
+		{ LOCTEXT("IrisFall_Chaos1", "WHEEE... oh, that was you? Do it again, I didn't film it!"), LOCTEXT("IrisFall_Chaos2", "Ten out of ten for style! Zero for the landing!") },
+	};
 	static int32 Last = -1;
-	int32 Pick = FMath::RandRange(0, 2);
-	if (Pick == Last) Pick = (Pick + 1) % 3; // not the same line twice in a row
-	Last = Pick;
-	switch (Pick)
+	const int32 P = IrisPers(Personality);
+	return Lines[P][P == 0 ? 0 : IrisVariant(2, Last)];
+}
+
+FText APTSubsystem::IrisPowerText(int32 Personality)
+{
+	static const FText Lines[4][2] =
 	{
-	case 1: return FText::Format(LOCTEXT("IrisDeath2", "Back on your feet! Deaths in this save: {0}."), Num);
-	case 2: return FText::Format(LOCTEXT("IrisDeath3", "Phew, there you are again! That was number {0}. Let's keep it there for a while."), Num);
-	default: return FText::Format(LOCTEXT("IrisDeath1", "Welcome back, pioneer! That was death number {0} in this save."), Num);
+		{ LOCTEXT("IrisPowerOut", "Eek! The power is out! A fuse blew somewhere."), FText() },
+		{ LOCTEXT("IrisPowerOut_Sarc1", "Oh, darkness. Bold design choice."), LOCTEXT("IrisPowerOut_Sarc2", "Power's out. Who could have seen that coming? Everyone.") },
+		{ LOCTEXT("IrisPowerOut_Calm1", "The power is out. No stress, let's look for the fuse together."), LOCTEXT("IrisPowerOut_Calm2", "It's dark for a moment. A fuse blew, nothing more.") },
+		{ LOCTEXT("IrisPowerOut_Chaos1", "LIGHTS OUT! Spooky factory party!"), LOCTEXT("IrisPowerOut_Chaos2", "Eek! Who turned off the sun?! FUSE! FUSE!") },
+	};
+	static int32 Last = -1;
+	const int32 P = IrisPers(Personality);
+	return Lines[P][P == 0 ? 0 : IrisVariant(2, Last)];
+}
+
+FText APTSubsystem::IrisDoneText(int32 Personality)
+{
+	switch (IrisPers(Personality))
+	{
+	case 1: return LOCTEXT("IrisDone_Sarc", "Project Assembly is on its way. I'm almost impressed. Almost.");
+	case 2: return LOCTEXT("IrisDone_Calm", "We did it. Project Assembly is on its way. Thank you, pioneer.");
+	case 3: return LOCTEXT("IrisDone_Chaos", "WE DID IT! PROJECT ASSEMBLY! I'm crying! Are you crying?!");
+	default: return LOCTEXT("IrisDone", "We did it! Project Assembly is on its way. Thank you, pioneer!");
 	}
+}
+
+FText APTSubsystem::IrisDeathText(int32 SaveDeaths, bool bAgain, bool bFall, int32 Personality)
+{
+	// per personality: first death, again (< 1 min), round number, fall, two / three normal lines ({0} = deaths in this save)
+	struct FLines { FText First, Again, Round, Fall, Normal[3]; };
+	static const FLines Lines[4] =
+	{
+		{
+			LOCTEXT("IrisDeathFirst", "Oh no, you didn't make it! Don't worry, the factory waited for you."),
+			LOCTEXT("IrisDeathAgain", "Again?! That was death number {0} in this save. Take a deep breath, pioneer."),
+			LOCTEXT("IrisDeathRound", "{0} deaths in this save! That's an anniversary... let's not celebrate it."),
+			LOCTEXT("IrisDeathFall", "Gravity won again... Death number {0} in this save. Careful up there!"),
+			{
+				LOCTEXT("IrisDeath1", "Welcome back, pioneer! That was death number {0} in this save."),
+				LOCTEXT("IrisDeath2", "Back on your feet! Deaths in this save: {0}."),
+				LOCTEXT("IrisDeath3", "Phew, there you are again! That was number {0}. Let's keep it there for a while."),
+			}
+		},
+		{
+			LOCTEXT("IrisDeathFirst_Sarc", "Dead already? Well, the factory won't build itself."),
+			LOCTEXT("IrisDeathAgain_Sarc", "Again?! Death number {0}. Is this a speedrun?"),
+			LOCTEXT("IrisDeathRound_Sarc", "{0} deaths in this save. FICSIT should give you a bulk discount."),
+			LOCTEXT("IrisDeathFall_Sarc", "Gravity: still undefeated. Death number {0} in this save."),
+			{
+				LOCTEXT("IrisDeath1_Sarc", "Welcome back. Death number {0}. Very efficient."),
+				LOCTEXT("IrisDeath2_Sarc", "Back again? That makes {0} deaths in this save. Impressive, in a way."),
+				FText(),
+			}
+		},
+		{
+			LOCTEXT("IrisDeathFirst_Calm", "That didn't work out. It's okay, the factory waited for you."),
+			LOCTEXT("IrisDeathAgain_Calm", "Again. That was death number {0}. Breathe, and take it slow."),
+			LOCTEXT("IrisDeathRound_Calm", "That was death number {0} in this save. All good, let's keep going."),
+			LOCTEXT("IrisDeathFall_Calm", "A hard landing. Death number {0} in this save. Slowly next time."),
+			{
+				LOCTEXT("IrisDeath1_Calm", "Welcome back. That was death number {0} in this save."),
+				LOCTEXT("IrisDeath2_Calm", "There you are. Death number {0}, and we carry on."),
+				FText(),
+			}
+		},
+		{
+			LOCTEXT("IrisDeathFirst_Chaos", "YOU DIED! So dramatic! But you're back! Hi again!"),
+			LOCTEXT("IrisDeathAgain_Chaos", "AGAIN?! Death number {0}! Is this a new hobby?!"),
+			LOCTEXT("IrisDeathRound_Chaos", "{0} DEATHS! Anniversary! Should I bake a cake?!"),
+			LOCTEXT("IrisDeathFall_Chaos", "SPLAT! Death number {0}! The ground wins again!"),
+			{
+				LOCTEXT("IrisDeath1_Chaos", "BACK FROM THE DEAD! Death number {0}! Spooky!"),
+				LOCTEXT("IrisDeath2_Chaos", "Respawn number {0}! You're basically a cat now!"),
+				FText(),
+			}
+		},
+	};
+	const FLines& L = Lines[IrisPers(Personality)];
+	const FText Num = FText::AsNumber(FMath::Max(1, SaveDeaths));
+	if (SaveDeaths <= 1) return L.First;
+	if (bAgain) return FText::Format(L.Again, Num);
+	if (SaveDeaths == 10 || SaveDeaths == 25 || SaveDeaths == 50 || SaveDeaths % 100 == 0) return FText::Format(L.Round, Num);
+	if (bFall) return FText::Format(L.Fall, Num);
+	static int32 Last = -1;
+	return FText::Format(L.Normal[IrisVariant(L.Normal[2].IsEmpty() ? 2 : 3, Last)], Num);
+}
+
+FText APTSubsystem::IrisPersonalitySample(int32 Personality)
+{
+	// the same moment for all four (a milestone; always the same line, the Iris page shows it every frame)
+	return IrisJoyText(0, Personality);
+}
+
+void APTSubsystem::SetIrisPersonality(int32 Personality)
+{
+	Settings.IrisPersonality = FMath::Clamp(Personality, 0, 3);
+	IrisPersonalityNow = Settings.IrisPersonality;
+	Settings.Save();
 }
 
 void APTSubsystem::ResetIrisSpot()
@@ -139,12 +292,8 @@ void APTSubsystem::ResetIrisSpot()
 
 bool APTSubsystem::IrisMayForce() const
 {
+	IrisPersonalityNow = FMath::Clamp(Settings.IrisPersonality, 0, 3); // profiles can change it without SetIrisPersonality
 	return !bDedicatedServer && bWorldStarted && Settings.bIrisUnlocked && Settings.bIrisInGame && IrisBuddy.IsValid() && !bBehindPauseMenu;
-}
-
-FText APTSubsystem::IrisPowerText()
-{
-	return LOCTEXT("IrisPowerOut", "Eek! The power is out! A fuse blew somewhere.");
 }
 
 void APTSubsystem::UnlockIris()
@@ -166,6 +315,7 @@ void APTSubsystem::SetIrisInGame(bool bOn)
 
 bool APTSubsystem::IrisMayShowUp(bool bInterrupt) const
 {
+	IrisPersonalityNow = FMath::Clamp(Settings.IrisPersonality, 0, 3); // profiles can change it without SetIrisPersonality
 	if (bDedicatedServer || !bWorldStarted || !Settings.bIrisUnlocked || !Settings.bIrisInGame || !IrisBuddy.IsValid()) return false;
 	if (bMenuOpen || bBehindPauseMenu) return false;
 	const UWorld* World = GetWorld();
@@ -175,6 +325,7 @@ bool APTSubsystem::IrisMayShowUp(bool bInterrupt) const
 
 void APTSubsystem::StartIris()
 {
+	IrisPersonalityNow = FMath::Clamp(Settings.IrisPersonality, 0, 3);
 	const double Now = FPlatformTime::Seconds();
 	IrisStarted = Now;
 	IrisNextTip = Now + TipDelay(Settings.IrisTipMinutes, true);

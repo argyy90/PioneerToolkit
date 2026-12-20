@@ -240,6 +240,8 @@ struct FPTSettings
 	bool bHideLegEquipment = false;
 	/** Iris wings while a jetpack / hoverpack is equipped (2.0.0; older files: off). 0 = off, 1 = angel, 2 = devil, 3 = vector, 4 = prism */
 	int32 IrisWings = 0;
+	/** how Iris talks (Iris page, 2.0.1; older files: friendly). 0 friendly, 1 sarcastic, 2 calm, 3 chaotic */
+	int32 IrisPersonality = 0;
 	/** when Iris shows up in the game (Iris page, "Her moments", 2.0.0; older files do not have them: these defaults, the
 	    values she always had). Minutes / hours / percent; 0 = never. Tips and walks: about every N minutes (random 5/6 N .. 4/3 N
 	    for tips, 3/4 N .. 5/4 N for walks, as before 25-40 and 30-50 min) */

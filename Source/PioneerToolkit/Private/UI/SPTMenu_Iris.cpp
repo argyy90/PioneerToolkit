@@ -207,6 +207,47 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 				[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisInGame(b); },
 				LOCTEXT("IrisInGameToggleTip", "On: now and then Iris appears on your screen while you play (tips, walks, joy, tired). Off: none of the moments below."))
 		];
+	// how she talks (PTIris.cpp): four buttons like the wings, below them a sample line that changes on click
+	auto Personality = [this](const FText& Label, const FText& Tip, int32 Value) -> TSharedRef<SWidget>
+	{
+		return MakeIrisChoiceButton(Label, Tip,
+			[this, Value]() { const APTSubsystem* S = Sub(); return S && S->GetIrisPersonality() == Value; },
+			[this, Value]() { if (APTSubsystem* S = Sub()) S->SetIrisPersonality(Value); });
+	};
+	MomentsBox->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+	[
+		SNew(SVerticalBox).IsEnabled_Lambda(InGameOn)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
+		[
+			SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("IrisPersonalityTitle", "Personality"))
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[Personality(LOCTEXT("IrisPersFriendly", "Friendly"),
+				LOCTEXT("IrisPersFriendlyTip", "Warm and cheerful, the way she always was"), 0)]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[Personality(LOCTEXT("IrisPersSarcastic", "Sarcastic"),
+				LOCTEXT("IrisPersSarcasticTip", "Dry jokes and a raised eyebrow, but she still likes you"), 1)]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[Personality(LOCTEXT("IrisPersCalm", "Calm"),
+				LOCTEXT("IrisPersCalmTip", "Quiet and relaxed, nothing gets her worked up"), 2)]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[Personality(LOCTEXT("IrisPersChaotic", "Chaotic"),
+				LOCTEXT("IrisPersChaoticTip", "Loud, excited and a little bit sassy"), 3)]
+		]
+		// sample: the same moment in every personality (a milestone)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(STextBlock).Font(Font(FontSize::Body, false)).ColorAndOpacity(FSlateColor(TextNormal)).AutoWrapText(true)
+			.Text_Lambda([this]()
+			{
+				const APTSubsystem* S = Sub();
+				return FText::Format(LOCTEXT("IrisPersSample", "Example: \"{0}\""), APTSubsystem::IrisPersonalitySample(S ? S->GetIrisPersonality() : 0));
+			})
+		]
+	];
 	TSharedRef<SVerticalBox> MomentsList = SNew(SVerticalBox).IsEnabled_Lambda(InGameOn)
 		+ SVerticalBox::Slot().AutoHeight()[Moment(LOCTEXT("IrisTipEvery", "Tip about every"),
 			LOCTEXT("IrisTipEveryTip", "How often she gives a tip (a bit random around this). Far left: never."), &FPTSettings::IrisTipMinutes, 120.f, 5.f, EUnit::Minutes, true, 1)]

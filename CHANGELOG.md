@@ -18,6 +18,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Multiplayer: "Players" button at the top of the menu opens a player list with everyone in the game: color, host / admin, state (playing, dead, flying, in a vehicle), health, distance, ping and online time, plus "Go to" and "Bring". Needs the toolkit on the server for state, health, distance and online time
 - Multiplayer: activity log for the host and server admins ("Activity log" next to "Player permissions"): who joined, left, died, built, dismantled or unlocked what, which toolkit options the players used (also the ones the admin panel refused) and admin panel changes. Filters, search and copy; recorded only when something happens, also saved to Saved/Logs/PioneerToolkit_Activity.log
 - Iris: comments on your deaths. After you respawn she says something and counts your deaths in this save (on the Iris page under her moments, can be switched off)
+- Iris: personalities. Friendly, sarcastic, calm or chaotic: changes how she talks in tips, cheers, tired moments, falls, power outages and death comments. Chosen on the Iris page, with an example line
 
 **Bug fixes**
 

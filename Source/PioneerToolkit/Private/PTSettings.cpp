@@ -124,6 +124,7 @@ void FPTSettings::SetDefaults()
 	bHideBackEquipment = false;
 	bHideLegEquipment = false;
 	IrisWings = 0;
+	IrisPersonality = 0;
 	ResetIrisMoments();
 	bRoseOnStart = false;
 	bChristmasOff = false;
@@ -336,6 +337,8 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	// added in 2.0.0: older files do not have it, no wings
 	int32 Wings = IrisWings;
 	if (Root->TryGetNumberField(TEXT("irisWings"), Wings)) IrisWings = PTIrisWings::Clamp(Wings);
+	int32 Personality = IrisPersonality; // 2.0.1: missing = friendly
+	if (Root->TryGetNumberField(TEXT("irisPersonality"), Personality)) IrisPersonality = FMath::Clamp(Personality, 0, 3);
 	// added in 2.0.0 ("Her moments" on the Iris page): older files do not have them, the defaults stay (her old values)
 	auto ReadRange = [&Root](const TCHAR* Key, float& Value, float Max)
 	{
@@ -733,6 +736,7 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	Root->SetBoolField(TEXT("hideBackEquipment"), bHideBackEquipment);
 	Root->SetBoolField(TEXT("hideLegEquipment"), bHideLegEquipment);
 	Root->SetNumberField(TEXT("irisWings"), IrisWings);
+	Root->SetNumberField(TEXT("irisPersonality"), IrisPersonality);
 	Root->SetNumberField(TEXT("irisTipMinutes"), IrisTipMinutes);
 	Root->SetNumberField(TEXT("irisWalkMinutes"), IrisWalkMinutes);
 	Root->SetNumberField(TEXT("irisSceneGapMinutes"), IrisSceneGapMinutes);

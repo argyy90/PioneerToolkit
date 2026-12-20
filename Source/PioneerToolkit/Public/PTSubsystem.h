@@ -730,6 +730,11 @@ public:
 	void SetHideEquipment(int32 Slot, bool bHide);
 	/** Iris wings while a jetpack / hoverpack is equipped (PTIrisWings.h): 0 = off, 1 = angel, 2 = devil */
 	int32 GetIrisWings() const { return Settings.IrisWings; }
+	/** how Iris talks: 0 friendly, 1 sarcastic, 2 calm, 3 chaotic (saved) */
+	int32 GetIrisPersonality() const { return Settings.IrisPersonality; }
+	void SetIrisPersonality(int32 Personality);
+	/** a sample line of a personality for the Iris page (a milestone, the same line for all four, so the tone is easy to compare) */
+	static FText IrisPersonalitySample(int32 Personality);
 	void SetIrisWings(int32 Style);
 	/** "Her moments" (Iris page) changed: tips / walks count from now with the new interval, then save */
 	void OnIrisMomentsChanged(bool bTips, bool bWalks);
@@ -740,14 +745,17 @@ public:
 	/** next tip in the round (a random start each session) */
 	FText NextIrisTip();
 	/** texts of her scenes, also used by the test buttons */
-	static FText IrisJoyText(int32 Kind); // 0 milestone, 1 research, 2 alternate recipe, 3 Space Elevator phase, 4 HUB upgrade
-	static FText IrisTiredText(int32 Kind); // 0 long session, 1 after midnight, 2 idle
-	static FText IrisFallText();
-	static FText IrisPowerText();
-	static FText IrisDoneText();
+	// Personality -1 = the one in the settings (IrisPersonalityNow, kept up to date before every scene)
+	static FText IrisJoyText(int32 Kind, int32 Personality = -1); // 0 milestone, 1 research, 2 alternate recipe, 3 Space Elevator phase, 4 HUB upgrade
+	static FText IrisTiredText(int32 Kind, int32 Personality = -1); // 0 long session, 1 after midnight, 2 idle
+	static FText IrisFallText(int32 Personality = -1);
+	static FText IrisPowerText(int32 Personality = -1);
+	static FText IrisDoneText(int32 Personality = -1);
 	/** after a death: SaveDeaths = deaths in this save (with this one), bAgain = the last one was less than a minute ago,
 	    bFall = fall damage just before */
-	static FText IrisDeathText(int32 SaveDeaths, bool bAgain, bool bFall);
+	static FText IrisDeathText(int32 SaveDeaths, bool bAgain, bool bFall, int32 Personality = -1);
+	/** the personality of the settings for the static texts above (set in IrisMayShowUp / IrisMayForce / SetIrisPersonality) */
+	static int32 IrisPersonalityNow;
 	/** back to her default spot (bottom left) */
 	void ResetIrisSpot();
 	/** the local player took fall damage (damage hook) */
