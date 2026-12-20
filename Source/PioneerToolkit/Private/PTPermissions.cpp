@@ -57,6 +57,7 @@ namespace PTPerm
 		Add(EPTPerm::GiveItems, TEXT("giveItems"), PageItems, LOCTEXT("GrpItemList", "Items"), LOCTEXT("PermGiveItems", "Give items"));
 		Add(EPTPerm::InventorySlots, TEXT("inventorySlots"), PageItems, GSlots, LOCTEXT("PermInventorySlots", "Add inventory slots"));
 		Add(EPTPerm::TrashEverything, TEXT("trashEverything"), PageItems, GSlots, LOCTEXT("TrashEverything", "Trash everything (trash can destroys any item)"));
+		Add(EPTPerm::ClearInventory, TEXT("clearInventory"), PageItems, GSlots, LOCTEXT("PermClearInventory", "Clear inventory button"));
 
 		Add(EPTPerm::TimeOfDay, TEXT("timeOfDay"), PageWorld, LOCTEXT("GrpTime", "Time"), LOCTEXT("PermTimeOfDay", "Change and pause the time of day"));
 		Add(EPTPerm::GameSpeed, TEXT("gameSpeed"), PageWorld, LOCTEXT("GrpGame", "Game"), LOCTEXT("GameSpeedOn", "Speed up the game"));
@@ -154,6 +155,7 @@ namespace PTPerm
 		case EPTAction::GiveItem: Out = EPTPerm::GiveItems; return true;
 		case EPTAction::AddInventorySlots: Out = EPTPerm::InventorySlots; return true;
 		case EPTAction::ReloadBlueprints: Out = EPTPerm::Blueprints; return true;
+		case EPTAction::ClearInventory: Out = EPTPerm::ClearInventory; return true;
 		case EPTAction::ClearFillTrash: return false; // stopping always works
 		default: return false;
 		}
@@ -209,6 +211,7 @@ namespace PTPerm
 			Keys.Add(TEXT("GrpUnlock"), EPTPerm::Unlock);
 			Keys.Add(TEXT("GrpItemList"), EPTPerm::GiveItems);
 			Keys.Add(TEXT("TrashEverything"), EPTPerm::TrashEverything);
+			Keys.Add(TEXT("ClearInvToggle"), EPTPerm::ClearInventory);
 			Keys.Add(TEXT("TimeOfDay"), EPTPerm::TimeOfDay);
 			Keys.Add(TEXT("PauseTime"), EPTPerm::TimeOfDay);
 			Keys.Add(TEXT("GameSpeedOn"), EPTPerm::GameSpeed);

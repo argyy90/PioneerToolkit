@@ -240,6 +240,7 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 	TSharedRef<SWidget> Slots = MakeGroup(LOCTEXT("GrpSlots", "Inventory"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)[MakeToggle(LOCTEXT("TrashEverything", "Trash everything (trash can destroys any item)"), PT_SUB_CALL(S->GetTrashEverything(), false), PT_SUB_SET(SetTrashEverything), LOCTEXT("TipSetTrashEverything", "The inventory trash can destroys any item"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)[MakeToggle(LOCTEXT("ClearInvToggle", "Clear inventory button"), PT_SUB_CALL(S->GetClearInventoryButton(), false), PT_SUB_SET(SetClearInventoryButton), LOCTEXT("TipClearInvToggle", "Shows a Clear button next to the trash can in your inventory (asks before it removes everything)"))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 0.f, 0.f, 6.f)
 		[
 			SNew(STextBlock).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))

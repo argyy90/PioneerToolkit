@@ -180,6 +180,8 @@ struct FPTSettings
 	bool bChatSaveLog = false;
 	/** Favorite items (class names) in the order they were marked */
 	TArray<FString> FavoriteItems;
+	/** "Clear inventory" button next to the trash can in the game's inventory window (2.0.1; missing = on) */
+	bool bClearInventoryButton = true;
 	/** On-screen favorites bar */
 	bool bFavBarVisible = false;
 	bool bFavBarLocked = false;

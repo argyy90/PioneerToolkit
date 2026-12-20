@@ -9,6 +9,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 ## 2.0.1 – in preparation
 
+**New features**
+
+- Inventory: "Clear" button next to the trash can removes all items from your inventory after a confirmation (equipment stays). Can be hidden on the Items page and limited in the admin panel
+
 ## 2.0.0 – live (2026-12-20)
 
 **New features**

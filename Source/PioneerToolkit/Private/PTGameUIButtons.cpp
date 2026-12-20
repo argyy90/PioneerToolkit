@@ -209,6 +209,7 @@ void APTSubsystem::TickGameUIButtons()
 			if (Kind == 0) InjectMamButton(Widget);
 		}
 	}
+	TickClearInventoryButtons(); // PTClearInventory.cpp
 }
 
 void APTSubsystem::RefreshOpenMamTree()

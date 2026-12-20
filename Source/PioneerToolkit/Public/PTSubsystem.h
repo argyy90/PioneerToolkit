@@ -430,6 +430,17 @@ public:
 	FText GiveItem(TSubclassOf<UFGItemDescriptor> ItemClass, int32 Amount);
 	FText AddInventorySlots(int32 Amount);
 	int32 GetInventorySlotCount() const;
+	// Clear inventory (PTClearInventory.cpp, 2.0.1): button next to the trash can of the game's inventory window
+	/** empties the main inventory of the acting player (not equipment); joined client: asks the server */
+	FText ClearInventory();
+	/** stacks in our main inventory (for the confirmation text) */
+	int32 CountInventoryStacks() const;
+	/** asks with the game's popup, then ClearInventory() */
+	void RequestClearInventory();
+	UFUNCTION()
+	void OnClearInventoryPopupClosed(bool bConfirmed);
+	bool GetClearInventoryButton() const { return Settings.bClearInventoryButton; }
+	void SetClearInventoryButton(bool bEnable) { Settings.bClearInventoryButton = bEnable; Settings.Save(); }
 	bool IsFavoriteItem(const FString& ClassName) const { return Settings.FavoriteItems.Contains(ClassName); }
 	/** Marks / unmarks; new favorites go to the end, the others move up when one is removed */
 	void ToggleFavoriteItem(const FString& ClassName);
@@ -1154,6 +1165,14 @@ private:
 	TMap<TWeakObjectPtr<class UUserWidget>, TWeakObjectPtr<class UWidget>> MamInjected;
 	TSet<TWeakObjectPtr<class UUserWidget>> MamInjectFailed;
 	void InjectMamButton(class UUserWidget* NodeInfo);
+	/** inventory window (Widget_PlayerInventoryAddon): "Clear inventory" next to the trash can */
+	UPROPERTY(Transient)
+	TObjectPtr<UClass> InventoryAddonClass;
+	bool bInventoryAddonClassLoaded = false;
+	TMap<TWeakObjectPtr<class UUserWidget>, TWeakObjectPtr<class UWidget>> ClearInvInjected;
+	TSet<TWeakObjectPtr<class UUserWidget>> ClearInvInjectFailed;
+	void TickClearInventoryButtons();
+	void InjectClearInventoryButton(class UUserWidget* Addon);
 	TSharedPtr<class SPTGameButtons> GameButtons;
 	TSharedPtr<SWidget> GameButtonsContainer;
 	FString LastChatCommand;

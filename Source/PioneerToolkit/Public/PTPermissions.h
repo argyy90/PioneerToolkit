@@ -46,6 +46,7 @@ enum class EPTPerm : uint8
 	IrisWings = 34,
 	TeleportToPlayer = 35,
 	BringPlayer = 36,
+	ClearInventory = 37,
 	Count
 };
 

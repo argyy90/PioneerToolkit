@@ -193,6 +193,7 @@ void FPTSettings::SetDefaults()
 	bChatHideSystem = false;
 	bChatSaveLog = false;
 	FavoriteItems.Reset();
+	bClearInventoryButton = true;
 	bFavBarVisible = false;
 	bFavBarLocked = false;
 	bFavBarVertical = false;
@@ -501,6 +502,7 @@ void FPTSettings::Load()
 	}
 	Root->TryGetBoolField(TEXT("showGameSpeedHud"), bShowGameSpeedHud);
 	Root->TryGetNumberField(TEXT("forcedWeather"), ForcedWeather);
+	Root->TryGetBoolField(TEXT("clearInventoryButton"), bClearInventoryButton);
 	Root->TryGetBoolField(TEXT("favBarVisible"), bFavBarVisible);
 	Root->TryGetBoolField(TEXT("favBarLocked"), bFavBarLocked);
 	Root->TryGetBoolField(TEXT("favBarVertical"), bFavBarVertical);
@@ -741,6 +743,7 @@ void FPTSettings::Save() const
 	TArray<TSharedPtr<FJsonValue>> Favorites;
 	for (const FString& Name : FavoriteItems) Favorites.Add(MakeShared<FJsonValueString>(Name));
 	Root->SetArrayField(TEXT("favoriteItems"), Favorites);
+	Root->SetBoolField(TEXT("clearInventoryButton"), bClearInventoryButton);
 	Root->SetBoolField(TEXT("favBarVisible"), bFavBarVisible);
 	Root->SetBoolField(TEXT("favBarLocked"), bFavBarLocked);
 	Root->SetBoolField(TEXT("favBarVertical"), bFavBarVertical);

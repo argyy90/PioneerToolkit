@@ -276,6 +276,7 @@ FText APTSubsystem::DoActionForClient(EPTAction Action, UClass* Class, int32 Amo
 	case EPTAction::AddInventorySlots: return AddInventorySlots(FMath::Clamp(Amount, 1, 500));
 	case EPTAction::ClearFillTrash: ClearInfAll(); return FText::GetEmpty();
 	case EPTAction::ReloadBlueprints: return ReloadBlueprints();
+	case EPTAction::ClearInventory: return ClearInventory();
 	default: return FText::GetEmpty();
 	}
 }
