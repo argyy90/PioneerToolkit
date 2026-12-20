@@ -52,6 +52,14 @@ namespace PTTrashOutputs
 	}
 }
 
+/** world end: the list holds that world's buildings (raw pointers), the next world builds its own in TickInf */
+void PT_ClearTrashOutputs()
+{
+	FWriteScopeLock WriteLock(PTTrashOutputs::Lock);
+	PTTrashOutputs::Entries.Reset();
+	PTTrashOutputs::bAny.store(false, std::memory_order_relaxed);
+}
+
 void PT_InstallTrashOutputHook()
 {
 #if !WITH_EDITOR

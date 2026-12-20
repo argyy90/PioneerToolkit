@@ -120,6 +120,7 @@ void PT_CreateChat(APTSubsystem* Self, UGameViewportClient* Viewport, TSharedPtr
 
 extern bool GPTOwnChatActive; // PTGameAccess.cpp
 extern float GPTDepotUploadTime; // PTGameAccess.cpp
+void PT_ClearTrashOutputs(); // PTInfinite.cpp
 
 APTSubsystem::APTSubsystem()
 {
@@ -222,6 +223,15 @@ void APTSubsystem::StartWhenLoaded()
 
 void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	// both on a game and on a dedicated server (which can load another save without restarting):
+	// the belt hook's list holds this world's buildings
+	PT_ClearTrashOutputs();
+	// give the item class defaults back their "can not be discarded" flag (they outlive this world)
+	if (const FBoolProperty* DiscardProp = FindFProperty<FBoolProperty>(UFGItemDescriptor::StaticClass(), TEXT("mCanBeDiscarded")))
+	{
+		for (const TWeakObjectPtr<UClass>& Weak : DiscardChanged) if (UClass* Class = Weak.Get()) DiscardProp->SetPropertyValue_InContainer(Class->GetDefaultObject(), false);
+		DiscardChanged.Reset();
+	}
 	if (bDedicatedServer)
 	{
 		SaveInf();
@@ -250,12 +260,6 @@ void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	if (Settings.bBeltLengthUnlimited) { Settings.bBeltLengthUnlimited = false; ApplyBeltLength(); Settings.bBeltLengthUnlimited = true; }
 	RestoreVehicleSpeed(); // vehicle class templates outlive this world
 	GPTDepotUploadTime = 0.f; // the hook is global: game default until the next world sets it again
-	// give the item class defaults back their "can not be discarded" flag (they outlive this world)
-	if (const FBoolProperty* DiscardProp = FindFProperty<FBoolProperty>(UFGItemDescriptor::StaticClass(), TEXT("mCanBeDiscarded")))
-	{
-		for (const TWeakObjectPtr<UClass>& Weak : DiscardChanged) if (UClass* Class = Weak.Get()) DiscardProp->SetPropertyValue_InContainer(Class->GetDefaultObject(), false);
-		DiscardChanged.Reset();
-	}
 	if (bGameSpeedActive) { bGameSpeedActive = false; ApplyGameSpeed(); }
 	FWorldDelegates::OnWorldPostActorTick.Remove(PostActorTickHandle);
 	FWorldDelegates::LevelAddedToWorld.Remove(LevelAddedHandle);
@@ -557,6 +561,22 @@ void APTSubsystem::TickDedicatedServer()
 		if (Settings.bBeltLengthUnlimited) ApplyBeltLength();
 	}
 	if (!bResearchTimesApplied) ApplyResearchTimes();
+	if (!bSavedCheatsApplied)
+	{
+		// the world-wide toggles from the server's PioneerToolkit.json (ApplySavedCheats needs a local player)
+		AFGGameState* GS = GetWorld() ? GetWorld()->GetGameState<AFGGameState>() : nullptr;
+		AFGTimeOfDaySubsystem* Time = AFGTimeOfDaySubsystem::Get(GetWorld());
+		if (GS && Time)
+		{
+			bSavedCheatsApplied = true;
+			if (!IsNoCostOnlyMe() && GS->GetCheatNoCost() != Settings.bNoCost) GS->SetCheatNoCost(Settings.bNoCost); // "only me": PushServerState
+			if (GS->GetCheatNoPower() != Settings.bNoPower) GS->SetCheatNoPower(Settings.bNoPower);
+			if (GS->GetCheatNoFuel() != Settings.bNoFuel) GS->SetCheatNoFuel(Settings.bNoFuel);
+			if (Settings.bTimeOfDayPaused) Time->SetTimeSpeedMultiplier(0.f);
+			UE_LOG(LogPioneerToolkit, Display, TEXT("Dedicated server: world toggles applied (no cost %d, no power %d, no fuel %d, time paused %d)"),
+				Settings.bNoCost, Settings.bNoPower, Settings.bNoFuel, Settings.bTimeOfDayPaused);
+		}
+	}
 	if (!bNodePurityApplied)
 	{
 		bNodePurityApplied = true;
