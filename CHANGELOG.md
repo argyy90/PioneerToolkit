@@ -29,6 +29,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - All nodes impure / normal / pure: switching it off and then loading a save from while it was on (without saving in between) gives the nodes their real purity back
 - Dedicated server: "Pause time of day", No cost, No power and No fuel are applied again after a server restart; trash / sink settings no longer stay on items after the server loads another save
 - Fill / trash: saved jobs whose machine loads late are no longer dropped, and in multiplayer the list also shows jobs on far away machines once they are loaded
+- Admin panel on a dedicated server: two quick clicks no longer undo each other
+- Mass upgrade in multiplayer: a refused upgrade now shows a message instead of nothing
+- Multiplayer: landing while respawning or in a vehicle no longer leaves flying switched on
+- No fall damage: switching it off gives Blade Runners their own fall damage protection back
 
 ## 1.1.9 – live (2026-12-19)
 

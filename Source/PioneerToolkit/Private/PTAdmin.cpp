@@ -44,6 +44,12 @@ void APTSubsystem::SetClientDenied(uint64 Denied)
 
 void APTSubsystem::SetClientAllowed(EPTPerm Perm, bool bAllowed)
 {
+	if (IsJoinedClient())
+	{
+		// dedicated server admin: only this one option goes to the server, which changes its own current list
+		if (UPTRemoteCallObject* Rco = GetServerRco()) Rco->Server_SetClientAllowed((uint8)Perm, bAllowed);
+		return;
+	}
 	const uint64 Bit = PTPerm::Bit(Perm);
 	const uint64 Denied = GetClientDenied();
 	SetClientDenied(bAllowed ? (Denied & ~Bit) : (Denied | Bit));

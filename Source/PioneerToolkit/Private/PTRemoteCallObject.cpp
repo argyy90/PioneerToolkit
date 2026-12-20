@@ -108,6 +108,13 @@ void UPTRemoteCallObject::Server_SetClientDenied_Implementation(uint64 Denied)
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: admin %s changed the client permissions"), *GetNameSafe(GetOwnerPlayerCharacter()));
 }
 
+void UPTRemoteCallObject::Server_SetClientAllowed_Implementation(uint8 Perm, bool bAllowed)
+{
+	if (!IsServerAdminPlayer() || Perm >= (uint8)EPTPerm::Count) return;
+	if (APTSubsystem* Host = PT_HostSubsystem(this)) Host->SetClientAllowed((EPTPerm)Perm, bAllowed);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: admin %s set option %d to %s"), *GetNameSafe(GetOwnerPlayerCharacter()), (int32)Perm, bAllowed ? TEXT("allowed") : TEXT("only admins"));
+}
+
 void UPTRemoteCallObject::EnforcePermsForAll(const UObject* WorldContext)
 {
 	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
@@ -176,6 +183,13 @@ void UPTRemoteCallObject::Server_SetFly_Implementation(bool bFly, float Speed, f
 {
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
 	UFGCharacterMovementComponent* Move = Player ? Player->GetFGMovementComponent() : nullptr;
+	if (!bFly)
+	{
+		// the wish is gone even without a pawn right now (respawn, vehicle): the keep timer must not fly on with it
+		bWantFly = false;
+		bWantNoCollision = false;
+		StopKeepTimer();
+	}
 	if (!Move || !CanUse() || (bFly && !CanUse(EPTPerm::Fly))) return; // landing always works
 	bWantFly = bFly;
 	if (bFly)
@@ -316,7 +330,9 @@ void UPTRemoteCallObject::Server_SetInfChosen_Implementation(UFGInventoryCompone
 void UPTRemoteCallObject::Server_MassUpgrade_Implementation(AFGBuildable* Start, bool bCross, const TArray<FString>& Keys, const TArray<TSubclassOf<UFGRecipe>>& Recipes)
 {
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
-	if (!CanUse(EPTPerm::MassUpgrade) || !IsValid(Start) || !Player || Keys.Num() != Recipes.Num() || Keys.Num() > 64) return;
+	// refused: the window gets an answer too instead of waiting for nothing
+	if (!CanUse(EPTPerm::MassUpgrade)) { Client_MassResult(NSLOCTEXT("PioneerToolkit", "PermDeniedTitle", "Turned off by the host"), true); return; }
+	if (!IsValid(Start) || !Player || Keys.Num() != Recipes.Num() || Keys.Num() > 64) { Client_MassResult(NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available"), true); return; }
 	FPTMassScan MassScan;
 	PTMassUpgrade::Scan(Start, bCross, MassScan);
 	for (FPTMassGroup& G : MassScan.Groups)

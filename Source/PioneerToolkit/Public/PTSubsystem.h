@@ -685,6 +685,8 @@ private:
 	/** Fall damage curve that is always 0 (No fall damage) */
 	UPROPERTY(Transient)
 	TObjectPtr<class UCurveFloat> NoFallDamageCurve;
+	/** the game's own fall damage curve under ours (Blade Runners), given back when No fall damage goes off */
+	TWeakObjectPtr<class UCurveFloat> GameFallDamageCurve;
 	void TickPlayerExtras();
 
 	/** Game widgets we know (MAM node info, HUB terminal); loaded once */

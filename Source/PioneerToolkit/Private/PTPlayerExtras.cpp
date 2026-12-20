@@ -50,11 +50,16 @@ void APTSubsystem::TickPlayerExtras()
 	UCurveFloat* Current = FPTGameAccess::GetFallDamageOverride(Player);
 	if (Settings.bNoFallDamage)
 	{
-		if (Current != NoFallDamageCurve) Player->SetFallDamageOverride(NoFallDamageCurve);
+		if (Current != NoFallDamageCurve)
+		{
+			GameFallDamageCurve = Current; // what the game set last (stilts on, or nullptr after taking them off)
+			Player->SetFallDamageOverride(NoFallDamageCurve);
+		}
 	}
 	else if (Current == NoFallDamageCurve)
 	{
-		Player->SetFallDamageOverride(nullptr);
+		Player->SetFallDamageOverride(GameFallDamageCurve.Get()); // the stilts' curve again, if they are still on
+		GameFallDamageCurve.Reset();
 	}
 
 	// no radiation: the same immunity the hazmat suit gives, added on top (the suit keeps its own share)

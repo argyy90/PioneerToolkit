@@ -440,7 +440,8 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::BuildWindow()
 					{
 						for (const TWeakObjectPtr<AFGBuildable>& P : Self->Scan.Groups[g].Parts) if (P.IsValid()) { Start = P.Get(); break; }
 					}
-					if (!Rco || !Start) { Self->Status = APTSubsystem::NoServerModText(); Self->bStatusError = true; return; }
+					if (!Rco) { Self->Status = APTSubsystem::NoServerModText(); Self->bStatusError = true; return; }
+					if (!Start) { Self->Status = NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available"); Self->bStatusError = true; return; }
 					TArray<FString> Keys;
 					TArray<TSubclassOf<UFGRecipe>> Recipes;
 					for (const FPTMassGroup& G : Self->Scan.Groups)

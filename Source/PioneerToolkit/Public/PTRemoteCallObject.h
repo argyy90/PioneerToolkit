@@ -152,6 +152,11 @@ public:
 	UFUNCTION(Server, Reliable)
 	void Server_SetClientDenied(uint64 Denied);
 
+	/** Server: one option of the admin panel, merged into the server's current list there
+	 *  (two quick clicks before the answer arrives no longer undo each other) */
+	UFUNCTION(Server, Reliable)
+	void Server_SetClientAllowed(uint8 Perm, bool bAllowed);
+
 	/** Server: switches off what joined players have on and may no longer use (after the admin panel changed) */
 	static void EnforcePermsForAll(const UObject* WorldContext);
 	void EnforcePerms();
