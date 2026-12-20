@@ -644,6 +644,14 @@ public:
 	const FPTSettings& GetSettings() const { return Settings; }
 	void SaveSettings() const { Settings.Save(); }
 
+	// ---- Settings profiles (Settings page, PTProfiles.cpp)
+	/** stores the settings in use in the active profile, then applies the other one; false = nothing changed */
+	bool SwitchSettingsProfile(int32 Index);
+	/** new profile from the settings in use (becomes the active one); result: PTProfiles::EResult */
+	uint8 AddSettingsProfile(const FString& Name);
+	/** deletes the active profile and switches to the first one that is left; result: PTProfiles::EResult */
+	uint8 DeleteSettingsProfile();
+
 	// ---- Iris in the game (easter egg, after the rose was found once; PTIris.cpp)
 	/** the rose was found: from now on (saved) she can show up in the game */
 	void UnlockIris();
@@ -705,6 +713,8 @@ private:
 	float StartWait = 0.f;
 	float StartWaitCapped = 0.f;
 	void StartWhenLoaded();
+	/** settings profile: switches every setting that differs like a click in the menu (PTProfiles.cpp) */
+	void ApplySettings(const FPTSettings& Target);
 	bool bDedicatedServer = false; // no screen and no local player: only the server part runs (see BeginPlay)
 	void TickNodeHint(float RealDelta);
 	void TickUpgradeTool();

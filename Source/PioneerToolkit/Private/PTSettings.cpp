@@ -241,7 +241,12 @@ void FPTSettings::Load()
 		PTSafeFile::KeepBroken(GetFilePath());
 		return;
 	}
+	FromJson(Root);
+}
 
+void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
+{
+	if (!Root.IsValid()) return;
 	const TArray<TSharedPtr<FJsonValue>>* Presets = nullptr;
 	if (Root->TryGetArrayField(TEXT("flyPresets"), Presets) && Presets && Presets->Num() > 0)
 	{
@@ -584,18 +589,48 @@ void FPTWorldSettings::To(FPTSettings& S) const
 	S.bUnlockButtons = bUnlockButtons;
 }
 
+FPTSettings FPTSettings::GetOwn() const
+{
+	FPTSettings Own = *this;
+	if (OwnWorldValues.IsSet())
+	{
+		Own.OwnWorldValues.Reset();
+		OwnWorldValues->To(Own);
+	}
+	return Own;
+}
+
+// FBatchSave: Save() calls in between only mark the file as due
+static int32 GPTSaveBatch = 0;
+static bool GPTSaveDue = false;
+
+FPTSettings::FBatchSave::FBatchSave(const FPTSettings& InSettings)
+	: Settings(InSettings)
+{
+	++GPTSaveBatch;
+}
+
+FPTSettings::FBatchSave::~FBatchSave()
+{
+	if (--GPTSaveBatch > 0 || !GPTSaveDue) return;
+	GPTSaveDue = false;
+	Settings.Save();
+}
+
 void FPTSettings::Save() const
 {
 	if (GPTSettingsFileLocked) return; // see Load: never write the defaults over the player's file
-	if (OwnWorldValues.IsSet())
-	{
-		// joined a multiplayer game: keep the player's own world settings in the file, not the server's
-		FPTSettings Own = *this;
-		Own.OwnWorldValues.Reset();
-		OwnWorldValues->To(Own);
-		Own.Save();
-		return;
-	}
+	if (GPTSaveBatch > 0) { GPTSaveDue = true; return; }
+	// joined a multiplayer game: keep the player's own world settings in the file, not the server's
+	const TSharedRef<FJsonObject> Root = OwnWorldValues.IsSet() ? GetOwn().ToJson() : ToJson();
+	FString Out;
+	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
+	FJsonSerializer::Serialize(Root, Writer);
+	PTSafeFile::SaveText(GetFilePath(), Out);
+}
+
+TSharedRef<FJsonObject> FPTSettings::ToJson() const
+{
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 
 	TArray<TSharedPtr<FJsonValue>> Presets;
@@ -769,11 +804,7 @@ void FPTSettings::Save() const
 	Root->SetNumberField(TEXT("tpBarX"), TpBarPos.X);
 	Root->SetNumberField(TEXT("tpBarY"), TpBarPos.Y);
 	Root->SetNumberField(TEXT("giveAmount"), GiveAmount);
-
-	FString Out;
-	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
-	FJsonSerializer::Serialize(Root, Writer);
-	PTSafeFile::SaveText(GetFilePath(), Out);
+	return Root;
 }
 
 void FPTSettings::ResetIrisMoments()

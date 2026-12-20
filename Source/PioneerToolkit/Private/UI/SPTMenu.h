@@ -348,6 +348,16 @@ private:
 	TArray<TSharedPtr<FPTSavedSorting>> SortingOptions;
 	/** creature hostility dropdown (World page): 0 default, 1 passive, 2 retaliate */
 	TArray<TSharedPtr<int32>> HostilityOptions;
+	/** settings profiles (Settings page, Profiles card): dropdown entries = profile index */
+	TArray<TSharedPtr<int32>> ProfileOptions;
+	TSharedPtr<SComboBox<TSharedPtr<int32>>> ProfileCombo;
+	TSharedPtr<class SEditableTextBox> ProfileNameBox;
+	/** result of the last New / Rename / Delete click, shown under the buttons */
+	FText ProfileStatus;
+	bool bProfileStatusError = false;
+	void RefreshProfileOptions();
+	void SetProfileStatus(uint8 Result, const FText& OkText);
+	TSharedRef<SWidget> MakeProfilesGroup();
 	TSharedPtr<FPTSavedSorting> SortingChoice;
 	TSharedPtr<SComboBox<TSharedPtr<FPTSavedSorting>>> SortingCombo;
 	void RefreshSortingOptions();

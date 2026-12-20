@@ -1,6 +1,7 @@
 // Settings page and its side panels: menu color, language (flag button at the top).
 // Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
 #include "UI/SPTMenuInternal.h"
+#include "PTProfiles.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -483,7 +484,158 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)[Keys]
 		+ SVerticalBox::Slot().AutoHeight()[MenuGroup],
 		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)[MakeProfilesGroup()]
 		+ SVerticalBox::Slot().AutoHeight()[Perf]);
+}
+
+// ---------------------------------------------------------------- Settings profiles (PTProfiles)
+
+void SPTMenu::RefreshProfileOptions()
+{
+	ProfileOptions.Reset();
+	for (int32 i = 0; i < PTProfiles::Num(); ++i) ProfileOptions.Add(MakeShared<int32>(i));
+	if (ProfileCombo.IsValid()) ProfileCombo->RefreshOptions();
+}
+
+void SPTMenu::SetProfileStatus(uint8 Result, const FText& OkText)
+{
+	bProfileStatusError = Result != (uint8)PTProfiles::EResult::Ok;
+	switch ((PTProfiles::EResult)Result)
+	{
+	case PTProfiles::EResult::Ok: ProfileStatus = OkText; break;
+	case PTProfiles::EResult::NameEmpty: ProfileStatus = LOCTEXT("ProfileNameEmpty", "Type a name first."); break;
+	case PTProfiles::EResult::NameUsed: ProfileStatus = LOCTEXT("ProfileNameUsed", "There is already a profile with this name."); break;
+	case PTProfiles::EResult::TooMany: ProfileStatus = FText::Format(LOCTEXT("ProfileTooMany", "Up to {0} profiles."), FText::AsNumber(PTProfiles::MaxProfiles)); break;
+	case PTProfiles::EResult::LastOne: ProfileStatus = LOCTEXT("ProfileLastOne", "The last profile can not be deleted."); break;
+	case PTProfiles::EResult::FileLocked: ProfileStatus = LOCTEXT("ProfileFileLocked", "PioneerToolkit_Profiles.json could not be read: profiles are off until the next start."); break;
+	default: ProfileStatus = FText::GetEmpty(); break;
+	}
+}
+
+TSharedRef<SWidget> SPTMenu::MakeProfilesGroup()
+{
+	if (APTSubsystem* S = Sub()) PTProfiles::EnsureLoaded(S->GetSettings().GetOwn());
+	RefreshProfileOptions();
+	auto ProfileName = [](int32 Index) -> FText
+	{
+		return Index >= 0 && Index < PTProfiles::Num() ? FText::AsCultureInvariant(PTProfiles::GetName(Index)) : LOCTEXT("ProfileNone", "No profile");
+	};
+
+	TSharedRef<SWidget> ChooseRow =
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(21.f, 0.f, 8.f, 0.f)
+		[
+			FitText(SNew(STextBlock).Text(LOCTEXT("ProfileLabel", "Profile")).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)), HAlign_Left)
+		]
+		+ SHorizontalBox::Slot().AutoWidth()
+		[
+			SNew(SBox).WidthOverride(180.f).HeightOverride(30.f)
+			[
+				SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+				[
+					SAssignNew(ProfileCombo, SComboBox<TSharedPtr<int32>>)
+					.OptionsSource(&ProfileOptions)
+					.ButtonStyle(&DarkButton())
+					.ContentPadding(FMargin(8.f, 0.f))
+					.ToolTipText(LOCTEXT("TipProfileChoose", "Switch to another profile: its settings are applied right away"))
+					.OnGenerateWidget_Lambda([ProfileName](TSharedPtr<int32> Option) -> TSharedRef<SWidget>
+					{
+						return SNew(SBox).Padding(FMargin(6.f, 3.f))
+						[
+							SNew(STextBlock).Text(ProfileName(Option.IsValid() ? *Option : -1)).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+						];
+					})
+					.OnSelectionChanged_Lambda([this](TSharedPtr<int32> Option, ESelectInfo::Type Info)
+					{
+						if (Info == ESelectInfo::Direct || !Option.IsValid()) return;
+						// the menu is built again in the next frame (all switches, sliders and colors show the profile)
+						if (APTSubsystem* S = Sub()) S->SwitchSettingsProfile(*Option);
+					})
+					[
+						TrackAccent(SNew(STextBlock).Font(Font(FontSize::Body, true))
+						.Text_Lambda([ProfileName]() { return ProfileName(PTProfiles::GetActive()); }))
+					]
+				]
+			]
+		];
+
+	auto SmallButton = [this](const FText& Label, const FText& Tip, TFunction<void()> OnClick) -> TSharedRef<SWidget>
+	{
+		TSharedRef<SWidget> Button = MakeButton(Label, MoveTemp(OnClick));
+		Button->SetToolTipText(Tip);
+		return SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)[Button];
+	};
+	TSharedRef<SWidget> NameRow =
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(21.f, 0.f, 6.f, 0.f)
+		[
+			SNew(SBox).HeightOverride(28.f)
+			[
+				SAssignNew(ProfileNameBox, SEditableTextBox)
+				.Font(Font(FontSize::Body))
+				.BackgroundColor(FSlateColor(ContentBg))
+				.ForegroundColor(FSlateColor(TextTitle))
+				.HintText(LOCTEXT("ProfileNameHint", "Name"))
+				.ToolTipText(LOCTEXT("TipProfileName", "Name for New or Rename"))
+				.SelectAllTextWhenFocused(true)
+			]
+		]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 6.f, 0.f)
+		[
+			SmallButton(LOCTEXT("ProfileNew", "New"), LOCTEXT("TipProfileNew", "New profile with the settings in use, under the name on the left"), [this]()
+			{
+				APTSubsystem* S = Sub();
+				if (!S || !ProfileNameBox.IsValid()) return;
+				const FString Name = PTProfiles::CleanName(ProfileNameBox->GetText().ToString());
+				const uint8 Result = S->AddSettingsProfile(Name);
+				SetProfileStatus(Result, FText::Format(LOCTEXT("ProfileAdded", "Profile \"{0}\" created. Changes from now on are kept in it."), FText::AsCultureInvariant(Name)));
+				if (Result == (uint8)PTProfiles::EResult::Ok) ProfileNameBox->SetText(FText::GetEmpty());
+				RefreshProfileOptions();
+			})
+		]
+		+ SHorizontalBox::Slot().AutoWidth()
+		[
+			SmallButton(LOCTEXT("ProfileRename", "Rename"), LOCTEXT("TipProfileRename", "Give the active profile the name on the left"), [this]()
+			{
+				if (!ProfileNameBox.IsValid()) return;
+				const FString Name = PTProfiles::CleanName(ProfileNameBox->GetText().ToString());
+				const uint8 Result = (uint8)PTProfiles::Rename(PTProfiles::GetActive(), Name);
+				SetProfileStatus(Result, FText::Format(LOCTEXT("ProfileRenamed", "Renamed to \"{0}\"."), FText::AsCultureInvariant(Name)));
+				if (Result == (uint8)PTProfiles::EResult::Ok) ProfileNameBox->SetText(FText::GetEmpty());
+				RefreshProfileOptions();
+			})
+		];
+
+	TSharedRef<SWidget> DeleteRow = MakeConfirmButton(LOCTEXT("ProfileDeleteLabel", "Delete this profile"), LOCTEXT("ProfileDelete", "Delete"), [this]() -> FText
+	{
+		APTSubsystem* S = Sub();
+		if (!S) return FText::GetEmpty();
+		const uint8 Result = S->DeleteSettingsProfile();
+		SetProfileStatus(Result, LOCTEXT("ProfileDeleted", "Profile deleted."));
+		RefreshProfileOptions();
+		return ProfileStatus;
+	}, &ProfileStatus);
+
+	return MakeGroup(LOCTEXT("GrpProfiles", "Profiles"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)[ChooseRow]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[NameRow]
+		+ SVerticalBox::Slot().AutoHeight()[DeleteRow]
+		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 2.f, 0.f, 0.f)
+		[
+			SNew(STextBlock)
+			.Font(Font(FontSize::Small))
+			.AutoWrapText(true)
+			.Text_Lambda([this]() { return ProfileStatus; })
+			.ColorAndOpacity_Lambda([this]() { return FSlateColor(bProfileStatusError ? Danger : Good); })
+			.Visibility_Lambda([this]() { return ProfileStatus.IsEmpty() ? EVisibility::Collapsed : EVisibility::Visible; })
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ProfilesInfo",
+			"Profiles: different sets of settings, e.g. one for building and one for exploring. Pick one in the list and its settings are used right away.\n"
+			"Changes: everything you change belongs to the active profile and is kept in it when you switch.\n"
+			"New: a new profile with the settings in use (type a name first). Rename: gives the active profile the typed name. Delete: removes the active profile (click twice) and switches to the first one.\n"
+			"Not part of a profile: language, key bindings, saved colors, flying right now, Iris found.\n"
+			"Multiplayer: as a joined player, the world settings of a profile are kept for your own games; the server's stay in use."))]);
 }
 
 TSharedRef<SWidget> SPTMenu::MakeLanguageButton()

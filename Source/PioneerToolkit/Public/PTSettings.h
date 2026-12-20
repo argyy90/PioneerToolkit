@@ -254,4 +254,23 @@ struct FPTSettings
 	void Load();
 	void Save() const;
 	static FString GetFilePath();
+
+	/** all settings as JSON, the format of PioneerToolkit.json. New fields only need a line here and in FromJson:
+	    settings profiles (PTProfiles) store the same object, so they get new fields without changes */
+	TSharedRef<class FJsonObject> ToJson() const;
+	/** reads the fields that are in Root; a missing field keeps its value (older files) */
+	void FromJson(const TSharedPtr<class FJsonObject>& Root);
+	/** the player's own values: as a joined client the world fields hold the server's (OwnWorldValues) */
+	FPTSettings GetOwn() const;
+
+	/** while one of these lives, Save() calls only mark the file as due; it is written once when the last one ends */
+	struct FBatchSave
+	{
+		explicit FBatchSave(const FPTSettings& InSettings);
+		~FBatchSave();
+		FBatchSave(const FBatchSave&) = delete;
+		FBatchSave& operator=(const FBatchSave&) = delete;
+	private:
+		const FPTSettings& Settings;
+	};
 };
