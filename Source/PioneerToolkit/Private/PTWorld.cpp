@@ -10,6 +10,7 @@
 #include "PTLog.h"
 #include "EngineUtils.h"
 #include "PTPerf.h"
+#include "FGTimeSubsystem.h"
 
 bool APTSubsystem::IsGamePausedPT() const
 {

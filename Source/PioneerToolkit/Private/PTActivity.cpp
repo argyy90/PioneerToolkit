@@ -35,78 +35,78 @@
 
 namespace
 {
-	constexpr double PendingSeconds = 2.0;    // building in a row is summed up while it goes on
-	constexpr double FileWriteSeconds = 10.0;
-	constexpr int64 FileRotateBytes = 5 * 1024 * 1024;
-	constexpr int32 ClientMaxEntries = 20000;
+	constexpr double Act_PendingSeconds = 2.0;    // building in a row is summed up while it goes on
+	constexpr double Act_FileWriteSeconds = 10.0;
+	constexpr int64 Act_FileRotateBytes = 5 * 1024 * 1024;
+	constexpr int32 Act_ClientMaxEntries = 20000;
 
 	// ---- server (host / dedicated server)
-	TWeakObjectPtr<UWorld> GActWorld;
-	bool GEnabled = true;
-	bool GBuild = true;
-	int32 GMax = 2000;
-	TArray<FPTActivityEntry> GEntries;
-	int32 GNextId = 1;
-	int32 GEpoch = 0;
-	FString GSession;
-	bool GDedicated = false;
+	TWeakObjectPtr<UWorld> Act_GActWorld;
+	bool Act_GEnabled = true;
+	bool Act_GBuild = true;
+	int32 Act_GMax = 2000;
+	TArray<FPTActivityEntry> Act_GEntries;
+	int32 Act_GNextId = 1;
+	int32 Act_GEpoch = 0;
+	FString Act_GSession;
+	bool Act_GDedicated = false;
 
-	struct FPending
+	struct Act_FPending
 	{
 		FPTActivityEntry Entry;
 		double LastTime = 0.0;
 		bool bReplace = false; // a value (game speed...): the last one counts; else the counts add up
 	};
-	TArray<FPending> GPending;
+	TArray<Act_FPending> Act_GPending;
 
-	struct FJoinWait
+	struct Act_FJoinWait
 	{
 		TWeakObjectPtr<APlayerState> Player;
 		double Since = 0.0;
 		int64 Time = 0;
 	};
-	TArray<FJoinWait> GJoinWait;
+	TArray<Act_FJoinWait> Act_GJoinWait;
 
-	TArray<FString> GFileLines;
-	double GLastFileWrite = 0.0;
-	FTSTicker::FDelegateHandle GTicker;
+	TArray<FString> Act_GFileLines;
+	double Act_GLastFileWrite = 0.0;
+	FTSTicker::FDelegateHandle Act_GTicker;
 	/** rooted once, lives as long as the game (a static strong pointer would be released after the UObject system) */
-	UPTActivityListener* GListener = nullptr;
-	TWeakObjectPtr<AFGGameState> GBoundGameState;
-	TWeakObjectPtr<AFGSchematicManager> GBoundSchematics;
-	TMap<TWeakObjectPtr<AActor>, double> GLastDeath;
-	FString GAdminName;
-	bool GHooksInstalled = false;
-	bool GFirstBuildLogged = false;
-	bool GTestMode = false;
+	UPTActivityListener* Act_GListener = nullptr;
+	TWeakObjectPtr<AFGGameState> Act_GBoundGameState;
+	TWeakObjectPtr<AFGSchematicManager> Act_GBoundSchematics;
+	TMap<TWeakObjectPtr<AActor>, double> Act_GLastDeath;
+	FString Act_GAdminName;
+	bool Act_GHooksInstalled = false;
+	bool Act_GFirstBuildLogged = false;
+	bool Act_GTestMode = false;
 
 	// ---- joined client (server admin)
-	TArray<FPTActivityEntry> GClient;
-	int32 GClientEpoch = 0;
+	TArray<FPTActivityEntry> Act_GClient;
+	int32 Act_GClientEpoch = 0;
 
-	int32 GRevision = 0;
+	int32 Act_GRevision = 0;
 
-	FString LogPath()
+	FString Act_LogPath()
 	{
 		return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs"), TEXT("PioneerToolkit_Activity.log"));
 	}
 
-	bool IsServerWorld(const UWorld* World)
+	bool Act_IsServerWorld(const UWorld* World)
 	{
 		return World && World->GetNetMode() != NM_Client;
 	}
 
 	/** recorded only while other players can be there: dedicated server, or a host with someone joined */
-	bool ShouldRecord(EPTActivity Type)
+	bool Act_ShouldRecord(EPTActivity Type)
 	{
 		if (!PTActivity::IsRecording()) return false;
-		if (GTestMode || GDedicated || Type == EPTActivity::Leave || Type == EPTActivity::Admin) return true;
-		const UWorld* World = GActWorld.Get();
+		if (Act_GTestMode || Act_GDedicated || Type == EPTActivity::Leave || Type == EPTActivity::Admin) return true;
+		const UWorld* World = Act_GActWorld.Get();
 		const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
 		return GS && GS->PlayerArray.Num() > 1;
 	}
 
-	bool IsNumericTool(uint8 Code)
+	bool Act_IsNumericTool(uint8 Code)
 	{
 		if (Code < EPTActivityTool::GlobalBase || Code >= EPTActivityTool::ActionBase) return false;
 		switch ((EPTGlobal)(Code - EPTActivityTool::GlobalBase))
@@ -120,11 +120,11 @@ namespace
 		}
 	}
 
-	FString ToJsonLine(const FPTActivityEntry& E)
+	FString Act_ToJsonLine(const FPTActivityEntry& E)
 	{
 		TSharedRef<FJsonObject> Obj = MakeShared<FJsonObject>();
 		Obj->SetNumberField(TEXT("t"), (double)E.Time);
-		Obj->SetStringField(TEXT("s"), GSession);
+		Obj->SetStringField(TEXT("s"), Act_GSession);
 		Obj->SetNumberField(TEXT("type"), E.Type);
 		Obj->SetNumberField(TEXT("code"), E.Code);
 		Obj->SetNumberField(TEXT("flag"), E.Flag);
@@ -139,24 +139,24 @@ namespace
 		return Out;
 	}
 
-	void Commit(FPTActivityEntry Entry)
+	void Act_Commit(FPTActivityEntry Entry)
 	{
-		Entry.Id = GNextId++;
+		Entry.Id = Act_GNextId++;
 		if (Entry.Time == 0) Entry.Time = FDateTime::UtcNow().ToUnixTimestamp();
-		GEntries.Add(Entry);
-		if (GEntries.Num() > GMax)
+		Act_GEntries.Add(Entry);
+		if (Act_GEntries.Num() > Act_GMax)
 		{
 			// a tenth at once: the array is not moved for every new entry
-			GEntries.RemoveAt(0, FMath::Min(GEntries.Num(), GEntries.Num() - GMax + GMax / 10), EAllowShrinking::No);
+			Act_GEntries.RemoveAt(0, FMath::Min(Act_GEntries.Num(), Act_GEntries.Num() - Act_GMax + Act_GMax / 10), EAllowShrinking::No);
 		}
-		++GRevision;
-		if (!GTestMode) GFileLines.Add(ToJsonLine(Entry));
+		++Act_GRevision;
+		if (!Act_GTestMode) Act_GFileLines.Add(Act_ToJsonLine(Entry));
 	}
 
-	void AddPending(const FPTActivityEntry& Entry, bool bReplace)
+	void Act_AddPending(const FPTActivityEntry& Entry, bool bReplace)
 	{
 		const double Now = FPlatformTime::Seconds();
-		for (FPending& P : GPending)
+		for (Act_FPending& P : Act_GPending)
 		{
 			if (P.Entry.Type != Entry.Type || P.Entry.Code != Entry.Code || P.Entry.Who != Entry.Who) continue;
 			if (!bReplace && P.Entry.What != Entry.What) continue;
@@ -165,80 +165,80 @@ namespace
 			P.LastTime = Now;
 			return;
 		}
-		if (GPending.Num() >= 64) { Commit(GPending[0].Entry); GPending.RemoveAt(0); }
-		FPending& P = GPending.AddDefaulted_GetRef();
+		if (Act_GPending.Num() >= 64) { Act_Commit(Act_GPending[0].Entry); Act_GPending.RemoveAt(0); }
+		Act_FPending& P = Act_GPending.AddDefaulted_GetRef();
 		P.Entry = Entry;
 		P.Entry.Time = FDateTime::UtcNow().ToUnixTimestamp();
 		P.LastTime = Now;
 		P.bReplace = bReplace;
 	}
 
-	void CommitPending(bool bAll)
+	void Act_CommitPending(bool bAll)
 	{
 		const double Now = FPlatformTime::Seconds();
-		for (int32 i = 0; i < GPending.Num();)
+		for (int32 i = 0; i < Act_GPending.Num();)
 		{
-			if (bAll || Now - GPending[i].LastTime >= PendingSeconds)
+			if (bAll || Now - Act_GPending[i].LastTime >= Act_PendingSeconds)
 			{
-				Commit(GPending[i].Entry);
-				GPending.RemoveAt(i);
+				Act_Commit(Act_GPending[i].Entry);
+				Act_GPending.RemoveAt(i);
 			}
 			else ++i;
 		}
 	}
 
-	void WriteFile()
+	void Act_WriteFile()
 	{
-		GLastFileWrite = FPlatformTime::Seconds();
-		if (GFileLines.Num() == 0) return;
-		const FString Text = FString::Join(GFileLines, TEXT("\n")) + TEXT("\n");
-		GFileLines.Reset();
-		if (!FFileHelper::SaveStringToFile(Text, *LogPath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append))
+		Act_GLastFileWrite = FPlatformTime::Seconds();
+		if (Act_GFileLines.Num() == 0) return;
+		const FString Text = FString::Join(Act_GFileLines, TEXT("\n")) + TEXT("\n");
+		Act_GFileLines.Reset();
+		if (!FFileHelper::SaveStringToFile(Text, *Act_LogPath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append))
 		{
-			UE_LOG(LogPioneerToolkit, Warning, TEXT("Activity log: could not write %s"), *LogPath());
+			UE_LOG(LogPioneerToolkit, Warning, TEXT("Activity log: could not write %s"), *Act_LogPath());
 		}
 	}
 
-	void CommitJoins(bool bAll)
+	void Act_CommitJoins(bool bAll)
 	{
 		const double Now = FPlatformTime::Seconds();
-		for (int32 i = 0; i < GJoinWait.Num();)
+		for (int32 i = 0; i < Act_GJoinWait.Num();)
 		{
-			APlayerState* PS = GJoinWait[i].Player.Get();
-			if (!PS) { GJoinWait.RemoveAt(i); continue; }
+			APlayerState* PS = Act_GJoinWait[i].Player.Get();
+			if (!PS) { Act_GJoinWait.RemoveAt(i); continue; }
 			// the name can come a moment after the login (online name): wait for it, at most 10 s
-			if (bAll || !PS->GetPlayerName().IsEmpty() || Now - GJoinWait[i].Since > 10.0)
+			if (bAll || !PS->GetPlayerName().IsEmpty() || Now - Act_GJoinWait[i].Since > 10.0)
 			{
-				if (ShouldRecord(EPTActivity::Join))
+				if (Act_ShouldRecord(EPTActivity::Join))
 				{
 					FPTActivityEntry E;
 					E.Type = (uint8)EPTActivity::Join;
 					E.Who = PTActivity::NameOf(PS);
-					E.Time = GJoinWait[i].Time;
-					Commit(E);
+					E.Time = Act_GJoinWait[i].Time;
+					Act_Commit(E);
 				}
-				GJoinWait.RemoveAt(i);
+				Act_GJoinWait.RemoveAt(i);
 			}
 			else ++i;
 		}
 	}
 
-	bool Tick(float)
+	bool Act_Tick(float)
 	{
-		if (!GActWorld.IsValid()) return true;
-		CommitJoins(false);
-		CommitPending(false);
-		if (FPlatformTime::Seconds() - GLastFileWrite >= FileWriteSeconds) WriteFile();
+		if (!Act_GActWorld.IsValid()) return true;
+		Act_CommitJoins(false);
+		Act_CommitPending(false);
+		if (FPlatformTime::Seconds() - Act_GLastFileWrite >= Act_FileWriteSeconds) Act_WriteFile();
 		return true;
 	}
 
 	/** the last entries of this session from the file (a restarted dedicated server, a host that loaded the save again) */
-	int32 ReadBack()
+	int32 Act_ReadBack()
 	{
-		const FString Path = LogPath();
+		const FString Path = Act_LogPath();
 		IFileManager& Files = IFileManager::Get();
 		const int64 Size = Files.FileSize(*Path);
-		if (Size > FileRotateBytes)
+		if (Size > Act_FileRotateBytes)
 		{
 			const FString Old = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs"), TEXT("PioneerToolkit_Activity.old.log"));
 			Files.Move(*Old, *Path, true);
@@ -250,13 +250,13 @@ namespace
 		TArray<FString> Lines;
 		Text.ParseIntoArrayLines(Lines);
 		TArray<FPTActivityEntry> Found;
-		for (int32 i = Lines.Num() - 1; i >= 0 && Found.Num() < GMax; --i)
+		for (int32 i = Lines.Num() - 1; i >= 0 && Found.Num() < Act_GMax; --i)
 		{
 			TSharedPtr<FJsonObject> Obj;
 			TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Lines[i]);
 			if (!FJsonSerializer::Deserialize(Reader, Obj) || !Obj.IsValid()) continue;
 			FString Session;
-			if (!Obj->TryGetStringField(TEXT("s"), Session) || Session != GSession) continue;
+			if (!Obj->TryGetStringField(TEXT("s"), Session) || Session != Act_GSession) continue;
 			FPTActivityEntry E;
 			double Num = 0.0;
 			if (Obj->TryGetNumberField(TEXT("t"), Num)) E.Time = (int64)Num;
@@ -272,46 +272,46 @@ namespace
 		}
 		for (int32 i = Found.Num() - 1; i >= 0; --i)
 		{
-			Found[i].Id = GNextId++;
-			GEntries.Add(Found[i]);
+			Found[i].Id = Act_GNextId++;
+			Act_GEntries.Add(Found[i]);
 		}
 		return Found.Num();
 	}
 
-	void OnPostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer)
+	void Act_OnPostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer)
 	{
-		if (!GameMode || GameMode->GetWorld() != GActWorld.Get() || !NewPlayer || !NewPlayer->PlayerState) return;
-		FJoinWait& W = GJoinWait.AddDefaulted_GetRef();
+		if (!GameMode || GameMode->GetWorld() != Act_GActWorld.Get() || !NewPlayer || !NewPlayer->PlayerState) return;
+		Act_FJoinWait& W = Act_GJoinWait.AddDefaulted_GetRef();
 		W.Player = NewPlayer->PlayerState.Get();
 		W.Since = FPlatformTime::Seconds();
 		W.Time = FDateTime::UtcNow().ToUnixTimestamp();
 	}
 
-	void OnLogout(AGameModeBase* GameMode, AController* Exiting)
+	void Act_OnLogout(AGameModeBase* GameMode, AController* Exiting)
 	{
-		if (!GameMode || GameMode->GetWorld() != GActWorld.Get() || !Exiting) return;
+		if (!GameMode || GameMode->GetWorld() != Act_GActWorld.Get() || !Exiting) return;
 		// left before the name came: no join line either
-		for (int32 i = GJoinWait.Num() - 1; i >= 0; --i) if (GJoinWait[i].Player.Get() == Exiting->PlayerState.Get()) GJoinWait.RemoveAt(i);
+		for (int32 i = Act_GJoinWait.Num() - 1; i >= 0; --i) if (Act_GJoinWait[i].Player.Get() == Exiting->PlayerState.Get()) Act_GJoinWait.RemoveAt(i);
 		PTActivity::Add(EPTActivity::Leave, PTActivity::NameOf(Exiting->PlayerState.Get()));
 	}
 
-	void UnbindGame()
+	void Act_UnbindGame()
 	{
-		if (GListener)
+		if (Act_GListener)
 		{
-			if (AFGGameState* GS = GBoundGameState.Get()) GS->mOnActorsConstructedByPlayer.RemoveDynamic(GListener, &UPTActivityListener::OnActorsConstructed);
-			if (AFGSchematicManager* SM = GBoundSchematics.Get()) SM->PurchasedSchematicInstigatorDelegate.RemoveDynamic(GListener, &UPTActivityListener::OnSchematicPurchased);
+			if (AFGGameState* GS = Act_GBoundGameState.Get()) GS->mOnActorsConstructedByPlayer.RemoveDynamic(Act_GListener, &UPTActivityListener::OnActorsConstructed);
+			if (AFGSchematicManager* SM = Act_GBoundSchematics.Get()) SM->PurchasedSchematicInstigatorDelegate.RemoveDynamic(Act_GListener, &UPTActivityListener::OnSchematicPurchased);
 		}
-		GBoundGameState.Reset();
-		GBoundSchematics.Reset();
+		Act_GBoundGameState.Reset();
+		Act_GBoundSchematics.Reset();
 	}
 
-	FText OnOff(uint8 Flag)
+	FText Act_OnOff(uint8 Flag)
 	{
 		return Flag == 1 ? LOCTEXT("ActOn", "on") : (Flag == 2 ? LOCTEXT("ActOff", "off") : FText::GetEmpty());
 	}
 
-	FText ToolName(uint8 Code)
+	FText Act_ToolName(uint8 Code)
 	{
 		if (Code >= EPTActivityTool::ActionBase)
 		{
@@ -399,17 +399,17 @@ namespace
 
 void PTActivity::InstallHooks()
 {
-	if (GHooksInstalled) return;
-	GHooksInstalled = true;
-	FGameModeEvents::GameModePostLoginEvent.AddStatic(&OnPostLogin);
-	FGameModeEvents::GameModeLogoutEvent.AddStatic(&OnLogout);
+	if (Act_GHooksInstalled) return;
+	Act_GHooksInstalled = true;
+	FGameModeEvents::GameModePostLoginEvent.AddStatic(&Act_OnPostLogin);
+	FGameModeEvents::GameModeLogoutEvent.AddStatic(&Act_OnLogout);
 #if !WITH_EDITOR
 	// deaths of every player: the server runs Died for each character (before the game's own: still possessed, name known)
 	SUBSCRIBE_METHOD_VIRTUAL(AFGCharacterPlayer::Died, GetMutableDefault<AFGCharacterPlayer>(), [](auto& Scope, AFGCharacterPlayer* Self, AActor* DiedActor)
 	{
-		if (!Self || !Self->HasAuthority() || !GActWorld.IsValid() || Self->GetWorld() != GActWorld.Get()) return;
+		if (!Self || !Self->HasAuthority() || !Act_GActWorld.IsValid() || Self->GetWorld() != Act_GActWorld.Get()) return;
 		const double Now = FPlatformTime::Seconds();
-		double& Last = GLastDeath.FindOrAdd(TWeakObjectPtr<AActor>(Self), -100.0);
+		double& Last = Act_GLastDeath.FindOrAdd(TWeakObjectPtr<AActor>(Self), -100.0);
 		if (Now - Last < 2.0) return; // one death, even if the game tells it twice
 		Last = Now;
 		PTActivity::Add(EPTActivity::Death, PTActivity::NameOf(Self));
@@ -419,79 +419,79 @@ void PTActivity::InstallHooks()
 
 void PTActivity::OnWorldStarted(UWorld* World)
 {
-	if (!IsServerWorld(World)) return;
-	if (GActWorld.IsValid()) OnWorldEnd(GActWorld.Get());
-	GActWorld = World;
-	GDedicated = World->GetNetMode() == NM_DedicatedServer;
-	GEntries.Reset();
-	GPending.Reset();
-	GJoinWait.Reset();
-	GFileLines.Reset();
-	GLastDeath.Reset();
-	GNextId = 1;
-	GEpoch = FMath::RandRange(1, MAX_int32 - 1);
-	GLastFileWrite = FPlatformTime::Seconds();
-	GFirstBuildLogged = false;
+	if (!Act_IsServerWorld(World)) return;
+	if (Act_GActWorld.IsValid()) OnWorldEnd(Act_GActWorld.Get());
+	Act_GActWorld = World;
+	Act_GDedicated = World->GetNetMode() == NM_DedicatedServer;
+	Act_GEntries.Reset();
+	Act_GPending.Reset();
+	Act_GJoinWait.Reset();
+	Act_GFileLines.Reset();
+	Act_GLastDeath.Reset();
+	Act_GNextId = 1;
+	Act_GEpoch = FMath::RandRange(1, MAX_int32 - 1);
+	Act_GLastFileWrite = FPlatformTime::Seconds();
+	Act_GFirstBuildLogged = false;
 	AFGGameState* GS = World->GetGameState<AFGGameState>();
-	GSession = GS ? GS->GetSessionName() : FString();
-	if (GSession.IsEmpty()) GSession = World->GetMapName();
-	const int32 ReadBackNum = ReadBack();
-	++GRevision;
+	Act_GSession = GS ? GS->GetSessionName() : FString();
+	if (Act_GSession.IsEmpty()) Act_GSession = World->GetMapName();
+	const int32 ReadBackNum = Act_ReadBack();
+	++Act_GRevision;
 
-	if (!GListener)
+	if (!Act_GListener)
 	{
-		GListener = NewObject<UPTActivityListener>();
-		GListener->AddToRoot();
+		Act_GListener = NewObject<UPTActivityListener>();
+		Act_GListener->AddToRoot();
 	}
 	if (GS)
 	{
-		GS->mOnActorsConstructedByPlayer.AddUniqueDynamic(GListener, &UPTActivityListener::OnActorsConstructed);
-		GBoundGameState = GS;
+		GS->mOnActorsConstructedByPlayer.AddUniqueDynamic(Act_GListener, &UPTActivityListener::OnActorsConstructed);
+		Act_GBoundGameState = GS;
 	}
 	if (AFGSchematicManager* SM = AFGSchematicManager::Get(World))
 	{
-		SM->PurchasedSchematicInstigatorDelegate.AddUniqueDynamic(GListener, &UPTActivityListener::OnSchematicPurchased);
-		GBoundSchematics = SM;
+		SM->PurchasedSchematicInstigatorDelegate.AddUniqueDynamic(Act_GListener, &UPTActivityListener::OnSchematicPurchased);
+		Act_GBoundSchematics = SM;
 	}
-	if (!GTicker.IsValid()) GTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Tick), 1.f);
+	if (!Act_GTicker.IsValid()) Act_GTicker = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateStatic(&Act_Tick), 1.f);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Activity log: %s for session '%s' (%d entries read back, build events %s, game state %s)"),
-		GEnabled ? TEXT("recording") : TEXT("off"), *GSession, ReadBackNum, GBuild ? TEXT("on") : TEXT("off"), GS ? TEXT("bound") : TEXT("missing"));
+		Act_GEnabled ? TEXT("recording") : TEXT("off"), *Act_GSession, ReadBackNum, Act_GBuild ? TEXT("on") : TEXT("off"), GS ? TEXT("bound") : TEXT("missing"));
 }
 
 void PTActivity::OnWorldEnd(UWorld* World)
 {
-	if (!World || World != GActWorld.Get()) return;
-	CommitJoins(true);
-	CommitPending(true);
-	WriteFile();
-	UnbindGame();
-	if (GTicker.IsValid()) { FTSTicker::GetCoreTicker().RemoveTicker(GTicker); GTicker.Reset(); }
-	GActWorld.Reset();
-	GEntries.Reset();
-	GLastDeath.Reset();
-	++GRevision;
+	if (!World || World != Act_GActWorld.Get()) return;
+	Act_CommitJoins(true);
+	Act_CommitPending(true);
+	Act_WriteFile();
+	Act_UnbindGame();
+	if (Act_GTicker.IsValid()) { FTSTicker::GetCoreTicker().RemoveTicker(Act_GTicker); Act_GTicker.Reset(); }
+	Act_GActWorld.Reset();
+	Act_GEntries.Reset();
+	Act_GLastDeath.Reset();
+	++Act_GRevision;
 }
 
 void PTActivity::Configure(bool bEnabled, bool bBuild, int32 MaxEntries)
 {
-	if (GEnabled && !bEnabled) { CommitJoins(true); CommitPending(true); WriteFile(); }
-	GEnabled = bEnabled;
-	GBuild = bBuild;
-	GMax = FMath::Clamp(MaxEntries, 100, 20000);
-	if (!GBuild)
+	if (Act_GEnabled && !bEnabled) { Act_CommitJoins(true); Act_CommitPending(true); Act_WriteFile(); }
+	Act_GEnabled = bEnabled;
+	Act_GBuild = bBuild;
+	Act_GMax = FMath::Clamp(MaxEntries, 100, 20000);
+	if (!Act_GBuild)
 	{
-		GPending.RemoveAll([](const FPending& P) { return P.Entry.Type == (uint8)EPTActivity::Build || P.Entry.Type == (uint8)EPTActivity::Dismantle; });
+		Act_GPending.RemoveAll([](const Act_FPending& P) { return P.Entry.Type == (uint8)EPTActivity::Build || P.Entry.Type == (uint8)EPTActivity::Dismantle; });
 	}
 }
 
 bool PTActivity::IsRecording()
 {
-	return GEnabled && GActWorld.IsValid();
+	return Act_GEnabled && Act_GActWorld.IsValid();
 }
 
 void PTActivity::Add(EPTActivity Type, const FString& Who, int32 Code, int32 Flag, const FString& What, int32 Count)
 {
-	if (!ShouldRecord(Type)) return;
+	if (!Act_ShouldRecord(Type)) return;
 	FPTActivityEntry E;
 	E.Type = (uint8)Type;
 	E.Code = (uint8)FMath::Clamp(Code, 0, 255);
@@ -501,11 +501,11 @@ void PTActivity::Add(EPTActivity Type, const FString& Who, int32 Code, int32 Fla
 	E.Count = Count;
 	if (Type == EPTActivity::Build || Type == EPTActivity::Dismantle)
 	{
-		if (GBuild && Count > 0) AddPending(E, false);
+		if (Act_GBuild && Count > 0) Act_AddPending(E, false);
 		return;
 	}
-	if (Type == EPTActivity::Toolkit && IsNumericTool(E.Code)) { AddPending(E, true); return; }
-	Commit(E);
+	if (Type == EPTActivity::Toolkit && Act_IsNumericTool(E.Code)) { Act_AddPending(E, true); return; }
+	Act_Commit(E);
 }
 
 FString PTActivity::NameOf(const APlayerState* Player)
@@ -528,19 +528,19 @@ FString PTActivity::ClassText(const UClass* Class)
 }
 
 PTActivity::FScopedAdmin::FScopedAdmin(const FString& Name)
-	: Previous(GAdminName)
+	: Previous(Act_GAdminName)
 {
-	GAdminName = Name;
+	Act_GAdminName = Name;
 }
 
 PTActivity::FScopedAdmin::~FScopedAdmin()
 {
-	GAdminName = Previous;
+	Act_GAdminName = Previous;
 }
 
 void PTActivity::OnPermissionsChanged(uint64 OldDenied, uint64 NewDenied, const FString& HostName)
 {
-	const FString Who = GAdminName.IsEmpty() ? HostName : GAdminName;
+	const FString Who = Act_GAdminName.IsEmpty() ? HostName : Act_GAdminName;
 	const uint64 Mask = (1ull << (uint8)EPTPerm::Count) - 1;
 	const uint64 Changed = (OldDenied ^ NewDenied) & Mask;
 	if (Changed == 0) return;
@@ -560,7 +560,7 @@ void PTActivity::OnPermissionsChanged(uint64 OldDenied, uint64 NewDenied, const 
 
 void PTActivity::OnDismantle(const AActor* Instigator, const TArray<AActor*>& Actors, const TArray<FDismantleLightweightBundle>& Bundles)
 {
-	if (!GBuild || !Instigator || Instigator->GetWorld() != GActWorld.Get() || !ShouldRecord(EPTActivity::Dismantle)) return;
+	if (!Act_GBuild || !Instigator || Instigator->GetWorld() != Act_GActWorld.Get() || !Act_ShouldRecord(EPTActivity::Dismantle)) return;
 	TMap<UClass*, int32> Counts;
 	for (const AActor* Actor : Actors) if (IsValid(Actor)) ++Counts.FindOrAdd(Actor->GetClass());
 	// lightweight buildings (foundations, walls...) come as class + instance numbers
@@ -607,58 +607,58 @@ void PTActivity::GetAfter(int32 AfterId, int32 MaxNum, TArray<FPTActivityEntry>&
 {
 	Out.Reset();
 	bMore = false;
-	int32 Start = GEntries.Num();
-	while (Start > 0 && GEntries[Start - 1].Id > AfterId) --Start;
-	const int32 Num = FMath::Min(MaxNum, GEntries.Num() - Start);
-	Out.Append(GEntries.GetData() + Start, Num);
-	bMore = Start + Num < GEntries.Num();
+	int32 Start = Act_GEntries.Num();
+	while (Start > 0 && Act_GEntries[Start - 1].Id > AfterId) --Start;
+	const int32 Num = FMath::Min(MaxNum, Act_GEntries.Num() - Start);
+	Out.Append(Act_GEntries.GetData() + Start, Num);
+	bMore = Start + Num < Act_GEntries.Num();
 }
 
 int32 PTActivity::GetEpoch()
 {
-	return GEpoch;
+	return Act_GEpoch;
 }
 
 // ---------------------------------------------------------------- what the window shows
 
 void PTActivity::ReceiveFromServer(int32 Epoch, const TArray<FPTActivityEntry>& Entries)
 {
-	if (Epoch != GClientEpoch)
+	if (Epoch != Act_GClientEpoch)
 	{
-		GClient.Reset();
-		GClientEpoch = Epoch;
+		Act_GClient.Reset();
+		Act_GClientEpoch = Epoch;
 	}
 	const int32 LastId = GetClientLastId();
-	for (const FPTActivityEntry& E : Entries) if (E.Id > LastId) GClient.Add(E);
-	if (GClient.Num() > ClientMaxEntries) GClient.RemoveAt(0, GClient.Num() - ClientMaxEntries);
-	++GRevision;
+	for (const FPTActivityEntry& E : Entries) if (E.Id > LastId) Act_GClient.Add(E);
+	if (Act_GClient.Num() > Act_ClientMaxEntries) Act_GClient.RemoveAt(0, Act_GClient.Num() - Act_ClientMaxEntries);
+	++Act_GRevision;
 }
 
 const TArray<FPTActivityEntry>& PTActivity::GetShown()
 {
-	return GActWorld.IsValid() ? GEntries : GClient;
+	return Act_GActWorld.IsValid() ? Act_GEntries : Act_GClient;
 }
 
 int32 PTActivity::GetRevision()
 {
-	return GRevision;
+	return Act_GRevision;
 }
 
 int32 PTActivity::GetClientLastId()
 {
-	return GClient.Num() > 0 ? GClient.Last().Id : 0;
+	return Act_GClient.Num() > 0 ? Act_GClient.Last().Id : 0;
 }
 
 int32 PTActivity::GetClientEpoch()
 {
-	return GClientEpoch;
+	return Act_GClientEpoch;
 }
 
 void PTActivity::ClearClient()
 {
-	GClient.Reset();
-	GClientEpoch = 0;
-	++GRevision;
+	Act_GClient.Reset();
+	Act_GClientEpoch = 0;
+	++Act_GRevision;
 }
 
 FText PTActivity::NameForPath(const FString& Path)
@@ -696,7 +696,7 @@ FText PTActivity::Describe(const FPTActivityEntry& E)
 	case EPTActivity::Denied:
 	{
 		const PTPerm::FInfo* Info = PTPerm::Find((EPTPerm)E.Code);
-		return FText::Format(LOCTEXT("ActDenied", "tried to use {0} (turned off in the admin panel)"), Info ? Info->Label : ToolName(E.Code));
+		return FText::Format(LOCTEXT("ActDenied", "tried to use {0} (turned off in the admin panel)"), Info ? Info->Label : Act_ToolName(E.Code));
 	}
 	case EPTActivity::Admin:
 	{
@@ -710,10 +710,10 @@ FText PTActivity::Describe(const FPTActivityEntry& E)
 		FText Value;
 		if (E.Code == EPTActivityTool::FillTrash) Value = E.Flag == 1 ? LOCTEXT("ActFill", "fill") : (E.Flag == 2 ? LOCTEXT("ActTrash", "trash") : LOCTEXT("ActStop", "stop"));
 		else if (E.Code == EPTActivityTool::NodeUpgrade) Value = E.Flag == 1 ? LOCTEXT("ActUp", "up") : LOCTEXT("ActDown", "down");
-		else Value = OnOff(E.Flag);
+		else Value = Act_OnOff(E.Flag);
 		FText Detail = Name;
 		if (E.Count > 0) Detail = Name.IsEmpty() ? FText::AsNumber(E.Count) : FText::Format(LOCTEXT("ActCountName", "{0}x {1}"), FText::AsNumber(E.Count), Name);
-		const FText Tool = ToolName(E.Code);
+		const FText Tool = Act_ToolName(E.Code);
 		if (Value.IsEmpty() && Detail.IsEmpty()) return Tool;
 		if (Value.IsEmpty()) return FText::Format(LOCTEXT("ActToolDetail", "{0}: {1}"), Tool, Detail);
 		if (Detail.IsEmpty()) return FText::Format(LOCTEXT("ActToolDetail", "{0}: {1}"), Tool, Value);
@@ -725,8 +725,8 @@ FText PTActivity::Describe(const FPTActivityEntry& E)
 
 void PTActivity::AddTestEntries(int32 Num)
 {
-	if (!GActWorld.IsValid()) return;
-	TGuardValue<bool> Test(GTestMode, true);
+	if (!Act_GActWorld.IsValid()) return;
+	TGuardValue<bool> Test(Act_GTestMode, true);
 	const TCHAR* Names[] = { TEXT("Alex"), TEXT("Pioneer_42"), TEXT("Rosalie"), TEXT("Bob") };
 	const TCHAR* Classes[] = { TEXT("/Game/FactoryGame/Buildable/Building/Foundation/Build_Foundation_8x4_01.Build_Foundation_8x4_01_C"),
 		TEXT("/Game/FactoryGame/Buildable/Factory/ConveyorBeltMk1/Build_ConveyorBeltMk1.Build_ConveyorBeltMk1_C"),
@@ -740,7 +740,7 @@ void PTActivity::AddTestEntries(int32 Num)
 		E.Who = Who;
 		E.What = What;
 		E.Count = Count;
-		Commit(E);
+		Act_Commit(E);
 	};
 	for (int32 i = 0; i < Num; ++i)
 	{
@@ -765,13 +765,13 @@ void PTActivity::AddTestEntries(int32 Num)
 
 void UPTActivityListener::OnActorsConstructed(AFGCharacterPlayer* Player, TArray<AActor*> ConstructedActors)
 {
-	if (!GFirstBuildLogged)
+	if (!Act_GFirstBuildLogged)
 	{
-		GFirstBuildLogged = true;
+		Act_GFirstBuildLogged = true;
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Activity log: first construction event (%d actors, first %s, player %s)"),
 			ConstructedActors.Num(), ConstructedActors.Num() > 0 ? *GetNameSafe(ConstructedActors[0]) : TEXT("-"), *GetNameSafe(Player));
 	}
-	if (!GBuild || !ShouldRecord(EPTActivity::Build)) return;
+	if (!Act_GBuild || !Act_ShouldRecord(EPTActivity::Build)) return;
 	TMap<UClass*, int32> Counts;
 	for (const AActor* Actor : ConstructedActors) if (Actor) ++Counts.FindOrAdd(Actor->GetClass());
 	const FString Who = PTActivity::NameOf(Player);

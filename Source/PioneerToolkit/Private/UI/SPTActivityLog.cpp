@@ -27,11 +27,11 @@ using namespace PTStyle;
 
 namespace
 {
-	constexpr double ActivityRequestSeconds = 2.0;
-	constexpr float ColTime = 92.f;
-	constexpr float ColWho = 150.f;
+	constexpr double ActLog_ActivityRequestSeconds = 2.0;
+	constexpr float ActLog_ColTime = 92.f;
+	constexpr float ActLog_ColWho = 150.f;
 
-	const FTableRowStyle& ActivityRowStyle()
+	const FTableRowStyle& ActLog_ActivityRowStyle()
 	{
 		static FTableRowStyle Style = []()
 		{
@@ -47,15 +47,15 @@ namespace
 	}
 
 	/** the entry's time in this computer's time zone */
-	FDateTime LocalTime(int64 UnixUtc)
+	FDateTime ActLog_LocalTime(int64 UnixUtc)
 	{
 		return FDateTime::FromUnixTimestamp(UnixUtc) + (FDateTime::Now() - FDateTime::UtcNow());
 	}
 
 	/** 21:34:05, or 19.12. 21:34 for another day */
-	FString TimeString(int64 UnixUtc)
+	FString ActLog_TimeString(int64 UnixUtc)
 	{
-		const FDateTime T = LocalTime(UnixUtc);
+		const FDateTime T = ActLog_LocalTime(UnixUtc);
 		const FDateTime Today = FDateTime::Now();
 		if (T.GetYear() == Today.GetYear() && T.GetDayOfYear() == Today.GetDayOfYear())
 		{
@@ -64,7 +64,7 @@ namespace
 		return FString::Printf(TEXT("%02d.%02d. %02d:%02d"), T.GetDay(), T.GetMonth(), T.GetHour(), T.GetMinute());
 	}
 
-	FLinearColor TypeColor(uint8 Type, const FLinearColor& Accent)
+	FLinearColor ActLog_TypeColor(uint8 Type, const FLinearColor& Accent)
 	{
 		switch ((EPTActivity)Type)
 		{
@@ -185,8 +185,8 @@ void SPTActivityLog::Construct(const FArguments& InArgs)
 				+ SVerticalBox::Slot().AutoHeight().Padding(16.f, 0.f, 16.f, Spacing::Row)
 				[
 					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().Padding(11.f, 0.f, 0.f, 0.f)[SNew(SBox).WidthOverride(ColTime)[HeaderLabel(LOCTEXT("ActColTime", "Time"))]]
-					+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(ColWho)[HeaderLabel(LOCTEXT("ActColPlayer", "Player"))]]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(11.f, 0.f, 0.f, 0.f)[SNew(SBox).WidthOverride(ActLog_ColTime)[HeaderLabel(LOCTEXT("ActColTime", "Time"))]]
+					+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(ActLog_ColWho)[HeaderLabel(LOCTEXT("ActColPlayer", "Player"))]]
 					+ SHorizontalBox::Slot().FillWidth(1.f)[HeaderLabel(LOCTEXT("ActColWhat", "What happened"))]
 				]
 				+ SVerticalBox::Slot().FillHeight(1.f).Padding(16.f, 0.f, 16.f, 0.f)
@@ -296,12 +296,12 @@ void SPTActivityLog::Rebuild()
 
 TSharedRef<ITableRow> SPTActivityLog::MakeRow(FItem Item, const TSharedRef<STableViewBase>& Owner)
 {
-	if (!Item.IsValid()) return SNew(STableRow<FItem>, Owner).Style(&ActivityRowStyle()).ShowSelection(false)[SNullWidget::NullWidget];
+	if (!Item.IsValid()) return SNew(STableRow<FItem>, Owner).Style(&ActLog_ActivityRowStyle()).ShowSelection(false)[SNullWidget::NullWidget];
 	const FPTActivityEntry& E = *Item;
-	const FLinearColor Color = TypeColor(E.Type, Accent());
+	const FLinearColor Color = ActLog_TypeColor(E.Type, Accent());
 	const bool bBad = E.Type == (uint8)EPTActivity::Denied || E.Type == (uint8)EPTActivity::Death;
 	return SNew(STableRow<FItem>, Owner)
-		.Style(&ActivityRowStyle())
+		.Style(&ActLog_ActivityRowStyle())
 		.ShowSelection(false)
 		.Padding(FMargin(0.f, 0.f, 0.f, 1.f))
 		[
@@ -315,14 +315,14 @@ TSharedRef<ITableRow> SPTActivityLog::MakeRow(FItem Item, const TSharedRef<STabl
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					SNew(SBox).WidthOverride(ColTime)
+					SNew(SBox).WidthOverride(ActLog_ColTime)
 					[
-						SNew(STextBlock).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(TextMuted)).Text(FText::FromString(TimeString(E.Time)))
+						SNew(STextBlock).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(TextMuted)).Text(FText::FromString(ActLog_TimeString(E.Time)))
 					]
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					SNew(SBox).WidthOverride(ColWho).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
+					SNew(SBox).WidthOverride(ActLog_ColWho).Padding(FMargin(0.f, 0.f, 8.f, 0.f))
 					[
 						SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextTitle)).OverflowPolicy(ETextOverflowPolicy::Ellipsis)
 						.Text(FText::FromString(E.Who)).ToolTipText(FText::FromString(E.Who))
@@ -344,7 +344,7 @@ void SPTActivityLog::CopyShown()
 	for (const FItem& Item : Items)
 	{
 		if (!Item.IsValid()) continue;
-		const FDateTime T = LocalTime(Item->Time);
+		const FDateTime T = ActLog_LocalTime(Item->Time);
 		Text += FString::Printf(TEXT("%04d-%02d-%02d %02d:%02d:%02d\t%s\t%s\r\n"), T.GetYear(), T.GetMonth(), T.GetDay(), T.GetHour(), T.GetMinute(), T.GetSecond(),
 			*Item->Who, *PTActivity::Describe(*Item).ToString());
 	}
@@ -423,7 +423,7 @@ void SPTActivityLog::Tick(const FGeometry& AllottedGeometry, const double InCurr
 	const double Now = FPlatformTime::Seconds();
 	if (Now >= NextRequest)
 	{
-		NextRequest = Now + ActivityRequestSeconds;
+		NextRequest = Now + ActLog_ActivityRequestSeconds;
 		bNoServerMod = !S->RequestActivity();
 	}
 	if (bDirty || PTActivity::GetRevision() != SeenRevision) Rebuild();

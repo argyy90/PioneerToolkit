@@ -22,6 +22,7 @@
 #include "GameFramework/PlayerState.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "PTActivity.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
