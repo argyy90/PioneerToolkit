@@ -156,6 +156,7 @@ namespace PTPerm
 		case EPTAction::AddInventorySlots: Out = EPTPerm::InventorySlots; return true;
 		case EPTAction::ReloadBlueprints: Out = EPTPerm::Blueprints; return true;
 		case EPTAction::ClearInventory: Out = EPTPerm::ClearInventory; return true;
+		case EPTAction::Heal: Out = EPTPerm::Heal; return true;
 		case EPTAction::ClearFillTrash: return false; // stopping always works
 		default: return false;
 		}

@@ -99,6 +99,7 @@ enum class EPTAction : uint8
 	ClearFillTrash = 11,
 	ReloadBlueprints = 12,
 	ClearInventory = 13,
+	Heal = 14,
 };
 
 /**

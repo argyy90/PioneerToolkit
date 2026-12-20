@@ -277,6 +277,7 @@ FText APTSubsystem::DoActionForClient(EPTAction Action, UClass* Class, int32 Amo
 	case EPTAction::ClearFillTrash: ClearInfAll(); return FText::GetEmpty();
 	case EPTAction::ReloadBlueprints: return ReloadBlueprints();
 	case EPTAction::ClearInventory: return ClearInventory();
+	case EPTAction::Heal: HealActingPlayer(); return FText::GetEmpty();
 	default: return FText::GetEmpty();
 	}
 }

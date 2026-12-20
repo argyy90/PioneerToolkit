@@ -225,6 +225,8 @@ public:
 	bool IsGod() const;
 	void SetGod(bool bEnable);
 	void HealPlayer();
+	/** heals GetActingPlayer() on the host / server (a joined client sends EPTAction::Heal instead) */
+	void HealActingPlayer();
 	/** Player card: your own pioneer's camera, first or third person (only this PC, nothing saved; PTPlayerExtras.cpp) */
 	bool IsThirdPerson() const;
 	void SetThirdPerson(bool bEnable);

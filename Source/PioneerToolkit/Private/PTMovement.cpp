@@ -228,7 +228,18 @@ void APTSubsystem::SetGod(bool bEnable)
 void APTSubsystem::HealPlayer()
 {
 	if (BlockedByHost(EPTPerm::Heal)) return;
-	AFGCharacterPlayer* Player = GetPlayer();
+	if (IsJoinedClient())
+	{
+		// health belongs to the server: healing only here shows full for a moment, then the server value comes back
+		SendAction(EPTAction::Heal, nullptr, 0, FText::GetEmpty());
+		return;
+	}
+	HealActingPlayer();
+}
+
+void APTSubsystem::HealActingPlayer()
+{
+	AFGCharacterPlayer* Player = GetActingPlayer(); // the asking player for a client request (DoActionForClient), else our own
 	if (UFGHealthComponent* Health = Player ? Player->GetHealthComponent() : nullptr)
 	{
 		Health->Heal(Health->GetMaxHealth());

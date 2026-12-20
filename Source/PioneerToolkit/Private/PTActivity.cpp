@@ -331,6 +331,7 @@ namespace
 			case EPTAction::ClearFillTrash: return LOCTEXT("ActStopFillTrash", "Stop all fill / trash");
 			case EPTAction::ReloadBlueprints: return LOCTEXT("BpReloadLabel", "New blueprints from folder");
 			case EPTAction::ClearInventory: return LOCTEXT("ActClearInv", "Clear inventory");
+			case EPTAction::Heal: return LOCTEXT("Heal", "Heal me");
 			default: break;
 			}
 		}
