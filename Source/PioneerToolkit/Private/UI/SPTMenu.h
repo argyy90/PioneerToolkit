@@ -63,8 +63,6 @@ private:
 	FReply OnLogoClicked();
 	/** easter egg: row at the bottom of the window once the rose was found (card see-through, Iris on/off + size, rose look on/off) */
 	TSharedRef<SWidget> MakeRoseSettings();
-	TSharedRef<SWidget> MakeRoseSlider(TFunction<float()> Get, TFunction<void(float)> Set, float Min, float Max,
-		TFunction<FText()> ValueText, const FText& Tooltip);
 
 	// building blocks
 	TSharedRef<SWidget> MakeSidebar();
@@ -216,7 +214,6 @@ private:
 	bool bCollectibleFilterOpen = false;
 	TSharedRef<SWidget> MakeCollectibleFilterPanel();
 	void RebuildCollectibleFilter();
-	bool bCollectibleFilterInfo = false;
 	TSharedPtr<class SVerticalBox> CollectibleFilterList;
 	TArray<TSharedPtr<FSlateBrush>> CollectibleBrushes;
 	TSharedRef<SWidget> MakeRiskPanel();
@@ -289,7 +286,6 @@ private:
 	bool bCreatureFilterOpen[2] = { false, false };
 	TSharedPtr<class SVerticalBox> CreatureFilterList[2];
 	TArray<TSharedPtr<FSlateBrush>> CreatureBrushes[2];
-	bool bResourceFilterInfo = false;
 	TSharedPtr<class SScrollBox> ResourceScroll;
 	TSharedPtr<class SVerticalBox> ResourceFilterList;
 	TArray<TSharedPtr<FSlateBrush>> ResourceBrushes;

@@ -188,9 +188,4 @@ void APTSubsystem::SetOneHitKill(bool bEnable)
 	Settings.Save();
 }
 
-bool APTSubsystem::IsAdminPanelOpen() const
-{
-	return AdminPanel.IsValid() && AdminPanel->IsOpen();
-}
-
 #undef LOCTEXT_NAMESPACE

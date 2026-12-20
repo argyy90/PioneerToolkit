@@ -1671,55 +1671,6 @@ TSharedRef<SWidget> SPTMenu::MakeChristmasButton()
 	return Button;
 }
 
-TSharedRef<SWidget> SPTMenu::MakeRoseSlider(TFunction<float()> Get, TFunction<void(float)> Set, float Min, float Max,
-	TFunction<FText()> ValueText, const FText& Tooltip)
-{
-	// small bar like the other sliders
-	auto Frac = [Get, Min, Max]() { return FMath::Clamp((Get() - Min) / (Max - Min), 0.f, 1.f); };
-	return SNew(SHorizontalBox)
-		.ToolTipText(Tooltip)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-		[
-			SNew(SBox).WidthOverride(90.f).HeightOverride(9.f)
-			[
-				SNew(SOverlay)
-				+ SOverlay::Slot()
-				[
-					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
-					[
-						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().FillWidth(TAttribute<float>::CreateLambda([Frac]() { return FMath::Max(0.0001f, Frac()); }))
-						[
-							SNew(SBorder).BorderImage(White()).Padding(0.f)
-							.BorderBackgroundColor_Lambda([this]() { return FSlateColor(GetAccent()); })
-						]
-						+ SHorizontalBox::Slot().FillWidth(TAttribute<float>::CreateLambda([Frac]() { return FMath::Max(0.0001f, 1.f - Frac()); }))
-						[
-							SNew(SBorder).BorderImage(White()).Padding(0.f).BorderBackgroundColor(FSlateColor(ControlBg))
-						]
-					]
-				]
-				+ SOverlay::Slot()
-				[
-					SNew(SSlider)
-					.Style(&InvisibleSlider())
-					.MinValue(Min)
-					.MaxValue(Max)
-					.Value_Lambda([Get]() { return Get(); })
-					.OnValueChanged_Lambda([Set, Min, Max](float V) { Set(FMath::Clamp(V, Min, Max)); })
-				]
-			]
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
-		[
-			SNew(SBox).WidthOverride(34.f)
-			[
-				SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Small, true)).ColorAndOpacity(FSlateColor(TextMuted))
-				.Text_Lambda([ValueText]() { return ValueText(); })
-			]
-		];
-}
-
 TSharedRef<SWidget> SPTMenu::MakeRoseSettings()
 {
 	// "Rose" card on the Iris page: the easter egg reward, only once the rose was found; the player decides what stays

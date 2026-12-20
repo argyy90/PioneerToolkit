@@ -36,7 +36,6 @@
 #include "CoreGlobals.h"
 #include "FGInventoryComponent.h"
 #include "FGSchematic.h"
-#include "FGSchematicManager.h"
 #include "FGRecipeManager.h"
 #include "FGMapManager.h"
 #include "FGResearchManager.h"
@@ -52,8 +51,6 @@
 #include "Blueprint/UserWidget.h"
 #include "GameFramework/PlayerController.h"
 #include "FGRecipe.h"
-#include "Unlocks/FGUnlockRecipe.h"
-#include "FGUnlockSubsystem.h"
 #include "Resources/FGItemDescriptor.h"
 #include "Resources/FGBuildDescriptor.h"
 #include "Resources/FGAnyUndefinedDescriptor.h"
@@ -67,8 +64,6 @@
 #include "EngineUtils.h"
 #include "UObject/UObjectIterator.h"
 
-#include "PTGameAccess.h"
-#include "CoreGlobals.h"
 #include "PTNodeUpgrade.h"
 #include "PTMassUpgrade.h"
 #include "PTMassUpgradeUI.h"
@@ -648,11 +643,6 @@ bool APTSubsystem::IsJoinedClient() const
 {
 	const UWorld* World = GetWorld();
 	return World && World->GetNetMode() == NM_Client;
-}
-
-FText APTSubsystem::HostOnlyText()
-{
-	return NSLOCTEXT("PioneerToolkit", "T_HostOnly", "Only the host can do this in multiplayer");
 }
 
 UPTRemoteCallObject* APTSubsystem::GetServerRco() const

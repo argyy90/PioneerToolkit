@@ -36,7 +36,7 @@ public:
 	/** Sends a chat line like the game's chat box (SML chat commands included) */
 	static void EnterChatMessage(AFGPlayerController* PC, const FString& Text);
 	static UCurveFloat* GetFallDamageOverride(const AFGCharacterBase* Character);
-	/** One hit kill: damage the player does to a creature is raised so it dies (GPTOneHitKill) */
+	/** One hit kill: damage the player does to a creature is raised so it dies (the attacking player's OneHitKill flag) */
 	static void InstallOneHitKillHook();
 	/** with No cost the jetpack uses the preferred fuel, also when it is not in the inventory */
 	static void InstallJetpackFuelHook();

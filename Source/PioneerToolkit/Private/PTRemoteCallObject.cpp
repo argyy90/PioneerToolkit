@@ -257,12 +257,10 @@ void UPTRemoteCallObject::Server_Action_Implementation(uint8 Action, UClass* Cla
 	UWorld* World = GetWorld();
 	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
 	APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;
-	if (!Host) return; // dedicated server: comes later
+	if (!Host) return; // no toolkit in this world
 	const FText Result = Host->DoActionForClient((EPTAction)Action, Class, Amount, GetOwnerPlayerCharacter());
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s action %d (%s, %d): %s"), *GetNameSafe(GetOwnerPlayerCharacter()), Action, *GetNameSafe(Class), Amount, *Result.ToString());
 }
-
-static APTSubsystem* PT_HostSubsystem(const UObject* Context);
 
 void UPTRemoteCallObject::Server_NodePreview_Implementation(AFGResourceNode* Node)
 {

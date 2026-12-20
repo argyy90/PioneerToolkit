@@ -13,9 +13,6 @@
 #include "Equipment/FGWeapon.h"
 #include "FGCharacterPlayer.h"
 
-extern bool GPTNoAmmo;
-extern bool GPTOneHitKill;
-extern bool GPTNoRadiation;
 
 namespace
 {
@@ -74,9 +71,6 @@ void APTSubsystem::TickPlayerExtras()
 		RadiationImmunePlayer.Reset();
 	}
 
-	GPTNoAmmo = Settings.bNoAmmo;
-	GPTNoRadiation = Settings.bNoRadiation;
-	GPTOneHitKill = Settings.bOneHitKill;
 	// multiplayer: the hooks check each player's own toggles; a joined client tells the server about ours
 	uint8 Flags = (uint8)((Settings.bNoFallDamage ? EPTPlayerFlag::NoFallDamage : 0) | (Settings.bNoRadiation ? EPTPlayerFlag::NoRadiation : 0)
 		| (Settings.bOneHitKill ? EPTPlayerFlag::OneHitKill : 0) | (Settings.bNoAmmo ? EPTPlayerFlag::NoAmmo : 0)

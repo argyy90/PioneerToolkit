@@ -25,7 +25,6 @@
 #include "FGChatManager.h"
 #include "FGPlayerController.h"
 #include "UI/FGGameUI.h"
-#include "FGPlayerController.h"
 #include "UI/SPTChat.h"
 #include "PTSafeFile.h"
 

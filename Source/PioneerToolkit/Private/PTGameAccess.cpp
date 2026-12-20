@@ -47,8 +47,6 @@
 #include "Engine/GameInstance.h"
 #include "GameFramework/WorldSettings.h"
 
-bool GPTOneHitKill = false;
-bool GPTNoRadiation = false;
 /** normal maximum length of a vehicle path segment (cm) while long paths are on, 0 = off (set by the subsystem) */
 float GPTLongPathNormalMax = 0.f;
 bool GPTOwnChatActive = false; // set by the subsystem every frame

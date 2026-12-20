@@ -46,12 +46,16 @@ def main():
                     problems.append('%s: key %s used with two texts' % (name, key))
                 texts[key] = v
     out = os.path.join(ROOT, 'Localization', 'en.json')
+    for p in problems:
+        print('PROBLEM', p)
+    if problems:
+        # en.json is the reference for loc_merge: a wrong one would drop translations there
+        print('en.json NOT written, fix the problems first')
+        return 1
     with open(out, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(dict(sorted(texts.items())), f, ensure_ascii=False, indent=1)
     print('%d texts -> %s' % (len(texts), out))
-    for p in problems:
-        print('PROBLEM', p)
-    return 1 if problems else 0
+    return 0
 
 if __name__ == '__main__':
     sys.exit(main())

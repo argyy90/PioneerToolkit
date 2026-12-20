@@ -172,7 +172,6 @@ public:
 	void SetFly(bool bEnable);
 	// multiplayer: only the machine that owns the world (single player, host) may change it
 	bool IsJoinedClient() const;
-	static FText HostOnlyText();
 	/** Joined client: our multiplayer bridge to the server, null when the server does not have the toolkit */
 	class UPTRemoteCallObject* GetServerRco() const;
 	/** Joined client, server without the toolkit */
@@ -192,7 +191,6 @@ public:
 	bool IsLocalServerAdmin() const;
 	void OpenAdminPanel();
 	void CloseAdminPanel();
-	bool IsAdminPanelOpen() const;
 	/** Host: a joined client changed a world-wide setting (through UPTRemoteCallObject) */
 	void SetGlobalFromClient(EPTGlobal Key, float Value);
 	/** Hoverpack range on every hoverpack, each by its player's toggle */
@@ -656,7 +654,7 @@ private:
 	float StartWait = 0.f;
 	float StartWaitCapped = 0.f;
 	void StartWhenLoaded();
-	bool bDedicatedServer = false; // no screen and no local player: toolkit off, only the belt chain guard runs
+	bool bDedicatedServer = false; // no screen and no local player: only the server part runs (see BeginPlay)
 	void TickNodeHint(float RealDelta);
 	void TickUpgradeTool();
 	bool IsUpgradeToolInHands() const;
