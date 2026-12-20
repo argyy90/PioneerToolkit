@@ -137,6 +137,16 @@ TSharedRef<SWidget> FPTMenuDev::IrisButtons(SPTMenu& Menu)
 	Add(LOCTEXT("IrisTestTrip", "Trip and fall"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayTrip(APTSubsystem::IrisFallText()); });
 	Add(LOCTEXT("IrisTestWalkTrip", "Walk and trip"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStroll(FMath::FRand() < 0.5f, true); });
 	Add(LOCTEXT("IrisTestDoor", "Door, then walk"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStroll(FMath::FRand() < 0.5f, false, true); });
+	Add(LOCTEXT("IrisTestDeath", "Death comment"), [](APTSubsystem*, SPTIrisBuddy* B)
+	{
+		// a random case of the death comment (first, again, round number, fall, normal)
+		static const int32 Counts[] = { 1, 7, 10, 25, 50, 100, 13, 42 };
+		const int32 Count = Counts[FMath::RandRange(0, (int32)UE_ARRAY_COUNT(Counts) - 1)];
+		const bool bAgain = FMath::FRand() < 0.2f;
+		const bool bFall = FMath::FRand() < 0.3f;
+		const FText Text = APTSubsystem::IrisDeathText(Count, bAgain, bFall);
+		if (bFall) B->PlayTrip(Text); else B->PlayTalk(Text);
+	});
 	Add(LOCTEXT("IrisTestStartle", "Fright (power out)"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStartle(APTSubsystem::IrisPowerText()); });
 	Add(LOCTEXT("IrisTestClap", "Celebrate (game completed)"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayCelebrate(APTSubsystem::IrisDoneText()); });
 	Add(LOCTEXT("IrisTestStop", "Stop"), [](APTSubsystem*, SPTIrisBuddy* B) { B->Stop(); });

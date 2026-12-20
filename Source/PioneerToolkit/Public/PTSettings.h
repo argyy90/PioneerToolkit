@@ -254,6 +254,7 @@ struct FPTSettings
 	bool bIrisLateNight = true;        // tired after midnight
 	bool bIrisFallTrip = true;         // trips when you take fall damage
 	bool bIrisBigMoments = true;       // fright at a power outage, celebration when the game is completed (also with the menu open)
+	bool bIrisDeaths = true;           // a comment after you respawn, with the deaths of this save (2.0.1; older files: on)
 	/** back to the values above */
 	void ResetIrisMoments();
 	/** easter egg: the menu starts with the rose found (rose look, Iris), once it was found; switch in the Iris panel */

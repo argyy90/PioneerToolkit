@@ -745,12 +745,19 @@ public:
 	static FText IrisFallText();
 	static FText IrisPowerText();
 	static FText IrisDoneText();
+	/** after a death: SaveDeaths = deaths in this save (with this one), bAgain = the last one was less than a minute ago,
+	    bFall = fall damage just before */
+	static FText IrisDeathText(int32 SaveDeaths, bool bAgain, bool bFall);
 	/** back to her default spot (bottom left) */
 	void ResetIrisSpot();
 	/** the local player took fall damage (damage hook) */
 	void OnIrisFallDamage();
 	/** a fuse blew (power outage, fuse hook) */
 	void OnIrisPowerOut();
+	/** the local player died (PTSessionStats::OnLocalDeath): she comments once they are back on their feet */
+	void OnIrisLocalDeath(int32 SessionDeaths, int32 SaveDeaths);
+	/** after a death, every 0.5 s until the player is alive again (then her comment) or it took too long */
+	void CheckIrisDeath();
 	UFUNCTION()
 	void OnIrisSchematicPurchased(TSubclassOf<UFGSchematic> Schematic);
 	UFUNCTION()
@@ -961,6 +968,15 @@ private:
 	double IrisLastJoy = -1.0e9;
 	double IrisLastFall = -1.0e9;
 	double IrisLastPowerOut = -1.0e9;
+	double IrisLastFallDamage = -1.0e9; // any fall damage (also while the trip is switched off): the death was a fall
+	FDelegateHandle IrisDeathHandle;
+	FTimerHandle IrisDeathTimer;
+	double IrisDeathAt = -1.0e9;     // the death she waits to comment on
+	double IrisPrevDeathAt = -1.0e9; // the one before ("again?!")
+	double IrisAliveSince = -1.0;    // back on their feet since (-1 = not yet)
+	int32 IrisDeathCount = 0;        // deaths in this save, for her text
+	bool bIrisDeathFall = false;
+	bool bIrisDeathAgain = false;
 	int32 IrisTipIndex = -1;
 	double IrisTiredHours = 0.0;     // long session: hours she already said something about
 	bool bIrisMidnightDone = false;

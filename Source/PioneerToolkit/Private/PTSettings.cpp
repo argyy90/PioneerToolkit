@@ -353,6 +353,7 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	Root->TryGetBoolField(TEXT("irisLateNight"), bIrisLateNight);
 	Root->TryGetBoolField(TEXT("irisFallTrip"), bIrisFallTrip);
 	Root->TryGetBoolField(TEXT("irisBigMoments"), bIrisBigMoments);
+	Root->TryGetBoolField(TEXT("irisDeaths"), bIrisDeaths); // 2.0.1: missing = on
 	Root->TryGetBoolField(TEXT("roseOnStart"), bRoseOnStart);
 	// added in 1.1.7: older files do not have it, the Christmas look stays on
 	Root->TryGetBoolField(TEXT("christmasOff"), bChristmasOff);
@@ -743,6 +744,7 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	Root->SetBoolField(TEXT("irisLateNight"), bIrisLateNight);
 	Root->SetBoolField(TEXT("irisFallTrip"), bIrisFallTrip);
 	Root->SetBoolField(TEXT("irisBigMoments"), bIrisBigMoments);
+	Root->SetBoolField(TEXT("irisDeaths"), bIrisDeaths);
 	Root->SetBoolField(TEXT("roseOnStart"), bRoseOnStart);
 	Root->SetBoolField(TEXT("christmasOff"), bChristmasOff);
 	Root->SetNumberField(TEXT("irisX"), IrisPos.X);
@@ -899,4 +901,5 @@ void FPTSettings::ResetIrisMoments()
 	bIrisLateNight = Defaults.bIrisLateNight;
 	bIrisFallTrip = Defaults.bIrisFallTrip;
 	bIrisBigMoments = Defaults.bIrisBigMoments;
+	bIrisDeaths = Defaults.bIrisDeaths;
 }

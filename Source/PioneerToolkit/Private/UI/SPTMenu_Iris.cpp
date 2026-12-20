@@ -228,6 +228,8 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 			LOCTEXT("IrisLateNightTip", "Once per session between midnight and 4 am (your clock)"), &FPTSettings::bIrisLateNight)]
 		+ SVerticalBox::Slot().AutoHeight()[MomentToggle(LOCTEXT("IrisFallTrip", "Trips on fall damage"),
 			LOCTEXT("IrisFallTripTip", "When you take fall damage (at most every 5 minutes)"), &FPTSettings::bIrisFallTrip)]
+		+ SVerticalBox::Slot().AutoHeight()[MomentToggle(LOCTEXT("IrisDeaths", "Comments on deaths"),
+			LOCTEXT("IrisDeathsTip", "After you respawn she says something and counts your deaths in this save (the same number as in the session statistics)"), &FPTSettings::bIrisDeaths)]
 		+ SVerticalBox::Slot().AutoHeight()[MomentToggle(LOCTEXT("IrisBigMoments", "Power outage and game completed"),
 			LOCTEXT("IrisBigMomentsTip", "Fright when a fuse blows, celebration when the game is completed. These two come even while a menu is open."), &FPTSettings::bIrisBigMoments)];
 	// "Default values": small, in the card's title line left of the i button

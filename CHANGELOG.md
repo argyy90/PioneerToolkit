@@ -17,6 +17,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Favorite switches: a star next to every switch (shown on hover) puts it on the new Quick page (star at the top of the sidebar), sorted by dragging. The page also lists your most used switches. Optional quick bar on screen with 1 to 10 switches (favorites, most used or both)
 - Multiplayer: "Players" button at the top of the menu opens a player list with everyone in the game: color, host / admin, state (playing, dead, flying, in a vehicle), health, distance, ping and online time, plus "Go to" and "Bring". Needs the toolkit on the server for state, health, distance and online time
 - Multiplayer: activity log for the host and server admins ("Activity log" next to "Player permissions"): who joined, left, died, built, dismantled or unlocked what, which toolkit options the players used (also the ones the admin panel refused) and admin panel changes. Filters, search and copy; recorded only when something happens, also saved to Saved/Logs/PioneerToolkit_Activity.log
+- Iris: comments on your deaths. After you respawn she says something and counts your deaths in this save (on the Iris page under her moments, can be switched off)
 
 **Bug fixes**
 
