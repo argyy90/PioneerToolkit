@@ -1,4 +1,4 @@
-// Movement & Player page and the fly speed panel.
+// Movement & Player page and its side panels: fly speed, creature filters.
 // Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
 #include "UI/SPTMenuInternal.h"
 
@@ -281,6 +281,147 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Player]
 		+ SVerticalBox::Slot().AutoHeight()[Combat]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeCreatureOptionButton(int32 Kind, bool bNames, const FText& Label)
+{
+	auto IsOn = [this, Kind, bNames]() { const APTSubsystem* S = Sub(); return S && (bNames ? S->GetSettings().bCreatureNames[Kind] : S->GetSettings().bCreatureNumbers[Kind]); };
+	return SNew(SBox).HeightOverride(28.f)
+	[
+		SNew(SBorder)
+		.BorderImage(White())
+		.Padding(1.f)
+		.BorderBackgroundColor_Lambda([this, IsOn]() { return FSlateColor(IsOn() ? GetAccent() : ControlOutline); })
+		[
+			SNew(SButton)
+			.ButtonStyle(&DarkButton())
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			.ContentPadding(0.f)
+			.OnClicked_Lambda([this, Kind, bNames]()
+			{
+				if (APTSubsystem* S = Sub())
+				{
+					bool& Value = bNames ? S->GetSettings().bCreatureNames[Kind] : S->GetSettings().bCreatureNumbers[Kind];
+					Value = !Value;
+					S->SaveSettings();
+				}
+				return FReply::Handled();
+			})
+			[
+				SNew(STextBlock).Text(Label).Font(Font(FontSize::Small, true))
+				.ColorAndOpacity_Lambda([this, IsOn]() { return FSlateColor(IsOn() ? GetAccent() : TextDim); })
+			]
+		]
+	];
+}
+
+void SPTMenu::RebuildCreatureFilter(bool bPassive)
+{
+	const int32 Index = bPassive ? 1 : 0;
+	APTSubsystem* S = Sub();
+	if (!S || !CreatureFilterList[Index].IsValid()) return;
+	CreatureFilterList[Index]->ClearChildren();
+	CreatureBrushes[Index].Reset();
+
+	const TArray<FPTCreatureType> Types = S->GetCreatureTypes(bPassive);
+	if (Types.Num() == 0)
+	{
+		CreatureFilterList[Index]->AddSlot().AutoHeight()[MakeNote(LOCTEXT("CreatureNone", "No creatures found."))];
+		return;
+	}
+	for (const FPTCreatureType& Type : Types)
+	{
+		TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+		Brush->SetResourceObject(Type.Icon);
+		Brush->ImageSize = FVector2D(26.f, 26.f);
+		CreatureBrushes[Index].Add(Brush);
+		const FString ClassName = Type.ClassName;
+		auto IsShown = [this, ClassName]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsCreatureTypeShown(ClassName); };
+
+		CreatureFilterList[Index]->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.ContentPadding(0.f)
+			.OnClicked_Lambda([this, ClassName, IsShown]() { if (APTSubsystem* Sx = Sub()) Sx->SetCreatureTypeShown(ClassName, !IsShown()); return FReply::Handled(); })
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.BorderBackgroundColor(FSlateColor(ControlBg))
+				.Padding(FMargin(8.f, 3.f))
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SBorder)
+						.BorderImage(White())
+						.Padding(1.f)
+						.BorderBackgroundColor(FSlateColor(ControlOutline))
+						[
+							SNew(SBorder)
+							.BorderImage(White())
+							.BorderBackgroundColor_Lambda([this, IsShown]() { return FSlateColor(IsShown() ? GetAccent() : ControlBg); })
+							[
+								SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
+							]
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SBox).WidthOverride(26.f).HeightOverride(26.f)
+						[
+							SNew(SImage).Image(Brush.Get())
+							.Visibility(Type.Icon ? EVisibility::Visible : EVisibility::Hidden)
+							.ColorAndOpacity_Lambda([IsShown]() { return FSlateColor(FLinearColor(1.f, 1.f, 1.f, IsShown() ? 1.f : 0.35f)); })
+						]
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SNew(STextBlock).Text(Type.Name).Font(Font(FontSize::Body))
+						.ColorAndOpacity_Lambda([IsShown]() { return FSlateColor(IsShown() ? TextTitle : TextDim); })
+					]
+				]
+			]
+		];
+	}
+}
+
+TSharedRef<SWidget> SPTMenu::MakeCreatureFilterPanel(bool bPassive)
+{
+	const int32 Index = bPassive ? 1 : 0;
+	SAssignNew(CreatureFilterList[Index], SVerticalBox);
+
+	return MakeSidePanel(bPassive ? LOCTEXT("CreatureFilterPassive", "Passive creature health") : LOCTEXT("CreatureFilterEnemy", "Enemy health"), FText::GetEmpty(), [this, Index]() { bCreatureFilterOpen[Index] = false; },
+		SNew(SVerticalBox)
+		// shown over the bar
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 4.f, 0.f)[MakeCreatureOptionButton(Index, true, LOCTEXT("CreatureNames", "Name"))]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(4.f, 0.f, 0.f, 0.f)[MakeCreatureOptionButton(Index, false, LOCTEXT("CreatureNumbers", "Health numbers"))]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 4.f, 0.f)
+			[
+				SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("CreatureAll", "All"), [this, bPassive]() { if (APTSubsystem* S = Sub()) S->SetAllCreatureTypesShown(bPassive, true); })]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(4.f, 0.f, 0.f, 0.f)
+			[
+				SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("CreatureNoneBtn", "None"), [this, bPassive]() { if (APTSubsystem* S = Sub()) S->SetAllCreatureTypesShown(bPassive, false); })]
+			]
+		]
+		+ SVerticalBox::Slot().FillHeight(1.f)
+		[
+			SNew(SScrollBox)
+			.ScrollBarThickness(FVector2D(4.f, 4.f))
+			+ SScrollBox::Slot()
+			[
+				CreatureFilterList[Index].ToSharedRef()
+			]
+		]);
 }
 
 #undef LOCTEXT_NAMESPACE

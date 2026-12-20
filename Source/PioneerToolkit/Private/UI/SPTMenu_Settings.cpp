@@ -1,4 +1,4 @@
-// Settings page and the menu color panel.
+// Settings page and its side panels: menu color, language (flag button at the top).
 // Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
 #include "UI/SPTMenuInternal.h"
 
@@ -483,6 +483,104 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 		+ SVerticalBox::Slot().AutoHeight()[MenuGroup],
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[Perf]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLanguageButton()
+{
+	// flag of the language shown now; click opens / closes the language panel
+	return SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ContentPadding(FMargin(2.f))
+		.ToolTipText(LOCTEXT("LanguageTip", "Language"))
+		.OnClicked_Lambda([this]()
+		{
+			const bool bOpen = !bLanguagePanelOpen;
+			CloseSidePanels();
+			bLanguagePanelOpen = bOpen;
+			CloseInfoPopup();
+			return FReply::Handled();
+		})
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.Padding(1.f)
+			.BorderBackgroundColor_Lambda([this]() { return FSlateColor(bLanguagePanelOpen ? GetAccent() : FLinearColor::Transparent); })
+			[
+				SNew(SImage)
+				.Image_Lambda([]() { const PTLoc::FLanguage* L = PTLoc::FindLanguage(PTLoc::GetActiveCode()); return Icon(L ? L->FlagIcon : FString(TEXT("flag_en"))); })
+				.DesiredSizeOverride(FVector2D(24.f, 16.f))
+			]
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLanguageRow(const FString& Setting, const FString& FlagIcon, TAttribute<FText> Name)
+{
+	auto IsChosen = [this, Setting]() { const APTSubsystem* S = Sub(); return S && S->GetLanguageSetting() == Setting; };
+	// Auto row: the flag of the game's language
+	TSharedRef<SImage> Flag = SNew(SImage).DesiredSizeOverride(FVector2D(30.f, 20.f));
+	if (FlagIcon.IsEmpty())
+	{
+		Flag->SetImage(TAttribute<const FSlateBrush*>::CreateLambda([]() { const PTLoc::FLanguage* L = PTLoc::FindLanguage(PTLoc::GetGameLanguageCode()); return Icon(L ? L->FlagIcon : FString(TEXT("flag_en"))); }));
+	}
+	else
+	{
+		Flag->SetImage(Icon(FlagIcon));
+	}
+	return SNew(SBox).HeightOverride(34.f)
+	[
+		SNew(SBorder)
+		.BorderImage(White())
+		.Padding(1.f)
+		.BorderBackgroundColor_Lambda([this, IsChosen]() { return FSlateColor(IsChosen() ? GetAccent() : ControlOutline); })
+		[
+			SNew(SButton)
+			.ButtonStyle(&DarkButton())
+			.ContentPadding(FMargin(8.f, 0.f))
+			.VAlign(VAlign_Center)
+			.OnClicked_Lambda([this, Setting]() { if (APTSubsystem* S = Sub()) S->SetLanguage(Setting); return FReply::Handled(); })
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+				[
+					SNew(SBox).WidthOverride(30.f).HeightOverride(20.f)
+					[
+						Flag
+					]
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					SNew(STextBlock).Text(Name).Font(Font(FontSize::Body, true))
+					.ColorAndOpacity_Lambda([this, IsChosen]() { return FSlateColor(IsChosen() ? GetAccent() : TextNormal); })
+				]
+			]
+		]
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLanguagePanel()
+{
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	// Auto: follows the game's language (English when the toolkit does not have it)
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
+	[
+		// the flag in front shows which language the game runs in
+		MakeLanguageRow(TEXT("auto"), FString(), LOCTEXT("LanguageAuto", "Auto"))
+	];
+	for (const PTLoc::FLanguage& L : PTLoc::GetLanguages())
+	{
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)[MakeLanguageRow(L.Code, L.FlagIcon, L.NativeName)];
+	}
+
+	return MakeSidePanel(LOCTEXT("LanguageTitle", "Language"), LOCTEXT("LanguageInfo", "Auto: the toolkit uses the language the game runs in (English if the toolkit does not have it).\nFlag: the toolkit always uses this language, whatever the game uses."), [this]() { bLanguagePanelOpen = false; },
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().FillHeight(1.f)
+		[
+			SNew(SScrollBox)
+			+ SScrollBox::Slot()
+			[
+				List
+			]
+		]);
 }
 
 #undef LOCTEXT_NAMESPACE

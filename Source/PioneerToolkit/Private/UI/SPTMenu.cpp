@@ -1528,6 +1528,122 @@ TSharedRef<SWidget> SPTMenu::MakeTwoColumns(TSharedRef<SWidget> Left, TSharedRef
 		];
 }
 
+namespace
+{
+	// small game icon of the first of these item descriptor classes that is loaded (nullptr while none is)
+	UTexture2D* FindDescriptorIcon(const TArray<FString>& ClassNames)
+	{
+		for (const FString& Name : ClassNames)
+		{
+			UClass* Class = FindFirstObject<UClass>(*Name, EFindFirstObjectOptions::None);
+			if (!Class || !Class->IsChildOf(UFGItemDescriptor::StaticClass())) continue;
+			if (UTexture2D* Icon = UFGItemDescriptor::GetSmallIcon(TSubclassOf<UFGItemDescriptor>(Class))) return Icon;
+		}
+		return nullptr;
+	}
+}
+
+
+TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& Desc, TFunction<bool()> IsOn, TFunction<bool()> IsLast, TFunction<void()> Toggle,
+	const TArray<FString>& IconClasses)
+{
+	// game icon (like the resource and collectible filters). The menu is built while loading, before the game may have
+	// loaded the building: the icon is looked up when the row is drawn, once a second until it is found, then kept.
+	TSharedPtr<SImage> IconImage;
+	TSharedRef<SWidget> IconSlot = SNullWidget::NullWidget;
+	if (IconClasses.Num() > 0)
+	{
+		TSharedRef<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+		Brush->ImageSize = FVector2D(26.f, 26.f);
+		TSharedRef<double> NextTry = MakeShared<double>(0.0);
+		IconSlot = SNew(SBox).WidthOverride(26.f).HeightOverride(26.f)
+			[
+				SAssignNew(IconImage, SImage)
+				.Image_Lambda([Brush, NextTry, IconClasses]() -> const FSlateBrush*
+				{
+					if (!Brush->GetResourceObject() && FPlatformTime::Seconds() >= *NextTry)
+					{
+						*NextTry = FPlatformTime::Seconds() + 1.0;
+						if (UTexture2D* Icon = FindDescriptorIcon(IconClasses)) Brush->SetResourceObject(Icon);
+					}
+					return Brush->GetResourceObject() ? &Brush.Get() : nullptr;
+				})
+			];
+	}
+
+	// check box row like the collectible filter; colors only change through RefreshStateVisuals.
+	// IsLast: the only one still checked, it can not be unchecked (Toggle refuses it) and shows "last one"
+	TSharedPtr<SBorder> Box;
+	TSharedPtr<STextBlock> NameText, LockedText;
+	TSharedRef<SWidget> Row = SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ContentPadding(0.f)
+		.ToolTipText(Desc.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Desc))
+		.OnClicked_Lambda([this, Toggle]()
+		{
+			Toggle();
+			RefreshStateVisuals();
+			return FReply::Handled();
+		})
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(FMargin(8.f, 5.f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+				[
+					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+					[
+						SAssignNew(Box, SBorder)
+						.BorderImage(White())
+						[
+							SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
+						]
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, IconImage.IsValid() ? 8.f : 0.f, 0.f)
+				[
+					IconSlot
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					// the description is the tooltip (too small to read under the name); panels list it below with MakeLegend
+					FitText(SAssignNew(NameText, STextBlock).Text(Name).Font(Font(FontSize::Body)), HAlign_Left)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
+				[
+					SAssignNew(LockedText, STextBlock)
+					.Text(LOCTEXT("TimeBarLocked", "last one"))
+					.ToolTipText(LOCTEXT("TipTimeBarLocked", "At least one value stays shown"))
+					.Font(Font(FontSize::Tiny))
+					.ColorAndOpacity(FSlateColor(TextDim))
+				]
+			]
+		];
+
+	TWeakPtr<SBorder> WeakBox = Box;
+	TWeakPtr<STextBlock> WeakName = NameText;
+	TWeakPtr<STextBlock> WeakLocked = LockedText;
+	TWeakPtr<SImage> WeakIcon = IconImage;
+	AddStateVisual(MoveTemp(IsOn),
+		[WeakBox, WeakName, WeakIcon](bool bOn, const FLinearColor& Accent)
+		{
+			if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
+			if (TSharedPtr<STextBlock> T = WeakName.Pin()) T->SetColorAndOpacity(FSlateColor(bOn ? TextTitle : TextDim));
+			// unchecked: icon faded like in the other filter lists
+			if (TSharedPtr<SImage> I = WeakIcon.Pin()) I->SetColorAndOpacity(FSlateColor(FLinearColor(1.f, 1.f, 1.f, bOn ? 1.f : 0.35f)));
+		});
+	// "last one": this is the only value left, it can not be unchecked (Hidden keeps the row layout as it is)
+	AddStateVisual(MoveTemp(IsLast),
+		[WeakLocked](bool bOn, const FLinearColor&)
+		{
+			if (TSharedPtr<STextBlock> T = WeakLocked.Pin()) T->SetVisibility(bOn ? EVisibility::Visible : EVisibility::Hidden);
+		});
+	return Row;
+}
+
 void SPTMenu::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	PTPerf::FScope PerfScope(PTPerf::MenuTick);
@@ -1581,6 +1697,9 @@ TSharedRef<SWidget> SPTMenu::MakeSidePanelSlot(TFunction<bool()> IsOpen, TShared
 			Panel
 		];
 }
+
+// dev tools register themselves from UI/SPTMenu_Dev.cpp; without that file there are none
+TSharedRef<SWidget> (*SPTMenu::DevTools)(SPTMenu& Menu) = nullptr;
 
 TSharedRef<SWidget> SPTMenu::MakeDevWindow()
 {
