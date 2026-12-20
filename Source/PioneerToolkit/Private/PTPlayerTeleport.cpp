@@ -113,7 +113,8 @@ void APTSubsystem::GetOtherPlayers(TArray<APlayerState*>& Out) const
 	const APlayerState* Mine = PC ? PC->PlayerState.Get() : nullptr;
 	for (APlayerState* PS : GS->PlayerArray)
 	{
-		if (PS && PS != Mine && !PS->IsInactive()) Out.Add(PS);
+		// a joined client can have player states without a player behind them (no name): not listed
+		if (PS && PS != Mine && !PS->IsInactive() && !PS->GetPlayerName().IsEmpty()) Out.Add(PS);
 	}
 }
 

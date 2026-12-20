@@ -346,11 +346,15 @@ void SPTPlayerList::Refresh()
 	const APawn* MyPawn = PC ? PC->GetPawn() : nullptr;
 	const TArray<FPTPlayerListEntry>& Entries = PTPlayerList::GetLatest();
 
-	// you first, then the others in the game's order
+	// you first, then the others in the game's order. A joined client can have player states that are no player
+	// (no name, not in the server's list, seen in the 2-window test): with an answer of the server only its players count
+	const bool bServerList = Entries.Num() > 0;
 	TArray<APlayerState*> Players;
 	for (APlayerState* PS : GS->PlayerArray)
 	{
 		if (!PS || PS->IsInactive() || PS->IsOnlyASpectator()) continue;
+		if (PS != Mine && PS->GetPlayerName().IsEmpty()) continue;
+		if (bServerList && PS != Mine && !Entries.ContainsByPredicate([PS](const FPTPlayerListEntry& E) { return E.Player == PS; })) continue;
 		if (PS == Mine) Players.Insert(PS, 0);
 		else Players.Add(PS);
 	}
