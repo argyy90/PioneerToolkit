@@ -264,6 +264,8 @@ void APTSubsystem::InjectClearInventoryButton(UUserWidget* Addon)
 
 	UNativeWidgetHost* Host = Addon->WidgetTree->ConstructWidget<UNativeWidgetHost>(UNativeWidgetHost::StaticClass());
 	Host->SetContent(Button);
+	// the host itself must not catch clicks either: in the overlay it covers the sort button (only the button does)
+	Host->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 
 	if (Overlay)
 	{
