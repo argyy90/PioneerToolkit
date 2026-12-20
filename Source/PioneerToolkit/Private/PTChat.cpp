@@ -27,6 +27,7 @@
 #include "UI/FGGameUI.h"
 #include "FGPlayerController.h"
 #include "UI/SPTChat.h"
+#include "PTSafeFile.h"
 
 extern bool GPTOwnChatActive; // PTGameAccess.cpp
 
@@ -204,9 +205,13 @@ void APTSubsystem::LoadChatLog()
 {
 	if (!Settings.bChatSaveLog) return;
 	FString Text;
-	if (!FFileHelper::LoadFileToString(Text, *ChatLogPath())) return;
+	if (PTSafeFile::LoadText(ChatLogPath(), Text) != PTSafeFile::EResult::Ok) return;
 	TArray<TSharedPtr<FJsonValue>> List;
-	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), List)) return;
+	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), List))
+	{
+		PTSafeFile::KeepBroken(ChatLogPath());
+		return;
+	}
 	for (const TSharedPtr<FJsonValue>& V : List)
 	{
 		const TSharedPtr<FJsonObject>* O = nullptr;
@@ -232,7 +237,7 @@ void APTSubsystem::SaveChatLog()
 {
 	PTPerf::FScope PerfScope(PTPerf::ChatSave);
 	if (!Settings.bChatSaveLog || ChatLogSavedRevision == ChatRevision) return;
-	ChatLogSavedRevision = ChatRevision;
+	const int32 Revision = ChatRevision;
 	TArray<TSharedPtr<FJsonValue>> List;
 	const int32 First = FMath::Max(0, ChatLines.Num() - 100); // the last 100 lines
 	for (int32 i = First; i < ChatLines.Num(); ++i)
@@ -249,7 +254,8 @@ void APTSubsystem::SaveChatLog()
 	FString Text;
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Text);
 	FJsonSerializer::Serialize(List, Writer);
-	FFileHelper::SaveStringToFile(Text, *ChatLogPath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	// only counts as saved once it is on disk: a failed write is tried again with the next save
+	if (PTSafeFile::SaveText(ChatLogPath(), Text, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)) ChatLogSavedRevision = Revision;
 }
 
 void APTSubsystem::SetOwnChat(bool bEnable)

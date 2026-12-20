@@ -9,6 +9,12 @@
 #include "PTPlayerModel.h"
 #include "PTIrisWings.h"
 #include "PTPermissions.h"
+#include "PTSafeFile.h"
+#include "PTLog.h"
+
+// the file was there but could not be read (another program had it open): this session works with the defaults
+// and does not write them over the player's file
+static bool GPTSettingsFileLocked = false;
 
 static FLinearColor PT_ColorFromHex(const FString& Hex, const FLinearColor& Fallback)
 {
@@ -206,11 +212,19 @@ void FPTSettings::SetDefaults()
 void FPTSettings::Load()
 {
 	SetDefaults();
+	GPTSettingsFileLocked = false;
 
 	FString Text;
-	if (!FFileHelper::LoadFileToString(Text, *GetFilePath()))
+	const PTSafeFile::EResult Loaded = PTSafeFile::LoadText(GetFilePath(), Text);
+	if (Loaded == PTSafeFile::EResult::Missing)
 	{
 		Save(); // write defaults so the user can edit them
+		return;
+	}
+	if (Loaded == PTSafeFile::EResult::Unreadable)
+	{
+		GPTSettingsFileLocked = true;
+		UE_LOG(LogPioneerToolkit, Warning, TEXT("Settings: PioneerToolkit.json could not be read, defaults for now, changes are not saved until the next start"));
 		return;
 	}
 
@@ -218,6 +232,8 @@ void FPTSettings::Load()
 	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
 	if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
 	{
+		// the next Save writes the defaults: the player's file is copied first
+		PTSafeFile::KeepBroken(GetFilePath());
 		return;
 	}
 
@@ -552,6 +568,7 @@ void FPTWorldSettings::To(FPTSettings& S) const
 
 void FPTSettings::Save() const
 {
+	if (GPTSettingsFileLocked) return; // see Load: never write the defaults over the player's file
 	if (OwnWorldValues.IsSet())
 	{
 		// joined a multiplayer game: keep the player's own world settings in the file, not the server's
@@ -733,7 +750,7 @@ void FPTSettings::Save() const
 	FString Out;
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
 	FJsonSerializer::Serialize(Root, Writer);
-	FFileHelper::SaveStringToFile(Out, *GetFilePath());
+	PTSafeFile::SaveText(GetFilePath(), Out);
 }
 
 void FPTSettings::ResetIrisMoments()

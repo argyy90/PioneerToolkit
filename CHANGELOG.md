@@ -19,6 +19,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 - Iris has her own page in the menu (Iris button at the top, click again to go back): cards for in game, player model, equipment and wings, bigger buttons and a shorter info text
 
+**Bug fixes**
+
+- Settings, teleports, fill / trash jobs, node purity and node prices are no longer reset when their file is damaged or in use by another program (a damaged file is kept as a .broken copy)
+
 ## 1.1.9 – live (2026-12-19)
 
 **New features**

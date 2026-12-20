@@ -32,6 +32,7 @@
 #include "Misc/ScopeRWLock.h"
 #include <atomic>
 #include "Patching/NativeHookManager.h"
+#include "PTSafeFile.h"
 
 // Trash on an output: belts pull a finished item out of the machine in the factory tick, before the game thread
 // can delete it (nuclear waste leaves the plant at once). A hook on the pull drops items that are set to trash.
@@ -523,10 +524,8 @@ void APTSubsystem::LoadInf()
 	InfPending.Reset();
 	InfResolveTries = 0;
 	++InfRevision;
-	FString Text;
-	if (!FFileHelper::LoadFileToString(Text, *InfFile())) return;
 	TSharedPtr<FJsonObject> Root;
-	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid()) return;
+	if (PTSafeFile::LoadJsonObject(InfFile(), Root) != PTSafeFile::EResult::Ok) return; // a broken file is kept as a copy
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (!Root->TryGetArrayField(InfSession, List)) return;
 	for (const TSharedPtr<FJsonValue>& Value : *List)
@@ -550,11 +549,13 @@ void APTSubsystem::SaveInf()
 	++InfRevision; // called after every change of the list (fill / trash panel follows it)
 	PushInfState(); // multiplayer: the clients' buttons and list
 	if (InfSession.IsEmpty()) return;
+	// the file holds every session's jobs: only ours are replaced
 	TSharedPtr<FJsonObject> Root;
-	FString Text;
-	if (!FFileHelper::LoadFileToString(Text, *InfFile()) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
+	switch (PTSafeFile::LoadJsonObject(InfFile(), Root))
 	{
-		Root = MakeShared<FJsonObject>();
+	case PTSafeFile::EResult::Ok: break;
+	case PTSafeFile::EResult::Unreadable: return; // would lose the other sessions: next change tries again
+	default: Root = MakeShared<FJsonObject>(); break; // missing, or broken (a copy was kept)
 	}
 	TArray<TSharedPtr<FJsonValue>> List;
 	auto Add = [&List](const FPTInfEntry& Entry)
@@ -577,5 +578,5 @@ void APTSubsystem::SaveInf()
 	FString Out;
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
 	FJsonSerializer::Serialize(Root.ToSharedRef(), Writer);
-	FFileHelper::SaveStringToFile(Out, *InfFile());
+	PTSafeFile::SaveText(InfFile(), Out);
 }

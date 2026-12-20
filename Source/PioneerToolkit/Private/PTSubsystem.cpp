@@ -32,6 +32,7 @@
 #include "FGLightweightBuildableSubsystem.h"
 #include "FGGamePhase.h"
 #include "PTGameAccess.h"
+#include "PTSafeFile.h"
 #include "CoreGlobals.h"
 #include "FGInventoryComponent.h"
 #include "FGSchematic.h"
@@ -2899,16 +2900,16 @@ void APTSubsystem::ApplyNodePurity()
 	AFGGameState* GS = PT_GetGameState(this);
 	if (!World || !GS) return;
 
-	// load the stored originals
-	TSharedPtr<FJsonObject> Root = MakeShared<FJsonObject>();
+	// load the stored originals (every session's): if the file can not be read now, nothing is changed, so no
+	// original gets lost; a broken file is kept as a copy
+	TSharedPtr<FJsonObject> Root;
+	switch (PTSafeFile::LoadJsonObject(PT_NodePurityFile(), Root))
 	{
-		FString Text;
-		TSharedPtr<FJsonObject> Loaded;
-		if (FFileHelper::LoadFileToString(Text, *PT_NodePurityFile())
-			&& FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Loaded) && Loaded.IsValid())
-		{
-			Root = Loaded;
-		}
+	case PTSafeFile::EResult::Ok: break;
+	case PTSafeFile::EResult::Unreadable:
+		UE_LOG(LogPioneerToolkit, Warning, TEXT("Node purity: originals file could not be read, nodes left as they are"));
+		return;
+	default: Root = MakeShared<FJsonObject>(); break;
 	}
 	const FString Session = GS->GetSessionName().IsEmpty() ? FString(TEXT("default")) : GS->GetSessionName();
 	TSharedPtr<FJsonObject> Originals;
@@ -2919,6 +2920,37 @@ void APTSubsystem::ApplyNodePurity()
 	}
 
 	const int32 Mode = Settings.AllNodesPurity; // -1 off, else the purity every node gets
+	auto SaveRoot = [&Root]()
+	{
+		FString Out;
+		FJsonSerializer::Serialize(Root.ToSharedRef(), TJsonWriterFactory<>::Create(&Out));
+		return PTSafeFile::SaveText(PT_NodePurityFile(), Out);
+	};
+	if (Mode >= 0)
+	{
+		// first the originals into the file, only then the nodes are changed: without a saved original nothing is forced
+		bool bNewOriginals = false;
+		for (TActorIterator<AFGResourceNode> It(World); It; ++It)
+		{
+			AFGResourceNode* Node = *It;
+			if (!IsValid(Node)) continue;
+			// only the first time: a node already forced by another mode keeps its real original
+			const FString Key = Node->GetName();
+			if (Originals->HasField(Key)) continue;
+			Originals->SetNumberField(Key, FPTGameAccess::GetPurityOverride(Node));
+			bNewOriginals = true;
+		}
+		if (bNewOriginals || !Root->HasField(Session))
+		{
+			Root->SetObjectField(Session, Originals);
+			if (!SaveRoot())
+			{
+				UE_LOG(LogPioneerToolkit, Warning, TEXT("Node purity: originals could not be saved, nodes left as they are"));
+				return;
+			}
+		}
+	}
+
 	bool bChanged = false;
 	for (TActorIterator<AFGResourceNode> It(World); It; ++It)
 	{
@@ -2929,8 +2961,7 @@ void APTSubsystem::ApplyNodePurity()
 
 		if (Mode >= 0)
 		{
-			// only the first time: a node already forced by another mode keeps its real original
-			if (!Originals->HasField(Key)) Originals->SetNumberField(Key, Current);
+			if (!Originals->HasField(Key)) continue; // appeared after the originals were saved: left alone
 			if (Current != (uint8)Mode)
 			{
 				Node->SetResourcePurityOverride((EResourcePurity)Mode);
@@ -2955,13 +2986,12 @@ void APTSubsystem::ApplyNodePurity()
 		}
 	}
 
-	// while on: keep the originals; when switched off they are restored and forgotten
-	if (Mode >= 0) Root->SetObjectField(Session, Originals);
-	else Root->RemoveField(Session);
-
-	FString Out;
-	FJsonSerializer::Serialize(Root.ToSharedRef(), TJsonWriterFactory<>::Create(&Out));
-	FFileHelper::SaveStringToFile(Out, *PT_NodePurityFile());
+	// while on: the originals stay in the file (saved above); when switched off they are restored and forgotten
+	if (Mode < 0 && Root->HasField(Session))
+	{
+		Root->RemoveField(Session);
+		SaveRoot();
+	}
 
 	if (bChanged) FPTGameAccess::RefreshAllExtractors(World);
 }

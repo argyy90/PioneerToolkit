@@ -14,6 +14,7 @@
 
 #include "FGCharacterPlayer.h"
 #include "PTRemoteCallObject.h"
+#include "PTSafeFile.h"
 
 namespace
 {
@@ -21,6 +22,9 @@ namespace
 	{
 		return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("PioneerToolkit_Teleports.json"));
 	}
+
+	/** the file was there but could not be read: the empty list of this session is not written over it */
+	bool GPTTeleportFileLocked = false;
 }
 
 void APTSubsystem::LoadTeleports()
@@ -29,10 +33,10 @@ void APTSubsystem::LoadTeleports()
 	FavoriteTeleports.Reset();
 	NextTeleportId = 1;
 
-	FString Text;
-	if (!FFileHelper::LoadFileToString(Text, *TeleportFilePath())) return;
 	TSharedPtr<FJsonObject> Root;
-	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid()) return;
+	const PTSafeFile::EResult Loaded = PTSafeFile::LoadJsonObject(TeleportFilePath(), Root); // a broken file is kept as a copy
+	GPTTeleportFileLocked = Loaded == PTSafeFile::EResult::Unreadable;
+	if (Loaded != PTSafeFile::EResult::Ok) return;
 
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (Root->TryGetArrayField(TEXT("locations"), List) && List)
@@ -74,6 +78,11 @@ void APTSubsystem::LoadTeleports()
 
 void APTSubsystem::SaveTeleports() const
 {
+	if (GPTTeleportFileLocked)
+	{
+		UE_LOG(LogPioneerToolkit, Warning, TEXT("Teleports: the file could not be read at the start, not saved (it would lose the saved locations)"));
+		return;
+	}
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	TArray<TSharedPtr<FJsonValue>> List;
 	for (const FPTTeleport& T : Teleports)
@@ -95,7 +104,7 @@ void APTSubsystem::SaveTeleports() const
 	FString Text;
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Text);
 	FJsonSerializer::Serialize(Root, Writer);
-	FFileHelper::SaveStringToFile(Text, *TeleportFilePath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	PTSafeFile::SaveText(TeleportFilePath(), Text, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 }
 
 bool APTSubsystem::GetPlayerLocation(FVector& Out) const
