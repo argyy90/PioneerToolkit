@@ -2103,6 +2103,7 @@ const TArray<FPTItemEntry>& APTSubsystem::GetItemList()
 	}
 	if (ItemList.Num() > 0) return ItemList;
 
+	ItemIcons.Reset(); // only the list keeps these alive: filled again below
 	TSet<FString> SeenNames;
 	for (TObjectIterator<UClass> It; It; ++It)
 	{
@@ -2126,7 +2127,7 @@ const TArray<FPTItemEntry>& APTSubsystem::GetItemList()
 		Entry.Icon = Icon;
 		ItemList.Add(Entry);
 		ItemIcons.Add(Icon);
-		ItemClasses.Add(Class);
+		ItemClasses.AddUnique(Class); // also holds classes loaded for the host's list and the research browser
 	}
 	if (Settings.bMassUpgradeTool)
 	{

@@ -489,6 +489,10 @@ void APTSubsystem::TickInf()
 	{
 		for (auto It = InfSeen.CreateIterator(); It; ++It) if (!It->Key.Key.IsValid()) It.RemoveCurrent();
 	}
+	if (InfChosen.Num() > 256)
+	{
+		for (auto It = InfChosen.CreateIterator(); It; ++It) if (!It->Key.Key.IsValid()) It.RemoveCurrent(); // dismantled
+	}
 
 	bool bRemoved = false;
 	for (int32 i = InfEntries.Num() - 1; i >= 0; --i)
