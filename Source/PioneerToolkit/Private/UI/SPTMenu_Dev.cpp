@@ -5,6 +5,7 @@
 #include "UI/SPTMenuInternal.h"
 #include "UI/SPTIrisBuddy.h"
 #include "Dev/PTDev.h"
+#include "PTActivity.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -16,6 +17,7 @@ struct FPTMenuDev
 	static TSharedRef<SWidget> Tools(SPTMenu& Menu);
 	static TSharedRef<SWidget> IrisButtons(SPTMenu& Menu);
 	static TSharedRef<SWidget> ErrorReportButtons(SPTMenu& Menu);
+	static TSharedRef<SWidget> ActivityButtons(SPTMenu& Menu);
 };
 
 namespace
@@ -37,7 +39,30 @@ TSharedRef<SWidget> FPTMenuDev::Tools(SPTMenu& Menu)
 		+ SScrollBox::Slot()
 		[
 			ErrorReportButtons(Menu)
+		]
+		+ SScrollBox::Slot()
+		[
+			ActivityButtons(Menu)
 		];
+}
+
+TSharedRef<SWidget> FPTMenuDev::ActivityButtons(SPTMenu& Menu)
+{
+	SPTMenu* M = &Menu;
+	// activity log (PTActivity.*): made-up lines to look at the window (host only, not written to the file)
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	List->AddSlot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, Spacing::Block)
+	[
+		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("DevActTitle", "Activity log"))
+	];
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+	[
+		SNew(SBox).HeightOverride(28.f)
+		[
+			M->MakeButton(LOCTEXT("DevActFill", "Add 500 test lines"), []() { if (PTDev::IsDeveloper()) PTActivity::AddTestEntries(500); })
+		]
+	];
+	return List;
 }
 
 TSharedRef<SWidget> FPTMenuDev::ErrorReportButtons(SPTMenu& Menu)

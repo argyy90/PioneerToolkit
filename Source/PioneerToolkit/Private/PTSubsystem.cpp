@@ -85,6 +85,8 @@
 #include "UI/SPTSessionStats.h"
 #include "PTSessionStats.h"
 #include "UI/SPTPlayerList.h"
+#include "UI/SPTActivityLog.h"
+#include "PTActivity.h"
 #include "UI/SPTErrorReport.h"
 #include "PTErrorReport.h"
 #include "UI/SPTInfButtons.h"
@@ -210,6 +212,12 @@ void APTSubsystem::StartWhenLoaded()
 	PushServerState(); // multiplayer: the clients see the host's world-wide settings
 	StartIris();
 	PTSessionStats::OnWorldStarted(GetWorld()); // baseline of "this session", deaths / distance of this save
+	if (!IsJoinedClient())
+	{
+		// activity log: the host records what happens while other players are in the game
+		PTActivity::Configure(Settings.bActivityLog, Settings.bActivityLogBuild, Settings.ActivityLogMax);
+		PTActivity::OnWorldStarted(GetWorld());
+	}
 	if (Settings.bDepotUploadFast) ApplyDepotUpload(true); // uploaders that read the time before the toolkit started
 	PTBuildMenuSearch::SetEnabled(Settings.bFastBuildMenuSearch);
 	PTBuildMenuSearch::Install(); // once per game session
@@ -241,11 +249,14 @@ void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		GPTDepotUploadTime = 0.f;
 		if (bGameSpeedActive) { bGameSpeedActive = false; ApplyGameSpeed(); }
 		if (UWorld* World = GetWorld()) World->RemoveOnActorSpawnedHandler(ActorSpawnedHandle);
+		PTActivity::OnWorldEnd(GetWorld()); // the last lines to the file
 		Super::EndPlay(EndPlayReason);
 		return;
 	}
 	StopIris();
 	PTSessionStats::OnWorldEnd(GetWorld()); // deaths / distance of this save to the file
+	PTActivity::OnWorldEnd(GetWorld()); // host: the last lines to the file
+	PTActivity::ClearClient(); // server admin: what the server sent belongs to that game
 	StopNotices(); // the game's panel visible again, autosave events unbound
 	PTBuildMenuSearch::OnWorldEnd();
 	GPTOwnChatActive = false; // main menu and the next world: game chat key works until our chat says otherwise
@@ -417,7 +428,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		}
 		// ...or switch back to game input (cursor hidden, character moves)
 		// the "Alternate recipes" window above the menu is part of it (its search box, its scroll bar drag)
-		const bool bAltHasInput = (AltRecipes.IsValid() && AltRecipes->OwnsInput()) || (AdminPanel.IsValid() && AdminPanel->OwnsInput()) || (SessionStats.IsValid() && SessionStats->OwnsInput()) || (PlayerList.IsValid() && PlayerList->OwnsInput()) || (ErrorReport.IsValid() && ErrorReport->OwnsInput());
+		const bool bAltHasInput = (AltRecipes.IsValid() && AltRecipes->OwnsInput()) || (AdminPanel.IsValid() && AdminPanel->OwnsInput()) || (SessionStats.IsValid() && SessionStats->OwnsInput()) || (PlayerList.IsValid() && PlayerList->OwnsInput()) || (ActivityLog.IsValid() && ActivityLog->OwnsInput()) || (ErrorReport.IsValid() && ErrorReport->OwnsInput());
 		if (PC && FSlateApplication::IsInitialized() && !bAltHasInput && (!PC->ShouldShowMouseCursor() || !Menu->HasAnyUserFocusOrFocusedDescendants()))
 		{
 			FSlateApplication& App = FSlateApplication::Get();
@@ -967,6 +978,11 @@ void APTSubsystem::CreateHud()
 	PlayerListContainer = SNew(SWeakWidget).PossiblyNullContent(PlayerList.ToSharedRef());
 	AddOverlay(Viewport, PlayerListContainer.ToSharedRef(), 1003);
 
+	// "Activity log" window above the menu (host / server admin, collapsed until opened from the admin line)
+	SAssignNew(ActivityLog, SPTActivityLog).Subsystem(this);
+	ActivityLogContainer = SNew(SWeakWidget).PossiblyNullContent(ActivityLog.ToSharedRef());
+	AddOverlay(Viewport, ActivityLogContainer.ToSharedRef(), 1003);
+
 	// error report popup above everything of the toolkit (collapsed until an error is caught)
 	SAssignNew(ErrorReport, SPTErrorReport).Accent_Lambda([this]() { return Settings.Accent; })
 		.OnClosed(FSimpleDelegate::CreateUObject(this, &APTSubsystem::OnErrorReportClosed));
@@ -986,6 +1002,7 @@ void APTSubsystem::RemoveHud()
 		if (AdminPanelContainer.IsValid()) Viewport->RemoveViewportWidgetContent(AdminPanelContainer.ToSharedRef());
 		if (SessionStatsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(SessionStatsContainer.ToSharedRef());
 		if (PlayerListContainer.IsValid()) Viewport->RemoveViewportWidgetContent(PlayerListContainer.ToSharedRef());
+		if (ActivityLogContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ActivityLogContainer.ToSharedRef());
 		if (ErrorReportContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ErrorReportContainer.ToSharedRef());
 		if (InfButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(InfButtonsContainer.ToSharedRef());
 		if (EnemyHealthContainer.IsValid()) Viewport->RemoveViewportWidgetContent(EnemyHealthContainer.ToSharedRef());
@@ -1032,6 +1049,8 @@ void APTSubsystem::RemoveHud()
 	SessionStats.Reset();
 	PlayerListContainer.Reset();
 	PlayerList.Reset();
+	ActivityLogContainer.Reset();
+	ActivityLog.Reset();
 	ErrorReportContainer.Reset();
 	ErrorReport.Reset();
 	InfButtonsContainer.Reset();

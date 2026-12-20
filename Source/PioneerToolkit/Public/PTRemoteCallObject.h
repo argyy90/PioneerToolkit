@@ -10,6 +10,7 @@ class UFGRecipe;
 #include "PTPermissions.h"
 #include "PTSessionStatsData.h"
 #include "PTPlayerListData.h"
+#include "PTActivityData.h"
 struct FPTStatsBaseline; // PTSessionStats.h
 #include "PTRemoteCallObject.generated.h"
 
@@ -234,6 +235,13 @@ public:
 	UFUNCTION(Client, Reliable)
 	void Client_PlayerList(const TArray<FPTPlayerListEntry>& Entries);
 
+	/** Activity log window of a server admin (PTActivity.cpp): the entries after AfterId of the recording Epoch (another
+	 *  epoch = everything again), asked every 2 s while it is open; bMore = ask again, there are more */
+	UFUNCTION(Server, Reliable)
+	void Server_RequestActivity(int32 Epoch, int32 AfterId);
+	UFUNCTION(Client, Reliable)
+	void Client_Activity(int32 Epoch, const TArray<FPTActivityEntry>& Entries, bool bMore);
+
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginDestroy() override;
 
@@ -245,6 +253,15 @@ private:
 	bool CanUse() const;
 	/** ... and this part of it (admin panel: the host can forbid options for joined players) */
 	bool CanUse(EPTPerm Perm) const;
+	/** CanUse(Perm) for a request of the player: a refusal goes to the activity log (PTActivity.cpp) */
+	bool Allowed(EPTPerm Perm);
+	/** this player's name for the activity log */
+	FString ActivityName();
+	/** activity log: last refusal line per option (at most one every 10 s) and the last answer to the window */
+	TMap<uint8, double> LastDeniedLog;
+	double LastActivitySentTime = -100.0;
+	/** EnforcePerms runs: what it switches off is the admin's doing, not a request of the player */
+	bool bEnforcing = false;
 	/** the look as the player chose it (the server shows only what the admin panel allows) */
 	void ApplyLook();
 	int8 RawModel = -1;

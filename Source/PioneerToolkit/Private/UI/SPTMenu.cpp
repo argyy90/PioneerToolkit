@@ -1180,6 +1180,32 @@ TSharedRef<SWidget> SPTMenu::MakeHostOnlyBar()
 					]
 				]
 			]
+			// host / server admin: what the players did (join, build, toolkit options, refused options)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
+			[
+				SNew(SBox).HeightOverride(24.f).MinDesiredWidth(110.f)
+				.Visibility_Lambda([this]() { const APTSubsystem* S = Sub(); return S && S->CanEditPermissions() ? EVisibility::Visible : EVisibility::Collapsed; })
+				[
+					SNew(SButton)
+					.ButtonStyle(&DarkButton())
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					.ContentPadding(FMargin(10.f, 0.f))
+					.ToolTipText(LOCTEXT("ActivityBtnTip", "What the players did: joining, building, toolkit options, refused options"))
+					.OnClicked_Lambda([this]()
+					{
+						APTSubsystem* S = Sub();
+						if (!S) return FReply::Handled();
+						if (S->IsActivityLogOpen()) S->CloseActivityLog();
+						else { CloseSidePanels(); S->OpenActivityLog(); }
+						return FReply::Handled();
+					})
+					[
+						SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(HostOnly))
+						.Text(LOCTEXT("ActivityBtn", "Activity log"))
+					]
+				]
+			]
 		];
 }
 

@@ -76,6 +76,8 @@ public:
 	static void InstallLockerWindowHook();
 	/** Session statistics: counts the products of every finished production cycle (PTSessionStats::OnProductionCycle) */
 	static void InstallProductionHook();
+	/** Activity log: the build gun's dismantle request on the server (private Server_DismantleActors, Friend in AccessTransformers) */
+	static void InstallDismantleHook();
 	/** uploader factory tick while the depot upload switch is on: counts the items due at the chosen rate, uploads them on the game thread */
 	static void DepotUploadTick(class AFGCentralStorageContainer* Self, float DeltaTime, float Progress);
 };

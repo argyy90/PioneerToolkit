@@ -14,6 +14,7 @@
 #include "Engine/World.h"
 #include "UI/SPTNotices.h"
 #include "UI/SPTAdminPanel.h"
+#include "PTActivity.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -36,9 +37,11 @@ void APTSubsystem::SetClientDenied(uint64 Denied)
 		return;
 	}
 	if (Settings.ClientDenied == Denied) return;
+	const uint64 OldDenied = Settings.ClientDenied;
 	Settings.ClientDenied = Denied;
 	Settings.Save();
 	PushServerState(); // sends it and switches off what clients may no longer use
+	PTActivity::OnPermissionsChanged(OldDenied, Denied, PTActivity::NameOf(GetLocalPC())); // a server admin: named by the request
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Admin panel: clients may not use 0x%llx"), Denied);
 }
 

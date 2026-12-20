@@ -3,6 +3,7 @@
 
 #include "PTSubsystem.h"
 #include "PTSessionStats.h"
+#include "PTActivity.h"
 #include "FGGameState.h"
 #include "FGTimeSubsystem.h"
 #include "PTLog.h"
@@ -21,6 +22,8 @@ void APTSubsystem::TickDedicatedServer()
 		if (Settings.bDepotUploadFast) ApplyDepotUpload(true);
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Dedicated server: world loaded, server part started"));
 		PTSessionStats::ResetProduction(); // Session statistics: production of this save from now on
+		PTActivity::Configure(Settings.bActivityLog, Settings.bActivityLogBuild, Settings.ActivityLogMax);
+		PTActivity::OnWorldStarted(GetWorld()); // activity log of this save (settings in the server's PioneerToolkit.json)
 	}
 	const float RealDelta = FApp::GetDeltaTime();
 	GameSpeedTimer -= RealDelta;

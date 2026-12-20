@@ -470,7 +470,8 @@ void UPTRemoteCallObject::Server_TeleportToPlayer_Implementation(APlayerState* T
 	AFGPlayerController* PC = GetOwnerPlayerController();
 	APTSubsystem* Host = APTSubsystem::Get(this);
 	if (!PC || !Host || !CanUse()) return;
-	if (!CanUse(EPTPerm::TeleportToPlayer)) { Host->TellPlayerTp(PC, (uint8)EPTPlayerTpResult::Denied, FString()); return; }
+	if (!Allowed(EPTPerm::TeleportToPlayer)) { Host->TellPlayerTp(PC, (uint8)EPTPlayerTpResult::Denied, FString()); return; }
+	PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::TeleportToPlayer, 0, PTActivity::NameOf(Target));
 	Host->ServerTeleportToPlayer(PC, Target);
 }
 
@@ -479,7 +480,8 @@ void UPTRemoteCallObject::Server_BringPlayer_Implementation(APlayerState* Target
 	AFGPlayerController* PC = GetOwnerPlayerController();
 	APTSubsystem* Host = APTSubsystem::Get(this);
 	if (!PC || !Host || !CanUse()) return;
-	if (!CanUse(EPTPerm::BringPlayer)) { Host->TellPlayerTp(PC, (uint8)EPTPlayerTpResult::Denied, FString()); return; }
+	if (!Allowed(EPTPerm::BringPlayer)) { Host->TellPlayerTp(PC, (uint8)EPTPlayerTpResult::Denied, FString()); return; }
+	PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::BringPlayer, 0, PTActivity::NameOf(Target));
 	Host->ServerBringPlayer(PC, Target);
 }
 

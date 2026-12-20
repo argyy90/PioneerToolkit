@@ -25,6 +25,7 @@
 #include "Buildables/FGBuildable.h"
 #include "FGRecipe.h"
 #include "EngineUtils.h"
+#include "PTActivity.h"
 
 static APTSubsystem* PT_HostSubsystem(const UObject* Context);
 
@@ -68,6 +69,10 @@ void UPTRemoteCallObject::Server_SetPlayerFlags_Implementation(uint8 Flags)
 	if (!CanUse()) return;
 	const uint8 Changed = PlayerFlags ^ Flags;
 	PlayerFlags = Flags;
+	for (int32 Bit = 0; Bit < 5; ++Bit)
+	{
+		if (Changed & (1 << Bit)) PTActivity::Add(EPTActivity::Toolkit, ActivityName(), (uint8)(EPTActivityTool::FlagBase + Bit), (Flags & (1 << Bit)) ? 1 : 2);
+	}
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s player cheats 0x%02x"), *GetNameSafe(GetOwnerPlayerCharacter()), Flags);
 	if (Changed & EPTPlayerFlag::HoverpackRange)
 	{
@@ -104,6 +109,7 @@ bool UPTRemoteCallObject::CanUse(EPTPerm Perm) const
 void UPTRemoteCallObject::Server_SetClientDenied_Implementation(uint64 Denied)
 {
 	if (!IsServerAdminPlayer()) return; // the host changes it directly; other players may not
+	PTActivity::FScopedAdmin Admin(ActivityName());
 	if (APTSubsystem* Host = PT_HostSubsystem(this)) Host->SetClientDenied(Denied);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: admin %s changed the client permissions"), *GetNameSafe(GetOwnerPlayerCharacter()));
 }
@@ -111,6 +117,7 @@ void UPTRemoteCallObject::Server_SetClientDenied_Implementation(uint64 Denied)
 void UPTRemoteCallObject::Server_SetClientAllowed_Implementation(uint8 Perm, bool bAllowed)
 {
 	if (!IsServerAdminPlayer() || Perm >= (uint8)EPTPerm::Count) return;
+	PTActivity::FScopedAdmin Admin(ActivityName());
 	if (APTSubsystem* Host = PT_HostSubsystem(this)) Host->SetClientAllowed((EPTPerm)Perm, bAllowed);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: admin %s set option %d to %s"), *GetNameSafe(GetOwnerPlayerCharacter()), (int32)Perm, bAllowed ? TEXT("allowed") : TEXT("only admins"));
 }
@@ -129,6 +136,7 @@ void UPTRemoteCallObject::EnforcePermsForAll(const UObject* WorldContext)
 
 void UPTRemoteCallObject::EnforcePerms()
 {
+	TGuardValue<bool> Enforcing(bEnforcing, true);
 	if (bWantFly && !CanUse(EPTPerm::Fly)) Server_SetFly_Implementation(false, 0.f, 0.f);
 	if (bWantNoCollision && !CanUse(EPTPerm::NoClip)) Server_SetCollision_Implementation(true);
 	if (bWantGod && !CanUse(EPTPerm::Invincible))
@@ -183,6 +191,7 @@ void UPTRemoteCallObject::Server_SetFly_Implementation(bool bFly, float Speed, f
 {
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
 	UFGCharacterMovementComponent* Move = Player ? Player->GetFGMovementComponent() : nullptr;
+	const bool bWasFlying = bWantFly;
 	if (!bFly)
 	{
 		// the wish is gone even without a pawn right now (respawn, vehicle): the keep timer must not fly on with it
@@ -190,7 +199,7 @@ void UPTRemoteCallObject::Server_SetFly_Implementation(bool bFly, float Speed, f
 		bWantNoCollision = false;
 		StopKeepTimer();
 	}
-	if (!Move || !CanUse() || (bFly && !CanUse(EPTPerm::Fly))) return; // landing always works
+	if (!Move || !CanUse() || (bFly && !(bEnforcing ? CanUse(EPTPerm::Fly) : Allowed(EPTPerm::Fly)))) return; // landing always works
 	bWantFly = bFly;
 	if (bFly)
 	{
@@ -213,6 +222,7 @@ void UPTRemoteCallObject::Server_SetFly_Implementation(bool bFly, float Speed, f
 		Player->ClientCheatWalk();
 	}
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s fly %s"), *GetNameSafe(Player), bFly ? TEXT("on") : TEXT("off"));
+	if (!bEnforcing && bWasFlying != bFly) PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::Fly, bFly ? 1 : 2);
 }
 
 void UPTRemoteCallObject::Server_SetFlySpeed_Implementation(float Speed, float SprintSpeed)
@@ -226,7 +236,8 @@ void UPTRemoteCallObject::Server_SetFlySpeed_Implementation(float Speed, float S
 
 void UPTRemoteCallObject::Server_SetCollision_Implementation(bool bEnable)
 {
-	if (!CanUse() || (!bEnable && !CanUse(EPTPerm::NoClip))) return; // collision back always works
+	if (!CanUse() || (!bEnable && !(bEnforcing ? CanUse(EPTPerm::NoClip) : Allowed(EPTPerm::NoClip)))) return; // collision back always works
+	const bool bWasNoCollision = bWantNoCollision;
 	// the client asks for no collision only while it flies. Not checked against the server's movement mode here:
 	// the server can still be "walking" for a moment (older client moves), that refused no clip before.
 	bWantNoCollision = !bEnable;
@@ -235,32 +246,35 @@ void UPTRemoteCallObject::Server_SetCollision_Implementation(bool bEnable)
 		if (Player->GetActorEnableCollision() != bEnable) Player->SetActorEnableCollision(bEnable);
 	}
 	if (bWantNoCollision) StartKeepTimer();
+	if (!bEnforcing && bWasNoCollision != bWantNoCollision) PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::NoClip, bWantNoCollision ? 1 : 2);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: no clip %s"), bEnable ? TEXT("off") : TEXT("on"));
 }
 
 void UPTRemoteCallObject::Server_SetGlobal_Implementation(uint8 Key, float Value)
 {
 	EPTPerm Perm = EPTPerm::Count;
-	if (!CanUse() || (PTPerm::ForGlobal(Key, Perm) && !CanUse(Perm))) return;
+	if (!CanUse() || (PTPerm::ForGlobal(Key, Perm) && !Allowed(Perm))) return;
 	UWorld* World = GetWorld();
 	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
 	APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;
 	if (!Host) return;
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s sets %d = %.2f"), *GetNameSafe(GetOwnerPlayerCharacter()), Key, Value);
 	Host->SetGlobalFromClient((EPTGlobal)Key, Value);
+	PTActivity::AddGlobal(ActivityName(), Key, Value);
 }
 
 void UPTRemoteCallObject::Server_Action_Implementation(uint8 Action, UClass* Class, int32 Amount)
 {
 	EPTPerm Perm = EPTPerm::Count;
-	if (!CanUse() || (PTPerm::ForAction(Action, Perm) && !CanUse(Perm))) return;
+	if (!CanUse() || (PTPerm::ForAction(Action, Perm) && !Allowed(Perm))) return;
 	// the mass upgrade tool as an item: only for who may use mass upgrade (admin panel)
-	if (Class && Class->IsChildOf(UPTUpgradeToolDescriptor::StaticClass()) && !CanUse(EPTPerm::MassUpgrade)) return;
+	if (Class && Class->IsChildOf(UPTUpgradeToolDescriptor::StaticClass()) && !Allowed(EPTPerm::MassUpgrade)) return;
 	UWorld* World = GetWorld();
 	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
 	APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;
 	if (!Host) return; // no toolkit in this world
 	const FText Result = Host->DoActionForClient((EPTAction)Action, Class, Amount, GetOwnerPlayerCharacter());
+	PTActivity::AddAction(ActivityName(), Action, Class, Amount);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s action %d (%s, %d): %s"), *GetNameSafe(GetOwnerPlayerCharacter()), Action, *GetNameSafe(Class), Amount, *Result.ToString());
 }
 
@@ -278,7 +292,7 @@ void UPTRemoteCallObject::Server_NodePreview_Implementation(AFGResourceNode* Nod
 
 void UPTRemoteCallObject::Server_NodeChange_Implementation(AFGResourceNode* Node, bool bUp)
 {
-	if (!CanUse(EPTPerm::NodeUpgrade)) return;
+	if (!Allowed(EPTPerm::NodeUpgrade)) return;
 	if (const APTSubsystem* Host = PT_HostSubsystem(this); Host && !Host->GetNodeUpgradeEnabled()) return;
 	APTNodeUpgradeSubsystem* Sub = APTNodeUpgradeSubsystem::Get(this);
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
@@ -286,6 +300,7 @@ void UPTRemoteCallObject::Server_NodeChange_Implementation(AFGResourceNode* Node
 	const EPTNodeResult Result = bUp ? Sub->Upgrade(Node, Player) : Sub->Downgrade(Node, Player);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s node %s %s -> result %d"), *GetNameSafe(Player), *Node->GetName(), bUp ? TEXT("up") : TEXT("down"), (int32)Result);
 	Client_NodeResult(Node, (uint8)Result, bUp, (uint8)Node->GetResourcePurity());
+	PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::NodeUpgrade, bUp ? 1 : 2, PTActivity::ClassText(Node->GetResourceClass()));
 	Server_NodePreview_Implementation(Node); // the new state for the window
 }
 
@@ -314,8 +329,9 @@ void UPTRemoteCallObject::Server_SetInfMode_Implementation(UFGInventoryComponent
 {
 	APTSubsystem* Host = PT_HostSubsystem(this);
 	if (!CanUse() || !Host || !IsValid(Inventory) || !Inventory->GetOwner() || Mode > 2) return;
-	if (Mode != 0 && (!Host->GetSettings().bInfButtons || !CanUse(EPTPerm::FillTrash))) return; // the host turned the buttons off (stopping still works)
+	if (Mode != 0 && (!Host->GetSettings().bInfButtons || !Allowed(EPTPerm::FillTrash))) return; // the host turned the buttons off (stopping still works)
 	Host->SetInfMode(Inventory, Slot, (EPTInfMode)Mode);
+	PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::FillTrash, Mode, PTActivity::ClassText(Inventory->GetOwner()->GetClass()));
 }
 
 void UPTRemoteCallObject::Server_SetInfChosen_Implementation(UFGInventoryComponent* Inventory, int32 Slot, UClass* Item)
@@ -331,7 +347,7 @@ void UPTRemoteCallObject::Server_MassUpgrade_Implementation(AFGBuildable* Start,
 {
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
 	// refused: the window gets an answer too instead of waiting for nothing
-	if (!CanUse(EPTPerm::MassUpgrade)) { Client_MassResult(NSLOCTEXT("PioneerToolkit", "PermDeniedTitle", "Turned off by the host"), true); return; }
+	if (!Allowed(EPTPerm::MassUpgrade)) { Client_MassResult(NSLOCTEXT("PioneerToolkit", "PermDeniedTitle", "Turned off by the host"), true); return; }
 	if (!IsValid(Start) || !Player || Keys.Num() != Recipes.Num() || Keys.Num() > 64) { Client_MassResult(NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available"), true); return; }
 	FPTMassScan MassScan;
 	PTMassUpgrade::Scan(Start, bCross, MassScan);
@@ -344,6 +360,7 @@ void UPTRemoteCallObject::Server_MassUpgrade_Implementation(AFGBuildable* Start,
 	bool bError = true;
 	const FText Line = PTMassUpgrade::Execute(MassScan, Player, bError);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s mass upgrade from %s: %s"), *GetNameSafe(Player), *Start->GetName(), *Line.ToString());
+	PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::MassUpgrade, 0, Line.ToString());
 	Client_MassResult(Line, bError);
 }
 
@@ -401,7 +418,8 @@ void UPTRemoteCallObject::Server_SetGod_Implementation(bool bGod)
 {
 	AFGPlayerController* PC = GetOwnerPlayerController();
 	AFGPlayerState* PS = PC ? PC->GetPlayerState<AFGPlayerState>() : nullptr;
-	if (!PS || !CanUse() || (bGod && !CanUse(EPTPerm::Invincible))) return;
+	if (!PS || !CanUse() || (bGod && !Allowed(EPTPerm::Invincible))) return;
+	if (bWantGod != bGod) PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::Invincible, bGod ? 1 : 2);
 	bWantGod = bGod;
 	PS->SetGodMode(bGod);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s invincible %s"), *GetNameSafe(PS), bGod ? TEXT("on") : TEXT("off"));
@@ -410,9 +428,11 @@ void UPTRemoteCallObject::Server_SetGod_Implementation(bool bGod)
 void UPTRemoteCallObject::Server_Teleport_Implementation(FVector Location, float Yaw)
 {
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
-	if (!Player || !CanUse(EPTPerm::Teleport)) return;
+	if (!Player || !Allowed(EPTPerm::Teleport)) return;
 	if (Player->TeleportTo(Location, FRotator(0.f, Yaw, 0.f), false, true))
 	{
+		PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::Teleport, 0,
+			FString::Printf(TEXT("%.0f, %.0f, %.0f m"), Location.X / 100.0, Location.Y / 100.0, Location.Z / 100.0));
 		if (UCharacterMovementComponent* Move = Player->GetCharacterMovement()) Move->StopMovementImmediately();
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: teleported %s to %s"), *GetNameSafe(Player), *Location.ToCompactString());
 	}

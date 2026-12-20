@@ -47,6 +47,9 @@ namespace PTProfiles
 			TEXT("roseOnStart"),
 			TEXT("christmasOff"),
 			TEXT("clientPermissions"), // admin panel of the host: not a personal choice
+			TEXT("activityLog"),       // activity log of the host: not a personal choice
+			TEXT("activityLogBuild"),
+			TEXT("activityLogMax"),
 			TEXT("allNodesPure"),      // only for older versions of the toolkit (allNodesPurity is the real one)
 			TEXT("toggleUsage"),       // how often each switch was used (favorites): counted across all profiles
 		};

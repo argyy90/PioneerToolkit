@@ -50,6 +50,9 @@
 #include "TimerManager.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/WorldSettings.h"
+#include "Equipment/FGBuildGun.h"
+#include "Equipment/FGBuildGunDismantle.h"
+#include "PTActivity.h"
 
 /** normal maximum length of a vehicle path segment (cm) while long paths are on, 0 = off (set by the subsystem) */
 float GPTLongPathNormalMax = 0.f;
@@ -580,6 +583,19 @@ void FPTGameAccess::InstallLockerWindowHook()
 		PTLocker::OnWindowDestructed(Self);
 	});
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Locker window hook installed"));
+#endif
+}
+
+void FPTGameAccess::InstallDismantleHook()
+{
+#if !WITH_EDITOR
+	// runs on the server (also for the host's own build gun) before the dismantle: the buildings are still there
+	SUBSCRIBE_METHOD_VIRTUAL(UFGBuildGunStateDismantle::Server_DismantleActors_Implementation, GetMutableDefault<UFGBuildGunStateDismantle>(), [](auto& Scope, UFGBuildGunStateDismantle* Self,
+		const TArray<AActor*>& SelectedActors, const TArray<FDismantleLightweightBundle>& LightweightBundles)
+	{
+		const AFGBuildGun* Gun = Self ? Self->GetBuildGun() : nullptr;
+		PTActivity::OnDismantle(Gun ? Gun->GetInstigator() : nullptr, SelectedActors, LightweightBundles);
+	});
 #endif
 }
 

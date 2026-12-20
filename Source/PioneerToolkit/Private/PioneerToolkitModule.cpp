@@ -5,6 +5,7 @@
 #include "PTErrorReport.h"
 #include "PTSessionStats.h"
 #include "PTPlayerList.h"
+#include "PTActivity.h"
 
 DEFINE_LOG_CATEGORY(LogPioneerToolkit);
 
@@ -34,6 +35,8 @@ public:
 		FPTGameAccess::InstallProductionHook(); // Session statistics: items produced
 		PTSessionStats::InstallDeathHook(); // Session statistics and Iris: deaths of the local player
 		PTPlayerList::InstallLoginHook(); // Player list: online time of every player (server)
+		PTActivity::InstallHooks(); // Activity log: join / leave and deaths (server)
+		FPTGameAccess::InstallDismantleHook(); // Activity log: who dismantled what (server)
 	}
 
 	virtual void ShutdownModule() override

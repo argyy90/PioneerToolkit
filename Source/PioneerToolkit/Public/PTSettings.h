@@ -184,6 +184,11 @@ struct FPTSettings
 	TArray<FString> FavoriteItems;
 	/** "Clear inventory" button next to the trash can in the game's inventory window (2.0.1; missing = on) */
 	bool bClearInventoryButton = true;
+	/** Admin activity log (2.0.1, host / dedicated server): record at all, also building lines, entries kept
+	    (missing = on, on, 2000; on a dedicated server set in its PioneerToolkit.json) */
+	bool bActivityLog = true;
+	bool bActivityLogBuild = true;
+	int32 ActivityLogMax = 2000;
 	/** On-screen favorites bar */
 	bool bFavBarVisible = false;
 	bool bFavBarLocked = false;

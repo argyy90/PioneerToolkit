@@ -457,6 +457,19 @@ public:
 	    false = joined a server without the toolkit (only names, colors and ping are known) */
 	bool RequestPlayerList();
 
+	// Activity log (2.0.1, PTActivity.cpp, UI/SPTActivityLog): "Activity log" button in the purple admin line of the menu
+	/** own window above the menu (host and server admins), closes with the menu */
+	void OpenActivityLog();
+	void CloseActivityLog();
+	bool IsActivityLogOpen() const;
+	/** server admin: asks the server for new entries (the answer comes later); false = the server has no toolkit */
+	bool RequestActivity();
+	/** the server has more entries than one answer: the window asks again soon */
+	void ActivityLogWantsMore();
+	/** host: record at all / also building lines (saved, applied right away) */
+	void SetActivityLogEnabled(bool bOn);
+	void SetActivityLogBuild(bool bOn);
+
 	// Items
 	const TArray<FPTItemEntry>& GetItemList();
 	/** multiplayer: the host's item classes (a joined client has only the ones loaded so far, e.g. no hoverpack) */
@@ -902,6 +915,9 @@ private:
 	/** "Players" window (UI/SPTPlayerList), above the menu */
 	TSharedPtr<class SPTPlayerList> PlayerList;
 	TSharedPtr<SWidget> PlayerListContainer;
+	/** "Activity log" window (UI/SPTActivityLog), above the menu */
+	TSharedPtr<class SPTActivityLog> ActivityLog;
+	TSharedPtr<SWidget> ActivityLogContainer;
 	/** opened with its key while the menu was closed: closing the window closes the menu too */
 	bool bStatsClosesMenu = false;
 	/** joined client: the server was asked to note where "this session" starts */

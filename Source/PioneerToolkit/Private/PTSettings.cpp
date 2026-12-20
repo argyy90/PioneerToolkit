@@ -195,6 +195,9 @@ void FPTSettings::SetDefaults()
 	bChatSaveLog = false;
 	FavoriteItems.Reset();
 	bClearInventoryButton = true;
+	bActivityLog = true;
+	bActivityLogBuild = true;
+	ActivityLogMax = 2000;
 	bFavBarVisible = false;
 	bFavBarLocked = false;
 	bFavBarVertical = false;
@@ -519,6 +522,10 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	Root->TryGetBoolField(TEXT("showGameSpeedHud"), bShowGameSpeedHud);
 	Root->TryGetNumberField(TEXT("forcedWeather"), ForcedWeather);
 	Root->TryGetBoolField(TEXT("clearInventoryButton"), bClearInventoryButton);
+	Root->TryGetBoolField(TEXT("activityLog"), bActivityLog);
+	Root->TryGetBoolField(TEXT("activityLogBuild"), bActivityLogBuild);
+	Root->TryGetNumberField(TEXT("activityLogMax"), ActivityLogMax);
+	ActivityLogMax = FMath::Clamp(ActivityLogMax, 100, 20000);
 	Root->TryGetBoolField(TEXT("favBarVisible"), bFavBarVisible);
 	Root->TryGetBoolField(TEXT("favBarLocked"), bFavBarLocked);
 	Root->TryGetBoolField(TEXT("favBarVertical"), bFavBarVertical);
@@ -833,6 +840,9 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	for (const FString& Name : FavoriteItems) Favorites.Add(MakeShared<FJsonValueString>(Name));
 	Root->SetArrayField(TEXT("favoriteItems"), Favorites);
 	Root->SetBoolField(TEXT("clearInventoryButton"), bClearInventoryButton);
+	Root->SetBoolField(TEXT("activityLog"), bActivityLog);
+	Root->SetBoolField(TEXT("activityLogBuild"), bActivityLogBuild);
+	Root->SetNumberField(TEXT("activityLogMax"), ActivityLogMax);
 	TArray<TSharedPtr<FJsonValue>> FavToggleValues;
 	for (const FString& Key : FavoriteToggles) FavToggleValues.Add(MakeShared<FJsonValueString>(Key));
 	Root->SetArrayField(TEXT("favoriteToggles"), FavToggleValues);
