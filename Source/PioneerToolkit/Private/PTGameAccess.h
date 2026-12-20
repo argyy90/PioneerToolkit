@@ -71,6 +71,9 @@ public:
 	static void InstallFuseHook();
 	/** Dimensional depot upload: the game's upload time getters return GPTDepotUploadTime while it is above 0 */
 	static void InstallDepotUploadHook();
+	/** Locker: the game's interact windows (UFGInteractWidget, protected NativeConstruct / NativeDestruct) tell PTLocker
+	    when they open and close; only the locker window ("Customize Pioneer") is used */
+	static void InstallLockerWindowHook();
 	/** uploader factory tick while the depot upload switch is on: counts the items due at the chosen rate, uploads them on the game thread */
 	static void DepotUploadTick(class AFGCentralStorageContainer* Self, float DeltaTime, float Progress);
 };

@@ -530,6 +530,11 @@ void PTPlayerModel::Stop()
 	for (int32& Count : GHiddenCount) Count = -1;
 }
 
+USkeletalMesh* PTPlayerModel::LoadModelMesh(int32 Model)
+{
+	return LoadModel(Model);
+}
+
 void APTSubsystem::SetIrisPlayerModel(int32 Model)
 {
 	Settings.IrisPlayerModel = FMath::Clamp(Model, -1, PTPlayerModel::NumModels - 1);

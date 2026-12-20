@@ -7,6 +7,7 @@
 #include "PTLog.h"
 #include "UI/SPTIrisBuddy.h"
 #include "PTPlayerModel.h"
+#include "PTLocker.h"
 #include "PTIrisWings.h"
 #include "PTRemoteCallObject.h"
 #include "PTServerState.h"
@@ -171,6 +172,7 @@ void APTSubsystem::StartIris()
 void APTSubsystem::StopIris()
 {
 	PTPlayerModel::Stop();
+	PTLocker::Stop();
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(IrisTimer);

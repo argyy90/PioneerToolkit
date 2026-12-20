@@ -1,4 +1,6 @@
 #include "PTGameAccess.h"
+#include "PTLocker.h"
+#include "UI/FGInteractWidget.h"
 #include "PTPerf.h"
 #include "PTLog.h"
 #include "PTSubsystem.h"
@@ -561,4 +563,20 @@ void FPTGameAccess::DepotUploadTick(AFGCentralStorageContainer* Self, float Delt
 		}
 		Uploader->mUploadTimer = SavedTimer;
 	});
+}
+
+void FPTGameAccess::InstallLockerWindowHook()
+{
+#if !WITH_EDITOR
+	// every game window opened from a building passes here; PTLocker only acts on the locker's ("Customize Pioneer")
+	SUBSCRIBE_METHOD_VIRTUAL_AFTER(UFGInteractWidget::NativeConstruct, GetMutableDefault<UFGInteractWidget>(), [](UFGInteractWidget* Self)
+	{
+		PTLocker::OnWindowConstructed(Self);
+	});
+	SUBSCRIBE_METHOD_VIRTUAL(UFGInteractWidget::NativeDestruct, GetMutableDefault<UFGInteractWidget>(), [](auto& Scope, UFGInteractWidget* Self)
+	{
+		PTLocker::OnWindowDestructed(Self);
+	});
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Locker window hook installed"));
+#endif
 }

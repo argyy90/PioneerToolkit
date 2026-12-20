@@ -15,6 +15,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Iris page: choose how often she gives tips and takes walks, pauses, when she gets tired and what she reacts to (defaults = as before)
 - Player card: sliders for field of view and first person equipment scale (the same settings as in the game's video options)
 - Player card: third person view on / off
+- Locker: "Player model" section and "Wings" sections above the helmets (Pioneer, Iris small / grown-up, Exo, Scarlet; wing styles), the locker preview shows your choice
 
 **Improvements**
 

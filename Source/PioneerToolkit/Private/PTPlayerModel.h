@@ -32,4 +32,6 @@ namespace PTPlayerModel
 	/** multiplayer: the other players' characters get the look they chose (State->Looks); call a few times per second */
 	void ApplyRemote(UWorld* World, const APTServerState* State);
 	void Stop();
+	/** the skeletal mesh of an Iris model (0..NumModels-1), null when it is missing; the locker preview uses it (PTLocker.cpp) */
+	class USkeletalMesh* LoadModelMesh(int32 Model);
 }
