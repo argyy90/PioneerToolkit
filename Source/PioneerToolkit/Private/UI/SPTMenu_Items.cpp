@@ -241,22 +241,23 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)[MakeToggle(LOCTEXT("TrashEverything", "Trash everything (trash can destroys any item)"), PT_SUB_CALL(S->GetTrashEverything(), false), PT_SUB_SET(SetTrashEverything), LOCTEXT("TipSetTrashEverything", "The inventory trash can destroys any item"))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)[MakeToggle(LOCTEXT("ClearInvToggle", "Clear inventory button"), PT_SUB_CALL(S->GetClearInventoryButton(), false), PT_SUB_SET(SetClearInventoryButton), LOCTEXT("TipClearInvToggle", "Shows a Clear button next to the trash can in your inventory (asks before it removes everything)"))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 0.f, 0.f, 6.f)
-		[
-			SNew(STextBlock).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
-			.Text_Lambda([this]()
-			{
-				const APTSubsystem* S = Sub();
-				return FText::Format(LOCTEXT("SlotCount", "Current slots: {0}  (adding is permanent)"), FText::AsNumber(S ? S->GetInventorySlotCount() : 0));
-			})
-		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			MakeChoiceRow({ 10, 25, 50, 100 },
-				[]() { return -1; },
-				[this](int32 V) { if (APTSubsystem* S = Sub()) ItemStatus = S->AddInventorySlots(V); },
-				TEXT("+"))
-		]);
+			SNew(SBox).ToolTipText(LOCTEXT("TipAddSlots", "Adds inventory slots. Adding is permanent."))
+			[
+				MakeChoiceRow({ 10, 25, 50, 100 },
+					[]() { return -1; },
+					[this](int32 V) { if (APTSubsystem* S = Sub()) ItemStatus = S->AddInventorySlots(V); },
+					TEXT("+"))
+			]
+		],
+		// slot count in the title line (saves a row: the card got the Clear inventory toggle in 2.0.1)
+		SNew(STextBlock).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextMuted))
+		.Text_Lambda([this]()
+		{
+			const APTSubsystem* S = Sub();
+			return FText::Format(LOCTEXT("SlotCountShort", "{0} slots"), FText::AsNumber(S ? S->GetInventorySlotCount() : 0));
+		}));
 
 	auto MakeBarToggle = [this](const FText& Label, bool FPTSettings::* Member)
 	{
