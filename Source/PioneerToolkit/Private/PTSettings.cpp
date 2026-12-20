@@ -7,7 +7,14 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "PTPlayerModel.h"
+#include "PTIrisWings.h"
 #include "PTPermissions.h"
+#include "PTSafeFile.h"
+#include "PTLog.h"
+
+// the file was there but could not be read (another program had it open): this session works with the defaults
+// and does not write them over the player's file
+static bool GPTSettingsFileLocked = false;
 
 static FLinearColor PT_ColorFromHex(const FString& Hex, const FLinearColor& Fallback)
 {
@@ -100,6 +107,9 @@ void FPTSettings::SetDefaults()
 	FlyKey = FKey();
 	HideHudKey = FKey();
 	AdminPanelKey = FKey();
+	AcceptTeleportKey = EKeys::PageUp;
+	DeclineTeleportKey = EKeys::PageDown;
+	bBlockTeleportRequests = true;
 	StopwatchShowSeconds = 5.f;
 	bStopwatchLocked = false;
 	StopwatchPos = FVector2D(40.f, 140.f);
@@ -112,6 +122,8 @@ void FPTSettings::SetDefaults()
 	bHideGasMask = false;
 	bHideBackEquipment = false;
 	bHideLegEquipment = false;
+	IrisWings = 0;
+	ResetIrisMoments();
 	bRoseOnStart = false;
 	bChristmasOff = false;
 	IrisPos = FVector2D(0.03, -1.0);
@@ -203,11 +215,19 @@ void FPTSettings::SetDefaults()
 void FPTSettings::Load()
 {
 	SetDefaults();
+	GPTSettingsFileLocked = false;
 
 	FString Text;
-	if (!FFileHelper::LoadFileToString(Text, *GetFilePath()))
+	const PTSafeFile::EResult Loaded = PTSafeFile::LoadText(GetFilePath(), Text);
+	if (Loaded == PTSafeFile::EResult::Missing)
 	{
 		Save(); // write defaults so the user can edit them
+		return;
+	}
+	if (Loaded == PTSafeFile::EResult::Unreadable)
+	{
+		GPTSettingsFileLocked = true;
+		UE_LOG(LogPioneerToolkit, Warning, TEXT("Settings: PioneerToolkit.json could not be read, defaults for now, changes are not saved until the next start"));
 		return;
 	}
 
@@ -215,6 +235,8 @@ void FPTSettings::Load()
 	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
 	if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
 	{
+		// the next Save writes the defaults: the player's file is copied first
+		PTSafeFile::KeepBroken(GetFilePath());
 		return;
 	}
 
@@ -263,6 +285,17 @@ void FPTSettings::Load()
 	ReadKey(TEXT("flyKey"), FlyKey);
 	ReadKey(TEXT("hideHudKey"), HideHudKey);
 	ReadKey(TEXT("adminPanelKey"), AdminPanelKey);
+	// keys with a default that may also be cleared: an empty string in the file = no key (the others fall back to the default)
+	auto ReadKeyOrNone = [&Root](const TCHAR* Field, FKey& Out)
+	{
+		FString KeyName;
+		if (!Root->TryGetStringField(Field, KeyName)) return; // older file: default
+		const FKey Key(*KeyName);
+		Out = KeyName.IsEmpty() ? FKey() : Key.IsValid() ? Key : Out;
+	};
+	ReadKeyOrNone(TEXT("acceptTeleportKey"), AcceptTeleportKey);
+	ReadKeyOrNone(TEXT("declineTeleportKey"), DeclineTeleportKey);
+	Root->TryGetBoolField(TEXT("blockTeleportRequests"), bBlockTeleportRequests);
 	double SwShow = StopwatchShowSeconds;
 	if (Root->TryGetNumberField(TEXT("stopwatchShowSeconds"), SwShow)) StopwatchShowSeconds = FMath::Clamp((float)SwShow, 1.f, 61.f);
 	Root->TryGetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);
@@ -280,6 +313,26 @@ void FPTSettings::Load()
 	Root->TryGetBoolField(TEXT("hideGasMask"), bHideGasMask);
 	Root->TryGetBoolField(TEXT("hideBackEquipment"), bHideBackEquipment);
 	Root->TryGetBoolField(TEXT("hideLegEquipment"), bHideLegEquipment);
+	// added in 2.0.0: older files do not have it, no wings
+	int32 Wings = IrisWings;
+	if (Root->TryGetNumberField(TEXT("irisWings"), Wings)) IrisWings = PTIrisWings::Clamp(Wings);
+	// added in 2.0.0 ("Her moments" on the Iris page): older files do not have them, the defaults stay (her old values)
+	auto ReadRange = [&Root](const TCHAR* Key, float& Value, float Max)
+	{
+		double V = Value;
+		if (Root->TryGetNumberField(Key, V)) Value = FMath::Clamp(static_cast<float>(V), 0.f, Max);
+	};
+	ReadRange(TEXT("irisTipMinutes"), IrisTipMinutes, 240.f);
+	ReadRange(TEXT("irisWalkMinutes"), IrisWalkMinutes, 240.f);
+	ReadRange(TEXT("irisSceneGapMinutes"), IrisSceneGapMinutes, 60.f);
+	ReadRange(TEXT("irisAwayMinutes"), IrisAwayMinutes, 60.f);
+	ReadRange(TEXT("irisLongSessionHours"), IrisLongSessionHours, 12.f);
+	ReadRange(TEXT("irisTripChance"), IrisTripChance, 100.f);
+	ReadRange(TEXT("irisDoorChance"), IrisDoorChance, 100.f);
+	Root->TryGetBoolField(TEXT("irisJoy"), bIrisJoy);
+	Root->TryGetBoolField(TEXT("irisLateNight"), bIrisLateNight);
+	Root->TryGetBoolField(TEXT("irisFallTrip"), bIrisFallTrip);
+	Root->TryGetBoolField(TEXT("irisBigMoments"), bIrisBigMoments);
 	Root->TryGetBoolField(TEXT("roseOnStart"), bRoseOnStart);
 	// added in 1.1.7: older files do not have it, the Christmas look stays on
 	Root->TryGetBoolField(TEXT("christmasOff"), bChristmasOff);
@@ -529,6 +582,7 @@ void FPTWorldSettings::To(FPTSettings& S) const
 
 void FPTSettings::Save() const
 {
+	if (GPTSettingsFileLocked) return; // see Load: never write the defaults over the player's file
 	if (OwnWorldValues.IsSet())
 	{
 		// joined a multiplayer game: keep the player's own world settings in the file, not the server's
@@ -563,6 +617,9 @@ void FPTSettings::Save() const
 	Root->SetStringField(TEXT("flyKey"), FlyKey.IsValid() ? FlyKey.GetFName().ToString() : FString());
 	Root->SetStringField(TEXT("hideHudKey"), HideHudKey.IsValid() ? HideHudKey.GetFName().ToString() : FString());
 	Root->SetStringField(TEXT("adminPanelKey"), AdminPanelKey.IsValid() ? AdminPanelKey.GetFName().ToString() : FString());
+	Root->SetStringField(TEXT("acceptTeleportKey"), AcceptTeleportKey.IsValid() ? AcceptTeleportKey.GetFName().ToString() : FString());
+	Root->SetStringField(TEXT("declineTeleportKey"), DeclineTeleportKey.IsValid() ? DeclineTeleportKey.GetFName().ToString() : FString());
+	Root->SetBoolField(TEXT("blockTeleportRequests"), bBlockTeleportRequests);
 	Root->SetNumberField(TEXT("stopwatchShowSeconds"), StopwatchShowSeconds);
 	Root->SetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);
 	Root->SetNumberField(TEXT("stopwatchX"), StopwatchPos.X);
@@ -576,6 +633,18 @@ void FPTSettings::Save() const
 	Root->SetBoolField(TEXT("hideGasMask"), bHideGasMask);
 	Root->SetBoolField(TEXT("hideBackEquipment"), bHideBackEquipment);
 	Root->SetBoolField(TEXT("hideLegEquipment"), bHideLegEquipment);
+	Root->SetNumberField(TEXT("irisWings"), IrisWings);
+	Root->SetNumberField(TEXT("irisTipMinutes"), IrisTipMinutes);
+	Root->SetNumberField(TEXT("irisWalkMinutes"), IrisWalkMinutes);
+	Root->SetNumberField(TEXT("irisSceneGapMinutes"), IrisSceneGapMinutes);
+	Root->SetNumberField(TEXT("irisAwayMinutes"), IrisAwayMinutes);
+	Root->SetNumberField(TEXT("irisLongSessionHours"), IrisLongSessionHours);
+	Root->SetNumberField(TEXT("irisTripChance"), IrisTripChance);
+	Root->SetNumberField(TEXT("irisDoorChance"), IrisDoorChance);
+	Root->SetBoolField(TEXT("irisJoy"), bIrisJoy);
+	Root->SetBoolField(TEXT("irisLateNight"), bIrisLateNight);
+	Root->SetBoolField(TEXT("irisFallTrip"), bIrisFallTrip);
+	Root->SetBoolField(TEXT("irisBigMoments"), bIrisBigMoments);
 	Root->SetBoolField(TEXT("roseOnStart"), bRoseOnStart);
 	Root->SetBoolField(TEXT("christmasOff"), bChristmasOff);
 	Root->SetNumberField(TEXT("irisX"), IrisPos.X);
@@ -698,5 +767,21 @@ void FPTSettings::Save() const
 	FString Out;
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
 	FJsonSerializer::Serialize(Root, Writer);
-	FFileHelper::SaveStringToFile(Out, *GetFilePath());
+	PTSafeFile::SaveText(GetFilePath(), Out);
+}
+
+void FPTSettings::ResetIrisMoments()
+{
+	const FPTSettings Defaults;
+	IrisTipMinutes = Defaults.IrisTipMinutes;
+	IrisWalkMinutes = Defaults.IrisWalkMinutes;
+	IrisSceneGapMinutes = Defaults.IrisSceneGapMinutes;
+	IrisAwayMinutes = Defaults.IrisAwayMinutes;
+	IrisLongSessionHours = Defaults.IrisLongSessionHours;
+	IrisTripChance = Defaults.IrisTripChance;
+	IrisDoorChance = Defaults.IrisDoorChance;
+	bIrisJoy = Defaults.bIrisJoy;
+	bIrisLateNight = Defaults.bIrisLateNight;
+	bIrisFallTrip = Defaults.bIrisFallTrip;
+	bIrisBigMoments = Defaults.bIrisBigMoments;
 }

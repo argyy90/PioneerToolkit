@@ -63,8 +63,6 @@ private:
 	FReply OnLogoClicked();
 	/** easter egg: row at the bottom of the window once the rose was found (card see-through, Iris on/off + size, rose look on/off) */
 	TSharedRef<SWidget> MakeRoseSettings();
-	TSharedRef<SWidget> MakeRoseSlider(TFunction<float()> Get, TFunction<void(float)> Set, float Min, float Max,
-		TFunction<FText()> ValueText, const FText& Tooltip);
 
 	// building blocks
 	TSharedRef<SWidget> MakeSidebar();
@@ -216,7 +214,6 @@ private:
 	bool bCollectibleFilterOpen = false;
 	TSharedRef<SWidget> MakeCollectibleFilterPanel();
 	void RebuildCollectibleFilter();
-	bool bCollectibleFilterInfo = false;
 	TSharedPtr<class SVerticalBox> CollectibleFilterList;
 	TArray<TSharedPtr<FSlateBrush>> CollectibleBrushes;
 	TSharedRef<SWidget> MakeRiskPanel();
@@ -249,8 +246,12 @@ private:
 	bool bDepotUploadPanelOpen = false;
 	/** button right of a menu row that opens / closes one of the side panels (accent while open) */
 	TSharedRef<SWidget> MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag);
-	/** easter egg: test buttons for Iris' animations (button in the rose bar) */
-	TSharedRef<SWidget> MakeIrisTestPanel();
+	/** Iris page (index 9, SPTMenu_Iris.cpp): Iris in the game, player model, equipment, wings */
+	TSharedRef<SWidget> MakeIrisPage();
+	/** button of a choice row on the Iris page (player model, wings, place): text wraps instead of shrinking */
+	TSharedRef<SWidget> MakeIrisChoiceButton(const FText& Label, const FText& Tip, TFunction<bool()> IsOn, TFunction<void()> OnClick);
+	/** "Place on screen" + "Default place" under "In game" */
+	TSharedRef<SWidget> MakeIrisPlaceRow();
 	// developer / test tools: UI/SPTMenu_Dev.cpp registers them itself, so that file can be left out of a release
 	friend struct FPTMenuDev;
 	// the dev tools window: opened by a click on the player name (developer only), floats on its own, draggable
@@ -260,7 +261,6 @@ private:
 	bool bDraggingDev = false;
 	FVector2D DevOffset = FVector2D::ZeroVector;
 	bool bDevPlaced = false;
-	bool bIrisTestPanelOpen = false;
 	TSharedPtr<class SVerticalBox> InfList;
 	/** machine type dropdown above the list (All + every type that has jobs) and the stop button of the chosen type.
 	    The dropdown is built once; its options are only refilled in RebuildInfList. */
@@ -286,7 +286,6 @@ private:
 	bool bCreatureFilterOpen[2] = { false, false };
 	TSharedPtr<class SVerticalBox> CreatureFilterList[2];
 	TArray<TSharedPtr<FSlateBrush>> CreatureBrushes[2];
-	bool bResourceFilterInfo = false;
 	TSharedPtr<class SScrollBox> ResourceScroll;
 	TSharedPtr<class SVerticalBox> ResourceFilterList;
 	TArray<TSharedPtr<FSlateBrush>> ResourceBrushes;
@@ -334,6 +333,15 @@ private:
 	FString NewTeleportName;
 	TSharedPtr<class SEditableTextBox> NewTeleportBox;
 	FText TeleportStatus;
+	/** Players panel (Teleport page, multiplayer): block switch, accept / decline keys, other players with Go to / Bring.
+	    The rows are rebuilt (in OnSlatePreTick) only when players come or go. */
+	TSharedRef<SWidget> MakePlayersPanel();
+	void SyncPlayerList();
+	bool bPlayersPanelOpen = false;
+	TSharedPtr<class SVerticalBox> PlayerList;
+	TArray<TWeakObjectPtr<class APlayerState>> PlayerListShown;
+	TArray<FString> PlayerListNames;
+	double NextPlayerListCheck = 0.0;
 	/** result of the last "Reload blueprints" click (Factory page, Building card) */
 	FText BlueprintStatus;
 	/** "Sorting from another world": the worlds with remembered categories, filled when the list opens */
@@ -359,6 +367,8 @@ private:
 	TSharedPtr<SWidgetSwitcher> Pages;
 	TSharedPtr<SWidget> Window;
 	int32 ActiveTab = 0;
+	/** page to go back to when the Iris button is clicked again on the Iris page (9) */
+	int32 IrisReturnTab = 0;
 
 	/** Menu animations (1.1.6): the page fades / slides in when the tab changes, sidebar icons light up and grow a little
 	    on hover, the selected tab blends in. Driven from OnSlatePreTick only while something moves (bAnimating),

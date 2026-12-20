@@ -30,6 +30,8 @@ namespace PTPerm
 		Add(EPTPerm::NoAmmo, TEXT("noAmmo"), PageMovement, GCombat, LOCTEXT("NoAmmo", "No ammo"));
 
 		Add(EPTPerm::Teleport, TEXT("teleport"), PageTeleport, LOCTEXT("TabTeleport", "Teleport"), LOCTEXT("PermTeleport", "Teleport (saved locations, map, back)"));
+		Add(EPTPerm::TeleportToPlayer, TEXT("teleportToPlayer"), PageTeleport, LOCTEXT("TabTeleport", "Teleport"), LOCTEXT("PermTpToPlayer", "Teleport to a player"));
+		Add(EPTPerm::BringPlayer, TEXT("bringPlayer"), PageTeleport, LOCTEXT("TabTeleport", "Teleport"), LOCTEXT("PermBringPlayer", "Bring a player (they must accept)"));
 
 		const FText GBuilding = LOCTEXT("GrpBuilding", "Building");
 		const FText GProduction = LOCTEXT("GrpProduction", "Production");
@@ -64,6 +66,7 @@ namespace PTPerm
 		Add(EPTPerm::IrisModel, TEXT("irisModel"), PageIris, GIris, LOCTEXT("PermIrisModel", "Iris model (seen by the others)"));
 		Add(EPTPerm::IrisMask, TEXT("irisMask"), PageIris, GIris, LOCTEXT("IrisPioneerMask", "Pioneer mask"));
 		Add(EPTPerm::IrisHideEquipment, TEXT("irisHideEquipment"), PageIris, GIris, LOCTEXT("PermIrisHide", "Hide gas mask, jetpack and blade runners"));
+		Add(EPTPerm::IrisWings, TEXT("irisWings"), PageIris, GIris, LOCTEXT("PermIrisWings", "Wings (seen by the others)"));
 		// what acts on the whole world (machines, nodes, research, time...): it cannot be on for one player only
 		static const EPTPerm World[] = { EPTPerm::BuildLength, EPTPerm::StubbyLifts, EPTPerm::Blueprints, EPTPerm::DepotUpload,
 			EPTPerm::NoPower, EPTPerm::NoFuel, EPTPerm::SinkEverything, EPTPerm::AllNodes, EPTPerm::NodeUpgrade, EPTPerm::FillTrash,
@@ -184,6 +187,8 @@ namespace PTPerm
 			Keys.Add(TEXT("GrpTeleports"), EPTPerm::Teleport);
 			Keys.Add(TEXT("GrpPosition"), EPTPerm::Teleport);
 			Keys.Add(TEXT("TpBackLabel"), EPTPerm::Teleport);
+			Keys.Add(TEXT("TpPlayerGo"), EPTPerm::TeleportToPlayer);
+			Keys.Add(TEXT("TpPlayerBring"), EPTPerm::BringPlayer);
 			Keys.Add(TEXT("NoCost"), EPTPerm::NoCost);
 			Keys.Add(TEXT("BeltUnlimited"), EPTPerm::BuildLength);
 			Keys.Add(TEXT("StubbyLifts"), EPTPerm::StubbyLifts);

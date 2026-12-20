@@ -1,4 +1,4 @@
-// Research page: the two research lists.
+// Research page: the two research lists and the unresearch risk panel.
 // Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
 #include "UI/SPTMenuInternal.h"
 
@@ -250,6 +250,17 @@ TSharedRef<SWidget> SPTMenu::MakeResearchBrowser(bool bUnlockedList)
 			? LOCTEXT("UnresearchInfo2", "Unresearch: click the icon (removes its recipes too).\nSearch: type to filter the list, the X on the left clears it.")
 			: LOCTEXT("BrowserInfo2", "Unlock: click the icon, instantly and free.\nSearch: type to filter the list, the X on the left clears it.\nMAM: a locked research tree shows an \"Unlock research tree\" button at the top left. It unlocks the tree as if you had found its item, after that its research can be unlocked there as usual."))],
 		RiskButton);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeRiskPanel()
+{
+	return MakeSidePanel(LOCTEXT("RiskTitle", "Unresearch: risk"), FText::GetEmpty(), [this]() { bUnresearchRiskOpen = false; },
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(STextBlock).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)).AutoWrapText(true)
+			.Text(LOCTEXT("RiskText", "The game itself can not take back a research or milestone. Unresearching removes the unlock and its recipes, but things that depend on it can break: buildings you already placed, recipes set in machines, later milestones or scripted events.\n\nSome of it can stay broken in your save.\n\nMake a backup save before you unresearch anything. Use it at your own risk."))
+		], Danger);
 }
 
 #undef LOCTEXT_NAMESPACE

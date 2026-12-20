@@ -19,6 +19,13 @@ struct FPTNotice
 	float Seconds = 6.f;
 	/** a notice with the same key replaces the shown one instead of stacking (autosave countdown) */
 	FName Key;
+	/** instead of Body: one line of colored pieces (teleport request: accept green, decline red) */
+	struct FPart
+	{
+		FText Text;
+		FLinearColor Color = FLinearColor::White;
+	};
+	TArray<FPart> Parts;
 };
 
 /** "Own notifications" (Display page): the game's messages at the top left, shown as toolkit toasts instead.
@@ -40,6 +47,8 @@ public:
 	virtual ~SPTNotices() override;
 
 	void Push(const FPTNotice& Notice);
+	/** the toast with this key fades out now (a teleport request was answered) */
+	void Close(FName Key);
 	/** all toasts go at once (switched off, world ends) */
 	void ClearAll();
 	/** placing: a sample toast shows where they come and can be dragged with the mouse */
@@ -69,6 +78,8 @@ private:
 		TSharedPtr<SWidget> Widget;
 		TSharedPtr<STextBlock> Title;
 		TSharedPtr<STextBlock> Body;
+		/** the colored pieces of FPTNotice::Parts (same count on an update: only their texts change) */
+		TArray<TSharedPtr<STextBlock>> Parts;
 		TSharedPtr<FSlateBrush> Brush;
 		/** keeps the icon texture loaded while it is shown */
 		TStrongObjectPtr<UObject> IconObject;

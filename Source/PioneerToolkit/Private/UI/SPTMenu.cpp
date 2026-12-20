@@ -4,6 +4,7 @@
 #include "UI/SPTMenu.h"
 #include "UI/SPTMenuInternal.h"
 #include "UI/SPTChristmas.h"
+#include "UI/SPTIrisBuddy.h"
 #include "PTServerState.h"
 #include "PTPermissions.h"
 #include "Internationalization/Text.h"
@@ -85,6 +86,8 @@ void SPTMenu::OnSlatePreTick(float DeltaTime)
 		if (bFavoritesPanelOpen && S->GetFavoritesRevision() != FavoriteListRevision) SyncFavoriteList();
 		// fill / trash list: rebuilt only when a job was added, removed or got another item
 		if (bInfListPanelOpen && S->GetInfRevision() != InfListRevision) RebuildInfList();
+		// players panel: rows for players who joined / left (a look twice a second, only while it is open)
+		if (bPlayersPanelOpen && ActiveTab == 7) SyncPlayerList();
 	}
 }
 
@@ -94,7 +97,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	if (FSlateApplication::IsInitialized()) PreTickHandle = FSlateApplication::Get().OnPreTick().AddSP(this, &SPTMenu::OnSlatePreTick);
 	if (APTSubsystem* S = Sub())
 	{
-		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, 8);
+		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, 9);
 		if (S->bOpenLanguagePanelOnBuild) { bLanguagePanelOpen = true; S->bOpenLanguagePanelOnBuild = false; }
 		WindowOffset = S->GetSettings().WindowOffset;
 	}
@@ -136,6 +139,8 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	Took(TEXT("teleport"));
 	Pages->AddSlot()[MakeDisplayPage()]; // index 8, after World
 	Took(TEXT("display"));
+	Pages->AddSlot()[MakeIrisPage()]; // index 9, no sidebar button: the Iris button at the top opens it
+	Took(TEXT("iris"));
 	if (APTSubsystem* S = Sub())
 	{
 		BuiltItemCount = S->GetItemList().Num();
@@ -188,6 +193,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		[
 			MakeSidePanelSlot([this]() { return bFavoritesPanelOpen && ActiveTab == 3; }, MakeFavoritesPanel())
 		]
+		// other players (Teleport page, multiplayer), same place: go to / bring them, block requests, answer keys
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeSidePanelSlot([this]() { return bPlayersPanelOpen && ActiveTab == 7; }, MakePlayersPanel())
+		]
 		// unlimited length kinds (Factory page), same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -226,11 +236,6 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
 			MakeSidePanelSlot([this]() { return bCollectibleFilterOpen && ActiveTab == 8; }, MakeCollectibleFilterPanel())
-		]
-		// easter egg: test buttons for Iris' animations (rose bar), same place as the other side panels
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bIrisTestPanelOpen; }, MakeIrisTestPanel())
 		]
 		// easter egg: Iris stands left of the window once the rose was found (feet on the window's bottom line, clicks go through)
 		+ SOverlay::Slot()
@@ -331,14 +336,14 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted))
 										.Text(TitleWithVersion())
 									]
-									// Iris settings in a side panel (for everyone; the rose settings in it only once the rose was found)
+									// shortcut to the Iris page (for everyone; the rose settings there only once the rose was found)
 									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f, 0.f, 0.f)
 									[
 										SNew(SBox).WidthOverride(54.f).HeightOverride(20.f)
 										.ToolTipText(LOCTEXT("RoseBarIrisTestTip", "Iris settings and animations"))
 										[
 											MakeButton(LOCTEXT("RoseBarIrisTest", "Iris"),
-												[this]() { const bool bOpen = !bIrisTestPanelOpen; CloseSidePanels(); bIrisTestPanelOpen = bOpen; CloseInfoPopup(); })
+												[this]() { CloseSidePanels(); SetActiveTab(ActiveTab == 9 ? IrisReturnTab : 9); RefreshStateVisuals(); })
 										]
 									]
 								]
@@ -676,6 +681,11 @@ void SPTMenu::SetActiveTab(int32 Index)
 		PageFade = 0.f; // the new page fades and slides in
 		StartAnim();
 	}
+	// the Iris button goes back to the page it came from
+	if (Index == 9 && ActiveTab != 9) IrisReturnTab = ActiveTab;
+	// leaving the Iris page ends "Place on screen"
+	if (ActiveTab == 9 && Index != 9)
+		if (APTSubsystem* S = Sub()) if (SPTIrisBuddy* B = S->GetIrisBuddy()) B->SetPlacing(false);
 	ActiveTab = Index;
 	CloseInfoPopup();
 	if (APTSubsystem* S = Sub())
@@ -1525,6 +1535,122 @@ TSharedRef<SWidget> SPTMenu::MakeTwoColumns(TSharedRef<SWidget> Left, TSharedRef
 		];
 }
 
+namespace
+{
+	// small game icon of the first of these item descriptor classes that is loaded (nullptr while none is)
+	UTexture2D* FindDescriptorIcon(const TArray<FString>& ClassNames)
+	{
+		for (const FString& Name : ClassNames)
+		{
+			UClass* Class = FindFirstObject<UClass>(*Name, EFindFirstObjectOptions::None);
+			if (!Class || !Class->IsChildOf(UFGItemDescriptor::StaticClass())) continue;
+			if (UTexture2D* Icon = UFGItemDescriptor::GetSmallIcon(TSubclassOf<UFGItemDescriptor>(Class))) return Icon;
+		}
+		return nullptr;
+	}
+}
+
+
+TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& Desc, TFunction<bool()> IsOn, TFunction<bool()> IsLast, TFunction<void()> Toggle,
+	const TArray<FString>& IconClasses)
+{
+	// game icon (like the resource and collectible filters). The menu is built while loading, before the game may have
+	// loaded the building: the icon is looked up when the row is drawn, once a second until it is found, then kept.
+	TSharedPtr<SImage> IconImage;
+	TSharedRef<SWidget> IconSlot = SNullWidget::NullWidget;
+	if (IconClasses.Num() > 0)
+	{
+		TSharedRef<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+		Brush->ImageSize = FVector2D(26.f, 26.f);
+		TSharedRef<double> NextTry = MakeShared<double>(0.0);
+		IconSlot = SNew(SBox).WidthOverride(26.f).HeightOverride(26.f)
+			[
+				SAssignNew(IconImage, SImage)
+				.Image_Lambda([Brush, NextTry, IconClasses]() -> const FSlateBrush*
+				{
+					if (!Brush->GetResourceObject() && FPlatformTime::Seconds() >= *NextTry)
+					{
+						*NextTry = FPlatformTime::Seconds() + 1.0;
+						if (UTexture2D* Icon = FindDescriptorIcon(IconClasses)) Brush->SetResourceObject(Icon);
+					}
+					return Brush->GetResourceObject() ? &Brush.Get() : nullptr;
+				})
+			];
+	}
+
+	// check box row like the collectible filter; colors only change through RefreshStateVisuals.
+	// IsLast: the only one still checked, it can not be unchecked (Toggle refuses it) and shows "last one"
+	TSharedPtr<SBorder> Box;
+	TSharedPtr<STextBlock> NameText, LockedText;
+	TSharedRef<SWidget> Row = SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.ContentPadding(0.f)
+		.ToolTipText(Desc.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Desc))
+		.OnClicked_Lambda([this, Toggle]()
+		{
+			Toggle();
+			RefreshStateVisuals();
+			return FReply::Handled();
+		})
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(FMargin(8.f, 5.f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+				[
+					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+					[
+						SAssignNew(Box, SBorder)
+						.BorderImage(White())
+						[
+							SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
+						]
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, IconImage.IsValid() ? 8.f : 0.f, 0.f)
+				[
+					IconSlot
+				]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+				[
+					// the description is the tooltip (too small to read under the name); panels list it below with MakeLegend
+					FitText(SAssignNew(NameText, STextBlock).Text(Name).Font(Font(FontSize::Body)), HAlign_Left)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
+				[
+					SAssignNew(LockedText, STextBlock)
+					.Text(LOCTEXT("TimeBarLocked", "last one"))
+					.ToolTipText(LOCTEXT("TipTimeBarLocked", "At least one value stays shown"))
+					.Font(Font(FontSize::Tiny))
+					.ColorAndOpacity(FSlateColor(TextDim))
+				]
+			]
+		];
+
+	TWeakPtr<SBorder> WeakBox = Box;
+	TWeakPtr<STextBlock> WeakName = NameText;
+	TWeakPtr<STextBlock> WeakLocked = LockedText;
+	TWeakPtr<SImage> WeakIcon = IconImage;
+	AddStateVisual(MoveTemp(IsOn),
+		[WeakBox, WeakName, WeakIcon](bool bOn, const FLinearColor& Accent)
+		{
+			if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
+			if (TSharedPtr<STextBlock> T = WeakName.Pin()) T->SetColorAndOpacity(FSlateColor(bOn ? TextTitle : TextDim));
+			// unchecked: icon faded like in the other filter lists
+			if (TSharedPtr<SImage> I = WeakIcon.Pin()) I->SetColorAndOpacity(FSlateColor(FLinearColor(1.f, 1.f, 1.f, bOn ? 1.f : 0.35f)));
+		});
+	// "last one": this is the only value left, it can not be unchecked (Hidden keeps the row layout as it is)
+	AddStateVisual(MoveTemp(IsLast),
+		[WeakLocked](bool bOn, const FLinearColor&)
+		{
+			if (TSharedPtr<STextBlock> T = WeakLocked.Pin()) T->SetVisibility(bOn ? EVisibility::Visible : EVisibility::Hidden);
+		});
+	return Row;
+}
+
 void SPTMenu::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	PTPerf::FScope PerfScope(PTPerf::MenuTick);
@@ -1554,13 +1680,13 @@ void SPTMenu::CloseSidePanels()
 	bUnresearchRiskOpen = false;
 	bFlySpeedPanelOpen = false;
 	bFavoritesPanelOpen = false;
+	bPlayersPanelOpen = false;
 	bTimeBarPanelOpen = false;
 	bLengthPanelOpen = false;
 	bInfListPanelOpen = false;
 	bVehSpeedPanelOpen[0] = bVehSpeedPanelOpen[1] = false;
 	bNodePurityPanelOpen = false;
 	bDepotUploadPanelOpen = false;
-	bIrisTestPanelOpen = false;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeSidePanelSlot(TFunction<bool()> IsOpen, TSharedRef<SWidget> Panel, bool bFullHeight)
@@ -1579,6 +1705,9 @@ TSharedRef<SWidget> SPTMenu::MakeSidePanelSlot(TFunction<bool()> IsOpen, TShared
 			Panel
 		];
 }
+
+// dev tools register themselves from UI/SPTMenu_Dev.cpp; without that file there are none
+TSharedRef<SWidget> (*SPTMenu::DevTools)(SPTMenu& Menu) = nullptr;
 
 TSharedRef<SWidget> SPTMenu::MakeDevWindow()
 {
@@ -1669,60 +1798,11 @@ TSharedRef<SWidget> SPTMenu::MakeChristmasButton()
 	return Button;
 }
 
-TSharedRef<SWidget> SPTMenu::MakeRoseSlider(TFunction<float()> Get, TFunction<void(float)> Set, float Min, float Max,
-	TFunction<FText()> ValueText, const FText& Tooltip)
-{
-	// small bar like the other sliders
-	auto Frac = [Get, Min, Max]() { return FMath::Clamp((Get() - Min) / (Max - Min), 0.f, 1.f); };
-	return SNew(SHorizontalBox)
-		.ToolTipText(Tooltip)
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-		[
-			SNew(SBox).WidthOverride(90.f).HeightOverride(9.f)
-			[
-				SNew(SOverlay)
-				+ SOverlay::Slot()
-				[
-					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
-					[
-						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().FillWidth(TAttribute<float>::CreateLambda([Frac]() { return FMath::Max(0.0001f, Frac()); }))
-						[
-							SNew(SBorder).BorderImage(White()).Padding(0.f)
-							.BorderBackgroundColor_Lambda([this]() { return FSlateColor(GetAccent()); })
-						]
-						+ SHorizontalBox::Slot().FillWidth(TAttribute<float>::CreateLambda([Frac]() { return FMath::Max(0.0001f, 1.f - Frac()); }))
-						[
-							SNew(SBorder).BorderImage(White()).Padding(0.f).BorderBackgroundColor(FSlateColor(ControlBg))
-						]
-					]
-				]
-				+ SOverlay::Slot()
-				[
-					SNew(SSlider)
-					.Style(&InvisibleSlider())
-					.MinValue(Min)
-					.MaxValue(Max)
-					.Value_Lambda([Get]() { return Get(); })
-					.OnValueChanged_Lambda([Set, Min, Max](float V) { Set(FMath::Clamp(V, Min, Max)); })
-				]
-			]
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
-		[
-			SNew(SBox).WidthOverride(34.f)
-			[
-				SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Small, true)).ColorAndOpacity(FSlateColor(TextMuted))
-				.Text_Lambda([ValueText]() { return ValueText(); })
-			]
-		];
-}
-
 TSharedRef<SWidget> SPTMenu::MakeRoseSettings()
 {
-	// top of the Iris side panel. The rose parts (easter egg reward) only show once the rose was found: the player decides what stays
+	// "Rose" card on the Iris page: the easter egg reward, only once the rose was found; the player decides what stays
 	auto RoseOnly = []() { return GRoseFound ? EVisibility::Visible : EVisibility::Collapsed; };
-	return SNew(SVerticalBox)
+	TSharedRef<SWidget> Content = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 		SNew(SVerticalBox).Visibility_Lambda(RoseOnly)
@@ -1762,13 +1842,6 @@ TSharedRef<SWidget> SPTMenu::MakeRoseSettings()
 			]
 		]
 		]
-		// Iris in the game, for everyone (saved)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
-		[
-			MakeToggle(LOCTEXT("RoseBarIrisGame", "In game"), [this]() { const APTSubsystem* S = Sub(); return S && S->GetIrisInGame(); },
-				[this](bool b) { if (APTSubsystem* S = Sub()) S->SetIrisInGame(b); },
-				LOCTEXT("RoseBarIrisGameTip", "Iris also shows up in the game now and then: tips, joy over milestones, a walk, tired late at night"))
-		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 		SNew(SVerticalBox).Visibility_Lambda(RoseOnly)
@@ -1797,6 +1870,10 @@ TSharedRef<SWidget> SPTMenu::MakeRoseSettings()
 			SNew(STextBlock).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(TextMuted)).AutoWrapText(true)
 			.Text(LOCTEXT("RoseShiftHint", "You found her! Hold Shift on the 5th quick click on the logo and the rose always comes back."))
 		]
+		];
+	return SNew(SBox).Visibility_Lambda(RoseOnly)
+		[
+			MakeGroup(LOCTEXT("GrpRose", "Rose"), Content)
 		];
 }
 

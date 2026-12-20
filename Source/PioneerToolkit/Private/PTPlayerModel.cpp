@@ -1,7 +1,8 @@
 // Iris as the player model (see PTPlayerModel.h): third-person model, color-only first-person arms, pioneer mask and
 // equipment (gas mask, jetpack / hoverpack, Blade Runners) hidden on request. Settings in PioneerToolkit.json
-// (irisPlayerModel, irisPioneerMask, hideGasMask, hideBackEquipment, hideLegEquipment).
+// (irisPlayerModel, irisPioneerMask, hideGasMask, hideBackEquipment, hideLegEquipment, irisWings).
 #include "PTPlayerModel.h"
+#include "PTIrisWings.h"
 #include "PTSubsystem.h"
 #include "UObject/StrongObjectPtr.h"
 #include "Components/MeshComponent.h"
@@ -20,6 +21,8 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerState.h"
 #include "GameFramework/PlayerController.h"
+#include "PTRemoteCallObject.h"
+#include "PTPerf.h"
 
 namespace
 {
@@ -27,10 +30,19 @@ namespace
 	const TCHAR* ModelPaths[PTPlayerModel::NumModels] = {
 		TEXT("/PioneerToolkit/PlayerModel/Chibi/SK_Iris_Chibi.SK_Iris_Chibi"),
 		TEXT("/PioneerToolkit/PlayerModel/Adult/SK_Iris_Adult.SK_Iris_Adult"),
+		TEXT("/PioneerToolkit/PlayerModel/Exo/SK_Iris_Exo.SK_Iris_Exo"),
+		TEXT("/PioneerToolkit/PlayerModel/Scarlet/SK_Iris_Scarlet.SK_Iris_Scarlet"),
+	};
+	/** own 1P arm meshes (1PCharacter_Skeleton) of the skins; null = the game's arms with Iris' textures (ApplyArmAlbedo) */
+	const TCHAR* ArmPaths[PTPlayerModel::NumModels] = {
+		nullptr,
+		nullptr,
+		TEXT("/PioneerToolkit/PlayerModel/Exo/SK_Iris_Exo_1P.SK_Iris_Exo_1P"),
+		TEXT("/PioneerToolkit/PlayerModel/Scarlet/SK_Iris_Scarlet_1P.SK_Iris_Scarlet_1P"),
 	};
 	int32 GModelOn = -1;
 	/** a model that could not be loaded is not tried again on every equipment change */
-	bool GModelMissing[PTPlayerModel::NumModels] = { false, false };
+	bool GModelMissing[PTPlayerModel::NumModels] = {};
 
 	struct FModelSwap
 	{
@@ -63,6 +75,8 @@ namespace
 		}
 	};
 	FModelSwap BodySwap;
+	/** 1P arms of a skin with its own arm mesh (materials with the game's Panini projection, see ArmPaths) */
+	FModelSwap ArmSwap;
 
 	// 1P arms: the game's own arm mesh and 1P materials stay (animation, Panini projection, masks, normals); only the
 	// sleeves get Iris' suit through a dynamic instance with another Albedo. Slot 2 = torso / sleeves of SK_Pioneer_1P_01.
@@ -159,6 +173,7 @@ namespace
 	void RestoreModel()
 	{
 		BodySwap.Undo();
+		ArmSwap.Undo();
 		RestoreArmAlbedo();
 		ShowOutfit();
 		GModelOn = -1;
@@ -180,7 +195,17 @@ namespace
 			UE_LOG(LogPioneerToolkit, Warning, TEXT("Player model: %s not found (not cooked?)"), ModelPaths[Model]);
 			return false;
 		}
-		if (Player->GetMesh1P() != Mesh3P) ApplyArmAlbedo(Player->GetMesh1P());
+		USkeletalMeshComponent* Mesh1P = Player->GetMesh1P();
+		if (Mesh1P && Mesh1P != Mesh3P)
+		{
+			USkeletalMesh* Arms = ArmPaths[Model] ? LoadObject<USkeletalMesh>(nullptr, ArmPaths[Model]) : nullptr;
+			if (Arms) ArmSwap.Apply(Mesh1P, Arms);
+			else
+			{
+				if (ArmPaths[Model]) UE_LOG(LogPioneerToolkit, Warning, TEXT("Player model: arms %s not found, Iris arms instead"), ArmPaths[Model]);
+				ApplyArmAlbedo(Mesh1P);
+			}
+		}
 		BodySwap.Apply(Mesh3P, Replacement);
 		GModelOn = Model;
 		UE_LOG(LogPioneerToolkit, Log, TEXT("Player model: %s"), *Replacement->GetName());
@@ -191,6 +216,8 @@ namespace
 	TArray<TWeakObjectPtr<UPrimitiveComponent>> GHiddenEquipment;
 	/** how many parts were hidden per slot last time (head, back, legs): logged when it changes */
 	int32 GHiddenCount[3] = { -1, -1, -1 };
+	/** the local player's wings (PTIrisWings.h) */
+	PTIrisWings::FState GWings;
 
 	void ShowEquipment()
 	{
@@ -266,10 +293,12 @@ namespace
 		TArray<TWeakObjectPtr<USceneComponent>> HiddenOutfit;
 		TMap<TWeakObjectPtr<UStaticMeshComponent>, TWeakObjectPtr<UStaticMesh>> RemovedMeshes;
 		TArray<TWeakObjectPtr<UPrimitiveComponent>> HiddenEquipment;
+		PTIrisWings::FState Wings;
 		// the look last seen for this character (kept while it has no player state, e.g. decoupled camera)
 		int32 LastModel = -1;
 		bool bLastMask = false;
 		uint8 LastHidden = 0;
+		uint8 LastWings = 0;
 	};
 	TMap<TWeakObjectPtr<AFGCharacterPlayer>, FRemoteLook> GRemote;
 
@@ -334,7 +363,7 @@ namespace
 		}
 	}
 
-	void ApplyRemoteOne(AFGCharacterPlayer* Player, FRemoteLook& L, int32 Model, bool bPioneerMask, uint8 HiddenSlots)
+	void ApplyRemoteOne(AFGCharacterPlayer* Player, FRemoteLook& L, int32 Model, bool bPioneerMask, uint8 HiddenSlots, uint8 Wings)
 	{
 		USkeletalMeshComponent* Mesh3P = Player->GetMesh3P();
 		if (!Mesh3P) return;
@@ -360,9 +389,11 @@ namespace
 		const bool bWantMaskHidden = L.ModelOn >= 0 && !bPioneerMask;
 		if (bWantMaskHidden && !L.bMaskHidden) RemoteHideOutfit(L, Mesh3P);
 		else if (!bWantMaskHidden && L.bMaskHidden) RemoteShowOutfit(L);
-		if (HiddenSlots != 0 || L.HiddenEquipment.Num() > 0)
+		if (HiddenSlots != 0 || L.HiddenEquipment.Num() > 0) RemoteShowEquipment(L);
+		// wings between showing and hiding: "hide jetpack / hoverpack" wins (also runs with nothing hidden)
+		L.Wings.Sync(Player, PTIrisWings::ToStyle(Wings), (HiddenSlots & PTPlayerModel::HideBack) != 0);
+		if (HiddenSlots != 0)
 		{
-			RemoteShowEquipment(L);
 			if (HiddenSlots & PTPlayerModel::HideHead) RemoteHideSlot(L, Player, EEquipmentSlot::ES_HEAD);
 			if (HiddenSlots & PTPlayerModel::HideBack) RemoteHideSlot(L, Player, EEquipmentSlot::ES_BACK);
 			if (HiddenSlots & PTPlayerModel::HideLegs) RemoteHideSlot(L, Player, EEquipmentSlot::ES_LEGS);
@@ -389,13 +420,15 @@ namespace
 	}
 }
 
-void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneerMask, uint8 HiddenSlots)
+void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneerMask, uint8 HiddenSlots, uint8 Wings)
 {
 	if (Model >= NumModels) Model = -1;
 	if (!Player)
 	{
 		// no character right now (loading, respawn): what we changed belongs to a character that is gone
 		if (!BodySwap.Component.IsValid()) RestoreModel();
+		// photo mode (decoupled camera): the controller has another pawn, the character keeps its wings (see SyncWings)
+		if (AFGCharacterPlayer* Last = GWings.Character.Get()) GWings.Sync(Last, PTIrisWings::ToStyle(Wings), (HiddenSlots & HideBack) != 0);
 		return;
 	}
 
@@ -418,15 +451,26 @@ void PTPlayerModel::Apply(AFGCharacterPlayer* Player, int32 Model, bool bPioneer
 	// equipment (gas mask, jetpack / hoverpack, Blade Runners): shown again and hidden anew, so a newly equipped item
 	// is hidden and a put-away one is let go
 	ShowEquipment();
+	// wings (with or without Iris) before the hiding: "hide jetpack / hoverpack" wins
+	GWings.Sync(Player, PTIrisWings::ToStyle(Wings), (HiddenSlots & HideBack) != 0);
 	if (HiddenSlots & HideHead) HideSlot(Player, EEquipmentSlot::ES_HEAD, 0);
 	if (HiddenSlots & HideBack) HideSlot(Player, EEquipmentSlot::ES_BACK, 1);
 	if (HiddenSlots & HideLegs) HideSlot(Player, EEquipmentSlot::ES_LEGS, 2);
 }
 
+void PTPlayerModel::SyncWings(AFGCharacterPlayer* Player, uint8 Wings, uint8 HiddenSlots)
+{
+	// photo mode with a decoupled camera: the controller has another pawn; our character still shows the wings
+	if (!Player) Player = GWings.Character.Get();
+	if (!Player) return;
+	if (Wings == 0 && !GWings.IsActive()) return;
+	GWings.Sync(Player, PTIrisWings::ToStyle(Wings), (HiddenSlots & HideBack) != 0);
+}
+
 void PTPlayerModel::ApplyRemote(UWorld* World, const APTServerState* State)
 {
 	if (!World) return;
-	for (auto It = GRemote.CreateIterator(); It; ++It) if (!It->Key.IsValid()) It.RemoveCurrent(); // players who left
+	for (auto It = GRemote.CreateIterator(); It; ++It) if (!It->Key.IsValid()) { It->Value.Wings.Clear(); It.RemoveCurrent(); } // players who left
 	for (TActorIterator<AFGCharacterPlayer> It(World); It; ++It)
 	{
 		AFGCharacterPlayer* Player = *It;
@@ -437,7 +481,7 @@ void PTPlayerModel::ApplyRemote(UWorld* World, const APTServerState* State)
 		FRemoteLook* L = GRemote.Find(Player);
 		if (!PlayerState)
 		{
-			if (L) ApplyRemoteOne(Player, *L, L->LastModel, L->bLastMask, L->LastHidden);
+			if (L) ApplyRemoteOne(Player, *L, L->LastModel, L->bLastMask, L->LastHidden, L->LastWings);
 			continue;
 		}
 		if (APlayerController* PC = World->GetFirstPlayerController(); PC && PC->PlayerState == PlayerState) continue; // ourselves
@@ -447,7 +491,8 @@ void PTPlayerModel::ApplyRemote(UWorld* World, const APTServerState* State)
 		L->LastModel = Look ? Look->Model : -1;
 		L->bLastMask = Look && Look->bPioneerMask;
 		L->LastHidden = Look ? Look->HiddenSlots : 0;
-		ApplyRemoteOne(Player, *L, L->LastModel, L->bLastMask, L->LastHidden);
+		L->LastWings = Look ? Look->Wings : 0;
+		ApplyRemoteOne(Player, *L, L->LastModel, L->bLastMask, L->LastHidden, L->LastWings);
 	}
 }
 
@@ -470,13 +515,101 @@ void PTPlayerModel::Stop()
 	BodySwap.Component.Reset();
 	BodySwap.Original.Reset();
 	BodySwap.Overrides.Reset();
+	ArmSwap.Component.Reset();
+	ArmSwap.Original.Reset();
+	ArmSwap.Overrides.Reset();
 	AlbedoSlots.Reset();
 	AlbedoArms.Reset();
 	GHidden.Reset();
 	GRemovedMeshes.Reset();
 	GHiddenEquipment.Reset();
+	GWings.Forget();
 	GRemote.Reset();
 	GMaskHidden = false;
 	GModelOn = -1;
 	for (int32& Count : GHiddenCount) Count = -1;
+}
+
+USkeletalMesh* PTPlayerModel::LoadModelMesh(int32 Model)
+{
+	return LoadModel(Model);
+}
+
+void APTSubsystem::SetIrisPlayerModel(int32 Model)
+{
+	Settings.IrisPlayerModel = FMath::Clamp(Model, -1, PTPlayerModel::NumModels - 1);
+	Settings.Save();
+	ApplyPlayerModel();
+}
+
+void APTSubsystem::SetIrisPioneerMask(bool bOn)
+{
+	Settings.bIrisPioneerMask = bOn;
+	Settings.Save();
+	ApplyPlayerModel();
+}
+
+bool APTSubsystem::GetHideEquipment(int32 Slot) const
+{
+	return Slot == 0 ? Settings.bHideGasMask : Slot == 1 ? Settings.bHideBackEquipment : Slot == 2 && Settings.bHideLegEquipment;
+}
+
+void APTSubsystem::SetHideEquipment(int32 Slot, bool bHide)
+{
+	if (Slot == 0) Settings.bHideGasMask = bHide;
+	else if (Slot == 1) Settings.bHideBackEquipment = bHide;
+	else if (Slot == 2) Settings.bHideLegEquipment = bHide;
+	else return;
+	Settings.Save();
+	ApplyPlayerModel();
+}
+
+void APTSubsystem::ApplyPlayerModel()
+{
+	if (bDedicatedServer || !bWorldStarted) return;
+	// the Iris model belongs to the rose reward; the equipment switches work on their own
+	const uint8 HiddenSlots = (Settings.bHideGasMask ? PTPlayerModel::HideHead : 0) | (Settings.bHideBackEquipment ? PTPlayerModel::HideBack : 0)
+		| (Settings.bHideLegEquipment ? PTPlayerModel::HideLegs : 0);
+	PTPlayerModel::Apply(GetPlayer(), Settings.IrisPlayerModel, Settings.bIrisPioneerMask, HiddenSlots, PTIrisWings::Clamp(Settings.IrisWings));
+}
+
+void APTSubsystem::SetIrisWings(int32 Style)
+{
+	Settings.IrisWings = PTIrisWings::Clamp(Style);
+	Settings.Save();
+	ApplyPlayerModel();
+}
+
+void APTSubsystem::TickLooks(float RealDelta)
+{
+	LookTimer -= RealDelta;
+	if (LookTimer > 0.f) return;
+	LookTimer = 0.5f;
+	UWorld* World = GetWorld();
+	if (bDedicatedServer || !bWorldStarted || !World) return;
+	const uint8 Hidden = (Settings.bHideGasMask ? PTPlayerModel::HideHead : 0) | (Settings.bHideBackEquipment ? PTPlayerModel::HideBack : 0)
+		| (Settings.bHideLegEquipment ? PTPlayerModel::HideLegs : 0);
+	const uint8 Wings = PTIrisWings::Clamp(Settings.IrisWings);
+	// our wings: follow the camera (1st / 3rd person) and a pack the game attached late (cheap, nothing loads twice)
+	PTPlayerModel::SyncWings(GetPlayer(), Wings, Hidden);
+	if (World->GetNetMode() == NM_Standalone) return;
+	// ours to the others (only when it changed; again once the way to the server is there)
+	const int8 Model = (int8)FMath::Clamp(Settings.IrisPlayerModel, -1, PTPlayerModel::NumModels - 1);
+	const int32 Key = (Model + 1) | (Settings.bIrisPioneerMask ? 0x10 : 0) | (Hidden << 5) | (Wings << 8);
+	if (Key != SharedLookKey)
+	{
+		bool bSent = false;
+		if (IsJoinedClient())
+		{
+			if (UPTRemoteCallObject* Rco = GetServerRco()) { Rco->Server_SetLook(Model, Settings.bIrisPioneerMask, Hidden, Wings); bSent = true; }
+		}
+		else if (APTServerState* State = GetServerState())
+		{
+			APlayerController* PC = GetLocalPC();
+			if (PC && PC->PlayerState) { State->SetLook(PC->PlayerState, Model, Settings.bIrisPioneerMask, Hidden, Wings); bSent = true; }
+		}
+		if (bSent) SharedLookKey = Key;
+	}
+	// theirs onto their characters
+	PTPlayerModel::ApplyRemote(World, GetServerState());
 }

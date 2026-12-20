@@ -12,8 +12,6 @@
 #include "PTLog.h"
 #include "PTRemoteCallObject.h"
 
-bool GPTNoAmmo = false;
-
 namespace
 {
 	constexpr int32 FreeAmmoCount = 999;

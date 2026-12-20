@@ -172,7 +172,6 @@ public:
 	void SetFly(bool bEnable);
 	// multiplayer: only the machine that owns the world (single player, host) may change it
 	bool IsJoinedClient() const;
-	static FText HostOnlyText();
 	/** Joined client: our multiplayer bridge to the server, null when the server does not have the toolkit */
 	class UPTRemoteCallObject* GetServerRco() const;
 	/** Joined client, server without the toolkit */
@@ -192,7 +191,6 @@ public:
 	bool IsLocalServerAdmin() const;
 	void OpenAdminPanel();
 	void CloseAdminPanel();
-	bool IsAdminPanelOpen() const;
 	/** Host: a joined client changed a world-wide setting (through UPTRemoteCallObject) */
 	void SetGlobalFromClient(EPTGlobal Key, float Value);
 	/** Hoverpack range on every hoverpack, each by its player's toggle */
@@ -212,6 +210,9 @@ public:
 	bool IsGod() const;
 	void SetGod(bool bEnable);
 	void HealPlayer();
+	/** Player card: your own pioneer's camera, first or third person (only this PC, nothing saved; PTPlayerExtras.cpp) */
+	bool IsThirdPerson() const;
+	void SetThirdPerson(bool bEnable);
 	/** loads blueprint files that were put into the world's blueprint folder while playing (host / single player only,
 	 *  PTBlueprints.cpp); returns the text for the menu */
 	FText ReloadBlueprints();
@@ -306,6 +307,13 @@ public:
 	/** the game option "Arachnophobia Mode" (Options > Gameplay, per player): stingers shown as cats */
 	bool GetArachnophobiaMode() const;
 	void SetArachnophobiaMode(bool bOn);
+	/** sliders for the game's own options (PTGameSliders.cpp), e.g. "FG.FOV" (Field of view) and "FG.FirstPersonFOVModifier"
+	 *  (First Person Equipment Scale), both Options > Video, per player. Read and written like the creature options, so the toolkit
+	 *  and the game's menu always show the same value. Values as the game's menu shows them. Nothing is kept in PioneerToolkit.json. */
+	float GetGameSlider(const FString& Id, float Fallback) const;
+	void SetGameSlider(const FString& Id, float Value);
+	/** range and decimals of the game's own slider; false if the game has no such slider */
+	bool GetGameSliderRange(const FString& Id, float& OutMin, float& OutMax, int32& OutDigits) const;
 
 	// Photo mode and screenshots (PTPhotoMode.cpp): in the game's photo mode, and while the game hides its HUD,
 	// the toolkit's widgets on screen are hidden too
@@ -377,7 +385,8 @@ public:
 	/** Running, or stopped less than the "show after stop" time ago */
 	bool ShouldShowStopwatch() const;
 
-	// Key bindings: 0 = menu, 1 = Node Upgrade, 2 = chat, 3 = game speed, 4 = stopwatch, 5 = heal, 6 = fly, 7 = hide HUD (3 and up can be empty)
+	// Key bindings: 0 = menu, 1 = Node Upgrade, 2 = chat, 3 = game speed, 4 = stopwatch, 5 = heal, 6 = fly, 7 = hide HUD,
+	// 8 = player permissions, 9 / 10 = accept / decline a teleport request (3 and up can be empty)
 	FKey GetBinding(int32 Index) const;
 	/** Sets a key; if another action already uses it, that action gets the old key (swap) */
 	/** empty when done, otherwise why not (key used by menu / Node Upgrade / chat) */
@@ -538,6 +547,8 @@ public:
 	/** name of a machine, container or vehicle as the game shows it ("Constructor") */
 	FText GetInfBuildingName(const AActor* Building) const;
 	void ClearInfAll();
+	/** stops several jobs and saves the list once ("Stop all" of a machine type) */
+	void StopInfJobs(const TArray<TPair<TWeakObjectPtr<class UFGInventoryComponent>, int32>>& Jobs);
 	/** items the slot accepts (fuel list of generators and vehicles), sorted by name */
 	void GetInfCandidates(class UFGInventoryComponent* Inventory, int32 Slot, TArray<TSubclassOf<class UFGItemDescriptor>>& Out);
 	/** item picked in the list (nullptr = automatic: what is in the slot) */
@@ -582,6 +593,29 @@ public:
 	/** Current player location (cm), false if there is no player */
 	bool GetPlayerLocation(FVector& Out) const;
 
+	// Player teleport (Players panel of the Teleport page, PTPlayerTeleport.cpp): go to a player, or bring one here
+	// (they are asked and answer with a key; "Others can bring me" off = declined without asking)
+	/** the other players of this session (player states, for their names) */
+	void GetOtherPlayers(TArray<class APlayerState*>& Out) const;
+	/** the outcome arrives as a toast and in GetPlayerTpStatus (from the server on a joined client) */
+	void TeleportToPlayer(class APlayerState* Target);
+	void BringPlayer(class APlayerState* Target);
+	bool GetBlockTeleportRequests() const { return Settings.bBlockTeleportRequests; }
+	void SetBlockTeleportRequests(bool bBlock);
+	/** last result of a player teleport (shown in the Players panel too) */
+	const FText& GetPlayerTpStatus() const { return PlayerTpStatus; }
+	static FText PlayerTpResultText(uint8 Result, const FString& Name);
+	/** server side (host / dedicated server): the requests of a player (From), checked there */
+	void ServerTeleportToPlayer(class AFGPlayerController* From, class APlayerState* Target);
+	void ServerBringPlayer(class AFGPlayerController* From, class APlayerState* Target);
+	void ServerBringAnswer(class AFGPlayerController* Answerer, int32 RequestId, uint8 Answer);
+	/** tells a player how it went (EPTPlayerTpResult): the host's own player directly, a joined client through its RCO */
+	void TellPlayerTp(class AFGPlayerController* PC, uint8 Result, const FString& Name);
+	/** this machine's player (from the server's calls, or directly on the host) */
+	void ReceiveBringRequest(int32 RequestId, const FString& FromName);
+	void ReceivePlayerTpResult(uint8 Result, const FString& Name);
+	void ReceivePlayerTpMoved(const FVector& Location, float Yaw, const FVector& From, float FromYaw);
+
 	FPTSettings& GetSettings() { return Settings; }
 	const FPTSettings& GetSettings() const { return Settings; }
 	void SaveSettings() const { Settings.Save(); }
@@ -599,6 +633,11 @@ public:
 	/** equipment not shown on the character, only the look. Slot: 0 = head (gas mask), 1 = back (jetpack, hoverpack), 2 = legs (Blade Runners) */
 	bool GetHideEquipment(int32 Slot) const;
 	void SetHideEquipment(int32 Slot, bool bHide);
+	/** Iris wings while a jetpack / hoverpack is equipped (PTIrisWings.h): 0 = off, 1 = angel, 2 = devil */
+	int32 GetIrisWings() const { return Settings.IrisWings; }
+	void SetIrisWings(int32 Style);
+	/** "Her moments" (Iris page) changed: tips / walks count from now with the new interval, then save */
+	void OnIrisMomentsChanged(bool bTips, bool bWalks);
 	/** brings the local player to the saved look (also after a respawn or an equipment change) */
 	void ApplyPlayerModel();
 	/** the in-game Iris layer (null before the world has started) */
@@ -642,7 +681,7 @@ private:
 	float StartWait = 0.f;
 	float StartWaitCapped = 0.f;
 	void StartWhenLoaded();
-	bool bDedicatedServer = false; // no screen and no local player: toolkit off, only the belt chain guard runs
+	bool bDedicatedServer = false; // no screen and no local player: only the server part runs (see BeginPlay)
 	void TickNodeHint(float RealDelta);
 	void TickUpgradeTool();
 	bool IsUpgradeToolInHands() const;
@@ -671,6 +710,8 @@ private:
 	/** Fall damage curve that is always 0 (No fall damage) */
 	UPROPERTY(Transient)
 	TObjectPtr<class UCurveFloat> NoFallDamageCurve;
+	/** the game's own fall damage curve under ours (Blade Runners), given back when No fall damage goes off */
+	TWeakObjectPtr<class UCurveFloat> GameFallDamageCurve;
 	void TickPlayerExtras();
 
 	/** Game widgets we know (MAM node info, HUB terminal); loaded once */
@@ -710,6 +751,9 @@ private:
 	void ApplyResearchTimes();
 	void ApplyFog();
 	void ApplyNodePurity();
+	/** node purity switched off: the originals are kept until the game was saved with them (FPlatformTime seconds, -1 = nothing waiting) */
+	double NodePurityForgetAfter = -1.0;
+	void CheckNodePurityForget();
 	/** Re-applies the saved cheat toggles after loading a game */
 	bool ApplySavedCheats();
 	/** admin panel, No cost on and "only me": the global cheat stays off, the host (server admins) get the game's own
@@ -806,7 +850,7 @@ private:
 	double IrisLastFall = -1.0e9;
 	double IrisLastPowerOut = -1.0e9;
 	int32 IrisTipIndex = -1;
-	int32 IrisTiredHours = 0;        // long session: hours she already said something about
+	double IrisTiredHours = 0.0;     // long session: hours she already said something about
 	bool bIrisMidnightDone = false;
 	bool bIrisIdleDone = false;
 	void StartIris();
@@ -856,6 +900,8 @@ private:
 	int32 SentPlayerFlags = -1;
 	int32 SeenInfRevision = -1;
 	int32 PushedInfRevision = -1;
+	/** joined client: some of the host's jobs point to buildings not here yet; tried again at this time (FPlatformTime, <0 = none) */
+	double InfPullRetryAt = -1.0;
 	/** host: the fill / trash jobs into APTServerState; joined client: the host's jobs into InfEntries */
 	void PushInfState();
 	void PullInfState();
@@ -932,6 +978,42 @@ private:
 	void LoadTeleports();
 	void SaveTeleports() const;
 	FText DoTeleport(const FVector& Location, float Yaw, const FString& What);
+	// player teleport (PTPlayerTeleport.cpp)
+	/** server: open bring requests (the asked player has not answered yet) */
+	struct FPTServerBring
+	{
+		int32 Id = 0;
+		TWeakObjectPtr<class AFGPlayerController> From;
+		TWeakObjectPtr<class AFGPlayerController> To;
+		FTimerHandle Timer;
+	};
+	TArray<FPTServerBring> ServerBrings;
+	int32 NextBringId = 1;
+	/** this machine's player: the request shown in the toast (Id 0 = none) */
+	struct FPTLocalBring
+	{
+		int32 Id = 0;
+		FString FromName;
+		double ExpireAt = 0.0;
+		int32 ShownLeft = -1;
+	};
+	FPTLocalBring BringRequest;
+	/** this machine's player asked someone: name and end of the 30 s, for the countdown in the "waiting" toast */
+	struct FPTLocalWait
+	{
+		FString Name;
+		double ExpireAt = 0.0;
+		int32 ShownLeft = -1;
+	};
+	FPTLocalWait BringWait;
+	void ShowBringWaitToast();
+	FText PlayerTpStatus;
+	/** every frame: countdowns of a shown request / our own open request, timeout, accept / decline key; true = a key answered it */
+	bool TickBringRequest(APlayerController* PC);
+	void ShowBringToast();
+	void AnswerBringRequest(uint8 Answer);
+	void SendBringAnswer(int32 RequestId, uint8 Answer);
+	bool ServerMovePlayer(class AFGPlayerController* PC, class AFGCharacterPlayer* Character, const FVector& Spot, float Yaw);
 	TSharedPtr<class SPTTeleportBar> TpBar;
 	TSharedPtr<SWidget> TpBarContainer;
 	TSharedPtr<class SPTFavBar> FavBar;
@@ -1036,6 +1118,8 @@ private:
 	float InfResolveTimer = 0.f;
 	int32 InfResolveTries = 0;
 	FString InfSession;
+	/** StopInfJobs: SetInfMode leaves the saving to it */
+	bool bInfBatch = false;
 	int32 InfRevision = 0;
 	void TickInf();
 	void LoadInf();

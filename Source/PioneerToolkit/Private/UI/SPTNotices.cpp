@@ -174,6 +174,7 @@ void SPTNotices::Push(const FPTNotice& Notice)
 			Entry->Title->SetText(Notice.Title);
 			Entry->Body->SetText(Notice.Body);
 			Entry->Body->SetVisibility(Notice.Body.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible);
+			for (int32 i = 0; i < Entry->Parts.Num() && i < Notice.Parts.Num(); ++i) Entry->Parts[i]->SetText(Notice.Parts[i].Text);
 			Entry->CloseAt = CloseAt;
 			return;
 		}
@@ -198,6 +199,20 @@ void SPTNotices::Push(const FPTNotice& Notice)
 		Entry->Brush->ImageSize = FVector2D(30.f, 30.f);
 		Entry->Brush->DrawAs = ESlateBrushDrawType::Image;
 		Entry->IconObject.Reset(Notice.Icon.GetResourceObject());
+	}
+
+	// colored pieces in one line (under the title, like the body)
+	TSharedRef<SHorizontalBox> PartsRow = SNew(SHorizontalBox)
+		.Visibility(Notice.Parts.Num() > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
+	for (const FPTNotice::FPart& Part : Notice.Parts)
+	{
+		TSharedPtr<STextBlock> Text;
+		PartsRow->AddSlot().AutoWidth().Padding(0.f, 0.f, 14.f, 0.f)
+		[
+			SAssignNew(Text, STextBlock).Text(Part.Text)
+			.Font(PTStyle::FontOutlined(10, true)).ColorAndOpacity(FSlateColor(Part.Color))
+		];
+		Entry->Parts.Add(Text);
 	}
 
 	TWeakPtr<SPTNotices> WeakSelf = SharedThis(this);
@@ -247,6 +262,10 @@ void SPTNotices::Push(const FPTNotice& Notice)
 					.Font(PTStyle::FontOutlined(10, false)).ColorAndOpacity(FSlateColor(PTStyle::HudLabel))
 					.AutoWrapText(true)
 				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 2.f, 0.f, 0.f)
+				[
+					PartsRow
+				]
 			]
 		]
 	];
@@ -254,6 +273,15 @@ void SPTNotices::Push(const FPTNotice& Notice)
 	ApplyVisual(*Entry);
 	Entries.Add(Entry);
 	SetPreTick(true);
+}
+
+void SPTNotices::Close(FName Key)
+{
+	if (Key.IsNone()) return;
+	for (const TSharedPtr<FEntry>& Entry : Entries)
+	{
+		if (Entry->Key == Key) Entry->bClosing = true; // the pre-tick fades it out (it runs while a toast is shown)
+	}
 }
 
 void SPTNotices::ClearAll()

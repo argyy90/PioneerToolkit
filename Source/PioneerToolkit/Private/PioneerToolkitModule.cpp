@@ -28,6 +28,7 @@ public:
 		FPTGameAccess::InstallSaveTimeHook();
 		FPTGameAccess::InstallFuseHook();
 		FPTGameAccess::InstallDepotUploadHook();
+		FPTGameAccess::InstallLockerWindowHook();
 	}
 
 	virtual void ShutdownModule() override

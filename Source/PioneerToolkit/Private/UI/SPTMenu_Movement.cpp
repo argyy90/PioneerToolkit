@@ -1,4 +1,4 @@
-// Movement & Player page and the fly speed panel.
+// Movement & Player page and its side panels: fly speed, creature filters.
 // Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
 #include "UI/SPTMenuInternal.h"
 
@@ -186,13 +186,43 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyBarInfo", "Fly bar: fly on/off and speed buttons on screen.\nMove: drag it by the colored strip."))]);
 
 
+	// slider for one of the game's own options (PTGameSliders.cpp): range and decimals from the game's slider.
+	// Not found: FOV falls back to 70..120, any other is left out
+	auto GameSlider = [this](const FText& Label, const FText& Tip, const FString& Id, bool bDegrees) -> TSharedRef<SWidget>
+	{
+		float Min = 70.f, Max = 120.f;
+		int32 Digits = 0;
+		const APTSubsystem* Sx = Sub();
+		const bool bFound = Sx && Sx->GetGameSliderRange(Id, Min, Max, Digits);
+		if (!bFound && !bDegrees) return SNullWidget::NullWidget;
+		const float Fallback = bDegrees ? 90.f : Min;
+		return SNew(SBox).Padding(FMargin(0.f, Spacing::Block, 0.f, 0.f)).ToolTipText(Tip)
+		[
+			MakeSlider(Label, Min, Max,
+				[this, Id, Fallback]() { const APTSubsystem* S = Sub(); return S ? S->GetGameSlider(Id, Fallback) : Fallback; },
+				[this, Id](float V) { if (APTSubsystem* S = Sub()) S->SetGameSlider(Id, V); },
+				[Digits, bDegrees](float V)
+				{
+					FNumberFormattingOptions Opt;
+					Opt.SetMinimumFractionalDigits(Digits).SetMaximumFractionalDigits(Digits);
+					const FText Num = FText::AsNumber(V, &Opt);
+					return bDegrees ? FText::Format(LOCTEXT("FovValue", "{0}°"), Num) : Num;
+				})
+		];
+	};
 	TSharedRef<SWidget> Player = MakeGroup(LOCTEXT("GrpPlayer", "Player"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("Invincible", "Invincible"), PT_SUB_CALL(S->IsGod(), false), PT_SUB_SET(SetGod), LOCTEXT("TipSetGod", "You take no damage at all"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeLabeledButton(LOCTEXT("Heal", "Heal me"), LOCTEXT("HealBtn", "Heal"), [this]() { if (APTSubsystem* S = Sub()) S->HealPlayer(); })]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoFallDamage", "No fall damage"), PT_SUB_CALL(S->GetNoFallDamage(), false), PT_SUB_SET(SetNoFallDamage), LOCTEXT("TipSetNoFallDamage", "Falling never hurts"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoRadiation", "No radiation"), PT_SUB_CALL(S->GetNoRadiation(), false), PT_SUB_SET(SetNoRadiation), LOCTEXT("TipSetNoRadiation", "Radiation does not damage you"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ThirdPerson", "Third person"), PT_SUB_CALL(S->IsThirdPerson(), false), PT_SUB_SET(SetThirdPerson), LOCTEXT("TipSetThirdPerson", "See your pioneer from behind. Off = the normal first person view"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HoverpackRange", "Hoverpack range 500 m"), PT_SUB_CALL(S->GetHoverpackRange(), false), PT_SUB_SET(SetHoverpackRange), LOCTEXT("TipSetHoverpackRange", "The hoverpack keeps its power connection up to 500 m away"))]
+		// field of view and first person equipment scale: the game's own options (Options > Video), so both menus show the same value
+		+ SVerticalBox::Slot().AutoHeight()[GameSlider(LOCTEXT("Fov", "Field of view"),
+			LOCTEXT("FovTip", "How wide you see. The same setting as Field of view in the game's options (Video), saved there."), TEXT("FG.FOV"), true)]
+		+ SVerticalBox::Slot().AutoHeight()[GameSlider(LOCTEXT("FpEquipScale", "First person equipment scale"),
+			LOCTEXT("FpEquipScaleTip", "How big your tools and hands look in first person. The same setting as in the game's options (Video), saved there."), TEXT("FG.FirstPersonFOVModifier"), false)]
 );
 
 	// toggle + "Filter" button, like "Show all resources on map"
@@ -251,6 +281,147 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Player]
 		+ SVerticalBox::Slot().AutoHeight()[Combat]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeCreatureOptionButton(int32 Kind, bool bNames, const FText& Label)
+{
+	auto IsOn = [this, Kind, bNames]() { const APTSubsystem* S = Sub(); return S && (bNames ? S->GetSettings().bCreatureNames[Kind] : S->GetSettings().bCreatureNumbers[Kind]); };
+	return SNew(SBox).HeightOverride(28.f)
+	[
+		SNew(SBorder)
+		.BorderImage(White())
+		.Padding(1.f)
+		.BorderBackgroundColor_Lambda([this, IsOn]() { return FSlateColor(IsOn() ? GetAccent() : ControlOutline); })
+		[
+			SNew(SButton)
+			.ButtonStyle(&DarkButton())
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			.ContentPadding(0.f)
+			.OnClicked_Lambda([this, Kind, bNames]()
+			{
+				if (APTSubsystem* S = Sub())
+				{
+					bool& Value = bNames ? S->GetSettings().bCreatureNames[Kind] : S->GetSettings().bCreatureNumbers[Kind];
+					Value = !Value;
+					S->SaveSettings();
+				}
+				return FReply::Handled();
+			})
+			[
+				SNew(STextBlock).Text(Label).Font(Font(FontSize::Small, true))
+				.ColorAndOpacity_Lambda([this, IsOn]() { return FSlateColor(IsOn() ? GetAccent() : TextDim); })
+			]
+		]
+	];
+}
+
+void SPTMenu::RebuildCreatureFilter(bool bPassive)
+{
+	const int32 Index = bPassive ? 1 : 0;
+	APTSubsystem* S = Sub();
+	if (!S || !CreatureFilterList[Index].IsValid()) return;
+	CreatureFilterList[Index]->ClearChildren();
+	CreatureBrushes[Index].Reset();
+
+	const TArray<FPTCreatureType> Types = S->GetCreatureTypes(bPassive);
+	if (Types.Num() == 0)
+	{
+		CreatureFilterList[Index]->AddSlot().AutoHeight()[MakeNote(LOCTEXT("CreatureNone", "No creatures found."))];
+		return;
+	}
+	for (const FPTCreatureType& Type : Types)
+	{
+		TSharedPtr<FSlateBrush> Brush = MakeShared<FSlateBrush>();
+		Brush->SetResourceObject(Type.Icon);
+		Brush->ImageSize = FVector2D(26.f, 26.f);
+		CreatureBrushes[Index].Add(Brush);
+		const FString ClassName = Type.ClassName;
+		auto IsShown = [this, ClassName]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsCreatureTypeShown(ClassName); };
+
+		CreatureFilterList[Index]->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
+		[
+			SNew(SButton)
+			.ButtonStyle(&FlatButton())
+			.ContentPadding(0.f)
+			.OnClicked_Lambda([this, ClassName, IsShown]() { if (APTSubsystem* Sx = Sub()) Sx->SetCreatureTypeShown(ClassName, !IsShown()); return FReply::Handled(); })
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.BorderBackgroundColor(FSlateColor(ControlBg))
+				.Padding(FMargin(8.f, 3.f))
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SBorder)
+						.BorderImage(White())
+						.Padding(1.f)
+						.BorderBackgroundColor(FSlateColor(ControlOutline))
+						[
+							SNew(SBorder)
+							.BorderImage(White())
+							.BorderBackgroundColor_Lambda([this, IsShown]() { return FSlateColor(IsShown() ? GetAccent() : ControlBg); })
+							[
+								SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
+							]
+						]
+					]
+					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+					[
+						SNew(SBox).WidthOverride(26.f).HeightOverride(26.f)
+						[
+							SNew(SImage).Image(Brush.Get())
+							.Visibility(Type.Icon ? EVisibility::Visible : EVisibility::Hidden)
+							.ColorAndOpacity_Lambda([IsShown]() { return FSlateColor(FLinearColor(1.f, 1.f, 1.f, IsShown() ? 1.f : 0.35f)); })
+						]
+					]
+					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+					[
+						SNew(STextBlock).Text(Type.Name).Font(Font(FontSize::Body))
+						.ColorAndOpacity_Lambda([IsShown]() { return FSlateColor(IsShown() ? TextTitle : TextDim); })
+					]
+				]
+			]
+		];
+	}
+}
+
+TSharedRef<SWidget> SPTMenu::MakeCreatureFilterPanel(bool bPassive)
+{
+	const int32 Index = bPassive ? 1 : 0;
+	SAssignNew(CreatureFilterList[Index], SVerticalBox);
+
+	return MakeSidePanel(bPassive ? LOCTEXT("CreatureFilterPassive", "Passive creature health") : LOCTEXT("CreatureFilterEnemy", "Enemy health"), FText::GetEmpty(), [this, Index]() { bCreatureFilterOpen[Index] = false; },
+		SNew(SVerticalBox)
+		// shown over the bar
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 4.f, 0.f)[MakeCreatureOptionButton(Index, true, LOCTEXT("CreatureNames", "Name"))]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(4.f, 0.f, 0.f, 0.f)[MakeCreatureOptionButton(Index, false, LOCTEXT("CreatureNumbers", "Health numbers"))]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 4.f, 0.f)
+			[
+				SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("CreatureAll", "All"), [this, bPassive]() { if (APTSubsystem* S = Sub()) S->SetAllCreatureTypesShown(bPassive, true); })]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(4.f, 0.f, 0.f, 0.f)
+			[
+				SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("CreatureNoneBtn", "None"), [this, bPassive]() { if (APTSubsystem* S = Sub()) S->SetAllCreatureTypesShown(bPassive, false); })]
+			]
+		]
+		+ SVerticalBox::Slot().FillHeight(1.f)
+		[
+			SNew(SScrollBox)
+			.ScrollBarThickness(FVector2D(4.f, 4.f))
+			+ SScrollBox::Slot()
+			[
+				CreatureFilterList[Index].ToSharedRef()
+			]
+		]);
 }
 
 #undef LOCTEXT_NAMESPACE

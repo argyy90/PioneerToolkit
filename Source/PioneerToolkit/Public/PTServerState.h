@@ -36,6 +36,8 @@ struct PIONEERTOOLKIT_API FPTPlayerLook
 	UPROPERTY() int8 Model = -1;
 	UPROPERTY() bool bPioneerMask = false;
 	UPROPERTY() uint8 HiddenSlots = 0;
+	/** Iris wings while a jetpack / hoverpack is on: 0 off, 1 angel, 2 devil */
+	UPROPERTY() uint8 Wings = 0;
 };
 
 UCLASS()
@@ -59,7 +61,7 @@ public:
 	UPROPERTY(Replicated) int32 InfRevision = 0;
 	/** the Iris look of every player who changed it (host only writes, SetLook) */
 	UPROPERTY(Replicated) TArray<FPTPlayerLook> Looks;
-	void SetLook(APlayerState* Player, int8 Model, bool bPioneerMask, uint8 HiddenSlots);
+	void SetLook(APlayerState* Player, int8 Model, bool bPioneerMask, uint8 HiddenSlots, uint8 Wings);
 	const FPTPlayerLook* FindLook(const APlayerState* Player) const;
 	/** Counts up with every change (clients react once per change) */
 	UPROPERTY(Replicated) int32 Revision = 0;

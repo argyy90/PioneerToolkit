@@ -1,4 +1,4 @@
-// Player extras: no fall damage, no ammo.
+// Player extras: no fall damage, no ammo, third person camera.
 
 #include "PTSubsystem.h"
 #include "PTPerf.h"
@@ -13,9 +13,6 @@
 #include "Equipment/FGWeapon.h"
 #include "FGCharacterPlayer.h"
 
-extern bool GPTNoAmmo;
-extern bool GPTOneHitKill;
-extern bool GPTNoRadiation;
 
 namespace
 {
@@ -50,11 +47,16 @@ void APTSubsystem::TickPlayerExtras()
 	UCurveFloat* Current = FPTGameAccess::GetFallDamageOverride(Player);
 	if (Settings.bNoFallDamage)
 	{
-		if (Current != NoFallDamageCurve) Player->SetFallDamageOverride(NoFallDamageCurve);
+		if (Current != NoFallDamageCurve)
+		{
+			GameFallDamageCurve = Current; // what the game set last (stilts on, or nullptr after taking them off)
+			Player->SetFallDamageOverride(NoFallDamageCurve);
+		}
 	}
 	else if (Current == NoFallDamageCurve)
 	{
-		Player->SetFallDamageOverride(nullptr);
+		Player->SetFallDamageOverride(GameFallDamageCurve.Get()); // the stilts' curve again, if they are still on
+		GameFallDamageCurve.Reset();
 	}
 
 	// no radiation: the same immunity the hazmat suit gives, added on top (the suit keeps its own share)
@@ -69,9 +71,6 @@ void APTSubsystem::TickPlayerExtras()
 		RadiationImmunePlayer.Reset();
 	}
 
-	GPTNoAmmo = Settings.bNoAmmo;
-	GPTNoRadiation = Settings.bNoRadiation;
-	GPTOneHitKill = Settings.bOneHitKill;
 	// multiplayer: the hooks check each player's own toggles; a joined client tells the server about ours
 	uint8 Flags = (uint8)((Settings.bNoFallDamage ? EPTPlayerFlag::NoFallDamage : 0) | (Settings.bNoRadiation ? EPTPlayerFlag::NoRadiation : 0)
 		| (Settings.bOneHitKill ? EPTPlayerFlag::OneHitKill : 0) | (Settings.bNoAmmo ? EPTPlayerFlag::NoAmmo : 0)
@@ -89,6 +88,7 @@ void APTSubsystem::TickPlayerExtras()
 	if (Settings.bNoAmmo && Player->HasAuthority())
 	{
 		static TMap<TWeakObjectPtr<AFGWeapon>, bool> WasReloading;
+		if (WasReloading.Num() > 16) for (auto It = WasReloading.CreateIterator(); It; ++It) if (!It->Key.IsValid()) It.RemoveCurrent(); // weapons dropped or dismantled
 		for (AFGEquipment* Equipment : Player->GetActiveEquipments())
 		{
 			FixEmptyReload(Cast<AFGWeapon>(Equipment), WasReloading);
@@ -130,4 +130,24 @@ void APTSubsystem::ApplyHoverpackRange()
 		RadiusProp->SetPropertyValue_InContainer(Pack, Wanted);
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Hoverpack range: %s %.0f -> %.0f cm"), *Pack->GetClass()->GetName(), Current, Wanted);
 	}
+}
+
+// ---------------------------------------------------------------- Third person
+
+bool APTSubsystem::IsThirdPerson() const
+{
+	// the target mode: during the game's camera transition it already shows where it goes
+	const AFGCharacterPlayer* Player = GetPlayer();
+	return Player && Player->GetTargetCameraMode() == ECameraMode::ECM_ThirdPerson;
+}
+
+void APTSubsystem::SetThirdPerson(bool bEnable)
+{
+	// only the camera of this PC: the game itself switches the local view (vehicles do the same), the server is not involved
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (!Player) return;
+	const ECameraMode Wanted = bEnable ? ECameraMode::ECM_ThirdPerson : ECameraMode::ECM_FirstPerson;
+	if (Player->GetTargetCameraMode() == Wanted && Player->GetCameraMode() == Wanted) return;
+	Player->SetCameraMode(Wanted);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Camera: %s"), bEnable ? TEXT("third person") : TEXT("first person"));
 }

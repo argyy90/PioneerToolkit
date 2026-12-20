@@ -18,6 +18,4 @@ namespace PTDev
 	/** developer only (PTErrorReportTest.cpp): a fake toolkit error / the crash popup with a fake crash */
 	void RaiseTestError();
 	void RaiseTestCrash();
-	/** developer only (PTDevCamera.cpp): local pioneer first person <-> third person */
-	void ToggleThirdPerson(class UWorld* World);
 }

@@ -32,6 +32,8 @@
 #include "Misc/ScopeRWLock.h"
 #include <atomic>
 #include "Patching/NativeHookManager.h"
+#include "PTSafeFile.h"
+#include "Engine/World.h"
 
 // Trash on an output: belts pull a finished item out of the machine in the factory tick, before the game thread
 // can delete it (nuclear waste leaves the plant at once). A hook on the pull drops items that are set to trash.
@@ -49,6 +51,14 @@ namespace PTTrashOutputs
 		FReadScopeLock ReadLock(Lock);
 		return Entries.Contains(TPair<const AActor*, const UClass*>(Building, Item)) || Entries.Contains(TPair<const AActor*, const UClass*>(Building, nullptr));
 	}
+}
+
+/** world end: the list holds that world's buildings (raw pointers), the next world builds its own in TickInf */
+void PT_ClearTrashOutputs()
+{
+	FWriteScopeLock WriteLock(PTTrashOutputs::Lock);
+	PTTrashOutputs::Entries.Reset();
+	PTTrashOutputs::bAny.store(false, std::memory_order_relaxed);
 }
 
 void PT_InstallTrashOutputHook()
@@ -345,7 +355,18 @@ void APTSubsystem::SetInfMode(UFGInventoryComponent* Inventory, int32 Slot, EPTI
 		if (Entry.Mode == EPTInfMode::Fill && !IsJoinedClient()) FillInf(Entry);
 	}
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Fill/trash: %s %s slot %d -> %d"), *GetNameSafe(Inventory->GetOwner()), *Inventory->GetName(), Slot, (int32)Mode);
-	SaveInf();
+	if (!bInfBatch) SaveInf();
+}
+
+void APTSubsystem::StopInfJobs(const TArray<TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>>& Jobs)
+{
+	bInfBatch = true;
+	for (const TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>& Job : Jobs)
+	{
+		if (UFGInventoryComponent* Inventory = Job.Key.Get()) SetInfMode(Inventory, Job.Value, EPTInfMode::None);
+	}
+	bInfBatch = false;
+	SaveInf(); // once for all of them
 }
 
 int32 APTSubsystem::GetInfCount(EPTInfMode Mode) const
@@ -440,6 +461,7 @@ void APTSubsystem::TickInf()
 				if (!Building) continue;
 				TArray<UFGInventoryComponent*> Inventories;
 				GetInfInventories(Building, Inventories);
+				bool bFound = false;
 				for (UFGInventoryComponent* Inventory : Inventories)
 				{
 					if (Inventory->GetFName() != Pending.InventoryName) continue;
@@ -448,8 +470,10 @@ void APTSubsystem::TickInf()
 					if (!Pending.ItemPath.IsEmpty()) Pending.Item = LoadClass<UFGItemDescriptor>(nullptr, *Pending.ItemPath);
 					if (Pending.bChosen && Pending.Item) InfChosen.Add(TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>(Inventory, Pending.Slot), Pending.Item);
 					if (FindInf(Inventory, Pending.Slot) == INDEX_NONE) InfEntries.Add(Pending);
+					bFound = true;
 					break;
 				}
+				if (!bFound) continue; // building there, its inventory not (yet): stays waiting like a missing building
 				InfPending.RemoveAt(i);
 				++InfRevision;
 			}
@@ -465,6 +489,10 @@ void APTSubsystem::TickInf()
 	if (InfSeen.Num() > 256)
 	{
 		for (auto It = InfSeen.CreateIterator(); It; ++It) if (!It->Key.Key.IsValid()) It.RemoveCurrent();
+	}
+	if (InfChosen.Num() > 256)
+	{
+		for (auto It = InfChosen.CreateIterator(); It; ++It) if (!It->Key.Key.IsValid()) It.RemoveCurrent(); // dismantled
 	}
 
 	bool bRemoved = false;
@@ -523,10 +551,8 @@ void APTSubsystem::LoadInf()
 	InfPending.Reset();
 	InfResolveTries = 0;
 	++InfRevision;
-	FString Text;
-	if (!FFileHelper::LoadFileToString(Text, *InfFile())) return;
 	TSharedPtr<FJsonObject> Root;
-	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid()) return;
+	if (PTSafeFile::LoadJsonObject(InfFile(), Root) != PTSafeFile::EResult::Ok) return; // a broken file is kept as a copy
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (!Root->TryGetArrayField(InfSession, List)) return;
 	for (const TSharedPtr<FJsonValue>& Value : *List)
@@ -550,11 +576,13 @@ void APTSubsystem::SaveInf()
 	++InfRevision; // called after every change of the list (fill / trash panel follows it)
 	PushInfState(); // multiplayer: the clients' buttons and list
 	if (InfSession.IsEmpty()) return;
+	// the file holds every session's jobs: only ours are replaced
 	TSharedPtr<FJsonObject> Root;
-	FString Text;
-	if (!FFileHelper::LoadFileToString(Text, *InfFile()) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
+	switch (PTSafeFile::LoadJsonObject(InfFile(), Root))
 	{
-		Root = MakeShared<FJsonObject>();
+	case PTSafeFile::EResult::Ok: break;
+	case PTSafeFile::EResult::Unreadable: return; // would lose the other sessions: next change tries again
+	default: Root = MakeShared<FJsonObject>(); break; // missing, or broken (a copy was kept)
 	}
 	TArray<TSharedPtr<FJsonValue>> List;
 	auto Add = [&List](const FPTInfEntry& Entry)
@@ -577,5 +605,13 @@ void APTSubsystem::SaveInf()
 	FString Out;
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
 	FJsonSerializer::Serialize(Root.ToSharedRef(), Writer);
-	FFileHelper::SaveStringToFile(Out, *InfFile());
+	PTSafeFile::SaveText(InfFile(), Out);
+}
+
+void APTSubsystem::SetInfButtons(bool bEnable)
+{
+	if (ForwardGlobal(EPTGlobal::InfButtons, bEnable ? 1.f : 0.f)) return;
+	Settings.bInfButtons = bEnable;
+	Settings.Save();
+	PushServerState();
 }

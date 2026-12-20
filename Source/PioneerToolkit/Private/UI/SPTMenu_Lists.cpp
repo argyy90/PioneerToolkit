@@ -2,6 +2,8 @@
 // Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
 #include "UI/SPTMenuInternal.h"
 
+#include "GameFramework/PlayerState.h"
+
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
 using namespace PTStyle;
@@ -541,6 +543,114 @@ void SPTMenu::SyncTeleportList(bool bAllowRebuild)
 	TeleportBuiltRevision = S->GetTeleportRevision();
 }
 
+TSharedRef<SWidget> SPTMenu::MakePlayersPanel()
+{
+	SAssignNew(PlayerList, SVerticalBox);
+	PlayerListShown.Reset();
+	PlayerListNames.Reset();
+	NextPlayerListCheck = 0.0;
+
+	return MakeSidePanel(LOCTEXT("TpPlayersTitle", "Players"),
+		LOCTEXT("TpPlayersInfo", "Go to: teleports you next to that player.\nBring: asks that player to come to you. They see a message and accept or decline it with a key (30 s).\nBlock teleport requests: on = nobody can bring you, not even the host or an admin. Requests are declined without asking.\nAccept / Decline key: answer a request (click, then press a key; Backspace clears it).\nNobody is moved out of a vehicle or a hypertube."),
+		[this]() { bPlayersPanelOpen = false; },
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			MakeToggle(LOCTEXT("TpBlockRequests", "Block teleport requests"),
+				[this]() { const APTSubsystem* S = Sub(); return !S || S->GetBlockTeleportRequests(); },
+				[this](bool b) { if (APTSubsystem* S = Sub()) S->SetBlockTeleportRequests(b); },
+				LOCTEXT("TpBlockRequestsTip", "On: other players can not bring you to them (you are not even asked). Off: you are asked and accept or decline with a key."))
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(9, LOCTEXT("TpAcceptKey", "Accept key"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)[MakeKeyRow(10, LOCTEXT("TpDeclineKey", "Decline key"))]
+		+ SVerticalBox::Slot().FillHeight(1.f)
+		[
+			SNew(SScrollBox)
+			+ SScrollBox::Slot()
+			[
+				PlayerList.ToSharedRef()
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 6.f, 0.f, 0.f)
+		[
+			TrackAccent(SNew(STextBlock).Font(Font(FontSize::Small, true)).AutoWrapText(true)
+			.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return S ? S->GetPlayerTpStatus() : FText::GetEmpty(); }))
+		]);
+}
+
+void SPTMenu::SyncPlayerList()
+{
+	APTSubsystem* S = Sub();
+	if (!S || !PlayerList.IsValid()) return;
+	const double Now = FPlatformTime::Seconds();
+	if (Now < NextPlayerListCheck) return;
+	NextPlayerListCheck = Now + 0.5;
+
+	TArray<APlayerState*> Players;
+	S->GetOtherPlayers(Players);
+	TArray<FString> Names;
+	bool bSame = Players.Num() == PlayerListShown.Num();
+	for (int32 i = 0; i < Players.Num(); ++i)
+	{
+		Names.Add(Players[i]->GetPlayerName());
+		if (bSame && (PlayerListShown[i].Get() != Players[i] || PlayerListNames[i] != Names[i])) bSame = false;
+	}
+	if (bSame) return;
+
+	// players joined / left / were renamed: rows rebuilt (before the frame is drawn, a handful of rows)
+	PlayerListShown.Reset();
+	for (APlayerState* PS : Players) PlayerListShown.Add(PS);
+	PlayerListNames = Names;
+	PlayerList->ClearChildren();
+	if (Players.Num() == 0)
+	{
+		PlayerList->AddSlot().AutoHeight()[MakeNote(LOCTEXT("TpNoPlayers", "No other players in this game."))];
+		return;
+	}
+	for (int32 i = 0; i < Players.Num(); ++i)
+	{
+		const TWeakObjectPtr<APlayerState> Weak = Players[i];
+		PlayerList->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::ListRow)
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.Padding(FMargin(6.f, 4.f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
+				[
+					FitText(SNew(STextBlock).Text(FText::FromString(Names[i])).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextTitle)), HAlign_Left)
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 4.f, 0.f)
+				[
+					SNew(SBox).WidthOverride(62.f).HeightOverride(26.f)
+					.ToolTipText(LOCTEXT("TpPlayerGoTip", "Teleport next to this player"))
+					[
+						MakeButton(LOCTEXT("TpPlayerGo", "Go to"), [this, Weak]()
+						{
+							APTSubsystem* Sx = Sub();
+							if (Sx && Weak.IsValid()) Sx->TeleportToPlayer(Weak.Get()); // result: status line + toast
+						})
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(SBox).WidthOverride(62.f).HeightOverride(26.f)
+					.ToolTipText(LOCTEXT("TpPlayerBringTip", "Ask this player to come to you (they accept or decline with a key)"))
+					[
+						MakeButton(LOCTEXT("TpPlayerBring", "Bring"), [this, Weak]()
+						{
+							APTSubsystem* Sx = Sub();
+							if (Sx && Weak.IsValid()) Sx->BringPlayer(Weak.Get());
+						})
+					]
+				]
+			]
+		];
+	}
+}
+
 TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 {
 	SAssignNew(TeleportList, SVerticalBox);
@@ -556,6 +666,15 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 		}
 	};
 
+	// multiplayer: "Players" in the title line opens the players panel (go to / bring a player)
+	TSharedRef<SWidget> PlayersButton = SNew(SBox)
+		.Visibility_Lambda([this]() { return IsMultiplayer() ? EVisibility::Visible : EVisibility::Collapsed; })
+		[
+			MakeHeaderButton(LOCTEXT("TpPlayersBtn", "Players"), GetAccent(),
+				[this]() { return bPlayersPanelOpen; },
+				[this]() { const bool bOpen = !bPlayersPanelOpen; CloseSidePanels(); bPlayersPanelOpen = bOpen; NextPlayerListCheck = 0.0; CloseInfoPopup(); },
+				LOCTEXT("TpPlayersTip", "Other players: teleport to them or bring them here"))
+		];
 	TSharedRef<SWidget> Locations = MakeGroup(LOCTEXT("GrpTeleports", "Saved locations"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
@@ -595,7 +714,7 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 			TrackAccent(SNew(STextBlock).Font(Font(FontSize::Body, true))
 			.Text_Lambda([this]() { return TeleportStatus.IsEmpty() ? LOCTEXT("TpHelpDrag", "Star = show on the teleport bar. Click a name to rename it. Drag the dots to change the order.") : TeleportStatus; }))
 		]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("TeleportsInfo", "Save: stores where you stand, with an optional name (Enter works too).\nStar: shows the location on the teleport bar. Starred ones stay at the top, in bar order.\nName: click it to rename.\nDots: drag them to change the order.\nGo: teleports you there."))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("TeleportsInfo", "Save: stores where you stand, with an optional name (Enter works too).\nStar: shows the location on the teleport bar. Starred ones stay at the top, in bar order.\nName: click it to rename.\nDots: drag them to change the order.\nGo: teleports you there."))], PlayersButton);
 
 	TSharedRef<SWidget> Position = MakeGroup(LOCTEXT("GrpPosition", "Position"),
 		SNew(SVerticalBox)

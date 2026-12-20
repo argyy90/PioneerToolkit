@@ -44,6 +44,12 @@ void APTSubsystem::SetClientDenied(uint64 Denied)
 
 void APTSubsystem::SetClientAllowed(EPTPerm Perm, bool bAllowed)
 {
+	if (IsJoinedClient())
+	{
+		// dedicated server admin: only this one option goes to the server, which changes its own current list
+		if (UPTRemoteCallObject* Rco = GetServerRco()) Rco->Server_SetClientAllowed((uint8)Perm, bAllowed);
+		return;
+	}
 	const uint64 Bit = PTPerm::Bit(Perm);
 	const uint64 Denied = GetClientDenied();
 	SetClientDenied(bAllowed ? (Denied & ~Bit) : (Denied | Bit));
@@ -120,6 +126,7 @@ void APTSubsystem::SwitchOffDeniedOwnCheats(uint64 Denied)
 	if (Has(EPTPerm::HoverpackRange) && Settings.bHoverpackRange) SetHoverpackRange(false);
 	if (Has(EPTPerm::OneHitKill) && Settings.bOneHitKill) SetOneHitKill(false);
 	if (Has(EPTPerm::NoAmmo) && Settings.bNoAmmo) SetNoAmmo(false);
+	if (Has(EPTPerm::MassUpgrade) && Settings.bMassUpgradeTool) SetMassUpgradeTool(false);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Admin panel: the host set 0x%llx to only me, own options switched off"), Denied);
 }
 
@@ -151,40 +158,6 @@ void APTSubsystem::ApplyNoCostScope()
 	if (bOnlyMe && GS->GetCheatNoCost()) GS->SetCheatNoCost(false); // players pay
 	if (!bOnlyMe && bNoCostWasOnlyMe && Settings.bNoCost && !GS->GetCheatNoCost()) GS->SetCheatNoCost(true); // back to everyone
 	bNoCostWasOnlyMe = bOnlyMe;
-}
-
-// per-player cheats: on a joined client the host may forbid them (the server ignores them then anyway)
-void APTSubsystem::SetNoFallDamage(bool bEnable)
-{
-	if (bEnable && BlockedByHost(EPTPerm::NoFallDamage)) return;
-	Settings.bNoFallDamage = bEnable;
-	Settings.Save();
-}
-
-void APTSubsystem::SetNoRadiation(bool bEnable)
-{
-	if (bEnable && BlockedByHost(EPTPerm::NoRadiation)) return;
-	Settings.bNoRadiation = bEnable;
-	Settings.Save();
-}
-
-void APTSubsystem::SetNoAmmo(bool bEnable)
-{
-	if (bEnable && BlockedByHost(EPTPerm::NoAmmo)) return;
-	Settings.bNoAmmo = bEnable;
-	Settings.Save();
-}
-
-void APTSubsystem::SetOneHitKill(bool bEnable)
-{
-	if (bEnable && BlockedByHost(EPTPerm::OneHitKill)) return;
-	Settings.bOneHitKill = bEnable;
-	Settings.Save();
-}
-
-bool APTSubsystem::IsAdminPanelOpen() const
-{
-	return AdminPanel.IsValid() && AdminPanel->IsOpen();
 }
 
 #undef LOCTEXT_NAMESPACE

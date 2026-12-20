@@ -25,6 +25,10 @@
 #include "PTNodeUpgradeUI.h"
 #include "PTPerf.h"
 #include "PTSubsystem.h"
+#include "PTSafeFile.h"
+#include "GameFramework/PlayerController.h"
+#include "PTPermissions.h"
+#include "Resources/FGResourceNode.h"
 
 #define LOCTEXT_NAMESPACE "PTNodeUpgrade"
 
@@ -175,13 +179,22 @@ FString APTNodeUpgradeSubsystem::ReloadCosts()
 	D.Save = TEXT("-");
 	D.bExisted = IFileManager::Get().FileExists(*Path);
 	FString Text;
-	D.bLoadOk = FFileHelper::LoadFileToString(Text, *Path);
+	const PTSafeFile::EResult Loaded = PTSafeFile::LoadText(Path, Text);
+	D.bLoadOk = Loaded == PTSafeFile::EResult::Ok;
 	D.Bytes = D.bLoadOk ? Text.Len() : 0;
-	if (!D.bLoadOk)
+	if (Loaded == PTSafeFile::EResult::Unreadable)
+	{
+		// the player's file is there but in use: never written over; the prices we have stay, else the defaults for now
+		if (Costs.Num() > 0) return D.Result = FString::Printf(TEXT("%s could not be read, the old prices are kept"), *FPaths::GetCleanFilename(Path));
+		Text = NuDefaultCosts;
+		D.bDefaults = true;
+		D.Save = TEXT("skipped (file could not be read)");
+	}
+	else if (!D.bLoadOk)
 	{
 		Text = NuDefaultCosts;
 		D.bDefaults = true;
-		D.Save = FFileHelper::SaveStringToFile(Text, *Path) ? TEXT("ok") : TEXT("FAILED");
+		D.Save = PTSafeFile::SaveText(Path, Text) ? TEXT("ok") : TEXT("FAILED");
 	}
 	TSharedPtr<FJsonObject> Root;
 	// a file from an older version of the default prices: replaced by the current defaults (the old one is kept as .old)
@@ -191,10 +204,17 @@ FString APTNodeUpgradeSubsystem::ReloadCosts()
 		if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Probe) && Probe.IsValid()
 			&& (!Probe->TryGetNumberField(TEXT("version"), Version) || Version < NuCostVersion))
 		{
-			FFileHelper::SaveStringToFile(Text, *(Path + TEXT(".old")));
-			Text = NuDefaultCosts;
-			D.bDefaults = true;
-			D.Save = FFileHelper::SaveStringToFile(Text, *Path) ? TEXT("ok (old version replaced)") : TEXT("FAILED (old version)");
+			// only replaced once the old file is safely kept as .old
+			if (PTSafeFile::SaveText(Path + TEXT(".old"), Text))
+			{
+				Text = NuDefaultCosts;
+				D.bDefaults = true;
+				D.Save = PTSafeFile::SaveText(Path, Text) ? TEXT("ok (old version replaced)") : TEXT("FAILED (old version)");
+			}
+			else
+			{
+				D.Save = TEXT("FAILED (.old backup), old version kept");
+			}
 		}
 	}
 	bCostFileBroken = false;
@@ -213,6 +233,12 @@ FString APTNodeUpgradeSubsystem::ReloadCosts()
 		if (Costs.Num() > 0) return D.Result = FString::Printf(TEXT("%s is not valid JSON, the old prices are kept"), *FPaths::GetCleanFilename(Path));
 	}
 	if (!Root->TryGetNumberField(TEXT("version"), D.Version)) D.Version = -1.0;
+	// valid JSON but no "nodes" list (e.g. edited by hand): the prices we have stay
+	if (!Root->HasTypedField<EJson::Array>(TEXT("nodes")) && Costs.Num() > 0)
+	{
+		D.bNodes = false;
+		return D.Result = FString::Printf(TEXT("%s has no \"nodes\" list, the old prices are kept"), *FPaths::GetCleanFilename(Path));
+	}
 
 	TArray<FCost> NewCosts;
 	double Percent = 50.0;
@@ -643,3 +669,43 @@ FText APTNodeUpgradeSubsystem::ResultText(EPTNodeResult Result, bool bUp, EResou
 }
 
 #undef LOCTEXT_NAMESPACE
+
+bool APTSubsystem::NodeKeyPressed(APlayerController* PC)
+{
+	// own edge detection on the key state: works even when the game's input did not report "just pressed"
+	const bool bDown = PC && PC->IsInputKeyDown(Settings.NodeUpgradeKey);
+	const bool bPressed = bDown && !bNodeKeyWasDown;
+	bNodeKeyWasDown = bDown;
+	return bPressed || (PC && PC->WasInputKeyJustPressed(Settings.NodeUpgradeKey) && !bDown);
+}
+
+void APTSubsystem::TickNodeHint(float RealDelta)
+{
+	// "Press [Y] to upgrade this node" under the game's look-at prompt: only for nodes that can still go up
+	NodeHintTimer -= RealDelta;
+	if (NodeHintTimer > 0.f) return;
+	NodeHintTimer = 0.1f;
+	PTPerf::FScope PerfScope(PTPerf::NodeHint);
+	FText Key;
+	AFGCharacterPlayer* Player = GetPlayer();
+	if (Settings.bNodeUpgradeEnabled && Settings.AllNodesPurity < 0 && Player && Settings.NodeUpgradeKey.IsValid() && !IsPermDenied(EPTPerm::NodeUpgrade))
+	{
+		const AFGResourceNode* Node = APTNodeUpgradeSubsystem::ResolveNode(Player->GetBestUsableActor());
+		const APTNodeUpgradeSubsystem* NodeSub = APTNodeUpgradeSubsystem::Get(this);
+		// a joined client has no node upgrade subsystem (server only, it holds the prices): show the line for every
+		// node that can still go up, the window then asks the server for the price
+		const bool bHasCost = IsJoinedClient() ? true : (NodeSub && NodeSub->HasCost(Node));
+		if (Node && Node->GetResourcePurity() != RP_Pure && bHasCost) Key = Settings.NodeUpgradeKey.GetDisplayName();
+	}
+	UPTNodeHintRow::SetKey(Key);
+}
+
+void APTSubsystem::SetNodeUpgradeEnabled(bool bEnable)
+{
+	if (ForwardGlobal(EPTGlobal::NodeUpgradeEnabled, bEnable ? 1.f : 0.f)) return;
+	Settings.bNodeUpgradeEnabled = bEnable;
+	Settings.Save();
+	NodeHintTimer = 0.f; // show / hide the "Press Y" line
+	if (!bEnable) UPTNodeUpgradeWindow::CloseAny();
+	PushServerState();
+}

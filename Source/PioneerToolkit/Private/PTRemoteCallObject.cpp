@@ -1,6 +1,8 @@
 #include "PTRemoteCallObject.h"
 #include "PTGameAccess.h"
 #include "PTLog.h"
+#include "PTIrisWings.h"
+#include "PTPlayerModel.h"
 #include "FGCharacterMovementComponent.h"
 #include "FGCharacterPlayer.h"
 #include "FGPlayerController.h"
@@ -106,6 +108,13 @@ void UPTRemoteCallObject::Server_SetClientDenied_Implementation(uint64 Denied)
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: admin %s changed the client permissions"), *GetNameSafe(GetOwnerPlayerCharacter()));
 }
 
+void UPTRemoteCallObject::Server_SetClientAllowed_Implementation(uint8 Perm, bool bAllowed)
+{
+	if (!IsServerAdminPlayer() || Perm >= (uint8)EPTPerm::Count) return;
+	if (APTSubsystem* Host = PT_HostSubsystem(this)) Host->SetClientAllowed((EPTPerm)Perm, bAllowed);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: admin %s set option %d to %s"), *GetNameSafe(GetOwnerPlayerCharacter()), (int32)Perm, bAllowed ? TEXT("allowed") : TEXT("only admins"));
+}
+
 void UPTRemoteCallObject::EnforcePermsForAll(const UObject* WorldContext)
 {
 	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
@@ -174,6 +183,13 @@ void UPTRemoteCallObject::Server_SetFly_Implementation(bool bFly, float Speed, f
 {
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
 	UFGCharacterMovementComponent* Move = Player ? Player->GetFGMovementComponent() : nullptr;
+	if (!bFly)
+	{
+		// the wish is gone even without a pawn right now (respawn, vehicle): the keep timer must not fly on with it
+		bWantFly = false;
+		bWantNoCollision = false;
+		StopKeepTimer();
+	}
 	if (!Move || !CanUse() || (bFly && !CanUse(EPTPerm::Fly))) return; // landing always works
 	bWantFly = bFly;
 	if (bFly)
@@ -238,15 +254,15 @@ void UPTRemoteCallObject::Server_Action_Implementation(uint8 Action, UClass* Cla
 {
 	EPTPerm Perm = EPTPerm::Count;
 	if (!CanUse() || (PTPerm::ForAction(Action, Perm) && !CanUse(Perm))) return;
+	// the mass upgrade tool as an item: only for who may use mass upgrade (admin panel)
+	if (Class && Class->IsChildOf(UPTUpgradeToolDescriptor::StaticClass()) && !CanUse(EPTPerm::MassUpgrade)) return;
 	UWorld* World = GetWorld();
 	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
 	APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;
-	if (!Host) return; // dedicated server: comes later
+	if (!Host) return; // no toolkit in this world
 	const FText Result = Host->DoActionForClient((EPTAction)Action, Class, Amount, GetOwnerPlayerCharacter());
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s action %d (%s, %d): %s"), *GetNameSafe(GetOwnerPlayerCharacter()), Action, *GetNameSafe(Class), Amount, *Result.ToString());
 }
-
-static APTSubsystem* PT_HostSubsystem(const UObject* Context);
 
 void UPTRemoteCallObject::Server_NodePreview_Implementation(AFGResourceNode* Node)
 {
@@ -314,7 +330,9 @@ void UPTRemoteCallObject::Server_SetInfChosen_Implementation(UFGInventoryCompone
 void UPTRemoteCallObject::Server_MassUpgrade_Implementation(AFGBuildable* Start, bool bCross, const TArray<FString>& Keys, const TArray<TSubclassOf<UFGRecipe>>& Recipes)
 {
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
-	if (!CanUse(EPTPerm::MassUpgrade) || !IsValid(Start) || !Player || Keys.Num() != Recipes.Num() || Keys.Num() > 64) return;
+	// refused: the window gets an answer too instead of waiting for nothing
+	if (!CanUse(EPTPerm::MassUpgrade)) { Client_MassResult(NSLOCTEXT("PioneerToolkit", "PermDeniedTitle", "Turned off by the host"), true); return; }
+	if (!IsValid(Start) || !Player || Keys.Num() != Recipes.Num() || Keys.Num() > 64) { Client_MassResult(NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available"), true); return; }
 	FPTMassScan MassScan;
 	PTMassUpgrade::Scan(Start, bCross, MassScan);
 	for (FPTMassGroup& G : MassScan.Groups)
@@ -355,14 +373,15 @@ void UPTRemoteCallObject::Client_ItemPaths_Implementation(const TArray<FString>&
 	if (APTSubsystem* Sub = PT_HostSubsystem(this)) Sub->ReceiveItemPaths(Paths, bLast);
 }
 
-void UPTRemoteCallObject::Server_SetLook_Implementation(int8 Model, bool bPioneerMask, uint8 HiddenSlots)
+void UPTRemoteCallObject::Server_SetLook_Implementation(int8 Model, bool bPioneerMask, uint8 HiddenSlots, uint8 Wings)
 {
 	AFGPlayerController* PC = GetOwnerPlayerController();
 	APTServerState* State = APTServerState::Get(this);
 	if (!PC || !PC->PlayerState || !State) return;
-	RawModel = (int8)FMath::Clamp<int32>(Model, -1, 1);
+	RawModel = (int8)FMath::Clamp<int32>(Model, -1, PTPlayerModel::NumModels - 1);
 	bRawPioneerMask = bPioneerMask;
 	RawHiddenSlots = (uint8)(HiddenSlots & 7);
+	RawWings = PTIrisWings::Clamp(Wings);
 	bHasLook = true;
 	ApplyLook();
 }
@@ -375,7 +394,7 @@ void UPTRemoteCallObject::ApplyLook()
 	// what the admin panel forbids, the others see as the game's default (the player still sees his own choice)
 	const bool bModel = CanUse(EPTPerm::IrisModel);
 	State->SetLook(PC->PlayerState, bModel ? RawModel : (int8)-1, bRawPioneerMask && CanUse(EPTPerm::IrisMask),
-		CanUse(EPTPerm::IrisHideEquipment) ? RawHiddenSlots : (uint8)0);
+		CanUse(EPTPerm::IrisHideEquipment) ? RawHiddenSlots : (uint8)0, CanUse(EPTPerm::IrisWings) ? RawWings : (uint8)0);
 }
 
 void UPTRemoteCallObject::Server_SetGod_Implementation(bool bGod)

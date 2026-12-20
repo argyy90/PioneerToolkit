@@ -7,6 +7,37 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 ---
 
+## 2.0.0 – live (2026-12-20)
+
+**New features**
+
+- Iris page: wings (Off / Angel / Devil / Vector / Prism) on your back while a jetpack or hoverpack is equipped, also seen by the other players. Flying works as before
+- Iris page: choose how often she gives tips and takes walks, pauses, when she gets tired and what she reacts to (defaults = as before)
+- Player card: sliders for field of view and first person equipment scale (the same settings as in the game's video options)
+- Player card: third person view on / off
+- Locker: "Player model" section and "Wings" sections above the helmets (Pioneer, Iris small / grown-up, Exo, Scarlet; wing styles), the locker preview shows your choice
+- Multiplayer, Teleport page: "Players" panel to teleport to another player or bring one to you. Bringing asks the other player first (accept / decline with a key, Page Up / Page Down by default); "Block teleport requests" is on by default. Both options can be limited in the admin panel
+
+**Improvements**
+
+- Iris has her own page in the menu (Iris button at the top, click again to go back): cards for in game, player model, equipment and wings, bigger buttons and a shorter info text
+
+**Performance**
+
+- Fill / trash list: "Stop all" saves the list once instead of once per job
+
+**Bug fixes**
+
+- Settings, teleports, fill / trash jobs, node purity and node prices are no longer reset when their file is damaged or in use by another program (a damaged file is kept as a .broken copy)
+- All nodes impure / normal / pure: switching it off and then loading a save from while it was on (without saving in between) gives the nodes their real purity back
+- Dedicated server: "Pause time of day", No cost, No power and No fuel are applied again after a server restart; trash / sink settings no longer stay on items after the server loads another save
+- Fill / trash: saved jobs whose machine loads late are no longer dropped, and in multiplayer the list also shows jobs on far away machines once they are loaded
+- Admin panel on a dedicated server: two quick clicks no longer undo each other
+- Mass upgrade in multiplayer: a refused upgrade now shows a message instead of nothing
+- Mass upgrade tool on a dedicated server: the tool now goes into your inventory (the server said "inventory full"); when the admin panel allows it only for admins, players can no longer switch it on or get it
+- Multiplayer: landing while respawning or in a vehicle no longer leaves flying switched on
+- No fall damage: switching it off gives Blade Runners their own fall damage protection back
+
 ## 1.1.9 – live (2026-12-19)
 
 **New features**

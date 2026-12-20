@@ -35,6 +35,31 @@ Your chibi companion: switch her on with the **Iris** button at the top of the m
 
 ![Iris: Space Elevator phase complete](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/iris_space_elevator.png)
 
+![Iris character pack: 4 skins and 4 wings](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/player_models/cover.jpg)
+
+<details>
+<summary><b>Player Models</b></summary>
+
+Play as Iris: pick a skin and wings in the Iris page of the menu or right in the locker. Your arms in first person match the skin.
+
+**Skins:** Adult, Chibi, Exo, Scarlet
+
+![Skins: Adult, Chibi, Exo, Scarlet](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/player_models/skins.jpg)
+
+**Rear view**
+
+![Rear view](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/player_models/rear_view.jpg)
+
+**First person**
+
+![First person arms](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/player_models/first_person.jpg)
+
+**Wings:** Angel, Devil, Vector, Prism (on your back while a jetpack or hoverpack is equipped)
+
+![Wings: Angel, Devil, Vector, Prism](https://raw.githubusercontent.com/argyy90/PioneerToolkit/main/docs/screenshots/player_models/wings.jpg)
+
+</details>
+
 <details>
 <summary><b>All features</b></summary>
 

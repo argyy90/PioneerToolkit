@@ -1,4 +1,4 @@
-// Factory page and the fill / trash list panel.
+// Factory page and its side panels: fill / trash list, unlimited length, vehicle speed, node purity, depot upload.
 // Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
 #include "UI/SPTMenuInternal.h"
 
@@ -257,10 +257,7 @@ void SPTMenu::RebuildInfList()
 				{
 					if (Entry.Building.IsValid() && Entry.Building->GetClass() == WeakFilter.Get()) Stop.Add(TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>(Entry.Inventory, Entry.Slot));
 				}
-				for (const TPair<TWeakObjectPtr<UFGInventoryComponent>, int32>& Job : Stop)
-				{
-					if (UFGInventoryComponent* Inventory = Job.Key.Get()) Sx->SetInfMode(Inventory, Job.Value, EPTInfMode::None);
-				}
+				Sx->StopInfJobs(Stop); // saves once, not once per job
 			}));
 		}
 	}
@@ -713,6 +710,38 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Nodes]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Production]
 		+ SVerticalBox::Slot().AutoHeight()[MassUpgrade]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLengthTypeRow(int32 Type, const FText& Name, const FText& Desc, const TArray<FString>& IconClasses)
+{
+	return MakeLockedCheckRow(Name, Desc,
+		[this, Type]() { const APTSubsystem* Sx = Sub(); return !Sx || Sx->IsLengthTypeShown(Type); },
+		[this, Type]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsLengthTypeShown(Type) && Sx->GetLengthTypeCount() <= 1; },
+		[this, Type]() { if (APTSubsystem* Sx = Sub()) Sx->SetLengthTypeShown(Type, !Sx->IsLengthTypeShown(Type)); },
+		IconClasses);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLengthPanel()
+{
+	return MakeSidePanel(LOCTEXT("LengthPanelTitle", "Unlimited length"), LOCTEXT("LengthPanelInfo", "Checked: these get no length limit while \"Unlimited length\" is on. Unchecked ones keep the normal limit of the game.\nAt least one always stays checked."), [this]() { bLengthPanelOpen = false; },
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(0, LOCTEXT("LengthBelts", "Belts"), LOCTEXT("LengthBeltsDesc", "All conveyor belts"), { TEXT("Desc_ConveyorBeltMk1_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(1, LOCTEXT("LengthPipes", "Pipes"), LOCTEXT("LengthPipesDesc", "All pipelines"), { TEXT("Desc_Pipeline_C"), TEXT("Desc_PipelineMK2_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(2, LOCTEXT("LengthLifts", "Conveyor lifts"), LOCTEXT("LengthLiftsDesc", "All conveyor lifts"), { TEXT("Desc_ConveyorLiftMk1_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(3, LOCTEXT("LengthWires", "Power wires"), LOCTEXT("LengthWiresDesc", "Between poles and power towers"), { TEXT("Desc_PowerLine_C"), TEXT("Desc_Wire_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(4, LOCTEXT("LengthPaths", "Vehicle paths"), LOCTEXT("LengthPathsDesc", "Paths for tractors, trucks and explorers"), { TEXT("Desc_VehiclePath_Universal_C"), TEXT("Desc_VehiclePath_Truck_C"), TEXT("Desc_Truck_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeLengthTypeRow(5, LOCTEXT("LengthRails", "Railways"), LOCTEXT("LengthRailsDesc", "Built as normal track pieces"), { TEXT("Desc_RailroadTrack_C") })]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			MakeLegend({
+				{ LOCTEXT("LengthWires", "Power wires"), LOCTEXT("LengthWiresDesc", "Between poles and power towers") },
+				{ LOCTEXT("LengthPaths", "Vehicle paths"), LOCTEXT("LengthPathsDesc", "Paths for tractors, trucks and explorers") },
+				{ LOCTEXT("LengthRails", "Railways"), LOCTEXT("LengthRailsDesc", "Built as normal track pieces") } })
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			MakeNote(LOCTEXT("LengthNote", "At least one always stays checked, so \"Unlimited length\" always does something."))
+		]);
 }
 
 #undef LOCTEXT_NAMESPACE
