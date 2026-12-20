@@ -112,7 +112,8 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 **Iris**
 - A chibi companion in the game (optional, Iris button at the top of the menu): tips about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen, tired late at night, a fright when the power goes out
 - Drag her where she should stand on the screen
-- Play as Iris: small or grown-up Iris as your character (third person and your arms, only on your PC)
+- Play as Iris: four skins (Adult, Chibi, Exo, Scarlet) as your character, with matching arms in first person; pick one on the Iris page or in the locker (the locker preview shows it)
+- Wings on your back while a jetpack or hoverpack is equipped: Angel, Devil, Vector, Prism (also seen by the other players)
 - Hide equipment on your character: gas mask, jetpack / hoverpack and Blade Runners (only the look, they still work)
 
 **Chat**
@@ -223,7 +224,8 @@ Generative AI (Claude by Anthropic) was used for the following parts of this mod
 - **Source code:** the C++ source code was written by generative AI. I defined the features, tested every build in game,
   reported bugs and decided on all changes; the AI wrote and changed the code.
 - **Mod art assets:** all menu icons (sidebar icons, fill/trash icons, mass upgrade tool icon) were created with AI.
-- **Mod page assets:** the mod logo was created with AI.
+- **Mod page assets:** the mod logo was created with AI. The player model pictures on this page (cover, skins, wings) were rendered from the AI-made 3D models below.
+- **3D models:** the Iris player models (Adult, Chibi, Exo, Scarlet), their first person arms and the wings (Angel, Devil, Vector, Prism) were created with ChatGPT (model "Astra") and imported into the game with AI-written scripts.
 - **Iris and easter egg art:** the pictures of Iris and of the menu easter egg were generated with Adobe Firefly and Google Gemini
   and edited with AI-written scripts (cut out, layered, animated sparkles).
 - **Text:** the mod page description, the README and the patch notes were written with AI assistance and reviewed by me.
