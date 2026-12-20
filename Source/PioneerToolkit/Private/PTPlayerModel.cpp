@@ -31,6 +31,13 @@ namespace
 		TEXT("/PioneerToolkit/PlayerModel/Exo/SK_Iris_Exo.SK_Iris_Exo"),
 		TEXT("/PioneerToolkit/PlayerModel/Scarlet/SK_Iris_Scarlet.SK_Iris_Scarlet"),
 	};
+	/** own 1P arm meshes (1PCharacter_Skeleton) of the skins; null = the game's arms with Iris' textures (ApplyArmAlbedo) */
+	const TCHAR* ArmPaths[PTPlayerModel::NumModels] = {
+		nullptr,
+		nullptr,
+		TEXT("/PioneerToolkit/PlayerModel/Exo/SK_Iris_Exo_1P.SK_Iris_Exo_1P"),
+		TEXT("/PioneerToolkit/PlayerModel/Scarlet/SK_Iris_Scarlet_1P.SK_Iris_Scarlet_1P"),
+	};
 	int32 GModelOn = -1;
 	/** a model that could not be loaded is not tried again on every equipment change */
 	bool GModelMissing[PTPlayerModel::NumModels] = {};
@@ -66,6 +73,8 @@ namespace
 		}
 	};
 	FModelSwap BodySwap;
+	/** 1P arms of a skin with its own arm mesh (materials with the game's Panini projection, see ArmPaths) */
+	FModelSwap ArmSwap;
 
 	// 1P arms: the game's own arm mesh and 1P materials stay (animation, Panini projection, masks, normals); only the
 	// sleeves get Iris' suit through a dynamic instance with another Albedo. Slot 2 = torso / sleeves of SK_Pioneer_1P_01.
@@ -162,6 +171,7 @@ namespace
 	void RestoreModel()
 	{
 		BodySwap.Undo();
+		ArmSwap.Undo();
 		RestoreArmAlbedo();
 		ShowOutfit();
 		GModelOn = -1;
@@ -183,7 +193,17 @@ namespace
 			UE_LOG(LogPioneerToolkit, Warning, TEXT("Player model: %s not found (not cooked?)"), ModelPaths[Model]);
 			return false;
 		}
-		if (Player->GetMesh1P() != Mesh3P) ApplyArmAlbedo(Player->GetMesh1P());
+		USkeletalMeshComponent* Mesh1P = Player->GetMesh1P();
+		if (Mesh1P && Mesh1P != Mesh3P)
+		{
+			USkeletalMesh* Arms = ArmPaths[Model] ? LoadObject<USkeletalMesh>(nullptr, ArmPaths[Model]) : nullptr;
+			if (Arms) ArmSwap.Apply(Mesh1P, Arms);
+			else
+			{
+				if (ArmPaths[Model]) UE_LOG(LogPioneerToolkit, Warning, TEXT("Player model: arms %s not found, Iris arms instead"), ArmPaths[Model]);
+				ApplyArmAlbedo(Mesh1P);
+			}
+		}
 		BodySwap.Apply(Mesh3P, Replacement);
 		GModelOn = Model;
 		UE_LOG(LogPioneerToolkit, Log, TEXT("Player model: %s"), *Replacement->GetName());
@@ -493,6 +513,9 @@ void PTPlayerModel::Stop()
 	BodySwap.Component.Reset();
 	BodySwap.Original.Reset();
 	BodySwap.Overrides.Reset();
+	ArmSwap.Component.Reset();
+	ArmSwap.Original.Reset();
+	ArmSwap.Overrides.Reset();
 	AlbedoSlots.Reset();
 	AlbedoArms.Reset();
 	GHidden.Reset();
