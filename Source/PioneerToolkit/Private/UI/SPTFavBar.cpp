@@ -503,6 +503,150 @@ void SPTTeleportBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)>
 	}
 }
 
+// ---------------------------------------------------------------- quick bar (favorite switches)
+
+namespace
+{
+	constexpr float QuickVerticalWidth = 170.f;
+	constexpr float QuickHeight = 32.f;
+}
+
+void SPTToggleBar::Construct(const FArguments& InArgs)
+{
+	FBarSettings B;
+	B.Pos = &FPTSettings::ToggleBarPos;
+	B.Visible = &FPTSettings::bToggleBarVisible;
+	B.Locked = &FPTSettings::bToggleBarLocked;
+	B.Vertical = &FPTSettings::bToggleBarVertical;
+	B.Width = &FPTSettings::ToggleBarWidth;
+	B.Height = &FPTSettings::ToggleBarHeight;
+	ConstructBar(InArgs._Subsystem, B);
+}
+
+void SPTToggleBar::UpdateShown() const
+{
+	const APTSubsystem* S = Subsystem.Get();
+	if (!S) { Shown.Reset(); return; }
+	const double Now = FPlatformTime::Seconds();
+	// favorites / settings / menu changed: at once; "most used" moves with every click: once a second is enough
+	if (ShownRevision == S->GetToggleRevision() && Now < NextShownCheck) return;
+	ShownRevision = S->GetToggleRevision();
+	NextShownCheck = Now + 1.0;
+
+	const TArray<FString> Wanted = S->GetQuickBarToggles();
+	const int32 Source = S->GetSettings().ToggleBarSource;
+	if (Source == 0)
+	{
+		Shown = Wanted; // favorites: their own order
+		return;
+	}
+	// most used: the ones that stay keep their place, new ones come at the end (favorites first when "Both")
+	TArray<FString> Fixed;
+	TArray<FString> Used;
+	for (const FString& Key : Wanted)
+	{
+		if (Source == 2 && S->IsFavoriteToggle(Key)) Fixed.Add(Key);
+		else Used.Add(Key);
+	}
+	TArray<FString> Ordered;
+	for (const FString& Key : Shown)
+	{
+		if (Used.Contains(Key)) Ordered.Add(Key);
+	}
+	for (const FString& Key : Used) Ordered.AddUnique(Key);
+	Fixed.Append(Ordered);
+	Shown = MoveTemp(Fixed);
+}
+
+bool SPTToggleBar::HasContent() const
+{
+	UpdateShown();
+	return Shown.Num() > 0;
+}
+
+bool SPTToggleBar::NeedsRebuild() const
+{
+	UpdateShown();
+	return Shown != Built;
+}
+
+float SPTToggleBar::GripLength() const
+{
+	return IsVertical() ? QuickVerticalWidth * WidthScale() + 2.f : QuickHeight * HeightScale() + 2.f;
+}
+
+TSharedRef<SWidget> SPTToggleBar::MakeEntry(const FString& Key)
+{
+	const APTSubsystem* S = Subsystem.Get();
+	const FPTToggleEntry* Entry = S ? S->FindToggle(Key) : nullptr;
+	const FText Label = Entry ? Entry->Label : FText::FromString(Key);
+	const FText Tip = Entry ? Entry->Tooltip : FText::GetEmpty();
+	// on / off read live (a few switches, cheap reads); the switch's Get belongs to the menu, so look it up each time
+	auto IsOn = [this, Key]()
+	{
+		const APTSubsystem* Sx = Subsystem.Get();
+		const FPTToggleEntry* E = Sx ? Sx->FindToggle(Key) : nullptr;
+		return E && E->Get();
+	};
+	return SNew(SButton)
+		.ButtonStyle(&FlatButton())
+		.IsFocusable(false)
+		.ContentPadding(0.f)
+		.ToolTipText(Tip.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Tip))
+		.OnClicked_Lambda([this, Key]()
+		{
+			if (APTSubsystem* Sx = Subsystem.Get()) Sx->UseToggleFromBar(Key);
+			return FReply::Handled();
+		})
+		[
+			SNew(SBorder)
+			.BorderImage(White())
+			.Padding(1.f)
+			.BorderBackgroundColor_Lambda([this, IsOn]() { return FSlateColor(IsOn() ? GetAccent() : WindowOutline); })
+			[
+				SNew(SBorder)
+				.BorderImage(White())
+				.BorderBackgroundColor(FSlateColor(ControlBg.CopyWithNewOpacity(0.88f)))
+				.Padding(FMargin(10.f, 0.f))
+				.VAlign(VAlign_Center)
+				[
+					SNew(SBox)
+					.MinDesiredWidth_Lambda([this]() { return FOptionalSize(IsVertical() ? QuickVerticalWidth * WidthScale() - 20.f : 60.f * WidthScale()); })
+					.MaxDesiredWidth_Lambda([this]() { return FOptionalSize(IsVertical() ? QuickVerticalWidth * WidthScale() - 20.f : 220.f * WidthScale()); })
+					.HeightOverride_Lambda([this]() { return FOptionalSize(QuickHeight * HeightScale()); })
+					.HAlign(IsVertical() ? HAlign_Left : HAlign_Center)
+					.VAlign(VAlign_Center)
+					[
+						SNew(STextBlock)
+						.Font(Font(10, true))
+						.Text(Label)
+						.ColorAndOpacity_Lambda([IsOn]() { return FSlateColor(IsOn() ? TextTitle : TextDim); })
+					]
+				]
+			]
+		];
+}
+
+void SPTToggleBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add)
+{
+	UpdateShown();
+	Built = Shown;
+	// turned vertical / horizontal: the alignment is fixed per button, make them again
+	const bool bVertical = IsVertical();
+	if (bVertical != bButtonsVertical) Buttons.Reset();
+	bButtonsVertical = bVertical;
+	for (auto It = Buttons.CreateIterator(); It; ++It)
+	{
+		if (!Shown.Contains(It->Key)) It.RemoveCurrent();
+	}
+	for (const FString& Key : Shown)
+	{
+		TSharedPtr<SWidget>& Button = Buttons.FindOrAdd(Key);
+		if (!Button.IsValid()) Button = MakeEntry(Key);
+		Add(Button.ToSharedRef());
+	}
+}
+
 // ---------------------------------------------------------------- stopwatch
 
 void SPTStopwatchBar::Construct(const FArguments& InArgs)

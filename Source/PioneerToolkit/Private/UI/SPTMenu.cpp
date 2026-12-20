@@ -88,7 +88,10 @@ void SPTMenu::OnSlatePreTick(float DeltaTime)
 		if (bInfListPanelOpen && S->GetInfRevision() != InfListRevision) RebuildInfList();
 		// players panel: rows for players who joined / left (a look twice a second, only while it is open)
 		if (bPlayersPanelOpen && ActiveTab == 7) SyncPlayerList();
+		// Quick page: favorites added / removed / sorted, "most used" when the page was opened
+		if (ActiveTab == QuickTab && (S->GetToggleRevision() != QuickRevision || bQuickUsedDirty)) SyncQuickPage();
 	}
+	if (!QuickDragKey.IsEmpty()) TickQuickDrag(DeltaTime);
 }
 
 void SPTMenu::Construct(const FArguments& InArgs)
@@ -97,7 +100,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	if (FSlateApplication::IsInitialized()) PreTickHandle = FSlateApplication::Get().OnPreTick().AddSP(this, &SPTMenu::OnSlatePreTick);
 	if (APTSubsystem* S = Sub())
 	{
-		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, 9);
+		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, QuickTab);
 		if (S->bOpenLanguagePanelOnBuild) { bLanguagePanelOpen = true; S->bOpenLanguagePanelOnBuild = false; }
 		WindowOffset = S->GetSettings().WindowOffset;
 	}
@@ -121,26 +124,40 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		S->GetSchematicList();
 		Took(TEXT("research list"));
 	}
+	BuildingPage = 0;
 	Pages->AddSlot()[MakeMovementPage()];
 	Took(TEXT("movement"));
+	BuildingPage = 1;
 	Pages->AddSlot()[MakeFactoryPage()];
 	Took(TEXT("factory"));
+	BuildingPage = 2;
 	Pages->AddSlot()[MakeResearchPage()];
 	Took(TEXT("research"));
+	BuildingPage = 3;
 	Pages->AddSlot()[MakeItemsPage()];
 	Took(TEXT("items"));
+	BuildingPage = 4;
 	Pages->AddSlot()[MakeWorldPage()];
 	Took(TEXT("world"));
+	BuildingPage = 5;
 	Pages->AddSlot()[MakeChatPage()];
 	Took(TEXT("chat"));
+	BuildingPage = 6;
 	Pages->AddSlot()[MakeSettingsPage()];
 	Took(TEXT("settings"));
+	BuildingPage = 7;
 	Pages->AddSlot()[MakeTeleportPage()]; // index 7, shown second in the sidebar
 	Took(TEXT("teleport"));
+	BuildingPage = 8;
 	Pages->AddSlot()[MakeDisplayPage()]; // index 8, after World
 	Took(TEXT("display"));
+	BuildingPage = 9;
 	Pages->AddSlot()[MakeIrisPage()]; // index 9, no sidebar button: the Iris button at the top opens it
 	Took(TEXT("iris"));
+	BuildingPage = QuickTab;
+	Pages->AddSlot()[MakeQuickPage()]; // index 10, first in the sidebar; its rows are made before the page is first drawn
+	Took(TEXT("quick"));
+	BuildingPage = -1; // side panels below
 	if (APTSubsystem* S = Sub())
 	{
 		BuiltItemCount = S->GetItemList().Num();
@@ -686,6 +703,7 @@ void SPTMenu::SetActiveTab(int32 Index)
 	// leaving the Iris page ends "Place on screen"
 	if (ActiveTab == 9 && Index != 9)
 		if (APTSubsystem* S = Sub()) if (SPTIrisBuddy* B = S->GetIrisBuddy()) B->SetPlacing(false);
+	if (Index == QuickTab && ActiveTab != QuickTab) bQuickUsedDirty = true; // "most used" is sorted when the page opens
 	ActiveTab = Index;
 	CloseInfoPopup();
 	if (APTSubsystem* S = Sub())
@@ -706,6 +724,7 @@ FLinearColor SPTMenu::GetAccent() const
 TSharedRef<SWidget> SPTMenu::MakeSidebar()
 {
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+	Box->AddSlot().AutoHeight()[MakeTabButton(QuickTab, TEXT("star"), LOCTEXT("TabQuick", "Quick (favorite switches)"))];
 	Box->AddSlot().AutoHeight()[MakeTabButton(0, TEXT("movement"), LOCTEXT("TabMovement", "Movement & Player"))];
 	Box->AddSlot().AutoHeight()[MakeTabButton(7, TEXT("teleport"), LOCTEXT("TabTeleport", "Teleport"))];
 	Box->AddSlot().AutoHeight()[MakeTabButton(1, TEXT("factory"),  LOCTEXT("TabFactory", "Factory"))];
@@ -745,7 +764,7 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 			.Padding(0.f)
 			[
 				SNew(SBox)
-				.HeightOverride(68.f)
+				.HeightOverride(62.f) // 10 tabs (2.0.1: Quick) in the 660 px window
 				.HAlign(HAlign_Center)
 				.VAlign(VAlign_Center)
 				[
@@ -899,16 +918,98 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 	];
 }
 
+bool SPTMenu::CanFavoriteToggle(const FString& Key)
+{
+	// where a bar or window sits and how it is turned: only useful next to its other settings
+	if (Key.EndsWith(TEXT("Lock")) || Key.EndsWith(TEXT("Vertical"))) return false;
+	return !(Key.StartsWith(TEXT("FavBar")) || Key.StartsWith(TEXT("FlyBar")) || Key.StartsWith(TEXT("TpBar")) || Key.StartsWith(TEXT("QuickBar")));
+}
+
 TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip, TSharedPtr<STextBlock>* OutLabel)
+{
+	TSharedRef<SWidget> Button = MakeToggleButton(Label, Getter, Setter, Tooltip, OutLabel);
+	// favorite switches (2.0.1): known by the LOCTEXT key of the label, so the star works in every language
+	const TOptional<FString> KeyOpt = FTextInspector::GetKey(Label);
+	APTSubsystem* S = Sub();
+	if (!S || !KeyOpt.IsSet() || KeyOpt.GetValue().IsEmpty() || !CanFavoriteToggle(KeyOpt.GetValue())) return Button;
+	const FString Key = KeyOpt.GetValue();
+	FPTToggleEntry Entry;
+	Entry.Label = Label;
+	Entry.Tooltip = Tooltip;
+	Entry.Get = Getter;
+	Entry.Set = Setter;
+	Entry.Page = BuildingPage;
+	Entry.Owner = SharedThis(this);
+	S->RegisterToggle(Key, MoveTemp(Entry));
+
+	// star at the right: shown while the row is hovered or the switch is a favorite (space kept, nothing moves)
+	struct FStarState { bool bHover = false; bool bFavorite = false; };
+	const TSharedRef<FStarState> State = MakeShared<FStarState>();
+	TSharedPtr<SButton> StarButton;
+	TSharedPtr<SImage> StarImage;
+	TSharedPtr<SBorder> Row;
+	SAssignNew(Row, SBorder)
+	.BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))
+	.Padding(0.f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().FillWidth(1.f)
+		[
+			Button
+		]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+		[
+			SAssignNew(StarButton, SButton)
+			.ButtonStyle(&FlatButton())
+			.IsFocusable(false)
+			.ContentPadding(FMargin(3.f, 2.f))
+			.ToolTipText(LOCTEXT("ToggleStarTip", "Favorite: on the Quick page and the quick bar"))
+			.Visibility(EVisibility::Hidden)
+			.OnClicked_Lambda([this, Key]()
+			{
+				if (APTSubsystem* Sx = Sub()) Sx->ToggleFavoriteToggle(Key);
+				RefreshStateVisuals();
+				return FReply::Handled();
+			})
+			[
+				SAssignNew(StarImage, SImage)
+				.Image(Icon(TEXT("star_outline")))
+				.DesiredSizeOverride(FVector2D(14.f, 14.f))
+				.ColorAndOpacity(FSlateColor(TextDim))
+			]
+		]
+	];
+	TWeakPtr<SButton> WeakStar = StarButton;
+	TWeakPtr<SImage> WeakImage = StarImage;
+	auto ShowStar = [WeakStar, WeakImage, State]()
+	{
+		if (TSharedPtr<SButton> B = WeakStar.Pin()) B->SetVisibility(State->bHover || State->bFavorite ? EVisibility::Visible : EVisibility::Hidden);
+		if (TSharedPtr<SImage> I = WeakImage.Pin())
+		{
+			I->SetImage(Icon(State->bFavorite ? TEXT("star") : TEXT("star_outline")));
+			I->SetColorAndOpacity(FSlateColor(State->bFavorite ? FavoriteGold : TextDim));
+		}
+	};
+	Row->SetOnMouseEnter(FNoReplyPointerEventHandler::CreateLambda([State, ShowStar](const FGeometry&, const FPointerEvent&) { State->bHover = true; ShowStar(); }));
+	Row->SetOnMouseLeave(FSimpleNoReplyPointerEventHandler::CreateLambda([State, ShowStar](const FPointerEvent&) { State->bHover = false; ShowStar(); }));
+	AddStateVisual([this, Key]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsFavoriteToggle(Key); },
+		[State, ShowStar](bool bFavorite, const FLinearColor&) { State->bFavorite = bFavorite; ShowStar(); });
+	return Row.ToSharedRef();
+}
+
+TSharedRef<SWidget> SPTMenu::MakeToggleButton(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip, TSharedPtr<STextBlock>* OutLabel)
 {
 	// no per-frame bindings: the colors are set by RefreshStateVisuals (click, menu shown, 4x per second while open)
 	TSharedPtr<SBorder> Box;
 	TSharedPtr<STextBlock> Text;
+	const TOptional<FString> UsageKey = FTextInspector::GetKey(Label);
 	TSharedRef<SWidget> Result = SNew(SButton)
 		.ButtonStyle(&FlatButton())
 		.ToolTipText(Tooltip.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Tooltip))
-		.OnClicked_Lambda([this, Getter, Setter]()
+		.OnClicked_Lambda([this, Getter, Setter, UsageKey]()
 		{
+			// "most used" on the Quick page and the quick bar (only switches that were registered count)
+			if (UsageKey.IsSet()) if (APTSubsystem* S = Sub()) S->CountToggleUse(UsageKey.GetValue());
 			Setter(!Getter());
 			RefreshStateVisuals();
 			return FReply::Handled();
@@ -1343,6 +1444,7 @@ void SPTMenu::OnMenuShown()
 	{
 		if (S->GetFavoritesRevision() != ItemGridFavoritesRevision) bItemGridDirty = true;
 	}
+	if (ActiveTab == QuickTab) bQuickUsedDirty = true; // opened on the Quick page: "most used" sorted again
 }
 
 void SPTMenu::OnMenuHidden()
@@ -1352,6 +1454,8 @@ void SPTMenu::OnMenuHidden()
 	CapturingBinding = -1; // a key capture must not survive closing
 	bDragging = false;
 	bDraggingDev = false;
+	StopQuickDrag(true);
+	if (APTSubsystem* S = Sub()) S->SaveToggleUsageIfDirty(); // switch clicks of this visit ("most used")
 }
 
 void SPTMenu::CloseInfoPopup()

@@ -200,6 +200,15 @@ void FPTSettings::SetDefaults()
 	bFavBarVertical = false;
 	FavBarPos = FVector2D(40.f, 220.f);
 	FavBarWidth = FavBarHeight = 1.f;
+	FavoriteToggles.Reset();
+	ToggleUsage.Reset();
+	bToggleBarVisible = false;
+	bToggleBarLocked = false;
+	bToggleBarVertical = true;
+	ToggleBarPos = FVector2D(40.f, 460.f);
+	ToggleBarWidth = ToggleBarHeight = 1.f;
+	ToggleBarMax = 6;
+	ToggleBarSource = 0;
 	bFlyBarVisible = false;
 	bFlyBarLocked = false;
 	bFlyBarVertical = false;
@@ -549,6 +558,41 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	}
 	Root->TryGetNumberField(TEXT("giveAmount"), GiveAmount);
 	GiveAmount = FMath::Clamp(GiveAmount, 1, 100000);
+
+	// favorite switches and quick bar (2.0.1): missing in older files = no favorites, bar off
+	const TArray<TSharedPtr<FJsonValue>>* FavToggles = nullptr;
+	if (Root->TryGetArrayField(TEXT("favoriteToggles"), FavToggles) && FavToggles)
+	{
+		FavoriteToggles.Reset();
+		for (const TSharedPtr<FJsonValue>& V : *FavToggles)
+		{
+			FString Key;
+			if (V.IsValid() && V->TryGetString(Key) && !Key.IsEmpty() && FavoriteToggles.Num() < MaxFavoriteToggles) FavoriteToggles.AddUnique(Key);
+		}
+	}
+	const TSharedPtr<FJsonObject>* Usage = nullptr;
+	if (Root->TryGetObjectField(TEXT("toggleUsage"), Usage) && Usage && Usage->IsValid())
+	{
+		ToggleUsage.Reset();
+		for (const TPair<FString, TSharedPtr<FJsonValue>>& Field : (*Usage)->Values)
+		{
+			double Score = 0.0;
+			if (!Field.Key.IsEmpty() && Field.Value.IsValid() && Field.Value->TryGetNumber(Score) && FMath::IsFinite(Score) && Score > 0.0)
+				ToggleUsage.Add(Field.Key, FMath::Min((float)Score, 1000.f));
+		}
+	}
+	Root->TryGetBoolField(TEXT("toggleBarVisible"), bToggleBarVisible);
+	Root->TryGetBoolField(TEXT("toggleBarLocked"), bToggleBarLocked);
+	Root->TryGetBoolField(TEXT("toggleBarVertical"), bToggleBarVertical);
+	double TogX = ToggleBarPos.X, TogY = ToggleBarPos.Y;
+	if (Root->TryGetNumberField(TEXT("toggleBarX"), TogX) && Root->TryGetNumberField(TEXT("toggleBarY"), TogY)) ToggleBarPos = FVector2D(TogX, TogY);
+	double TogSize = 1.0;
+	if (Root->TryGetNumberField(TEXT("toggleBarWidth"), TogSize)) ToggleBarWidth = FMath::Clamp((float)TogSize, 0.5f, 2.f);
+	if (Root->TryGetNumberField(TEXT("toggleBarHeight"), TogSize)) ToggleBarHeight = FMath::Clamp((float)TogSize, 0.5f, 2.f);
+	Root->TryGetNumberField(TEXT("toggleBarMax"), ToggleBarMax);
+	ToggleBarMax = FMath::Clamp(ToggleBarMax, 1, 10);
+	Root->TryGetNumberField(TEXT("toggleBarSource"), ToggleBarSource);
+	ToggleBarSource = FMath::Clamp(ToggleBarSource, 0, 2);
 }
 
 FPTWorldSettings FPTWorldSettings::From(const FPTSettings& S)
@@ -789,6 +833,23 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	for (const FString& Name : FavoriteItems) Favorites.Add(MakeShared<FJsonValueString>(Name));
 	Root->SetArrayField(TEXT("favoriteItems"), Favorites);
 	Root->SetBoolField(TEXT("clearInventoryButton"), bClearInventoryButton);
+	TArray<TSharedPtr<FJsonValue>> FavToggleValues;
+	for (const FString& Key : FavoriteToggles) FavToggleValues.Add(MakeShared<FJsonValueString>(Key));
+	Root->SetArrayField(TEXT("favoriteToggles"), FavToggleValues);
+	{
+		TSharedRef<FJsonObject> Usage = MakeShared<FJsonObject>();
+		for (const TPair<FString, float>& Pair : ToggleUsage) Usage->SetNumberField(Pair.Key, FMath::RoundToDouble(Pair.Value * 100.0) / 100.0);
+		Root->SetObjectField(TEXT("toggleUsage"), Usage);
+	}
+	Root->SetBoolField(TEXT("toggleBarVisible"), bToggleBarVisible);
+	Root->SetBoolField(TEXT("toggleBarLocked"), bToggleBarLocked);
+	Root->SetBoolField(TEXT("toggleBarVertical"), bToggleBarVertical);
+	Root->SetNumberField(TEXT("toggleBarX"), ToggleBarPos.X);
+	Root->SetNumberField(TEXT("toggleBarY"), ToggleBarPos.Y);
+	Root->SetNumberField(TEXT("toggleBarWidth"), ToggleBarWidth);
+	Root->SetNumberField(TEXT("toggleBarHeight"), ToggleBarHeight);
+	Root->SetNumberField(TEXT("toggleBarMax"), ToggleBarMax);
+	Root->SetNumberField(TEXT("toggleBarSource"), ToggleBarSource);
 	Root->SetBoolField(TEXT("favBarVisible"), bFavBarVisible);
 	Root->SetBoolField(TEXT("favBarLocked"), bFavBarLocked);
 	Root->SetBoolField(TEXT("favBarVertical"), bFavBarVertical);

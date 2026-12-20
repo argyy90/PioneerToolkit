@@ -192,6 +192,20 @@ struct FPTSettings
 	/** button size of the bar (1 = default) */
 	float FavBarWidth = 1.f;
 	float FavBarHeight = 1.f;
+	/** Favorite switches (2.0.1): LOCTEXT keys of menu switches (e.g. "Fly", "NoFog") in the order of the Quick page and bar */
+	TArray<FString> FavoriteToggles;
+	static constexpr int32 MaxFavoriteToggles = 30;
+	/** how often each switch was clicked lately (key -> score, older clicks fade); machine value, not part of a profile */
+	TMap<FString, float> ToggleUsage;
+	/** On-screen quick bar (switches): what it shows, 0 = favorites, 1 = most used, 2 = favorites then most used */
+	bool bToggleBarVisible = false;
+	bool bToggleBarLocked = false;
+	bool bToggleBarVertical = true;
+	FVector2D ToggleBarPos = FVector2D(40.f, 460.f);
+	float ToggleBarWidth = 1.f;
+	float ToggleBarHeight = 1.f;
+	int32 ToggleBarMax = 6;
+	int32 ToggleBarSource = 0;
 	/** On-screen fly bar */
 	bool bFlyBarVisible = false;
 	bool bFlyBarLocked = false;

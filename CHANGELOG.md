@@ -14,6 +14,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Inventory: "Clear" button next to the trash can removes all items from your inventory after a confirmation (equipment stays). Can be hidden on the Items page and limited in the admin panel
 - Session statistics: own window (World page "Statistics", click on the playtime popup or its own key) with playtime, buildings built, items produced, sink points, deaths and distance, for this session or the whole save. Tabs for production (per item and per minute), buildings and your own numbers. Works in multiplayer (needs the toolkit on the server for the game's numbers)
 - Settings page: profiles. Keep different sets of settings (e.g. building and exploring) and switch between them in a list; Save keeps your changes in the active profile. Language, key bindings and saved colors stay the same in every profile
+- Favorite switches: a star next to every switch (shown on hover) puts it on the new Quick page (star at the top of the sidebar), sorted by dragging. The page also lists your most used switches. Optional quick bar on screen with 1 to 10 switches (favorites, most used or both)
 
 ## 2.0.0 – live (2026-12-20)
 

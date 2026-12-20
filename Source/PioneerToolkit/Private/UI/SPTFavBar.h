@@ -135,6 +135,36 @@ private:
 	int32 BuiltRevision = -1;
 };
 
+/** Quick bar (2.0.1): favorite and / or most used menu switches, lit while on; click = on / off.
+    What it shows comes from APTSubsystem::GetQuickBarToggles (checked when something changed and once a second for
+    "most used"); switches that stay keep their button and their place, so nothing jumps away under the cursor. */
+class SPTToggleBar : public SPTFloatingBar
+{
+public:
+	SLATE_BEGIN_ARGS(SPTToggleBar) {}
+		SLATE_ARGUMENT(APTSubsystem*, Subsystem)
+	SLATE_END_ARGS()
+
+	void Construct(const FArguments& InArgs);
+
+protected:
+	virtual void BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add) override;
+	virtual bool NeedsRebuild() const override;
+	virtual bool HasContent() const override;
+	virtual float GripLength() const override;
+
+private:
+	/** the switches to show now (Shown), worked out again only when needed */
+	void UpdateShown() const;
+	TSharedRef<SWidget> MakeEntry(const FString& Key);
+	mutable TArray<FString> Shown;
+	mutable int32 ShownRevision = -1;
+	mutable double NextShownCheck = 0.0;
+	TArray<FString> Built;
+	TMap<FString, TSharedPtr<SWidget>> Buttons;
+	bool bButtonsVertical = false;
+};
+
 /** Stopwatch: shown while running and for a while after stopping */
 class SPTStopwatchBar : public SPTFloatingBar
 {

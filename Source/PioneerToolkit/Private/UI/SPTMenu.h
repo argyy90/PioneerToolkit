@@ -99,6 +99,12 @@ private:
 	void ShowMassUpgradeResult(const FText& Text) { MassUpgradeResult = Text; MassUpgradeResultTime = FPlatformTime::Seconds(); }
 	/** OutLabel: the label's text block, for a label that changes (set it through a state visual, not a binding) */
 	TSharedRef<SWidget> MakeToggle(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip = FText::GetEmpty(), TSharedPtr<class STextBlock>* OutLabel = nullptr);
+	/** the switch itself (box + label), without the favorite star and without registering it (MakeToggle adds both) */
+	TSharedRef<SWidget> MakeToggleButton(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip, TSharedPtr<class STextBlock>* OutLabel);
+	/** false for switches that make no sense alone (bar position lock, vertical, the bars' own show switches) */
+	static bool CanFavoriteToggle(const FString& Key);
+	/** page being built in Construct (stored with each registered switch), -1 = side panels */
+	int32 BuildingPage = -1;
 	/** colors that follow an on/off state (switches, tabs, choice rows, title buttons): set when the state changes
 	    instead of asked every frame; RefreshStateVisuals runs on clicks, when the menu opens and 4x per second while open */
 	struct FStateVisual
@@ -246,6 +252,31 @@ private:
 	bool bDepotUploadPanelOpen = false;
 	/** button right of a menu row that opens / closes one of the side panels (accent while open) */
 	TSharedRef<SWidget> MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag);
+	/** Quick page (index 10, SPTMenu_Quick.cpp, 2.0.1): favorite switches (drag to sort), the most used ones and the
+	    quick bar settings. Rows are made once per switch from the registered switches (APTSubsystem::FindToggle) and
+	    only re-slotted; favorites follow in OnSlatePreTick, "most used" only when the page is opened (no row jumps
+	    away under the cursor). */
+	static constexpr int32 QuickTab = 10;
+	TSharedRef<SWidget> MakeQuickPage();
+	TSharedRef<SWidget> MakeQuickRow(const FString& Key, bool bFavorite);
+	static FText PageName(int32 Page);
+	void SyncQuickPage();
+	void SlotQuickRows(const TSharedPtr<class SVerticalBox>& List, const TMap<FString, TSharedPtr<SWidget>>& Rows, const TArray<FString>& Order, const FText& Empty);
+	void StartQuickDrag(const FString& Key);
+	void TickQuickDrag(float DeltaTime);
+	void StopQuickDrag(bool bSave);
+	TSharedPtr<class SVerticalBox> QuickFavList;
+	TSharedPtr<class SVerticalBox> QuickUsedList;
+	TSharedPtr<class SScrollBox> QuickScroll;
+	TMap<FString, TSharedPtr<SWidget>> QuickFavRows;
+	TMap<FString, TWeakPtr<class SBorder>> QuickFavRowBorders;
+	TMap<FString, TSharedPtr<SWidget>> QuickUsedRows;
+	TArray<FString> QuickFavShown;
+	TArray<FString> QuickUsedShown;
+	int32 QuickRevision = -1;
+	bool bQuickUsedDirty = true;
+	FString QuickDragKey;
+	TArray<FString> QuickDragOrder;
 	/** Iris page (index 9, SPTMenu_Iris.cpp): Iris in the game, player model, equipment, wings */
 	TSharedRef<SWidget> MakeIrisPage();
 	/** button of a choice row on the Iris page (player model, wings, place): text wraps instead of shrinking */

@@ -134,6 +134,20 @@ struct FPTSavedSorting
  * Pioneer Toolkit: owns the menu, the HUD overlay and every cheat toggle.
  * Single player only (the menu calls the game directly).
  */
+/** A menu switch that can be a favorite (2.0.1, PTFavoriteToggles.cpp): registered by SPTMenu::MakeToggle while the
+ *  menu is built, found by the LOCTEXT key of its label. Get / Set belong to the menu that registered it: only used
+ *  while Owner (that menu) is alive. */
+struct FPTToggleEntry
+{
+	FText Label;
+	FText Tooltip;
+	TFunction<bool()> Get;
+	TFunction<void(bool)> Set;
+	/** menu page it is on (SPTMenu tab index), -1 = a side panel */
+	int32 Page = -1;
+	TWeakPtr<class SWidget> Owner;
+};
+
 UCLASS()
 class PIONEERTOOLKIT_API APTSubsystem : public AModSubsystem
 {
@@ -462,6 +476,31 @@ public:
 	bool SetFavoriteItemOrder(const TArray<FString>& Order);
 	/** Changes whenever the favorites change (the on-screen bar rebuilds then) */
 	int32 GetFavoritesRevision() const { return FavoritesRevision; }
+
+	// Favorite switches + quick bar (2.0.1, PTFavoriteToggles.cpp)
+	/** the menu registers each switch while it is built (first one with a key wins within one menu) */
+	void RegisterToggle(const FString& Key, FPTToggleEntry&& Entry);
+	/** nullptr when unknown or its menu is gone */
+	const FPTToggleEntry* FindToggle(const FString& Key) const;
+	bool IsFavoriteToggle(const FString& Key) const { return Settings.FavoriteToggles.Contains(Key); }
+	/** star on a switch: marks / unmarks (new ones at the end, at most FPTSettings::MaxFavoriteToggles) */
+	void ToggleFavoriteToggle(const FString& Key);
+	const TArray<FString>& GetFavoriteToggles() const { return Settings.FavoriteToggles; }
+	/** new order (drag on the Quick page); false = nothing changed */
+	bool SetFavoriteToggleOrder(const TArray<FString>& Order);
+	/** a switch was clicked (menu, Quick page or bar): counts for "most used", older clicks fade */
+	void CountToggleUse(const FString& Key);
+	/** the most used switches that the current menu knows, best first (bSkipFavorites: leave favorites out) */
+	TArray<FString> GetMostUsedToggles(int32 Max, bool bSkipFavorites) const;
+	/** what the quick bar shows now (source and count from the settings) */
+	TArray<FString> GetQuickBarToggles() const;
+	/** quick bar button: flips the switch, counts and saves */
+	void UseToggleFromBar(const FString& Key);
+	/** saves the click counts if any changed (menu closed) */
+	void SaveToggleUsageIfDirty();
+	/** changes when favorites, the bar settings or the registered switches change */
+	int32 GetToggleRevision() const { return ToggleRevision; }
+	void BumpToggleRevision() { ++ToggleRevision; }
 
 	// World
 	bool GetNoFog() const { return Settings.bNoFog; }
@@ -1010,6 +1049,9 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<class USoundWaveProcedural> ToggleSound;
 	int32 FavoritesRevision = 0;
+	int32 ToggleRevision = 0;
+	bool bToggleUsageDirty = false;
+	TMap<FString, FPTToggleEntry> ToggleRegistry;
 	// teleport
 	TArray<FPTTeleport> Teleports;
 	TArray<int32> FavoriteTeleports;
@@ -1065,6 +1107,8 @@ private:
 	TSharedPtr<SWidget> FavBarContainer;
 	TSharedPtr<class SPTFlyBar> FlyBar;
 	TSharedPtr<SWidget> FlyBarContainer;
+	TSharedPtr<class SPTToggleBar> ToggleBar;
+	TSharedPtr<SWidget> ToggleBarContainer;
 	// toolkit chat
 	TSharedPtr<class SPTChat> ChatWidget;
 	TSharedPtr<SWidget> ChatContainer;

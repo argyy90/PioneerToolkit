@@ -919,6 +919,10 @@ void APTSubsystem::CreateHud()
 	TpBarContainer = SNew(SWeakWidget).PossiblyNullContent(TpBar.ToSharedRef());
 	AddOverlay(Viewport, TpBarContainer.ToSharedRef(), 1012);
 
+	SAssignNew(ToggleBar, SPTToggleBar).Subsystem(this);
+	ToggleBarContainer = SNew(SWeakWidget).PossiblyNullContent(ToggleBar.ToSharedRef());
+	AddOverlay(Viewport, ToggleBarContainer.ToSharedRef(), 1015);
+
 	SAssignNew(StopwatchBar, SPTStopwatchBar).Subsystem(this);
 	StopwatchBarContainer = SNew(SWeakWidget).PossiblyNullContent(StopwatchBar.ToSharedRef());
 	AddOverlay(Viewport, StopwatchBarContainer.ToSharedRef(), 1013);
@@ -982,6 +986,7 @@ void APTSubsystem::RemoveHud()
 		if (FavBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(FavBarContainer.ToSharedRef());
 		if (FlyBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(FlyBarContainer.ToSharedRef());
 		if (TpBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(TpBarContainer.ToSharedRef());
+		if (ToggleBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ToggleBarContainer.ToSharedRef());
 		if (StopwatchBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(StopwatchBarContainer.ToSharedRef());
 		if (PerfBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(PerfBarContainer.ToSharedRef());
 		if (IrisBuddyContainer.IsValid()) Viewport->RemoveViewportWidgetContent(IrisBuddyContainer.ToSharedRef());
@@ -1003,6 +1008,8 @@ void APTSubsystem::RemoveHud()
 	FlyBar.Reset();
 	TpBarContainer.Reset();
 	TpBar.Reset();
+	ToggleBarContainer.Reset();
+	ToggleBar.Reset();
 	StopwatchBarContainer.Reset();
 	StopwatchBar.Reset();
 	PerfBarContainer.Reset();
@@ -1226,6 +1233,7 @@ void APTSubsystem::SyncListWidgets()
 {
 	if (FavBar.IsValid()) FavBar->SyncNow();
 	if (TpBar.IsValid()) TpBar->SyncNow();
+	if (ToggleBar.IsValid()) ToggleBar->SyncNow();
 	if (Menu.IsValid()) Menu->SyncTeleportList(false); // stars and names in place; added / deleted rows next frame
 }
 
