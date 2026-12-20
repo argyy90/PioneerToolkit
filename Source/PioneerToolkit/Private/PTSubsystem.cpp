@@ -84,6 +84,7 @@
 #include "UI/SPTAdminPanel.h"
 #include "UI/SPTSessionStats.h"
 #include "PTSessionStats.h"
+#include "UI/SPTPlayerList.h"
 #include "UI/SPTErrorReport.h"
 #include "PTErrorReport.h"
 #include "UI/SPTInfButtons.h"
@@ -416,7 +417,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		}
 		// ...or switch back to game input (cursor hidden, character moves)
 		// the "Alternate recipes" window above the menu is part of it (its search box, its scroll bar drag)
-		const bool bAltHasInput = (AltRecipes.IsValid() && AltRecipes->OwnsInput()) || (AdminPanel.IsValid() && AdminPanel->OwnsInput()) || (SessionStats.IsValid() && SessionStats->OwnsInput()) || (ErrorReport.IsValid() && ErrorReport->OwnsInput());
+		const bool bAltHasInput = (AltRecipes.IsValid() && AltRecipes->OwnsInput()) || (AdminPanel.IsValid() && AdminPanel->OwnsInput()) || (SessionStats.IsValid() && SessionStats->OwnsInput()) || (PlayerList.IsValid() && PlayerList->OwnsInput()) || (ErrorReport.IsValid() && ErrorReport->OwnsInput());
 		if (PC && FSlateApplication::IsInitialized() && !bAltHasInput && (!PC->ShouldShowMouseCursor() || !Menu->HasAnyUserFocusOrFocusedDescendants()))
 		{
 			FSlateApplication& App = FSlateApplication::Get();
@@ -961,6 +962,11 @@ void APTSubsystem::CreateHud()
 	SessionStatsContainer = SNew(SWeakWidget).PossiblyNullContent(SessionStats.ToSharedRef());
 	AddOverlay(Viewport, SessionStatsContainer.ToSharedRef(), 1003);
 
+	// "Players" window above the menu (multiplayer, collapsed until opened from the menu's title line)
+	SAssignNew(PlayerList, SPTPlayerList).Subsystem(this);
+	PlayerListContainer = SNew(SWeakWidget).PossiblyNullContent(PlayerList.ToSharedRef());
+	AddOverlay(Viewport, PlayerListContainer.ToSharedRef(), 1003);
+
 	// error report popup above everything of the toolkit (collapsed until an error is caught)
 	SAssignNew(ErrorReport, SPTErrorReport).Accent_Lambda([this]() { return Settings.Accent; })
 		.OnClosed(FSimpleDelegate::CreateUObject(this, &APTSubsystem::OnErrorReportClosed));
@@ -979,6 +985,7 @@ void APTSubsystem::RemoveHud()
 		if (AltRecipesContainer.IsValid()) Viewport->RemoveViewportWidgetContent(AltRecipesContainer.ToSharedRef());
 		if (AdminPanelContainer.IsValid()) Viewport->RemoveViewportWidgetContent(AdminPanelContainer.ToSharedRef());
 		if (SessionStatsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(SessionStatsContainer.ToSharedRef());
+		if (PlayerListContainer.IsValid()) Viewport->RemoveViewportWidgetContent(PlayerListContainer.ToSharedRef());
 		if (ErrorReportContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ErrorReportContainer.ToSharedRef());
 		if (InfButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(InfButtonsContainer.ToSharedRef());
 		if (EnemyHealthContainer.IsValid()) Viewport->RemoveViewportWidgetContent(EnemyHealthContainer.ToSharedRef());
@@ -1023,6 +1030,8 @@ void APTSubsystem::RemoveHud()
 	AdminPanel.Reset();
 	SessionStatsContainer.Reset();
 	SessionStats.Reset();
+	PlayerListContainer.Reset();
+	PlayerList.Reset();
 	ErrorReportContainer.Reset();
 	ErrorReport.Reset();
 	InfButtonsContainer.Reset();

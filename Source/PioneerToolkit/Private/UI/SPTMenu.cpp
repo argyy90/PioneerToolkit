@@ -363,6 +363,23 @@ void SPTMenu::Construct(const FArguments& InArgs)
 												[this]() { CloseSidePanels(); SetActiveTab(ActiveTab == 9 ? IrisReturnTab : 9); RefreshStateVisuals(); })
 										]
 									]
+									// multiplayer: the "Players" window (who is online, state, distance, ping; go to / bring)
+									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
+									[
+										SNew(SBox).WidthOverride(64.f).HeightOverride(20.f)
+										.Visibility_Lambda([this]() { return IsMultiplayer() ? EVisibility::Visible : EVisibility::Collapsed; })
+										.ToolTipText(LOCTEXT("PlayerListBtnTip", "Who is in this game: state, health, distance, ping and online time. Go to or bring a player"))
+										[
+											MakeButton(LOCTEXT("PlayerListBtn", "Players"),
+												[this]()
+												{
+													APTSubsystem* S = Sub();
+													if (!S) return;
+													if (S->IsPlayerListOpen()) S->ClosePlayerList();
+													else { CloseSidePanels(); S->OpenPlayerList(); }
+												})
+										]
+									]
 								]
 								+ SOverlay::Slot()
 								.HAlign(HAlign_Center)

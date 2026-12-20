@@ -9,6 +9,7 @@ class AFGBuildable;
 class UFGRecipe;
 #include "PTPermissions.h"
 #include "PTSessionStatsData.h"
+#include "PTPlayerListData.h"
 struct FPTStatsBaseline; // PTSessionStats.h
 #include "PTRemoteCallObject.generated.h"
 
@@ -226,6 +227,13 @@ public:
 	UFUNCTION(Client, Reliable)
 	void Client_SessionStats(const FPTStatsData& Session, const FPTStatsData& Save);
 
+	/** Player list window of a joined client (PTPlayerList.cpp): asked every 2 s while it is open, the server answers
+	 *  with location, health, state and online time of every player */
+	UFUNCTION(Server, Reliable)
+	void Server_RequestPlayerList();
+	UFUNCTION(Client, Reliable)
+	void Client_PlayerList(const TArray<FPTPlayerListEntry>& Entries);
+
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginDestroy() override;
 
@@ -258,6 +266,8 @@ private:
 	/** Session statistics: this player's numbers when they joined (server) and the last answer's time */
 	TSharedPtr<FPTStatsBaseline> StatsBaseline;
 	double LastStatsSentTime = -100.0;
+	/** Player list: time of the last answer (at most twice a second per player) */
+	double LastPlayerListSentTime = -100.0;
 	bool bWantFly = false;
 	bool bWantNoCollision = false;
 	float WantSpeed = 0.f;

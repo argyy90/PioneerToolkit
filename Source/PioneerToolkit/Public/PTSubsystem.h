@@ -448,6 +448,15 @@ public:
 	/** joined client: asks the server for new numbers (the answer comes later) */
 	void RequestSessionStats();
 
+	// Player list (2.0.1, PTPlayerList.cpp, UI/SPTPlayerList): "Players" button in the menu's title line (multiplayer)
+	/** own window above the menu (the menu stays visible), closes with the menu */
+	void OpenPlayerList();
+	void ClosePlayerList();
+	bool IsPlayerListOpen() const;
+	/** new numbers for the window: host builds them now, a joined client asks the server (the answer comes later).
+	    false = joined a server without the toolkit (only names, colors and ping are known) */
+	bool RequestPlayerList();
+
 	// Items
 	const TArray<FPTItemEntry>& GetItemList();
 	/** multiplayer: the host's item classes (a joined client has only the ones loaded so far, e.g. no hoverpack) */
@@ -890,6 +899,9 @@ private:
 	/** "Session statistics" window (UI/SPTSessionStats), above the hidden menu */
 	TSharedPtr<class SPTSessionStats> SessionStats;
 	TSharedPtr<SWidget> SessionStatsContainer;
+	/** "Players" window (UI/SPTPlayerList), above the menu */
+	TSharedPtr<class SPTPlayerList> PlayerList;
+	TSharedPtr<SWidget> PlayerListContainer;
 	/** opened with its key while the menu was closed: closing the window closes the menu too */
 	bool bStatsClosesMenu = false;
 	/** joined client: the server was asked to note where "this session" starts */

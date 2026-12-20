@@ -15,6 +15,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Session statistics: own window (World page "Statistics", click on the playtime popup or its own key) with playtime, buildings built, items produced, sink points, deaths and distance, for this session or the whole save. Tabs for production (per item and per minute), buildings and your own numbers. Works in multiplayer (needs the toolkit on the server for the game's numbers)
 - Settings page: profiles. Keep different sets of settings (e.g. building and exploring) and switch between them in a list; Save keeps your changes in the active profile. Language, key bindings and saved colors stay the same in every profile
 - Favorite switches: a star next to every switch (shown on hover) puts it on the new Quick page (star at the top of the sidebar), sorted by dragging. The page also lists your most used switches. Optional quick bar on screen with 1 to 10 switches (favorites, most used or both)
+- Multiplayer: "Players" button at the top of the menu opens a player list with everyone in the game: color, host / admin, state (playing, dead, flying, in a vehicle), health, distance, ping and online time, plus "Go to" and "Bring". Needs the toolkit on the server for state, health, distance and online time
 
 ## 2.0.0 – live (2026-12-20)
 
