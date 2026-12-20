@@ -16,6 +16,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "PhysicsEngine/PhysicsAsset.h"
 #include "Equipment/FGEquipment.h"
 #include "PTServerState.h"
 #include "EngineUtils.h"
@@ -44,11 +45,16 @@ namespace
 	/** a model that could not be loaded is not tried again on every equipment change */
 	bool GModelMissing[PTPlayerModel::NumModels] = {};
 
+	bool HasBodies(const UPhysicsAsset* Physics) { return Physics && Physics->SkeletalBodySetups.Num() > 0; }
+
 	struct FModelSwap
 	{
 		TWeakObjectPtr<USkeletalMeshComponent> Component;
 		TStrongObjectPtr<USkeletalMesh> Original;
 		TArray<TStrongObjectPtr<UMaterialInterface>> Overrides;
+		/** the component's own physics asset override before the swap (usually none) */
+		TStrongObjectPtr<UPhysicsAsset> PreviousPhysics;
+		bool bPhysicsSet = false;
 
 		void Apply(USkeletalMeshComponent* Target, USkeletalMesh* Replacement)
 		{
@@ -56,8 +62,30 @@ namespace
 			Original.Reset(Target->GetSkeletalMeshAsset());
 			for (const auto& Material : Target->OverrideMaterials)
 				Overrides.Emplace(Material.Get());
+			// the pioneer's physics asset (ragdoll bodies): our models have none, and without bodies the game's death
+			// ragdoll stops early ("Character with zero mesh bodies tried to activate ragdolling") and the player stays
+			// half alive (walks around, can't do anything, "Press ... to Respawn"). Same skeleton, so the bodies fit.
+			UPhysicsAsset* Physics = Target->GetPhysicsAsset();
+			const UPhysicsAsset* MeshPhysics = Original.IsValid() ? Original->GetPhysicsAsset() : nullptr;
+			PreviousPhysics.Reset(Physics != MeshPhysics ? Physics : nullptr);
 			Target->SetSkeletalMeshAsset(Replacement);
 			Target->EmptyOverrideMaterials();
+			bPhysicsSet = false;
+			if (!HasBodies(Replacement->GetPhysicsAsset()) && HasBodies(Physics))
+			{
+				Target->SetPhysicsAsset(Physics, true);
+				bPhysicsSet = true;
+			}
+		}
+
+		/** the game put its own mesh back meanwhile (customization, respawn): nothing to undo, only our notes go */
+		void Forget()
+		{
+			Component.Reset();
+			Original.Reset();
+			Overrides.Reset();
+			PreviousPhysics.Reset();
+			bPhysicsSet = false;
 		}
 
 		void Undo()
@@ -65,6 +93,7 @@ namespace
 			if (USkeletalMeshComponent* Target = Component.Get())
 			{
 				Target->SetSkeletalMeshAsset(Original.Get());
+				if (bPhysicsSet) Target->SetPhysicsAsset(PreviousPhysics.Get(), true);
 				Target->EmptyOverrideMaterials();
 				for (int32 Index = 0; Index < Overrides.Num(); ++Index)
 					if (Overrides[Index].IsValid()) Target->SetMaterial(Index, Overrides[Index].Get());
@@ -72,6 +101,8 @@ namespace
 			Component.Reset();
 			Original.Reset();
 			Overrides.Reset();
+			PreviousPhysics.Reset();
+			bPhysicsSet = false;
 		}
 	};
 	FModelSwap BodySwap;
@@ -374,14 +405,14 @@ namespace
 		if (Model < 0)
 		{
 			if (bOursOn) L.Swap.Undo();
-			else { L.Swap.Component.Reset(); L.Swap.Original.Reset(); L.Swap.Overrides.Reset(); }
+			else L.Swap.Forget();
 			L.ModelOn = -1;
 		}
 		else if (!bOursOn || L.ModelOn != Model)
 		{
 			// another model, or the game put its own mesh back (customization, respawn): ours goes on top of it
 			if (bOursOn) L.Swap.Undo();
-			else { L.Swap.Component.Reset(); L.Swap.Original.Reset(); L.Swap.Overrides.Reset(); }
+			else L.Swap.Forget();
 			L.Swap.Apply(Mesh3P, Want);
 			L.ModelOn = Model;
 			UE_LOG(LogPioneerToolkit, Log, TEXT("Player model: %s shows %s"), *GetNameSafe(Player->GetPlayerState()), *Want->GetName());
@@ -515,9 +546,13 @@ void PTPlayerModel::Stop()
 	BodySwap.Component.Reset();
 	BodySwap.Original.Reset();
 	BodySwap.Overrides.Reset();
+	BodySwap.PreviousPhysics.Reset();
+	BodySwap.bPhysicsSet = false;
 	ArmSwap.Component.Reset();
 	ArmSwap.Original.Reset();
 	ArmSwap.Overrides.Reset();
+	ArmSwap.PreviousPhysics.Reset();
+	ArmSwap.bPhysicsSet = false;
 	AlbedoSlots.Reset();
 	AlbedoArms.Reset();
 	GHidden.Reset();
