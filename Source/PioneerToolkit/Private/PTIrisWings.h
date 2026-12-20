@@ -15,6 +15,7 @@
 #include "Equipment/FGJetPack.h"
 #include "FGPhotoModeComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "PTLog.h"
 
 namespace PTIrisWings
