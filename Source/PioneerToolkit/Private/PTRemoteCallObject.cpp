@@ -254,6 +254,8 @@ void UPTRemoteCallObject::Server_Action_Implementation(uint8 Action, UClass* Cla
 {
 	EPTPerm Perm = EPTPerm::Count;
 	if (!CanUse() || (PTPerm::ForAction(Action, Perm) && !CanUse(Perm))) return;
+	// the mass upgrade tool as an item: only for who may use mass upgrade (admin panel)
+	if (Class && Class->IsChildOf(UPTUpgradeToolDescriptor::StaticClass()) && !CanUse(EPTPerm::MassUpgrade)) return;
 	UWorld* World = GetWorld();
 	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
 	APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;

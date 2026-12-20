@@ -31,6 +31,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Fill / trash: saved jobs whose machine loads late are no longer dropped, and in multiplayer the list also shows jobs on far away machines once they are loaded
 - Admin panel on a dedicated server: two quick clicks no longer undo each other
 - Mass upgrade in multiplayer: a refused upgrade now shows a message instead of nothing
+- Mass upgrade tool on a dedicated server: the tool now goes into your inventory (the server said "inventory full"); when the admin panel allows it only for admins, players can no longer switch it on or get it
 - Multiplayer: landing while respawning or in a vehicle no longer leaves flying switched on
 - No fall damage: switching it off gives Blade Runners their own fall damage protection back
 

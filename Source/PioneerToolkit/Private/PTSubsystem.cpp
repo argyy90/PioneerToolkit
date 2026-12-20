@@ -138,6 +138,8 @@ void APTSubsystem::BeginPlay()
 		Settings.Load();
 		PTMassUpgrade::RepairConveyorChains(GetWorld());
 		ApplyDepotUpload(); // before the uploaders of the save start uploading
+		// the tool item lives in the players' inventories here: without its stack size no inventory takes it
+		UPTUpgradeToolDescriptor::Setup(nullptr);
 		if (UWorld* World = GetWorld())
 		{
 			ActorSpawnedHandle = World->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* Actor) { OnWorldActorSpawned(Actor); }));
@@ -2756,6 +2758,7 @@ void APTSubsystem::TickNodeHint(float RealDelta)
 
 void APTSubsystem::SetMassUpgradeTool(bool bEnable)
 {
+	if (bEnable && BlockedByHost(EPTPerm::MassUpgrade)) return; // admin panel: switching off always works
 	Settings.bMassUpgradeTool = bEnable;
 	Settings.Save();
 	ItemList.Reset(); // the tool shows up in / leaves the item list
@@ -2779,6 +2782,7 @@ void APTSubsystem::SetMassUpgradeTool(bool bEnable)
 
 FText APTSubsystem::GiveUpgradeTool()
 {
+	if (BlockedByHost(EPTPerm::MassUpgrade)) return NSLOCTEXT("PioneerToolkit", "PermDeniedTitle", "Turned off by the host");
 	if (!Settings.bMassUpgradeTool) return NSLOCTEXT("PioneerToolkit", "T_Turn_on_the_mass_upgrade_tool_first", "Turn on the mass upgrade tool first");
 	UPTUpgradeToolDescriptor::Setup(nullptr); // in case the game item was not loaded yet at start
 	if (!UPTUpgradeToolDescriptor::IsUsable()) return NSLOCTEXT("PioneerToolkit", "T_No_game_hand_tool_found_to_use_see_the_log", "No game hand tool found to use, see the log");

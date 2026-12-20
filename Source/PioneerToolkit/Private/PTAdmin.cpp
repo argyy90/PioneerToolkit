@@ -126,6 +126,7 @@ void APTSubsystem::SwitchOffDeniedOwnCheats(uint64 Denied)
 	if (Has(EPTPerm::HoverpackRange) && Settings.bHoverpackRange) SetHoverpackRange(false);
 	if (Has(EPTPerm::OneHitKill) && Settings.bOneHitKill) SetOneHitKill(false);
 	if (Has(EPTPerm::NoAmmo) && Settings.bNoAmmo) SetNoAmmo(false);
+	if (Has(EPTPerm::MassUpgrade) && Settings.bMassUpgradeTool) SetMassUpgradeTool(false);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Admin panel: the host set 0x%llx to only me, own options switched off"), Denied);
 }
 
