@@ -154,6 +154,8 @@ void UPTRemoteCallObject::EnforcePerms()
 void UPTRemoteCallObject::ApplyFlySpeeds(UFGCharacterMovementComponent* Move, float Speed, float SprintSpeed)
 {
 	if (!Move) return;
+	if (!FMath::IsFinite(Speed)) Speed = 100.f; // a broken value (e.g. from a modified client)
+	if (!FMath::IsFinite(SprintSpeed)) SprintSpeed = Speed;
 	Speed = FMath::Clamp(Speed, 100.f, 1000000.f);
 	SprintSpeed = FMath::Clamp(SprintSpeed, Speed, 1000000.f);
 	Move->MaxFlySpeed = Speed;
@@ -252,6 +254,7 @@ void UPTRemoteCallObject::Server_SetCollision_Implementation(bool bEnable)
 
 void UPTRemoteCallObject::Server_SetGlobal_Implementation(uint8 Key, float Value)
 {
+	if (!FMath::IsFinite(Value)) return; // a broken value (e.g. from a modified client) is ignored
 	EPTPerm Perm = EPTPerm::Count;
 	if (!CanUse() || (PTPerm::ForGlobal(Key, Perm) && !Allowed(Perm))) return;
 	UWorld* World = GetWorld();
@@ -429,6 +432,8 @@ void UPTRemoteCallObject::Server_Teleport_Implementation(FVector Location, float
 {
 	AFGCharacterPlayer* Player = GetOwnerPlayerCharacter();
 	if (!Player || !Allowed(EPTPerm::Teleport)) return;
+	// a broken place (e.g. from a modified client) is ignored: NaN or far outside the world would break the character
+	if (Location.ContainsNaN() || !FMath::IsFinite(Yaw) || Location.GetAbsMax() > 2000000.0) return; // 20 km, the map is about 7.5 km from the middle
 	if (Player->TeleportTo(Location, FRotator(0.f, Yaw, 0.f), false, true))
 	{
 		PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::Teleport, 0,

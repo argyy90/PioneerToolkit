@@ -8,6 +8,7 @@
 // Nothing is saved with the game: turning it off (or removing the mod) gives the game's own value back.
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTRemoteCallObject.h"
 #include "PTLog.h"
 #include "FGCentralStorageSubsystem.h"
@@ -44,7 +45,7 @@ void APTSubsystem::SetDepotUploadTier(int32 Tier)
 void APTSubsystem::ApplyDepotUpload(bool bForce)
 {
 	// the server uploads (a joined client only shows the progress it gets from the server)
-	const float Time = (!IsJoinedClient() && Settings.bDepotUploadFast) ? 60.f / (float)GetBeltRate(Settings.DepotUploadTier) : 0.f;
+	const float Time = (!IsJoinedClient() && Settings.bDepotUploadFast && PTCompat::IsOn(EPTCompat::DepotUpload)) ? 60.f / (float)GetBeltRate(Settings.DepotUploadTier) : 0.f;
 	if (!bForce && FMath::IsNearlyEqual(Time, GPTDepotUploadTime)) return;
 	GPTDepotUploadTime = Time;
 	// uploaders keep a copy of the time: let each read it again (off: the game's own value comes back)

@@ -2,6 +2,7 @@
 // Part of APTSubsystem (PTSubsystem.h); the actor itself, tick, menu, HUD and settings are in PTSubsystem.cpp.
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -141,6 +142,7 @@ void APTSubsystem::SetForcedWeather(int32 Index)
 
 void APTSubsystem::ApplyWeatherChange(int32 OldIndex)
 {
+	if (PTCompat::IsOff(EPTCompat::Weather)) return; // game update protection
 	if (GetForcedWeather() == 0)
 	{
 		// back to the game's own weather: let the current preset roll a new state
@@ -157,7 +159,7 @@ void APTSubsystem::ApplyWeather(bool bForce)
 {
 	PTPerf::FScope PerfScope(PTPerf::Weather);
 	const int32 Index = GetForcedWeather();
-	if (Index <= 0 || Index >= GetWeatherCount()) return;
+	if (Index <= 0 || Index >= GetWeatherCount() || PTCompat::IsOff(EPTCompat::Weather)) return;
 
 	if (WeatherClasses.Num() != GetWeatherCount())
 	{

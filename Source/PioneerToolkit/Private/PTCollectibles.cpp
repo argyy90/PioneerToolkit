@@ -3,6 +3,7 @@
 // and which ones are collected / looted. UPTMapLayer paints them into the game's map (like the Atlas mod does).
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTPerf.h"
 #include "PTLog.h"
 
@@ -118,8 +119,18 @@ void APTSubsystem::ScanCollectibles()
 	AFGScannableSubsystem* Scannables = World ? AFGScannableSubsystem::Get(World) : nullptr;
 	if (!Scannables) return;
 
-	static const FSetProperty* DestroyedProp = FindFProperty<FSetProperty>(AFGScannableSubsystem::StaticClass(), TEXT("mDestroyedPickups"));
-	static const FSetProperty* LootedProp = FindFProperty<FSetProperty>(AFGScannableSubsystem::StaticClass(), TEXT("mLootedDropPods"));
+	// found by name: only used when they are still sets of GUIDs (game update protection), else the feature is off
+	auto GuidSet = [](const TCHAR* Name) -> const FSetProperty*
+	{
+		const FSetProperty* Found = FindFProperty<FSetProperty>(AFGScannableSubsystem::StaticClass(), Name);
+		const FStructProperty* Element = Found ? CastField<FStructProperty>(Found->ElementProp) : nullptr;
+		if (Element && Element->Struct == TBaseStructure<FGuid>::Get() && Found->GetSize() == (int32)sizeof(TSet<FGuid>)) return Found;
+		PTCompat::Disable(EPTCompat::Collectibles, FString::Printf(TEXT("%s not found or another type"), Name));
+		return nullptr;
+	};
+	static const FSetProperty* DestroyedProp = GuidSet(TEXT("mDestroyedPickups"));
+	static const FSetProperty* LootedProp = GuidSet(TEXT("mLootedDropPods"));
+	if (PTCompat::IsOff(EPTCompat::Collectibles)) return;
 	static const TSet<FGuid> NoGuids;
 	const TSet<FGuid>& Destroyed = DestroyedProp ? *DestroyedProp->ContainerPtrToValuePtr<TSet<FGuid>>(Scannables) : NoGuids;
 	const TSet<FGuid>& Looted = LootedProp ? *LootedProp->ContainerPtrToValuePtr<TSet<FGuid>>(Scannables) : NoGuids;

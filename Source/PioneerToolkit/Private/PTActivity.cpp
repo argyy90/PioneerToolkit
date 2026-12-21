@@ -1,5 +1,6 @@
 // Admin activity log (2.0.1), see PTActivity.h. Window: UI/SPTActivityLog.
 #include "PTActivity.h"
+#include "PTCompat.h"
 #include "PTActivityListener.h"
 #include "PTLog.h"
 #include "PTPermissions.h"
@@ -444,7 +445,7 @@ void PTActivity::OnWorldStarted(UWorld* World)
 		Act_GListener = NewObject<UPTActivityListener>();
 		Act_GListener->AddToRoot();
 	}
-	if (GS)
+	if (GS && PTCompat::IsOn(EPTCompat::ActivityBuild))
 	{
 		GS->mOnActorsConstructedByPlayer.AddUniqueDynamic(Act_GListener, &UPTActivityListener::OnActorsConstructed);
 		Act_GBoundGameState = GS;

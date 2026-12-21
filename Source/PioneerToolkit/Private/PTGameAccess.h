@@ -79,7 +79,12 @@ public:
 	/** Activity log: the build gun's dismantle request on the server (private Server_DismantleActors, Friend in AccessTransformers) */
 	static void InstallDismantleHook();
 	/** uploader factory tick while the depot upload switch is on: counts the items due at the chosen rate, uploads them on the game thread */
-	static void DepotUploadTick(class AFGCentralStorageContainer* Self, float DeltaTime, float Progress);
+	static void DepotUploadTick(class AFGCentralStorageContainer* Self, float DeltaTime, float Progress, float Time);
+
+	/** game update protection (PTGameLayout.cpp): compares the game classes the toolkit touches with the ones it was
+	 *  built against and turns off the features whose class changed (PTCompat). Runs once, when the engine is up. */
+	static void CheckGameLayout();
+	static void ScheduleGameLayoutCheck();
 };
 
 /** FPlatformTime::Seconds() of the last save started in this game session, 0 = none yet */

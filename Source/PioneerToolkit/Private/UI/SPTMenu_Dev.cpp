@@ -6,6 +6,7 @@
 #include "UI/SPTIrisBuddy.h"
 #include "Dev/PTDev.h"
 #include "PTActivity.h"
+#include "PTCompat.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -18,6 +19,7 @@ struct FPTMenuDev
 	static TSharedRef<SWidget> IrisButtons(SPTMenu& Menu);
 	static TSharedRef<SWidget> ErrorReportButtons(SPTMenu& Menu);
 	static TSharedRef<SWidget> ActivityButtons(SPTMenu& Menu);
+	static TSharedRef<SWidget> CompatButtons(SPTMenu& Menu);
 };
 
 namespace
@@ -43,7 +45,32 @@ TSharedRef<SWidget> FPTMenuDev::Tools(SPTMenu& Menu)
 		+ SScrollBox::Slot()
 		[
 			ActivityButtons(Menu)
+		]
+		+ SScrollBox::Slot()
+		[
+			CompatButtons(Menu)
 		];
+}
+
+TSharedRef<SWidget> FPTMenuDev::CompatButtons(SPTMenu& Menu)
+{
+	SPTMenu* M = &Menu;
+	// game update protection (PTCompat.*): acts as if the game had been updated and two features had changed
+	// (Depot upload and Sink everything turn red and locked, the red line shows at the bottom of the menu).
+	// Only for this game session: after a restart everything is back.
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	List->AddSlot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, Spacing::Block)
+	[
+		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("DevCompatTitle", "Game update protection"))
+	];
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+	[
+		SNew(SBox).HeightOverride(28.f)
+		[
+			M->MakeButton(LOCTEXT("DevCompatSimulate", "Simulate game update (until restart)"), []() { if (PTDev::IsDeveloper()) PTCompat::DevSimulateUpdate(); })
+		]
+	];
+	return List;
 }
 
 TSharedRef<SWidget> FPTMenuDev::ActivityButtons(SPTMenu& Menu)

@@ -7,6 +7,7 @@
 #include "UI/SPTIrisBuddy.h"
 #include "PTServerState.h"
 #include "PTPermissions.h"
+#include "PTCompat.h"
 #include "Internationalization/Text.h"
 #include "Dev/PTDev.h"
 // SPTDoggo.h holds TStrongObjectPtr members of these types: complete them for non-unity builds
@@ -317,7 +318,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 										+ SOverlay::Slot()
 										[
 											SNew(SVerticalBox)
-											+ SVerticalBox::Slot().FillHeight(1.f).Padding(TAttribute<FMargin>::CreateLambda([this]() { return FMargin(24.f, 30.f, 24.f, IsMultiplayer() ? 6.f : 20.f); }))
+											+ SVerticalBox::Slot().FillHeight(1.f).Padding(TAttribute<FMargin>::CreateLambda([this]() { return FMargin(24.f, 30.f, 24.f, IsMultiplayer() || PTCompat::AnyOff() ? 6.f : 20.f); }))
 											[
 												Pages.ToSharedRef()
 											]
@@ -325,6 +326,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 											+ SVerticalBox::Slot().AutoHeight()
 											[
 												MakeHostOnlyBar()
+											]
+											// game update protection: what the red options mean (below the host line)
+											+ SVerticalBox::Slot().AutoHeight()
+											[
+												MakeCompatBar()
 											]
 										]
 									]
@@ -1024,11 +1030,25 @@ TSharedRef<SWidget> SPTMenu::MakeToggleButton(const FText& Label, TFunction<bool
 	TSharedPtr<SBorder> Box;
 	TSharedPtr<STextBlock> Text;
 	const TOptional<FString> UsageKey = FTextInspector::GetKey(Label);
+	uint8 CompatFeature = 0;
+	const bool bCompat = FindCompat(Label, CompatFeature);
+	TAttribute<FText> TooltipAttr = Tooltip.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Tooltip);
+	if (bCompat)
+	{
+		TooltipAttr = TAttribute<FText>::CreateLambda([Tooltip, CompatFeature]()
+		{
+			return PTCompat::IsOff((EPTCompat)CompatFeature)
+				? LOCTEXT("CompatLockedTip", "Turned off to prevent a crash: the game was updated. Check for a Pioneer Toolkit update.")
+				: Tooltip;
+		});
+	}
 	TSharedRef<SWidget> Result = SNew(SButton)
 		.ButtonStyle(&FlatButton())
-		.ToolTipText(Tooltip.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Tooltip))
-		.OnClicked_Lambda([this, Getter, Setter, UsageKey]()
+		.ToolTipText(TooltipAttr)
+		.OnClicked_Lambda([this, Getter, Setter, UsageKey, bCompat, CompatFeature]()
 		{
+			// game update protection: the switch is locked (red) while its feature is off for this game session
+			if (bCompat && PTCompat::IsOff((EPTCompat)CompatFeature)) return FReply::Handled();
 			// "most used" on the Quick page and the quick bar (only switches that were registered count)
 			if (UsageKey.IsSet()) if (APTSubsystem* S = Sub()) S->CountToggleUse(UsageKey.GetValue());
 			Setter(!Getter());
@@ -1065,17 +1085,29 @@ TSharedRef<SWidget> SPTMenu::MakeToggleButton(const FText& Label, TFunction<bool
 	TWeakPtr<STextBlock> WeakText = Text;
 	uint8 Perm = 0;
 	const bool bPerm = FindPerm(Label, Perm);
-	AddStateVisual(Getter, [this, WeakBox, WeakText, bPerm, Perm](bool bOn, const FLinearColor& Accent)
+	AddStateVisual(Getter, [this, WeakBox, WeakText, bPerm, Perm, bCompat, CompatFeature](bool bOn, const FLinearColor& Accent)
 	{
-		if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
+		const bool bRed = bCompat && PTCompat::IsOff((EPTCompat)CompatFeature);
+		if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bRed ? Danger : bOn ? Accent : ControlBg));
 		const bool bPurple = (bPerm && IsPermDeniedHere(Perm));
-		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(HostOnlyLabels.Contains(T.Get()) || bPurple ? HostOnly : bOn ? TextTitle : TextNormal));
+		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(bRed ? Danger : HostOnlyLabels.Contains(T.Get()) || bPurple ? HostOnly : bOn ? TextTitle : TextNormal));
 	});
+	if (bCompat)
+	{
+		// turned off while the menu is open (developer test button): red at once
+		AddStateVisual([CompatFeature]() { return PTCompat::IsOff((EPTCompat)CompatFeature); }, [WeakBox, WeakText](bool bOff, const FLinearColor&)
+		{
+			if (!bOff) return;
+			if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(Danger));
+			if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(Danger));
+		});
+	}
 	if (bPerm)
 	{
 		// the host changes it while the menu is open: color again (the toggle's own visual only reacts to on / off)
-		AddStateVisual([this, Perm]() { return IsPermDeniedHere(Perm); }, [this, WeakText, Getter](bool bDenied, const FLinearColor&)
+		AddStateVisual([this, Perm]() { return IsPermDeniedHere(Perm); }, [this, WeakText, Getter, bCompat, CompatFeature](bool bDenied, const FLinearColor&)
 		{
+			if (bCompat && PTCompat::IsOff((EPTCompat)CompatFeature)) return; // stays red
 			if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(HostOnlyLabels.Contains(T.Get()) || bDenied ? HostOnly : Getter() ? TextTitle : TextNormal));
 		});
 	}
@@ -1107,14 +1139,76 @@ bool SPTMenu::IsPermDeniedHere(uint8 Perm) const
 
 TSharedRef<STextBlock> SPTMenu::PermTint(TSharedRef<STextBlock> Text, const FText& Label, const FLinearColor& Normal)
 {
-	uint8 Perm = 0;
-	if (!FindPerm(Label, Perm)) return Text;
 	TWeakPtr<STextBlock> WeakText = Text;
-	AddStateVisual([this, Perm]() { return IsPermDeniedHere(Perm); }, [WeakText, Normal](bool bDenied, const FLinearColor&)
+	uint8 Feature = 0;
+	const bool bCompat = FindCompat(Label, Feature);
+	uint8 Perm = 0;
+	if (FindPerm(Label, Perm))
 	{
-		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(bDenied ? HostOnly : Normal));
-	});
+		AddStateVisual([this, Perm]() { return IsPermDeniedHere(Perm); }, [WeakText, Normal, bCompat, Feature](bool bDenied, const FLinearColor&)
+		{
+			if (bCompat && PTCompat::IsOff((EPTCompat)Feature)) return; // red wins
+			if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(bDenied ? HostOnly : Normal));
+		});
+	}
+	if (bCompat)
+	{
+		// game update protection: red while the feature is off (card titles like Weather, button rows)
+		AddStateVisual([Feature]() { return PTCompat::IsOff((EPTCompat)Feature); }, [WeakText](bool bOff, const FLinearColor&)
+		{
+			if (bOff) if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(Danger));
+		});
+	}
 	return Text;
+}
+
+bool SPTMenu::FindCompat(const FText& Label, uint8& OutFeature) const
+{
+	const TOptional<FString> Key = FTextInspector::GetKey(Label);
+	EPTCompat Feature = EPTCompat::Count;
+	if (!Key.IsSet() || !PTCompat::ForMenuKey(Key.GetValue(), Feature)) return false;
+	OutFeature = (uint8)Feature;
+	return true;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeCompatBar()
+{
+	// a red line at the very bottom (below the host line) while the game update protection turned something off
+	return SNew(SVerticalBox)
+		.Visibility_Lambda([]() { return PTCompat::AnyOff() ? EVisibility::Visible : EVisibility::Collapsed; })
+		+ SVerticalBox::Slot().AutoHeight().Padding(24.f, 0.f)
+		[
+			SNew(SBorder).BorderImage(White()).Padding(0.f).BorderBackgroundColor(FSlateColor(GroupOutline))
+			[
+				SNew(SBox).HeightOverride(1.f)
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(24.f, 5.f, 24.f, 6.f)
+		[
+			SNew(SHorizontalBox)
+			.ToolTipText_Lambda([]()
+			{
+				return FText::Format(LOCTEXT("CompatTip", "Turned off for this game session:\n{0}"), PTCompat::OffList());
+			})
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
+			[
+				SNew(SBorder).BorderImage(White()).Padding(0.f).BorderBackgroundColor(FSlateColor(Danger))
+				[
+					SNew(SBox).WidthOverride(9.f).HeightOverride(9.f)
+				]
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				SNew(STextBlock)
+				.Text_Lambda([]()
+				{
+					return PTCompat::IsGameUpdated()
+						? LOCTEXT("CompatBarUpdated", "The game was updated: options in red are turned off to prevent crashes. Check for a Pioneer Toolkit update.")
+						: LOCTEXT("CompatBarChanged", "The game has changed: options in red are turned off to prevent crashes. Check for a Pioneer Toolkit update.");
+				})
+				.Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(Danger)).AutoWrapText(true)
+			]
+		];
 }
 
 void SPTMenu::MarkHostOnly(const TSharedPtr<STextBlock>& Label)

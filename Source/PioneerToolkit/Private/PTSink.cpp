@@ -3,6 +3,7 @@
 // built when the world starts); items missing there are added with points, and removed again when switched off.
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTRemoteCallObject.h"
 #include "PTPerf.h"
 #include "PTLog.h"
@@ -17,8 +18,22 @@ namespace
 
 	FSinkTable* GetSinkTable(AFGResourceSinkSubsystem* Sink)
 	{
-		static const FMapProperty* Prop = FindFProperty<FMapProperty>(AFGResourceSinkSubsystem::StaticClass(), TEXT("mCachedResourceSinkPoints"));
-		return Sink && Prop ? Prop->ContainerPtrToValuePtr<FSinkTable>(Sink) : nullptr;
+		// found by name: after a game update the field could still be there with another type. Then the table is
+		// never touched (game update protection) instead of being read as the wrong kind of map.
+		static const FMapProperty* Prop = []() -> const FMapProperty*
+		{
+			const FMapProperty* Found = FindFProperty<FMapProperty>(AFGResourceSinkSubsystem::StaticClass(), TEXT("mCachedResourceSinkPoints"));
+			const FClassProperty* Key = Found ? CastField<FClassProperty>(Found->KeyProp) : nullptr;
+			const FStructProperty* Value = Found ? CastField<FStructProperty>(Found->ValueProp) : nullptr;
+			if (Key && Value && Value->Struct == FResourceSinkValuePair32::StaticStruct()
+				&& Found->GetSize() == (int32)sizeof(FSinkTable) && Value->Struct->GetStructureSize() == (int32)sizeof(FResourceSinkValuePair32))
+			{
+				return Found;
+			}
+			PTCompat::Disable(EPTCompat::Sink, Found ? TEXT("points table has another type") : TEXT("points table not found"));
+			return nullptr;
+		}();
+		return Sink && Prop && PTCompat::IsOn(EPTCompat::Sink) ? Prop->ContainerPtrToValuePtr<FSinkTable>(Sink) : nullptr;
 	}
 
 	/** points for items the game does not sink (values from the Satisfactory community lists) */

@@ -20,6 +20,14 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Iris: comments on your deaths. After you respawn she says something and counts your deaths in this save (on the Iris page under her moments, can be switched off)
 - Iris: personalities. Friendly, sarcastic, calm or chaotic: changes how she talks in tips, cheers, tired moments, falls, power outages and death comments. Chosen on the Iris page, with an example line
 
+**Crash prevention**
+
+- Game update protection: at the start the toolkit checks that the game's internal data it uses still looks the same. After a game update, options whose data changed are turned off for that session instead of risking a crash or a broken save: they are red and locked in the menu, and a red line at the bottom of the menu says the game was updated and to check for a toolkit update. Your settings are kept, everything comes back with a toolkit update
+- Sink everything, collectibles on the map and vehicle full speed only use the game's tables when they still have the expected type
+- Dimensional depot upload: switching the fast upload off at the wrong moment could leave an uploader stuck (it never uploaded again)
+- Multiplayer: broken values sent by a modified client (teleport place, hard drive time, fly speed, other settings) are ignored
+- Player model: if the Iris arm material can not be made, the arms keep the game's material
+
 **Bug fixes**
 
 - Player model: dying as Iris no longer leaves you walking around with "Press ... to Respawn" and unable to do anything

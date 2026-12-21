@@ -128,6 +128,10 @@ private:
 	bool FindPerm(const FText& Label, uint8& OutPerm) const;
 	bool IsPermDeniedHere(uint8 Perm) const;
 	TSharedRef<class STextBlock> PermTint(TSharedRef<class STextBlock> Text, const FText& Label, const FLinearColor& Normal);
+	/** game update protection: a menu text whose feature is turned off for this game session (PTCompat::ForMenuKey) is red,
+	 *  its switch does nothing; the red line at the bottom (MakeCompatBar, below the host line) says why */
+	bool FindCompat(const FText& Label, uint8& OutFeature) const;
+	TSharedRef<SWidget> MakeCompatBar();
 	void RefreshStateVisuals();
 	/** outline + text in the accent color while IsOn (panel buttons, choice buttons) */
 	void AddAccentOnOff(const TSharedPtr<class SBorder>& Box, const TSharedPtr<class STextBlock>& Text, TFunction<bool()> IsOn);

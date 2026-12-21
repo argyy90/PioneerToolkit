@@ -11,6 +11,7 @@
 // is kept and given back when the option is turned off or the world ends.
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTRemoteCallObject.h"
 #include "PTLog.h"
 
@@ -29,6 +30,12 @@ namespace
 	T* VsStruct(UObject* Object, UClass* Class, const TCHAR* Name)
 	{
 		const FStructProperty* Prop = FindFProperty<FStructProperty>(Class, Name);
+		// found by name: after a game update it must still be the same struct (game update protection)
+		if (Prop && Prop->Struct != T::StaticStruct())
+		{
+			PTCompat::Disable(EPTCompat::VehicleSpeed, FString::Printf(TEXT("%s has another type"), Name));
+			return nullptr;
+		}
 		return Prop ? Prop->ContainerPtrToValuePtr<T>(Object) : nullptr;
 	}
 
@@ -127,7 +134,7 @@ bool APTSubsystem::GetVehicleSpeedOption(int32 Index) const
 
 void APTSubsystem::ApplyVehicleSpeed()
 {
-	if (IsJoinedClient()) return; // vehicles are driven by the server
+	if (IsJoinedClient() || PTCompat::IsOff(EPTCompat::VehicleSpeed)) return; // vehicles are driven by the server
 	const bool bAny = Settings.bVehicleCurveFullSpeed || Settings.bVehicleSlopeFullSpeed || Settings.bTrainCurveFullSpeed || Settings.bTrainSlopeFullSpeed;
 	if (!bAny && VehicleSpeedOriginal.Num() == 0) return;
 

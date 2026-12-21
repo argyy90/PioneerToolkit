@@ -20,6 +20,7 @@ public:
 	{
 		PTErrorReport::Install(); // first: errors of the start are caught too
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Pioneer Toolkit loaded"));
+		FPTGameAccess::ScheduleGameLayoutCheck(); // game update protection: features whose game class changed stay off
 		PT_InstallNoAmmoHooks();
 		PT_InstallTrashOutputHook();
 		PT_InstallChainGuardHook();

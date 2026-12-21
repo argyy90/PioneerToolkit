@@ -1,4 +1,5 @@
 #include "UI/SPTEnemyHealth.h"
+#include "PTCompat.h"
 
 #include "Components/CapsuleComponent.h"
 #include "Creature/FGCreature.h"
@@ -67,7 +68,7 @@ void SPTEnemyHealth::Tick(const FGeometry& AllottedGeometry, const double InCurr
 		Entry.bPassive = Creature->IsPassiveCreature();
 	}
 	// crab hatchers: always hostile; full health = the value of the class (the start value)
-	if (S->GetShowEnemyHealth())
+	if (S->GetShowEnemyHealth() && PTCompat::IsOn(EPTCompat::Creatures)) // game update protection: hatcher health is a game field
 	{
 		for (TActorIterator<AFGCrabHatcher> It(World); It; ++It)
 		{

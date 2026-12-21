@@ -16,6 +16,7 @@
 // Only names move; nothing is deleted. (Automatic sorting by name was tried and dropped, 16.12.2026: names are too varied.)
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTLog.h"
 #include "PTRemoteCallObject.h"
 
@@ -202,6 +203,7 @@ namespace
 	 *  put every blueprint named in a real category into that sub category's list ourselves (once the categories exist) */
 	void PlaceDescriptorsFromRecords(AFGBlueprintSubsystem* Blueprints, const FCatRecords& Records)
 	{
+		if (!Blueprints || PTCompat::IsOff(EPTCompat::Blueprints)) return; // game update protection
 		TArray<UFGBlueprintCategory*> AllCats;
 		Blueprints->GetAllBlueprintCategories(AllCats);
 		// sub categories are looked up inside their own category: names like "LB x8" exist in several

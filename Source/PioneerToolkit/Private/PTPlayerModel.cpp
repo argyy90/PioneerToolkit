@@ -129,6 +129,7 @@ namespace
 		}
 		UMaterialInterface* Previous = Arms->OverrideMaterials.IsValidIndex(Slot) ? Arms->OverrideMaterials[Slot].Get() : nullptr;
 		UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Current, Arms);
+		if (!Mid) return; // could not be made: the arm keeps the game's material
 		Mid->SetTextureParameterValue(TEXT("Albedo"), Tex);
 		Mid->SetTextureParameterValue(TEXT("ID Mask"), Mask);
 		Arms->SetMaterial(Slot, Mid);

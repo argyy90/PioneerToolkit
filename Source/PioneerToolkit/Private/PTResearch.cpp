@@ -2,6 +2,7 @@
 // Part of APTSubsystem (PTSubsystem.h); the actor itself, tick, menu, HUD and settings are in PTSubsystem.cpp.
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "FGGamePhaseManager.h"
 #include "FGUnlockSubsystem.h"
 #include "Unlocks/FGUnlockRecipe.h"
@@ -30,6 +31,7 @@ static bool PT_IsHardDriveResearch(const UClass* Class)
 
 void APTSubsystem::ApplyResearchTimes()
 {
+	if (PTCompat::IsOff(EPTCompat::ResearchTime)) return; // game update protection
 	AFGSchematicManager* Manager = AFGSchematicManager::Get(GetWorld());
 	if (!Manager) return;
 
@@ -79,6 +81,7 @@ float APTSubsystem::GetHardDriveTime() const
 
 void APTSubsystem::SetHardDriveTime(float Seconds)
 {
+	if (!FMath::IsFinite(Seconds)) return; // a broken value (e.g. from a modified client) is ignored
 	if (ForwardGlobal(EPTGlobal::HardDriveTime, Seconds)) return;
 	Settings.HardDriveTime = FMath::RoundToFloat(FMath::Max(3.f, Seconds));
 	Settings.Save();

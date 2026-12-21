@@ -2,6 +2,7 @@
 // while the game is in photo mode or hides its own HUD. Driven by the game's events, nothing is checked every frame.
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTLog.h"
 
 #include "FGHUD.h"
@@ -25,7 +26,7 @@ void APTSubsystem::TickPhotoMode(float RealDelta)
 
 	// listen to the game's photo mode and HUD events once they exist (the photo mode belongs to the player state,
 	// which can come a moment after the world started); a cheap check once per second until both are bound
-	if (BoundPhotoMode.IsValid() && BoundHud.IsValid()) return;
+	if ((BoundPhotoMode.IsValid() && BoundHud.IsValid()) || PTCompat::IsOff(EPTCompat::PhotoMode)) return;
 	PhotoBindTimer -= RealDelta;
 	if (PhotoBindTimer > 0.f) return;
 	PhotoBindTimer = 1.f;

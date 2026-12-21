@@ -1,4 +1,5 @@
 #include "PTMassUpgrade.h"
+#include "PTCompat.h"
 
 #include "UObject/UObjectIterator.h"
 
@@ -73,6 +74,7 @@ UPTUpgradeToolDescriptor::UPTUpgradeToolDescriptor()
 
 void UPTUpgradeToolDescriptor::Setup(UTexture2D* Texture)
 {
+	if (PTCompat::IsOff(EPTCompat::MassUpgrade)) return; // game update protection: the item fields may have changed
 	UPTUpgradeToolDescriptor* Cdo = GetMutableDefault<UPTUpgradeToolDescriptor>();
 	// the stack size is cached from a table when an item asset loads; a code-only item has to do it itself,
 	// otherwise it counts as "stack size 0" and no inventory takes it
@@ -106,7 +108,7 @@ void UPTUpgradeToolDescriptor::Setup(UTexture2D* Texture)
 
 bool UPTUpgradeToolDescriptor::IsUsable()
 {
-	return GetDefault<UPTUpgradeToolDescriptor>()->mEquipmentClass != nullptr;
+	return PTCompat::IsOn(EPTCompat::MassUpgrade) && GetDefault<UPTUpgradeToolDescriptor>()->mEquipmentClass != nullptr;
 }
 
 // ---------------------------------------------------------------- helpers
@@ -556,6 +558,7 @@ int32 PTMassUpgrade::CountItems(AFGCharacterPlayer* Player, TSubclassOf<UFGItemD
 FText PTMassUpgrade::Execute(FPTMassScan& Scan, AFGCharacterPlayer* Player, bool& bOutError)
 {
 	bOutError = true;
+	if (PTCompat::IsOff(EPTCompat::MassUpgrade)) return NSLOCTEXT("PioneerToolkit", "CompatLockedTip", "Turned off to prevent a crash: the game was updated. Check for a Pioneer Toolkit update.");
 	UFGInventoryComponent* Inv = Player ? Player->GetInventory() : nullptr;
 	if (!Inv) return LOCTEXT("NoPlayer", "No player");
 	const FPTMassCost Planned = ComputeCost(Scan, Player);
@@ -758,7 +761,7 @@ FText PTMassUpgrade::PartName(const AFGBuildable* Part)
 
 void APTSubsystem::SetMassUpgradeTool(bool bEnable)
 {
-	if (bEnable && BlockedByHost(EPTPerm::MassUpgrade)) return; // admin panel: switching off always works
+	if (bEnable && (BlockedByHost(EPTPerm::MassUpgrade) || PTCompat::IsOff(EPTCompat::MassUpgrade))) return; // admin panel: switching off always works
 	Settings.bMassUpgradeTool = bEnable;
 	Settings.Save();
 	ItemList.Reset(); // the tool shows up in / leaves the item list
@@ -822,7 +825,7 @@ void APTSubsystem::SetUpgradeToolTarget(AActor* Target)
 void APTSubsystem::TickUpgradeTool()
 {
 	APlayerController* PC = GetLocalPC(); // joined client: the window sends the change to the server
-	const bool bActive = Settings.bMassUpgradeTool && !bMenuOpen && !UPTMassUpgradeWindow::IsAnyOpen()
+	const bool bActive = Settings.bMassUpgradeTool && PTCompat::IsOn(EPTCompat::MassUpgrade) && !bMenuOpen && !UPTMassUpgradeWindow::IsAnyOpen()
 		&& PC && !PC->ShouldShowMouseCursor() && IsUpgradeToolInHands();
 	if (!bActive)
 	{

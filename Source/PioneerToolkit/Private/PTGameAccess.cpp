@@ -53,6 +53,7 @@
 #include "Equipment/FGBuildGun.h"
 #include "Equipment/FGBuildGunDismantle.h"
 #include "PTActivity.h"
+#include "PTCompat.h"
 
 /** normal maximum length of a vehicle path segment (cm) while long paths are on, 0 = off (set by the subsystem) */
 float GPTLongPathNormalMax = 0.f;
@@ -62,7 +63,7 @@ float GPTDepotUploadTime = 0.f; // seconds per item for the depot upload, 0 = th
 
 void FPTGameAccess::SetFlySpeeds(UFGCharacterMovementComponent* Movement, float SprintSpeed, float VerticalSpeed, float VerticalSprintSpeed)
 {
-	if (!Movement) return;
+	if (!Movement || PTCompat::IsOff(EPTCompat::Fly)) return;
 	Movement->mMaxFlySprintSpeed = SprintSpeed;
 	Movement->mVerticalFlyingSpeed = VerticalSpeed;
 	Movement->mVerticalFlyingSprintSpeed = VerticalSprintSpeed;
@@ -75,23 +76,23 @@ bool FPTGameAccess::GetGodMode(const AFGPlayerState* PlayerState)
 
 float FPTGameAccess::GetTimeToComplete(const UFGSchematic* Schematic)
 {
-	return Schematic ? Schematic->mTimeToComplete : 0.f;
+	return Schematic && PTCompat::IsOn(EPTCompat::ResearchTime) ? Schematic->mTimeToComplete : 0.f;
 }
 
 void FPTGameAccess::SetTimeToComplete(UFGSchematic* Schematic, float Seconds)
 {
-	if (Schematic) Schematic->mTimeToComplete = Seconds;
+	if (Schematic && PTCompat::IsOn(EPTCompat::ResearchTime) && FMath::IsFinite(Seconds)) Schematic->mTimeToComplete = FMath::Max(0.f, Seconds);
 }
 
 
 uint8 FPTGameAccess::GetPurityOverride(const AFGResourceNode* Node)
 {
-	return Node ? (uint8)Node->mPurityOverride.GetValue() : (uint8)RP_MAX;
+	return Node && PTCompat::IsOn(EPTCompat::NodePurity) ? (uint8)Node->mPurityOverride.GetValue() : (uint8)RP_MAX;
 }
 
 void FPTGameAccess::RefreshAllExtractors(UWorld* World)
 {
-	if (!World) return;
+	if (!World || PTCompat::IsOff(EPTCompat::NodePurity)) return;
 	for (TActorIterator<AFGBuildableResourceExtractor> It(World); It; ++It)
 	{
 		if (IsValid(*It)) It->CalculateProductionCycleTime();
@@ -104,7 +105,7 @@ void FPTGameAccess::RefreshAllExtractors(UWorld* World)
 
 void FPTGameAccess::RefreshBuildingsOn(UWorld* World, const TSet<AFGResourceNode*>& Nodes)
 {
-	if (!World || Nodes.Num() == 0) return;
+	if (!World || Nodes.Num() == 0 || PTCompat::IsOff(EPTCompat::NodePurity)) return;
 	for (TActorIterator<AFGBuildableResourceExtractor> It(World); It; ++It)
 	{
 		AFGResourceNode* Node = IsValid(*It) ? Cast<AFGResourceNode>(It->GetExtractableResource().GetObject()) : nullptr;
@@ -119,12 +120,12 @@ void FPTGameAccess::RefreshBuildingsOn(UWorld* World, const TSet<AFGResourceNode
 
 AActor* FPTGameAccess::GetGeoThermalNode(const AFGBuildableGeneratorGeoThermal* Generator)
 {
-	return IsValid(Generator) ? Generator->mExtractableResource.Get() : nullptr;
+	return IsValid(Generator) && PTCompat::IsOn(EPTCompat::NodePurity) ? Generator->mExtractableResource.Get() : nullptr;
 }
 
 void FPTGameAccess::FindBrokenTickGroupChains(UWorld* World, TSet<AFGConveyorChainActor*>& OutChains)
 {
-	AFGBuildableSubsystem* Buildables = World ? AFGBuildableSubsystem::Get(World) : nullptr;
+	AFGBuildableSubsystem* Buildables = World && PTCompat::IsOn(EPTCompat::MassUpgrade) ? AFGBuildableSubsystem::Get(World) : nullptr;
 	if (!Buildables) return;
 	for (FConveyorTickGroup* Group : Buildables->mConveyorTickGroup)
 	{
@@ -161,7 +162,7 @@ void FPTGameAccess::EnterChatMessage(AFGPlayerController* PC, const FString& Tex
 
 UCurveFloat* FPTGameAccess::GetFallDamageOverride(const AFGCharacterBase* Character)
 {
-	return Character ? Character->mFallDamageCurveOverride.Get() : nullptr;
+	return Character && PTCompat::IsOn(EPTCompat::FallDamage) ? Character->mFallDamageCurveOverride.Get() : nullptr;
 }
 
 void FPTGameAccess::InstallOneHitKillHook()
@@ -240,13 +241,13 @@ void FPTGameAccess::InstallJetpackFuelHook()
 	// forever. While No cost is on: the preferred fuel always counts as available. Off: game behaviour.
 	SUBSCRIBE_METHOD(AFGJetPack::FindPreferredFuelTypeFromInventory, [](auto& Scope, AFGJetPack* Self)
 	{
-		if (!Self || !PT_IsNoCost(Self)) return;
+		if (!Self || PTCompat::IsOff(EPTCompat::JetpackFuel) || !PT_IsNoCost(Self)) return;
 		const int32 Selected = Self->mSelectedFuelType;
 		if (Self->mAllowedFuelTypes.IsValidIndex(Selected)) Scope.Override(Selected);
 	});
 	SUBSCRIBE_METHOD(AFGJetPack::HasEnoughFuelInInventory, [](auto& Scope, const AFGJetPack* Self, TSubclassOf<UFGItemDescriptor> ItemClass)
 	{
-		if (Self && PT_IsNoCost(Self)) Scope.Override(true);
+		if (Self && PTCompat::IsOn(EPTCompat::JetpackFuel) && PT_IsNoCost(Self)) Scope.Override(true);
 	});
 	// No cost switched (our menu, advanced game settings, loading): every jetpack picks its fuel again, once
 	SUBSCRIBE_METHOD_AFTER(AFGGameState::SetCheatNoCost, [](AFGGameState* Self, bool bNoCost)
@@ -272,7 +273,7 @@ void FPTGameAccess::InstallGameChatHook()
 
 void FPTGameAccess::RefreshJetpackFuel(UWorld* World, bool bNoCost)
 {
-	if (!World) return;
+	if (!World || PTCompat::IsOff(EPTCompat::JetpackFuel)) return;
 	for (TActorIterator<AFGJetPack> It(World); It; ++It)
 	{
 		AFGJetPack* Pack = *It;
@@ -286,7 +287,7 @@ void FPTGameAccess::RefreshJetpackFuel(UWorld* World, bool bNoCost)
 
 float FPTGameAccess::SetLiftMaxHeight(AFGConveyorLiftHologram* Hologram, float MaxHeight)
 {
-	if (!Hologram) return 0.f;
+	if (!Hologram || PTCompat::IsOff(EPTCompat::BuildLength)) return 0.f;
 	const float Before = Hologram->mMaximumHeight;
 	Hologram->mMaximumHeight = MaxHeight;
 	return Before;
@@ -294,7 +295,7 @@ float FPTGameAccess::SetLiftMaxHeight(AFGConveyorLiftHologram* Hologram, float M
 
 float FPTGameAccess::SetLiftMinHeight(AFGConveyorLiftHologram* Hologram, float MinHeight)
 {
-	if (!Hologram) return 0.f;
+	if (!Hologram || PTCompat::IsOff(EPTCompat::BuildLength)) return 0.f;
 	const float Before = Hologram->mMinimumHeight;
 	Hologram->mMinimumHeight = MinHeight;
 	return Before;
@@ -302,12 +303,12 @@ float FPTGameAccess::SetLiftMinHeight(AFGConveyorLiftHologram* Hologram, float M
 
 float FPTGameAccess::GetLiftMinHeightVertical(const AFGConveyorLiftHologram* Hologram)
 {
-	return Hologram ? Hologram->mMinimumHeightWithVerticalConnection : 0.f;
+	return Hologram && PTCompat::IsOn(EPTCompat::BuildLength) ? Hologram->mMinimumHeightWithVerticalConnection : 0.f;
 }
 
 float FPTGameAccess::GetLiftStepHeight(const AFGConveyorLiftHologram* Hologram)
 {
-	return Hologram ? Hologram->mStepHeight : 0.f;
+	return Hologram && PTCompat::IsOn(EPTCompat::BuildLength) ? Hologram->mStepHeight : 0.f;
 }
 
 void FPTGameAccess::InstallLiftHologramMeshHook()
@@ -322,7 +323,7 @@ void FPTGameAccess::InstallLiftHologramMeshHook()
 	// Only the hologram is affected; built lifts use their own mesh code and look right.
 	SUBSCRIBE_METHOD(AFGConveyorLiftHologram::OnRep_TopTransform, [](auto& Scope, AFGConveyorLiftHologram* Self)
 	{
-		if (!Self) return;
+		if (!Self || PTCompat::IsOff(EPTCompat::BuildLength)) return;
 		const float MeshHeight = Self->mMeshHeight;
 		const float Down = -static_cast<float>(Self->mTopTransform.GetTranslation().Z);
 		if (MeshHeight <= 0.f || Down <= 1.f || Down > MeshHeight) return;
@@ -362,7 +363,7 @@ void FPTGameAccess::InstallLongPathHologramHook()
 void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
 {
 	const float NormalMax = GPTLongPathNormalMax;
-	if (!Self || NormalMax <= 100.f) return;
+	if (!Self || NormalMax <= 100.f || PTCompat::IsOff(EPTCompat::BuildLength)) return;
 
 	// Log 15.12.2026: at the 100 m mark the game says the path is fine (can build, state OK, no disqualifiers, vehicle
 	// check valid) and keeps the same material, yet the line turns red: only its color data changes. So a long path the
@@ -465,17 +466,17 @@ void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
 
 int32 FPTGameAccess::GetPlayDurationWhenLoaded(const AFGGameState* GameState)
 {
-	return GameState ? GameState->mPlayDurationWhenLoaded : 0;
+	return GameState && PTCompat::IsOn(EPTCompat::PlayTime) ? GameState->mPlayDurationWhenLoaded : 0;
 }
 
 void FPTGameAccess::AddPlayDurationWhenLoaded(AFGGameState* GameState, int32 Seconds)
 {
-	if (GameState) GameState->mPlayDurationWhenLoaded = FMath::Max(0, GameState->mPlayDurationWhenLoaded + Seconds);
+	if (GameState && PTCompat::IsOn(EPTCompat::PlayTime)) GameState->mPlayDurationWhenLoaded = FMath::Max(0, GameState->mPlayDurationWhenLoaded + Seconds);
 }
 
 float FPTGameAccess::GetSecondsToAutosave(UWorld* World)
 {
-	UFGSaveSession* Session = World ? UFGSaveSession::Get(World) : nullptr;
+	UFGSaveSession* Session = World && PTCompat::IsOn(EPTCompat::PlayTime) ? UFGSaveSession::Get(World) : nullptr;
 	if (!Session || Session->mAutosaveInterval <= 0.f || !Session->mAutosaveHandle.IsValid()) return -1.f;
 	// the timer lives in the world's timer manager; the game instance's one is asked too, to be safe
 	float Left = World->GetTimerManager().GetTimerRemaining(Session->mAutosaveHandle);
@@ -516,11 +517,13 @@ void FPTGameAccess::InstallDepotUploadHook()
 	// which asks the unlock subsystem; the player's inventory upload reads one of them). Off (0): the game's value.
 	SUBSCRIBE_METHOD(AFGCentralStorageSubsystem::GetCentralStorageTimeToUpload, [](auto& Scope, const AFGCentralStorageSubsystem* Self)
 	{
-		if (GPTDepotUploadTime > 0.f) Scope.Override(GPTDepotUploadTime);
+		const float Time = GPTDepotUploadTime; // read once: the subsystem can set it to 0 in between
+		if (Time > 0.f && PTCompat::IsOn(EPTCompat::DepotUpload)) Scope.Override(Time);
 	});
 	SUBSCRIBE_METHOD(AFGUnlockSubsystem::GetCentralStorageTimeToUpload, [](auto& Scope, const AFGUnlockSubsystem* Self)
 	{
-		if (GPTDepotUploadTime > 0.f) Scope.Override(GPTDepotUploadTime);
+		const float Time = GPTDepotUploadTime; // read once: the subsystem can set it to 0 in between
+		if (Time > 0.f && PTCompat::IsOn(EPTCompat::DepotUpload)) Scope.Override(Time);
 	});
 	// an uploader uploads at most one item per factory tick, so short times are rounded up to whole frames
 	// (1200 / min needs 20 per second). While the switch is on the toolkit does the uploader's timing itself:
@@ -528,23 +531,30 @@ void FPTGameAccess::InstallDepotUploadHook()
 	// the items due at the chosen rate and uploads them on the game thread, and the timer shows the progress again.
 	SUBSCRIBE_METHOD_VIRTUAL(AFGCentralStorageContainer::Factory_Tick, GetMutableDefault<AFGCentralStorageContainer>(), [](auto& Scope, AFGCentralStorageContainer* Self, float DeltaTime)
 	{
-		if (GPTDepotUploadTime <= 0.f || !Self || !Self->HasAuthority()) return;
+		// read once: the switch can be turned off on the game thread while this runs on a factory thread. Read twice,
+		// the timer could be held down here and then not given back (the uploader would never upload again).
+		const float Time = GPTDepotUploadTime;
+		if (Time <= 0.f || !Self || !Self->HasAuthority() || PTCompat::IsOff(EPTCompat::DepotUpload)) return;
 		const float Progress = Self->mUploadTimer; // the toolkit's own count from the last tick (part of an item)
 		Self->mUploadTimer = -1.0e9f;
 		Scope(Self, DeltaTime);
-		DepotUploadTick(Self, DeltaTime, Progress);
+		DepotUploadTick(Self, DeltaTime, Progress, Time);
 	});
 #endif
 }
 
-void FPTGameAccess::DepotUploadTick(AFGCentralStorageContainer* Self, float DeltaTime, float Progress)
+void FPTGameAccess::DepotUploadTick(AFGCentralStorageContainer* Self, float DeltaTime, float Progress, float Time)
 {
 	// runs inside the uploader's factory tick, which the game runs on worker threads (ParallelFor). Uploading touches
 	// the player's shopping list and timers (game thread only, crash otherwise): here only the count is worked out,
 	// the uploads themselves run on the game thread. The part of an item already counted is kept in the uploader's
 	// own timer (seconds, like the game keeps it), so nothing is shared between threads and nothing needs a lock.
-	const float Time = GPTDepotUploadTime;
-	if (Time <= 0.f) return;
+	if (!Self) return;
+	if (Time <= 0.f || !FMath::IsFinite(Progress))
+	{
+		Self->mUploadTimer = 0.f; // never leave the held-down timer behind
+		return;
+	}
 	float Owed = FMath::Clamp(Progress / Time, 0.f, 0.999f) + FMath::Max(DeltaTime, 0.f) / Time;
 	const int32 Due = FMath::Min(FMath::FloorToInt(Owed), 100);
 	Owed = FMath::Clamp(Owed - (float)Due, 0.f, 0.999f);
@@ -556,7 +566,7 @@ void FPTGameAccess::DepotUploadTick(AFGCentralStorageContainer* Self, float Delt
 	{
 		PTPerf::FScope PerfScope(PTPerf::HookDepot);
 		AFGCentralStorageContainer* Uploader = Weak.Get();
-		if (!Uploader || GPTDepotUploadTime <= 0.f) return;
+		if (!Uploader || GPTDepotUploadTime <= 0.f || PTCompat::IsOff(EPTCompat::DepotUpload)) return;
 		// the game's own upload checks its timer: it is set to "due" for each item and given back afterwards.
 		// Nothing to upload (empty, or the item is full in the depot): those items are simply not due any more.
 		const float SavedTimer = Uploader->mUploadTimer;

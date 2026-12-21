@@ -2,6 +2,7 @@
 // Part of APTSubsystem (PTSubsystem.h); the actor itself, tick, menu, HUD and settings are in PTSubsystem.cpp.
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "Engine/World.h"
 #include "FGGameState.h"
 #include "PTGameAccess.h"
@@ -63,6 +64,8 @@ static FString PT_NodePurityFile()
 void APTSubsystem::ApplyNodePurity()
 {
 	if (IsJoinedClient()) return; // node purity lives on the server
+	// game update protection: the purity field may have changed, nothing is read or written (no original gets lost)
+	if (PTCompat::IsOff(EPTCompat::NodePurity)) return;
 	PTPerf::FScope PerfScope(PTPerf::NodePurity);
 	UWorld* World = GetWorld();
 	AFGGameState* GS = PT_NodePurityGameState(this);

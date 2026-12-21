@@ -4,6 +4,7 @@
 // a trip on fall damage, a fright when the power goes out, a comment with the death count after a respawn.
 // Events (milestone, phase, fall damage) call her directly; one light check every 5 s handles the rest (tips, walks, tired).
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTLog.h"
 #include "UI/SPTIrisBuddy.h"
 #include "PTPlayerModel.h"
@@ -337,7 +338,8 @@ void APTSubsystem::StartIris()
 	{
 		Schematics->PurchasedSchematicDelegate.AddUniqueDynamic(this, &APTSubsystem::OnIrisSchematicPurchased);
 	}
-	if (AFGGamePhaseManager* Phases = AFGGamePhaseManager::Get(World))
+	AFGGamePhaseManager* Phases = PTCompat::IsOn(EPTCompat::IrisPhases) ? AFGGamePhaseManager::Get(World) : nullptr;
+	if (Phases)
 	{
 		Phases->mOnCurrentGamePhaseUpdated.AddUniqueDynamic(this, &APTSubsystem::OnIrisGamePhaseUpdated);
 		Phases->mOnGameCompleted.AddUniqueDynamic(this, &APTSubsystem::OnIrisGameCompleted);
@@ -365,7 +367,7 @@ void APTSubsystem::StopIris()
 		World->GetTimerManager().ClearTimer(IrisTimer);
 		World->GetTimerManager().ClearTimer(IrisDeathTimer);
 		if (AFGSchematicManager* Schematics = AFGSchematicManager::Get(World)) Schematics->PurchasedSchematicDelegate.RemoveDynamic(this, &APTSubsystem::OnIrisSchematicPurchased);
-		if (AFGGamePhaseManager* Phases = AFGGamePhaseManager::Get(World))
+		if (AFGGamePhaseManager* Phases = PTCompat::IsOn(EPTCompat::IrisPhases) ? AFGGamePhaseManager::Get(World) : nullptr)
 		{
 			Phases->mOnCurrentGamePhaseUpdated.RemoveDynamic(this, &APTSubsystem::OnIrisGamePhaseUpdated);
 			Phases->mOnGameCompleted.RemoveDynamic(this, &APTSubsystem::OnIrisGameCompleted);

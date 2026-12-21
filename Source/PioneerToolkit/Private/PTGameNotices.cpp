@@ -10,6 +10,7 @@
 // Only the local screen changes: nothing is sent, multiplayer is the same as without it. A missing panel (a game update
 // renamed it) leaves the game's messages as they are.
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTLog.h"
 #include "UI/SPTNotices.h"
 
@@ -205,7 +206,7 @@ void APTSubsystem::TickNotices(float RealDelta)
 	UWorld* World = GetWorld();
 	// autosave: the game state tells when it comes and when it is done (also on a joined client)
 	AFGGameState* GS = World ? World->GetGameState<AFGGameState>() : nullptr;
-	if (GS && NoticeGameState.Get() != GS)
+	if (GS && NoticeGameState.Get() != GS && PTCompat::IsOn(EPTCompat::Notices))
 	{
 		GS->mOnAutoSaveTimeNotification.AddUniqueDynamic(this, &APTSubsystem::OnNoticeAutosaveTime);
 		GS->mOnAutoSaveFinished.AddUniqueDynamic(this, &APTSubsystem::OnNoticeAutosaveFinished);

@@ -2,6 +2,7 @@
 // Part of APTSubsystem (PTSubsystem.h); the actor itself, tick, menu, HUD and settings are in PTSubsystem.cpp.
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
 #include "FGCharacterMovementComponent.h"
@@ -30,7 +31,7 @@ void APTSubsystem::TickFlyResume(float RealDelta)
 {
 	// joined client: the server spawns the character where it was, but not flying (on a dedicated server our fly is
 	// not part of the save): with fly on and the character in the air, start flying again once per character
-	if (!IsJoinedClient() || !Settings.bFlyEnabled || IsPermDenied(EPTPerm::Fly)) return;
+	if (!IsJoinedClient() || !Settings.bFlyEnabled || IsPermDenied(EPTPerm::Fly) || PTCompat::IsOff(EPTCompat::Fly)) return;
 	AFGCharacterPlayer* Player = GetPlayer();
 	if (!Player || FlyResumeChecked.Get() == Player) return;
 	UFGCharacterMovementComponent* Move = Player->GetFGMovementComponent();
@@ -83,7 +84,7 @@ void APTSubsystem::StartFlying()
 
 void APTSubsystem::SetFly(bool bEnable)
 {
-	if (bEnable && BlockedByHost(EPTPerm::Fly)) return;
+	if (bEnable && (BlockedByHost(EPTPerm::Fly) || PTCompat::IsOff(EPTCompat::Fly))) return; // game update protection
 	Settings.bFlyEnabled = bEnable;
 	Settings.Save();
 
@@ -259,7 +260,7 @@ int32 APTSubsystem::FindFlyPreset(const FString& Name) const
 // per-player cheats: on a joined client the host may forbid them (the server ignores them then anyway)
 void APTSubsystem::SetNoFallDamage(bool bEnable)
 {
-	if (bEnable && BlockedByHost(EPTPerm::NoFallDamage)) return;
+	if (bEnable && (BlockedByHost(EPTPerm::NoFallDamage) || PTCompat::IsOff(EPTCompat::FallDamage))) return;
 	Settings.bNoFallDamage = bEnable;
 	Settings.Save();
 }

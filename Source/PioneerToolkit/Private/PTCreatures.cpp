@@ -1,6 +1,7 @@
 // Creature kinds for the health bar filter: names and icons from the game's creature descriptors.
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTLog.h"
 
 #include "Creature/FGCreature.h"
@@ -49,7 +50,7 @@ void APTSubsystem::ReadCreatureDescriptors()
 		UClass* Class = *It;
 		if (!Class->IsChildOf(UFGCreatureDescriptor::StaticClass()) || Class->HasAnyClassFlags(CLASS_Abstract)) continue;
 		const UFGCreatureDescriptor* Descriptor = Class->GetDefaultObject<UFGCreatureDescriptor>();
-		UClass* CreatureClass = Descriptor ? Descriptor->mCreatureClass.Get() : nullptr;
+		UClass* CreatureClass = Descriptor && PTCompat::IsOn(EPTCompat::Creatures) ? Descriptor->mCreatureClass.Get() : nullptr;
 		const TSubclassOf<UFGItemDescriptor> Item(Class);
 		const FText Name = UFGItemDescriptor::GetItemName(Item);
 		CreatureDescriptorByName.Add(Class->GetName(), TPair<FText, UTexture2D*>(Name, UFGItemDescriptor::GetSmallIcon(Item)));

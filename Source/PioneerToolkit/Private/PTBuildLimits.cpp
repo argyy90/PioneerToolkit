@@ -3,6 +3,7 @@
 // (belts, pipes, lifts, power wires, vehicle paths; at least one) are raised, the others keep the game's limit.
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTRemoteCallObject.h"
 #include "PTPerf.h"
 #include "PTLog.h"
@@ -81,6 +82,7 @@ namespace
 void APTSubsystem::ApplyBeltLength()
 {
 	PTPerf::FScope PerfScope(PTPerf::BeltLength);
+	if (PTCompat::IsOff(EPTCompat::BuildLength)) return; // game update protection: nothing was raised, nothing to restore
 	static const FFloatProperty* BeltProp = FindFProperty<FFloatProperty>(AFGConveyorBeltHologram::StaticClass(), TEXT("mMaxSplineLength"));
 	static const FFloatProperty* PipeProp = FindFProperty<FFloatProperty>(AFGPipelineHologram::StaticClass(), TEXT("mMaxSplineLength"));
 	static const FFloatProperty* PathProp = FindFProperty<FFloatProperty>(AFGVehiclePathSegmentHologram::StaticClass(), TEXT("mMaxPathLength"));
@@ -178,7 +180,7 @@ void APTSubsystem::TickLengthHolograms()
 	PTPerf::FScope PerfScope(PTPerf::LiftHolograms);
 	// holograms that are out right now (lifts get their limit when they are made, so every new one)
 	UWorld* World = GetWorld();
-	if (!World || !Settings.bBeltLengthUnlimited) return;
+	if (!World || !Settings.bBeltLengthUnlimited || PTCompat::IsOff(EPTCompat::BuildLength)) return;
 	static const FFloatProperty* BeltProp = FindFProperty<FFloatProperty>(AFGConveyorBeltHologram::StaticClass(), TEXT("mMaxSplineLength"));
 	static const FFloatProperty* PipeProp = FindFProperty<FFloatProperty>(AFGPipelineHologram::StaticClass(), TEXT("mMaxSplineLength"));
 	for (TActorIterator<AFGHologram> It(World); It; ++It)
@@ -236,7 +238,7 @@ void APTSubsystem::RestoreStubbyLifts()
 void APTSubsystem::TickStubbyLifts()
 {
 	UWorld* World = GetWorld();
-	if (!World || !Settings.bStubbyLifts) return;
+	if (!World || !Settings.bStubbyLifts || PTCompat::IsOff(EPTCompat::BuildLength)) return;
 	for (TActorIterator<AFGConveyorLiftHologram> It(World); It; ++It)
 	{
 		AFGConveyorLiftHologram* Lift = *It;
@@ -261,7 +263,7 @@ void APTSubsystem::TickStubbyLifts()
 bool APTSubsystem::TickLongPathSplit()
 {
 	UWorld* World = GetWorld();
-	if (!World || !HasAuthority()) return false;
+	if (!World || !HasAuthority() || PTCompat::IsOff(EPTCompat::BuildLength)) return false;
 	// normal maximum of the game (the value before we raised it), 100 m if unknown
 	float MaxLen = 10000.f;
 	for (const TPair<TWeakObjectPtr<UObject>, float>& Pair : BeltLengthOriginal)
@@ -311,7 +313,7 @@ bool APTSubsystem::TickLongPathSplit()
 bool APTSubsystem::TickLongTrackSplit()
 {
 	UWorld* World = GetWorld();
-	if (!World || !HasAuthority()) return false;
+	if (!World || !HasAuthority() || PTCompat::IsOff(EPTCompat::BuildLength)) return false;
 	// normal maximum of the game (the value before we raised it); nothing to do without it
 	// (the blueprint hologram of the game has the real value, the C++ base class only a default)
 	float MaxLen = 0.f;

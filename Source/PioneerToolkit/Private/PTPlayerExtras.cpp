@@ -1,6 +1,7 @@
 // Player extras: no fall damage, no ammo, third person camera.
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTPerf.h"
 #include "PTGameAccess.h"
 #include "PTLog.h"
@@ -44,8 +45,10 @@ void APTSubsystem::TickPlayerExtras()
 		NoFallDamageCurve->FloatCurve.AddKey(0.f, 0.f);
 		NoFallDamageCurve->FloatCurve.AddKey(100000.f, 0.f);
 	}
+	// game update protection: the fall damage curve is not touched while that game field may have changed
 	UCurveFloat* Current = FPTGameAccess::GetFallDamageOverride(Player);
-	if (Settings.bNoFallDamage)
+	if (PTCompat::IsOff(EPTCompat::FallDamage)) {}
+	else if (Settings.bNoFallDamage)
 	{
 		if (Current != NoFallDamageCurve)
 		{

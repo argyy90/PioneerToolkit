@@ -1,4 +1,5 @@
 #include "PTNodeUpgrade.h"
+#include "PTCompat.h"
 #include "Misc/App.h"
 
 #include "Buildables/FGBuildableGeneratorGeoThermal.h"
@@ -395,12 +396,13 @@ void APTNodeUpgradeSubsystem::GetRefund(FPTUpgradedNode& Entry, int32 Step, TArr
 
 bool APTNodeUpgradeSubsystem::CanChange(const AFGResourceNode* Node)
 {
+	if (PTCompat::IsOff(EPTCompat::NodePurity)) return false; // game update protection
 	return IsValid(Node) && KindOf(Node) >= 0 && NuIsPurity((uint8)Node->GetResourcePurity());
 }
 
 AFGResourceNode* APTNodeUpgradeSubsystem::ResolveNode(AActor* Actor)
 {
-	if (!IsValid(Actor)) return nullptr;
+	if (!IsValid(Actor) || PTCompat::IsOff(EPTCompat::NodePurity)) return nullptr; // game update protection
 	AFGResourceNode* Node = Cast<AFGResourceNode>(Actor);
 	if (!Node)
 	{
