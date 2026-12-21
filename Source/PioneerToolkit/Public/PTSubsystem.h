@@ -266,6 +266,8 @@ public:
 	void SetNoRadiation(bool bEnable);
 	bool GetHoverpackRange() const { return Settings.bHoverpackRange; }
 	void SetHoverpackRange(bool bEnable);
+	bool GetHoverpackNoDrift() const { return Settings.bHoverpackNoDrift; }
+	void SetHoverpackNoDrift(bool bEnable);
 	bool GetBeltLengthUnlimited() const { return Settings.bBeltLengthUnlimited; }
 	void SetBeltLengthUnlimited(bool bEnable);
 	/** kinds of "Unlimited length": 0 belts, 1 pipes, 2 lifts, 3 power wires, 4 vehicle paths, 5 railways */

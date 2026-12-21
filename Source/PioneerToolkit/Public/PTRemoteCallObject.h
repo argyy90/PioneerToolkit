@@ -51,6 +51,7 @@ namespace EPTPlayerFlag
 		OneHitKill = 1 << 2,
 		NoAmmo = 1 << 3,
 		HoverpackRange = 1 << 4,
+		HoverpackNoDrift = 1 << 5,
 	};
 }
 

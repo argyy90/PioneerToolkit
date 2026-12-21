@@ -69,7 +69,7 @@ void UPTRemoteCallObject::Server_SetPlayerFlags_Implementation(uint8 Flags)
 	if (!CanUse()) return;
 	const uint8 Changed = PlayerFlags ^ Flags;
 	PlayerFlags = Flags;
-	for (int32 Bit = 0; Bit < 5; ++Bit)
+	for (int32 Bit = 0; Bit < 6; ++Bit)
 	{
 		if (Changed & (1 << Bit)) PTActivity::Add(EPTActivity::Toolkit, ActivityName(), (uint8)(EPTActivityTool::FlagBase + Bit), (Flags & (1 << Bit)) ? 1 : 2);
 	}

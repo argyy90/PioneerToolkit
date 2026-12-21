@@ -257,6 +257,41 @@ void FPTGameAccess::InstallJetpackFuelHook()
 #endif
 }
 
+void FPTGameAccess::InstallHoverpackNoDriftHook()
+{
+#if !WITH_EDITOR
+	// "Hoverpack: stop without drifting": while hovering, the game lets the pioneer glide on after the movement keys
+	// are released. After every movement step: hovering + no movement key held -> horizontal speed 0 (up / down stays).
+	// Runs where the move is simulated: the moving player's own game and the server (host / dedicated server, by the
+	// player's flag from UPTRemoteCallObject), so both agree and the server does not pull the player back.
+	// Acceleration is the input the move was made with (the server gets the same value with the move);
+	// its Z is always 0 outside flying / swimming, so only X / Y count.
+	SUBSCRIBE_METHOD_VIRTUAL_AFTER(UFGCharacterMovementComponent::OnMovementUpdated, GetMutableDefault<UFGCharacterMovementComponent>(),
+		[](UFGCharacterMovementComponent* Self, float DeltaSeconds, const FVector& OldLocation, const FVector& OldVelocity)
+	{
+		// cheap checks first: this runs for every movement step of every player
+		if (!Self || Self->MovementMode != MOVE_Custom || Self->CustomMovementMode != (uint8)ECustomMovementMode::CMM_Hover) return;
+		if (Self->Velocity.SizeSquared2D() < 1.f || !Self->GetCurrentAcceleration().IsNearlyZero(1.f)) return;
+		ACharacter* Character = Self->GetCharacterOwner();
+		if (!Character || !UPTRemoteCallObject::HasPlayerFlag(Character, EPTPlayerFlag::HoverpackNoDrift)) return;
+		// a joined client whose server has no toolkit: the server would keep the glide and pull us back, so not here
+		if (!Character->HasAuthority())
+		{
+			AFGPlayerController* PC = Cast<AFGPlayerController>(Character->GetController());
+			if (!PC || !PC->GetRemoteCallObjectOfClass<UPTRemoteCallObject>()) return;
+		}
+		static bool bLogged = false;
+		if (!bLogged)
+		{
+			bLogged = true;
+			UE_LOG(LogPioneerToolkit, Display, TEXT("Hoverpack no drift: stopped %s (%.0f cm/s)"), *GetNameSafe(Character), Self->Velocity.Size2D());
+		}
+		Self->Velocity.X = 0.f;
+		Self->Velocity.Y = 0.f;
+	});
+#endif
+}
+
 void FPTGameAccess::InstallGameChatHook()
 {
 #if !WITH_EDITOR

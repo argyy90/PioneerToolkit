@@ -218,6 +218,7 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoRadiation", "No radiation"), PT_SUB_CALL(S->GetNoRadiation(), false), PT_SUB_SET(SetNoRadiation), LOCTEXT("TipSetNoRadiation", "Radiation does not damage you"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ThirdPerson", "Third person"), PT_SUB_CALL(S->IsThirdPerson(), false), PT_SUB_SET(SetThirdPerson), LOCTEXT("TipSetThirdPerson", "See your pioneer from behind. Off = the normal first person view"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HoverpackRange", "Hoverpack range 500 m"), PT_SUB_CALL(S->GetHoverpackRange(), false), PT_SUB_SET(SetHoverpackRange), LOCTEXT("TipSetHoverpackRange", "The hoverpack keeps its power connection up to 500 m away"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HoverpackNoDrift", "Hoverpack: stop without drifting"), PT_SUB_CALL(S->GetHoverpackNoDrift(), false), PT_SUB_SET(SetHoverpackNoDrift), LOCTEXT("TipSetHoverpackNoDrift", "While hovering you stop right away when you let go of the movement keys, instead of gliding on. Up and down work as before."))]
 		// field of view and first person equipment scale: the game's own options (Options > Video), so both menus show the same value
 		+ SVerticalBox::Slot().AutoHeight()[GameSlider(LOCTEXT("Fov", "Field of view"),
 			LOCTEXT("FovTip", "How wide you see. The same setting as Field of view in the game's options (Video), saved there."), TEXT("FG.FOV"), true)]

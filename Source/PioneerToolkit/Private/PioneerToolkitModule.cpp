@@ -26,6 +26,7 @@ public:
 		PT_InstallChainGuardHook();
 		FPTGameAccess::InstallOneHitKillHook();
 		FPTGameAccess::InstallJetpackFuelHook();
+		FPTGameAccess::InstallHoverpackNoDriftHook();
 		FPTGameAccess::InstallGameChatHook();
 		FPTGameAccess::InstallLiftHologramMeshHook();
 		FPTGameAccess::InstallLongPathHologramHook();

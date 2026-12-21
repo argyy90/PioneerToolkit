@@ -169,6 +169,7 @@ void FPTSettings::SetDefaults()
 	bTrashEverything = false;
 	bNoRadiation = false;
 	bHoverpackRange = false;
+	bHoverpackNoDrift = false;
 	bOneHitKill = false;
 	bShowEnemyHealth = false;
 	bShowTimeBar = false;
@@ -450,6 +451,7 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	Root->TryGetBoolField(TEXT("trashEverything"), bTrashEverything);
 	Root->TryGetBoolField(TEXT("noRadiation"), bNoRadiation);
 	Root->TryGetBoolField(TEXT("hoverpackRange"), bHoverpackRange);
+	Root->TryGetBoolField(TEXT("hoverpackNoDrift"), bHoverpackNoDrift); // missing (older files) = off
 	Root->TryGetBoolField(TEXT("oneHitKill"), bOneHitKill);
 	Root->TryGetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->TryGetBoolField(TEXT("showTimeBar"), bShowTimeBar);
@@ -794,6 +796,7 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	Root->SetBoolField(TEXT("trashEverything"), bTrashEverything);
 	Root->SetBoolField(TEXT("noRadiation"), bNoRadiation);
 	Root->SetBoolField(TEXT("hoverpackRange"), bHoverpackRange);
+	Root->SetBoolField(TEXT("hoverpackNoDrift"), bHoverpackNoDrift);
 	Root->SetBoolField(TEXT("oneHitKill"), bOneHitKill);
 	Root->SetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->SetBoolField(TEXT("showTimeBar"), bShowTimeBar);

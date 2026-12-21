@@ -138,6 +138,8 @@ struct FPTSettings
 	bool bNoRadiation = false;
 	/** hoverpack finds and keeps a power connection up to 500 m away */
 	bool bHoverpackRange = false;
+	/** the hoverpack stops right away when no movement key is held (no drifting) */
+	bool bHoverpackNoDrift = false;
 	/** creatures die from any damage the player does */
 	bool bOneHitKill = false;
 	/** health bars above creatures */

@@ -77,7 +77,7 @@ void APTSubsystem::TickPlayerExtras()
 	// multiplayer: the hooks check each player's own toggles; a joined client tells the server about ours
 	uint8 Flags = (uint8)((Settings.bNoFallDamage ? EPTPlayerFlag::NoFallDamage : 0) | (Settings.bNoRadiation ? EPTPlayerFlag::NoRadiation : 0)
 		| (Settings.bOneHitKill ? EPTPlayerFlag::OneHitKill : 0) | (Settings.bNoAmmo ? EPTPlayerFlag::NoAmmo : 0)
-		| (Settings.bHoverpackRange ? EPTPlayerFlag::HoverpackRange : 0));
+		| (Settings.bHoverpackRange ? EPTPlayerFlag::HoverpackRange : 0) | (Settings.bHoverpackNoDrift ? EPTPlayerFlag::HoverpackNoDrift : 0));
 	if (IsJoinedClient() && !IsLocalServerAdmin()) Flags = (uint8)(Flags & ~PTPerm::DeniedPlayerFlags(GetClientDenied())); // admin panel
 	UPTRemoteCallObject::LocalPlayerFlags = Flags;
 	if (IsJoinedClient() && SentPlayerFlags != (int32)Flags)
@@ -133,6 +133,17 @@ void APTSubsystem::ApplyHoverpackRange()
 		RadiusProp->SetPropertyValue_InContainer(Pack, Wanted);
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Hoverpack range: %s %.0f -> %.0f cm"), *Pack->GetClass()->GetName(), Current, Wanted);
 	}
+}
+
+// "Hoverpack: stop without drifting": the hoverpack normally glides on when the movement keys are released.
+// FPTGameAccess::InstallHoverpackNoDriftHook stops it (on the moving client and on the server, see there).
+
+void APTSubsystem::SetHoverpackNoDrift(bool bEnable)
+{
+	Settings.bHoverpackNoDrift = bEnable;
+	Settings.Save();
+	// at once, not only at the next TickPlayerExtras (a joined client sends it to the server there)
+	UPTRemoteCallObject::LocalPlayerFlags = (uint8)(bEnable ? (UPTRemoteCallObject::LocalPlayerFlags | EPTPlayerFlag::HoverpackNoDrift) : (UPTRemoteCallObject::LocalPlayerFlags & ~EPTPlayerFlag::HoverpackNoDrift));
 }
 
 // ---------------------------------------------------------------- Third person
