@@ -12,6 +12,7 @@ DEFINE_LOG_CATEGORY(LogPioneerToolkit);
 void PT_InstallNoAmmoHooks();
 void PT_InstallTrashOutputHook();
 void PT_InstallChainGuardHook();
+void PT_InstallExtractorGridHook();
 
 class FPioneerToolkitModule : public IModuleInterface
 {
@@ -24,6 +25,7 @@ public:
 		PT_InstallNoAmmoHooks();
 		PT_InstallTrashOutputHook();
 		PT_InstallChainGuardHook();
+		PT_InstallExtractorGridHook(); // miners etc. on the world grid
 		FPTGameAccess::InstallOneHitKillHook();
 		FPTGameAccess::InstallJetpackFuelHook();
 		FPTGameAccess::InstallHoverpackNoDriftHook();

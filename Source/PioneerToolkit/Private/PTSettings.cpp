@@ -164,6 +164,7 @@ void FPTSettings::SetDefaults()
 	bBeltLengthUnlimited = false;
 	for (bool& b : bLengthType) b = true;
 	bStubbyLifts = false;
+	bExtractorWorldGrid = false;
 	bVehicleCurveFullSpeed = bVehicleSlopeFullSpeed = bTrainCurveFullSpeed = bTrainSlopeFullSpeed = false;
 	bMassUpgradeTool = false;
 	bTrashEverything = false;
@@ -443,6 +444,7 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	for (bool b : bLengthType) bAnyLengthType |= b;
 	if (!bAnyLengthType) for (bool& b : bLengthType) b = true;
 	Root->TryGetBoolField(TEXT("stubbyLifts"), bStubbyLifts);
+	Root->TryGetBoolField(TEXT("extractorWorldGrid"), bExtractorWorldGrid); // missing (older files) = off
 	Root->TryGetBoolField(TEXT("vehicleCurveFullSpeed"), bVehicleCurveFullSpeed);
 	Root->TryGetBoolField(TEXT("vehicleSlopeFullSpeed"), bVehicleSlopeFullSpeed);
 	Root->TryGetBoolField(TEXT("trainCurveFullSpeed"), bTrainCurveFullSpeed);
@@ -788,6 +790,7 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	Root->SetBoolField(TEXT("beltLengthUnlimited"), bBeltLengthUnlimited);
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(bLengthType); ++i) Root->SetBoolField(FString::Printf(TEXT("lengthType%d"), i), bLengthType[i]);
 	Root->SetBoolField(TEXT("stubbyLifts"), bStubbyLifts);
+	Root->SetBoolField(TEXT("extractorWorldGrid"), bExtractorWorldGrid);
 	Root->SetBoolField(TEXT("vehicleCurveFullSpeed"), bVehicleCurveFullSpeed);
 	Root->SetBoolField(TEXT("vehicleSlopeFullSpeed"), bVehicleSlopeFullSpeed);
 	Root->SetBoolField(TEXT("trainCurveFullSpeed"), bTrainCurveFullSpeed);

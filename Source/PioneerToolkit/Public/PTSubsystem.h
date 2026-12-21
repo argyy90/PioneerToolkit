@@ -280,6 +280,9 @@ public:
 	bool SetLengthTypeShown(int32 Type, bool bShown);
 	bool GetStubbyLifts() const { return Settings.bStubbyLifts; }
 	void SetStubbyLifts(bool bEnable);
+	/** extractors on nodes are placed on the 1 m world grid (PTExtractorGrid.cpp asks while a hologram is placed) */
+	bool GetExtractorWorldGrid() const { return Settings.bExtractorWorldGrid; }
+	void SetExtractorWorldGrid(bool bEnable) { Settings.bExtractorWorldGrid = bEnable; Settings.Save(); }
 	/** Vehicles card: 0 vehicle curves, 1 vehicle uphill, 2 train curves, 3 train uphill */
 	bool GetVehicleSpeedOption(int32 Index) const;
 	void SetVehicleSpeedOption(int32 Index, bool bEnable);

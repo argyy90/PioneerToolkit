@@ -125,6 +125,8 @@ struct FPTSettings
 	bool bLengthType[6] = { true, true, true, true, true, true };
 	/** conveyor lifts can be as short as between two stacked splitters, everywhere */
 	bool bStubbyLifts = false;
+	/** miners and other extractors on resource nodes are placed on the 1 m world grid (own building only, not a world setting) */
+	bool bExtractorWorldGrid = false;
 	/** Vehicles card: full speed in curves / uphill for trucks, tractors, explorers (autopilot) and for trains */
 	bool bVehicleCurveFullSpeed = false;
 	bool bVehicleSlopeFullSpeed = false;
