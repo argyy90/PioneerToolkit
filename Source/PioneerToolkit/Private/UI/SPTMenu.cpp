@@ -93,6 +93,8 @@ void SPTMenu::OnSlatePreTick(float DeltaTime)
 		if (ActiveTab == QuickTab && (S->GetToggleRevision() != QuickRevision || bQuickUsedDirty)) SyncQuickPage();
 	}
 	if (!QuickDragKey.IsEmpty()) TickQuickDrag(DeltaTime);
+	// Active page: filled when it was opened, rows added when something was switched on elsewhere
+	if (ActiveTab == ActivePage && (bActiveDirty || bActiveGrown)) SyncActivePage();
 }
 
 void SPTMenu::Construct(const FArguments& InArgs)
@@ -101,7 +103,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	if (FSlateApplication::IsInitialized()) PreTickHandle = FSlateApplication::Get().OnPreTick().AddSP(this, &SPTMenu::OnSlatePreTick);
 	if (APTSubsystem* S = Sub())
 	{
-		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, QuickTab);
+		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, ActivePage);
 		if (S->bOpenLanguagePanelOnBuild) { bLanguagePanelOpen = true; S->bOpenLanguagePanelOnBuild = false; }
 		WindowOffset = S->GetSettings().WindowOffset;
 	}
@@ -159,6 +161,9 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	Pages->AddSlot()[MakeQuickPage()]; // index 10, first in the sidebar; its rows are made before the page is first drawn
 	Took(TEXT("quick"));
 	BuildingPage = -1; // side panels below
+	PendingSwitches.Reset(); // switches outside of a card (none so far)
+	Pages->AddSlot()[MakeActivePage()]; // index 11, no sidebar button: the "N active" button at the top opens it; filled when shown
+	Took(TEXT("active"));
 	if (APTSubsystem* S = Sub())
 	{
 		BuiltItemCount = S->GetItemList().Num();
@@ -185,16 +190,16 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		// resource filter panel, right next to the window (moves with it)
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bResourceFilterOpen && ActiveTab == 8; }, MakeResourceFilterPanel())
+			MakeSidePanelSlot([this]() { return bResourceFilterOpen && IsPanelPage(8); }, MakeResourceFilterPanel())
 		]
 		// creature filters (health bars), same place as the resource filter
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bCreatureFilterOpen[0] && ActiveTab == 0; }, MakeCreatureFilterPanel(false))
+			MakeSidePanelSlot([this]() { return bCreatureFilterOpen[0] && IsPanelPage(0); }, MakeCreatureFilterPanel(false))
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bCreatureFilterOpen[1] && ActiveTab == 0; }, MakeCreatureFilterPanel(true))
+			MakeSidePanelSlot([this]() { return bCreatureFilterOpen[1] && IsPanelPage(0); }, MakeCreatureFilterPanel(true))
 		]
 		// fly speeds, same place as the filter panels
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
@@ -219,41 +224,41 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		// unlimited length kinds (Factory page), same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bLengthPanelOpen && ActiveTab == 1; }, MakeLengthPanel())
+			MakeSidePanelSlot([this]() { return bLengthPanelOpen && IsPanelPage(1); }, MakeLengthPanel())
 		]
 		// fill / trash list (Factory page), same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bInfListPanelOpen && ActiveTab == 1; }, MakeInfListPanel())
+			MakeSidePanelSlot([this]() { return bInfListPanelOpen && IsPanelPage(1); }, MakeInfListPanel())
 		]
 		// vehicles / trains for full speed in curves and uphill (Factory page), same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bVehSpeedPanelOpen[0] && ActiveTab == 1; }, MakeVehSpeedPanel(0))
+			MakeSidePanelSlot([this]() { return bVehSpeedPanelOpen[0] && IsPanelPage(1); }, MakeVehSpeedPanel(0))
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bVehSpeedPanelOpen[1] && ActiveTab == 1; }, MakeVehSpeedPanel(1))
+			MakeSidePanelSlot([this]() { return bVehSpeedPanelOpen[1] && IsPanelPage(1); }, MakeVehSpeedPanel(1))
 		]
 		// purity of "All nodes" (Factory page), same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bNodePurityPanelOpen && ActiveTab == 1; }, MakeNodePurityPanel())
+			MakeSidePanelSlot([this]() { return bNodePurityPanelOpen && IsPanelPage(1); }, MakeNodePurityPanel())
 		]
 		// belt tier of the depot upload (Factory page), same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bDepotUploadPanelOpen && ActiveTab == 1; }, MakeDepotUploadPanel())
+			MakeSidePanelSlot([this]() { return bDepotUploadPanelOpen && IsPanelPage(1); }, MakeDepotUploadPanel())
 		]
 		// time bar values (Display page), same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bTimeBarPanelOpen && ActiveTab == 8; }, MakeTimeBarPanel())
+			MakeSidePanelSlot([this]() { return bTimeBarPanelOpen && IsPanelPage(8); }, MakeTimeBarPanel())
 		]
 		// collectibles filter panel, same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
-			MakeSidePanelSlot([this]() { return bCollectibleFilterOpen && ActiveTab == 8; }, MakeCollectibleFilterPanel())
+			MakeSidePanelSlot([this]() { return bCollectibleFilterOpen && IsPanelPage(8); }, MakeCollectibleFilterPanel())
 		]
 		// easter egg: Iris stands left of the window once the rose was found (feet on the window's bottom line, clicks go through)
 		+ SOverlay::Slot()
@@ -423,6 +428,14 @@ void SPTMenu::Construct(const FArguments& InArgs)
 											})
 									]
 								]
+								// "N active": how many switches are on, opens the Active page; left of the tree and the "Players" button
+								+ SOverlay::Slot()
+								.HAlign(HAlign_Right)
+								.VAlign(VAlign_Top)
+								.Padding(TAttribute<FMargin>::CreateLambda([this]() { return FMargin(0.f, 4.f, (PTChristmas::IsSeason() ? 100.f : 72.f) + (IsMultiplayer() ? 70.f : 0.f), 0.f); }))
+								[
+									MakeActiveButton()
+								]
 								// Christmas look on / off (tree left of the flag, only there from 1 Dec to 15 Jan)
 								+ SOverlay::Slot()
 								.HAlign(HAlign_Right)
@@ -513,6 +526,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	Took(TEXT("window and side panels"));
 	// saved menu colors (Settings card and color panel) get their colors; before, this call sat after a return and never ran
 	SyncCustomSwatches();
+	UpdateActiveCount();
 	// the player chose to start with the rose (Iris panel): found right away, no 5 clicks needed
 	if (const APTSubsystem* S = Sub())
 	{
@@ -730,6 +744,18 @@ void SPTMenu::SetActiveTab(int32 Index)
 	// leaving the Iris page ends "Place on screen"
 	if (ActiveTab == 9 && Index != 9)
 		if (APTSubsystem* S = Sub()) if (SPTIrisBuddy* B = S->GetIrisBuddy()) B->SetPlacing(false);
+	if (Index != ActiveTab && (Index == ActivePage || ActiveTab == ActivePage))
+	{
+		// the Active page shares the side panels of the other pages: none stays open across the change (language: any page)
+		const bool bLanguage = bLanguagePanelOpen;
+		CloseSidePanels();
+		bLanguagePanelOpen = bLanguage;
+		if (Index == ActivePage)
+		{
+			ActiveReturnTab = ActiveTab;
+			bActiveDirty = true;
+		}
+	}
 	if (Index == QuickTab && ActiveTab != QuickTab) bQuickUsedDirty = true; // "most used" is sorted when the page opens
 	ActiveTab = Index;
 	CloseInfoPopup();
@@ -916,10 +942,10 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 		InfoButton = MakeInfoButton(Title, FText::FromString(Body));
 	}
 
-	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupOutline); }).Padding(1.f)
-	[
-		SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupBg); }).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
-		[
+	// Active page: the switches in this card belong to it
+	if (PendingSwitches.Num() > 0) ClaimSwitches(*Content, Title, NextActiveCard++);
+
+	return MakeCardFrame(
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
 			[
@@ -940,7 +966,16 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 			+ SVerticalBox::Slot().AutoHeight()
 			[
 				Content
-			]
+			]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeCardFrame(TSharedRef<SWidget> Body)
+{
+	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupOutline); }).Padding(1.f)
+	[
+		SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupBg); }).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
+		[
+			Body
 		]
 	];
 }
@@ -958,7 +993,7 @@ TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Ge
 	// favorite switches (2.0.1): known by the LOCTEXT key of the label, so the star works in every language
 	const TOptional<FString> KeyOpt = FTextInspector::GetKey(Label);
 	APTSubsystem* S = Sub();
-	if (!S || !KeyOpt.IsSet() || KeyOpt.GetValue().IsEmpty() || !CanFavoriteToggle(KeyOpt.GetValue())) return Button;
+	if (!S || !KeyOpt.IsSet() || KeyOpt.GetValue().IsEmpty() || !CanFavoriteToggle(KeyOpt.GetValue())) return NoteSwitch(Button, Label, Getter, Setter, Tooltip);
 	const FString Key = KeyOpt.GetValue();
 	FPTToggleEntry Entry;
 	Entry.Label = Label;
@@ -1021,7 +1056,7 @@ TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Ge
 	Row->SetOnMouseLeave(FSimpleNoReplyPointerEventHandler::CreateLambda([State, ShowStar](const FPointerEvent&) { State->bHover = false; ShowStar(); }));
 	AddStateVisual([this, Key]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsFavoriteToggle(Key); },
 		[State, ShowStar](bool bFavorite, const FLinearColor&) { State->bFavorite = bFavorite; ShowStar(); });
-	return Row.ToSharedRef();
+	return NoteSwitch(Row.ToSharedRef(), Label, Getter, Setter, Tooltip);
 }
 
 TSharedRef<SWidget> SPTMenu::MakeToggleButton(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip, TSharedPtr<STextBlock>* OutLabel)
@@ -1351,6 +1386,7 @@ void SPTMenu::RefreshStateVisuals()
 		Visual.Accent = Accent;
 		Visual.Apply(bOn, Accent);
 	}
+	UpdateActiveCount();
 }
 
 TSharedRef<SWidget> SPTMenu::MakeButton(const FText& Label, TFunction<void()> OnClick)
@@ -1586,6 +1622,7 @@ void SPTMenu::OnMenuShown()
 		if (S->GetFavoritesRevision() != ItemGridFavoritesRevision) bItemGridDirty = true;
 	}
 	if (ActiveTab == QuickTab) bQuickUsedDirty = true; // opened on the Quick page: "most used" sorted again
+	if (ActiveTab == ActivePage) bActiveDirty = true; // opened on the Active page: only what is on now
 }
 
 void SPTMenu::OnMenuHidden()

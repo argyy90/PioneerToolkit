@@ -68,6 +68,8 @@ private:
 	TSharedRef<SWidget> MakeSidebar();
 	TSharedRef<SWidget> MakeTabButton(int32 Index, const FString& IconName, const FText& Tooltip);
 	TSharedRef<SWidget> MakeGroup(const FText& Title, TSharedRef<SWidget> Content, TSharedPtr<SWidget> HeaderExtra = nullptr);
+	/** outline + background of a card, Body inside */
+	TSharedRef<SWidget> MakeCardFrame(TSharedRef<SWidget> Body);
 	/** always visible small text; MakeInfo texts go behind the card's "i" button */
 	TSharedRef<SWidget> MakeNote(const FText& Text);
 	/** name + explanation pairs under the rows of a side panel (name normal, explanation dim below it) */
@@ -254,8 +256,8 @@ private:
 	/** Production card (Factory page): belt tier whose rate the dimensional depot upload gets (Mk.1 .. Mk.6, one at a time) */
 	TSharedRef<SWidget> MakeDepotUploadPanel();
 	bool bDepotUploadPanelOpen = false;
-	/** button right of a menu row that opens / closes one of the side panels (accent while open) */
-	TSharedRef<SWidget> MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag);
+	/** button right of a menu row that opens / closes one of the side panels (accent while open); OnOpen fills the panel */
+	TSharedRef<SWidget> MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag, TFunction<void()> OnOpen = nullptr);
 	/** Quick page (index 10, SPTMenu_Quick.cpp, 2.0.1): favorite switches (drag to sort), the most used ones and the
 	    quick bar settings. Rows are made once per switch from the registered switches (APTSubsystem::FindToggle) and
 	    only re-slotted; favorites follow in OnSlatePreTick, "most used" only when the page is opened (no row jumps
@@ -281,6 +283,55 @@ private:
 	bool bQuickUsedDirty = true;
 	FString QuickDragKey;
 	TArray<FString> QuickDragOrder;
+	/** Active page (index 11, SPTMenu_Active.cpp, 2.0.1): every switch that is on, as cards "Page / Card"; opened by the
+	    "N active" button at the top right, no sidebar button. MakeToggle notes each switch (NoteSwitch), the MakeGroup
+	    around it gives it its card (ClaimSwitches). The count follows in RefreshStateVisuals, the page in OnSlatePreTick. */
+	static constexpr int32 ActivePage = 11;
+	struct FActiveSwitch
+	{
+		FString Key;
+		FText Label;
+		FText Tooltip;
+		TFunction<bool()> Get;
+		TFunction<void(bool)> Set;
+		int32 Page = -1;
+		int32 Card = INDEX_NONE;
+		FText CardTitle;
+		int32 Compat = INDEX_NONE; // EPTCompat, INDEX_NONE = not covered by the game update protection
+		bool bShown = false;       // has a row on the page since it was opened
+		TSharedPtr<SWidget> Row;   // made when first shown, then kept
+	};
+	struct FActiveCard
+	{
+		TSharedPtr<SWidget> Widget;
+		TSharedPtr<class SVerticalBox> Rows;
+	};
+	TSharedRef<SWidget> NoteSwitch(TSharedRef<SWidget> Row, const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip);
+	void ClaimSwitches(SWidget& Content, const FText& CardTitle, int32 Card);
+	bool IsSwitchActive(const FActiveSwitch& Switch) const;
+	void UpdateActiveCount();
+	TSharedRef<SWidget> MakeActiveButton();
+	TSharedRef<SWidget> MakeActivePage();
+	TSharedPtr<SWidget> MakeActiveExtra(const FString& Key);
+	TSharedRef<SWidget> MakeActiveRow(const FActiveSwitch& Switch);
+	FActiveCard MakeActiveCard(int32 Page, const FText& Title);
+	void SyncActivePage();
+	/** noted, not in a card yet (by the row's widget) */
+	TMap<const SWidget*, FActiveSwitch> PendingSwitches;
+	TArray<FActiveSwitch> ActiveSwitches;
+	TMap<int32, FActiveCard> ActiveCards;
+	int32 NextActiveCard = 0;
+	int32 ActiveCount = -1;
+	bool bActiveDirty = true;  // page opened: show what is on now
+	bool bActiveGrown = false; // something was switched on that has no row yet
+	/** page to go back to when the button is clicked again */
+	int32 ActiveReturnTab = 0;
+	TSharedPtr<class STextBlock> ActiveCountText;
+	TSharedPtr<class SVerticalBox> ActiveColumns[2];
+	TSharedPtr<class SScrollBox> ActiveScroll;
+	TSharedPtr<SWidget> ActiveEmptyNote;
+	/** side panels of a page also open next to the Active page */
+	bool IsPanelPage(int32 Page) const { return ActiveTab == Page || ActiveTab == ActivePage; }
 	/** Iris page (index 9, SPTMenu_Iris.cpp): Iris in the game, player model, equipment, wings */
 	TSharedRef<SWidget> MakeIrisPage();
 	/** button of a choice row on the Iris page (player model, wings, place): text wraps instead of shrinking */

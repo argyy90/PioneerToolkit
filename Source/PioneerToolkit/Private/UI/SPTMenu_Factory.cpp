@@ -60,7 +60,7 @@ TSharedRef<SWidget> SPTMenu::MakeInfListPanel()
 		]);
 }
 
-TSharedRef<SWidget> SPTMenu::MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag)
+TSharedRef<SWidget> SPTMenu::MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag, TFunction<void()> OnOpen)
 {
 	TSharedPtr<SBorder> Box;
 	TSharedPtr<STextBlock> Text;
@@ -76,9 +76,10 @@ TSharedRef<SWidget> SPTMenu::MakePanelButton(const FText& Label, const FText& To
 				.VAlign(VAlign_Center)
 				.ContentPadding(0.f)
 				.ToolTipText(Tooltip)
-				.OnClicked_Lambda([this, OpenFlag]()
+				.OnClicked_Lambda([this, OpenFlag, OnOpen]()
 				{
 					const bool bOpen = !*OpenFlag; CloseSidePanels(); *OpenFlag = bOpen; CloseInfoPopup();
+					if (bOpen && OnOpen) OnOpen();
 					RefreshStateVisuals();
 					return FReply::Handled();
 				})
