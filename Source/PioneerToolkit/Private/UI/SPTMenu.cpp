@@ -52,6 +52,17 @@ namespace
 	constexpr double IrisWaveGap = 120.0;
 	double GLastIrisWave = -1.0e9;
 
+	/** longest player name in the title line, spaces included; longer names are cut and end in an ellipsis (counted in) */
+	constexpr int32 MaxTitleNameLength = 20;
+	FString ShortTitleName(const FString& Name)
+	{
+		if (Name.Len() <= MaxTitleNameLength) return Name;
+		FString Short = Name.Left(MaxTitleNameLength - 1);
+		// never cut an emoji (two UTF-16 units) in half
+		if (Short[Short.Len() - 1] >= 0xD800 && Short[Short.Len() - 1] <= 0xDBFF) Short.LeftChopInline(1);
+		return Short.TrimEnd() + TEXT("\u2026");
+	}
+
 	FSlateColor CardColor(const FLinearColor& C)
 	{
 		FLinearColor Out = C;
@@ -403,7 +414,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 											SNew(STextBlock)
 											.Font(Font(FontSize::Large, true))
 											.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
-											.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? S->GetLocalPlayerName() : FString()); })
+											.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? ShortTitleName(S->GetLocalPlayerName()) : FString()); })
 										]
 									]
 								]

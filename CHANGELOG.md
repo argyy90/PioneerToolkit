@@ -23,6 +23,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Factory page: "Extractors on the world grid". New miners, oil and well extractors and geothermal generators are placed on the 1 m world grid instead of the middle of the node, so they line up with foundations on the world grid. Off by default
 - Menu: "N active" button at the top right shows how many options are switched on. A click opens a page with all of them as cards, where you can switch them off, open their filters or mark favorites; a click on a card title opens the page the option is on
 
+**Improvements**
+
+- Menu: long player names in the title line are shortened to 20 characters
+
 **Crash prevention**
 
 - Game update protection: at the start the toolkit checks that the game's internal data it uses still looks the same. After a game update, options whose data changed are turned off for that session instead of risking a crash or a broken save: they are red and locked in the menu, and a red line at the bottom of the menu says the game was updated and to check for a toolkit update. Your settings are kept, everything comes back with a toolkit update
