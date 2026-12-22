@@ -526,6 +526,8 @@ public:
 	TArray<FString> GetQuickBarToggles() const;
 	/** quick bar button: flips the switch, counts and saves */
 	void UseToggleFromBar(const FString& Key);
+	/** game update protection: the switch is off for this game session (red and locked in the menu and on the bar) */
+	static bool IsToggleLocked(const FString& Key);
 	/** saves the click counts if any changed (menu closed) */
 	void SaveToggleUsageIfDirty();
 	/** changes when favorites, the bar settings or the registered switches change */

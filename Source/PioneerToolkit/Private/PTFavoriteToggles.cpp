@@ -2,6 +2,7 @@
 // shows favorites and / or the most used ones on screen. The switches themselves stay in the menu: SPTMenu::MakeToggle
 // registers each one here (by the LOCTEXT key of its label), the Quick page and the bar call its Get / Set.
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 
 namespace
 {
@@ -112,8 +113,15 @@ TArray<FString> APTSubsystem::GetQuickBarToggles() const
 	return Out;
 }
 
+bool APTSubsystem::IsToggleLocked(const FString& Key)
+{
+	EPTCompat Feature = EPTCompat::Count;
+	return PTCompat::ForMenuKey(Key, Feature) && PTCompat::IsOff(Feature);
+}
+
 void APTSubsystem::UseToggleFromBar(const FString& Key)
 {
+	if (IsToggleLocked(Key)) return; // game update protection: locked like in the menu, the saved setting stays
 	const FPTToggleEntry* Entry = FindToggle(Key);
 	if (!Entry) return;
 	const TFunction<bool()> Get = Entry->Get; // copies: a setter may rebuild the menu

@@ -586,13 +586,18 @@ TSharedRef<SWidget> SPTToggleBar::MakeEntry(const FString& Key)
 	{
 		const APTSubsystem* Sx = Subsystem.Get();
 		const FPTToggleEntry* E = Sx ? Sx->FindToggle(Key) : nullptr;
-		return E && E->Get();
+		return E && !APTSubsystem::IsToggleLocked(Key) && E->Get();
 	};
+	// locked by the game update protection: red like in the menu, a click does nothing
+	auto IsLocked = [Key]() { return APTSubsystem::IsToggleLocked(Key); };
 	return SNew(SButton)
 		.ButtonStyle(&FlatButton())
 		.IsFocusable(false)
 		.ContentPadding(0.f)
-		.ToolTipText(Tip.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Tip))
+		.ToolTipText_Lambda([IsLocked, Tip]()
+		{
+			return IsLocked() ? NSLOCTEXT("PioneerToolkit", "CompatLockedTip", "Turned off to prevent a crash: the game was updated. Check for a Pioneer Toolkit update.") : Tip;
+		})
 		.OnClicked_Lambda([this, Key]()
 		{
 			if (APTSubsystem* Sx = Subsystem.Get()) Sx->UseToggleFromBar(Key);
@@ -620,7 +625,7 @@ TSharedRef<SWidget> SPTToggleBar::MakeEntry(const FString& Key)
 						SNew(STextBlock)
 						.Font(Font(10, true))
 						.Text(Label)
-						.ColorAndOpacity_Lambda([IsOn]() { return FSlateColor(IsOn() ? TextTitle : TextDim); })
+						.ColorAndOpacity_Lambda([IsOn, IsLocked]() { return FSlateColor(IsLocked() ? Danger : IsOn() ? TextTitle : TextDim); })
 					]
 				]
 			]
