@@ -54,6 +54,8 @@
 #include "Equipment/FGBuildGunDismantle.h"
 #include "PTActivity.h"
 #include "PTCompat.h"
+#include "FGDriveablePawn.h"
+#include "UObject/UnrealType.h"
 
 /** normal maximum length of a vehicle path segment (cm) while long paths are on, 0 = off (set by the subsystem) */
 float GPTLongPathNormalMax = 0.f;
@@ -498,6 +500,24 @@ void FPTGameAccess::CheckLongPathHologram(AFGVehiclePathSegmentHologram* Self)
 }
 
 // ---------------------------------------------------------------- playtime popup (time bar, click on Session)
+
+FString FPTGameAccess::GetSessionName(const AFGGameState* GameState)
+{
+	static const FStrProperty* Prop = FindFProperty<FStrProperty>(AFGGameState::StaticClass(), TEXT("mReplicatedSessionName"));
+	return GameState && Prop ? Prop->GetPropertyValue_InContainer(GameState) : FString();
+}
+
+AFGCharacterPlayer* FPTGameAccess::GetDriver(const AFGDriveablePawn* Vehicle)
+{
+	static const FObjectPropertyBase* Prop = FindFProperty<FObjectPropertyBase>(AFGDriveablePawn::StaticClass(), TEXT("mDriver"));
+	return Vehicle && Prop ? Cast<AFGCharacterPlayer>(Prop->GetObjectPropertyValue_InContainer(Vehicle)) : nullptr;
+}
+
+FText FPTGameAccess::GetDisplayNameOf(const UObject* Object)
+{
+	const FTextProperty* Prop = Object ? FindFProperty<FTextProperty>(Object->GetClass(), TEXT("mDisplayName")) : nullptr;
+	return Prop ? Prop->GetPropertyValue_InContainer(Object) : FText::GetEmpty();
+}
 
 int32 FPTGameAccess::GetPlayDurationWhenLoaded(const AFGGameState* GameState)
 {

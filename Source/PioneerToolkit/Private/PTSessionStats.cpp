@@ -1,6 +1,7 @@
 // Session statistics (2.0.1), see PTSessionStats.h.
 
 #include "PTSessionStats.h"
+#include "PTGameAccess.h"
 
 #include "Dom/JsonObject.h"
 #include "Engine/World.h"
@@ -302,7 +303,7 @@ namespace PTSessionStats
 		FString SaveKeyOf(UWorld* World)
 		{
 			const AFGGameState* GS = World ? World->GetGameState<AFGGameState>() : nullptr;
-			FString Key = GS ? GS->GetSessionName() : FString();
+			FString Key = FPTGameAccess::GetSessionName(GS);
 			Key.TrimStartAndEndInline();
 			if (Key.IsEmpty()) Key = TEXT("(no name)");
 			if (World && World->GetNetMode() == NM_Client) Key = TEXT("mp:") + Key; // joined: our own deaths there, not the host's

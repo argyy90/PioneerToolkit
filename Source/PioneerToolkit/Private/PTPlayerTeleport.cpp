@@ -8,6 +8,7 @@
 // - host -> APTSubsystem::Server* directly
 // Answers and results go back per player: a joined client through its RCO (Client_*), the host's own player directly.
 #include "PTSubsystem.h"
+#include "PTGameAccess.h"
 #include "PTRemoteCallObject.h"
 #include "PTPermissions.h"
 #include "PTLog.h"
@@ -55,7 +56,7 @@ namespace
 		{
 			if (AFGDriveablePawn* Vehicle = Cast<AFGDriveablePawn>(Pawn))
 			{
-				Character = Vehicle->GetDriver();
+				Character = FPTGameAccess::GetDriver(Vehicle);
 				bBusy = true;
 			}
 		}

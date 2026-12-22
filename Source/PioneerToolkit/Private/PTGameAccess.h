@@ -10,6 +10,9 @@ class UWorld;
 class AFGPlayerController;
 class AFGCharacterBase;
 class UCurveFloat;
+class AFGGameState;
+class AFGDriveablePawn;
+class AFGCharacterPlayer;
 
 /** Only place that touches private game members (friend via Config/AccessTransformers.ini). */
 class FPTGameAccess
@@ -61,6 +64,11 @@ public:
 	static void InstallLongPathHologramHook();
 	/** the check itself (outside the hook macro: commas in a lambda break the macro) */
 	static void CheckLongPathHologram(class AFGVehiclePathSegmentHologram* Self);
+	/** the save's session name / the driver of a vehicle / a class's mDisplayName, each found by the field's name: the game's
+	 *  own getters are inline (or it is a plain member), so after a game update they could read the wrong memory */
+	static FString GetSessionName(const AFGGameState* GameState);
+	static AFGCharacterPlayer* GetDriver(const AFGDriveablePawn* Vehicle);
+	static FText GetDisplayNameOf(const UObject* Object);
 	/** playtime popup: seconds of play stored in the save when it was loaded (the rest is this session) */
 	static int32 GetPlayDurationWhenLoaded(const class AFGGameState* GameState);
 	/** Game speed: takes the sped-up extra seconds off the game's playtime counter again (saved with the game) */

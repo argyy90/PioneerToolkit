@@ -3,6 +3,7 @@
 
 #include "PTPerf.h"
 #include "PTSubsystem.h"
+#include "PTGameAccess.h"
 #include "PTRemoteCallObject.h"
 #include "Buildables/FGBuildableDockingStation.h"
 #include "Buildables/FGBuildableTrainPlatform.h"
@@ -439,9 +440,10 @@ void APTSubsystem::TickInf()
 	if (InfSession.IsEmpty())
 	{
 		const AFGGameState* GameState = World->GetGameState<AFGGameState>();
-		if (GameState && !GameState->GetSessionName().IsEmpty())
+		const FString SessionName = FPTGameAccess::GetSessionName(GameState);
+		if (!SessionName.IsEmpty())
 		{
-			InfSession = GameState->GetSessionName();
+			InfSession = SessionName;
 			LoadInf();
 		}
 	}

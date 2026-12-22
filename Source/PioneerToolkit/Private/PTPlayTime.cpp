@@ -53,7 +53,7 @@ APTSubsystem::FSaveStats APTSubsystem::GetSaveStats() const
 	if (!World) return Stats;
 	if (const AFGGamePhaseManager* Phases = AFGGamePhaseManager::Get(World))
 	{
-		if (const UFGGamePhase* Phase = Phases->GetCurrentGamePhase()) Stats.Phase = Phase->mDisplayName;
+		if (const UFGGamePhase* Phase = Phases->GetCurrentGamePhase()) Stats.Phase = FPTGameAccess::GetDisplayNameOf(Phase);
 	}
 	if (const AFGSchematicManager* Schematics = AFGSchematicManager::Get(World))
 	{

@@ -9,6 +9,7 @@
 
 #include "FGCharacterMovementComponent.h"
 #include "FGSchematic.h"
+#include "FGSchematicManager.h"
 #include "Resources/FGResourceNode.h"
 #include "Resources/FGResourceNodeBase.h"
 #include "Buildables/FGBuildableGeneratorGeoThermal.h"
@@ -201,6 +202,12 @@ void FPTGameAccess::CheckGameLayout()
 		// activity log: building
 		PT_CLASS(ActivityBuild, AFGGameState);
 		PT_MEMBER(ActivityBuild, AFGGameState, mOnActorsConstructedByPlayer);
+	}
+	{
+		// unlocks: Iris moments, activity log
+		PT_CLASS(Unlocks, AFGSchematicManager);
+		PT_MEMBER(Unlocks, AFGSchematicManager, PurchasedSchematicDelegate);
+		PT_MEMBER(Unlocks, AFGSchematicManager, PurchasedSchematicInstigatorDelegate);
 	}
 	{
 		// photo mode

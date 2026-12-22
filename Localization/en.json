@@ -289,6 +289,7 @@
  "PioneerToolkit|CompatPhotoMode": "Hiding the toolkit in photo mode",
  "PioneerToolkit|CompatPlayTime": "Play time and autosave countdown",
  "PioneerToolkit|CompatTip": "Turned off for this game session:\n{0}",
+ "PioneerToolkit|CompatUnlocks": "Unlock events (Iris moments, activity log)",
  "PioneerToolkit|CompleteMilestone": "Complete milestone",
  "PioneerToolkit|CreatureAll": "All",
  "PioneerToolkit|CreatureFilter": "Filter",

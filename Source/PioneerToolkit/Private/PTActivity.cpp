@@ -1,6 +1,7 @@
 // Admin activity log (2.0.1), see PTActivity.h. Window: UI/SPTActivityLog.
 #include "PTActivity.h"
 #include "PTCompat.h"
+#include "PTGameAccess.h"
 #include "PTActivityListener.h"
 #include "PTLog.h"
 #include "PTPermissions.h"
@@ -436,7 +437,7 @@ void PTActivity::OnWorldStarted(UWorld* World)
 	Act_GLastFileWrite = FPlatformTime::Seconds();
 	Act_GFirstBuildLogged = false;
 	AFGGameState* GS = World->GetGameState<AFGGameState>();
-	Act_GSession = GS ? GS->GetSessionName() : FString();
+	Act_GSession = FPTGameAccess::GetSessionName(GS);
 	if (Act_GSession.IsEmpty()) Act_GSession = World->GetMapName();
 	const int32 ReadBackNum = Act_ReadBack();
 	++Act_GRevision;
@@ -451,7 +452,7 @@ void PTActivity::OnWorldStarted(UWorld* World)
 		GS->mOnActorsConstructedByPlayer.AddUniqueDynamic(Act_GListener, &UPTActivityListener::OnActorsConstructed);
 		Act_GBoundGameState = GS;
 	}
-	if (AFGSchematicManager* SM = AFGSchematicManager::Get(World))
+	if (AFGSchematicManager* SM = PTCompat::IsOn(EPTCompat::Unlocks) ? AFGSchematicManager::Get(World) : nullptr)
 	{
 		SM->PurchasedSchematicInstigatorDelegate.AddUniqueDynamic(Act_GListener, &UPTActivityListener::OnSchematicPurchased);
 		Act_GBoundSchematics = SM;
@@ -670,7 +671,7 @@ FText PTActivity::NameForPath(const FString& Path)
 	if (UClass* Class = FSoftClassPath(Path).ResolveClass())
 	{
 		FText Name;
-		if (Class->IsChildOf(AFGBuildable::StaticClass())) Name = Class->GetDefaultObject<AFGBuildable>()->mDisplayName;
+		if (Class->IsChildOf(AFGBuildable::StaticClass())) Name = FPTGameAccess::GetDisplayNameOf(Class->GetDefaultObject());
 		else if (Class->IsChildOf(UFGItemDescriptor::StaticClass())) Name = UFGItemDescriptor::GetItemName(TSubclassOf<UFGItemDescriptor>(Class));
 		else if (Class->IsChildOf(UFGSchematic::StaticClass())) Name = UFGSchematic::GetSchematicDisplayName(TSubclassOf<UFGSchematic>(Class));
 		if (!Name.IsEmpty()) return Name;

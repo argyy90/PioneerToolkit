@@ -1,5 +1,6 @@
 // Player list (2.0.1), see PTPlayerList.h. Window: UI/SPTPlayerList.
 #include "PTPlayerList.h"
+#include "PTGameAccess.h"
 #include "PTSubsystem.h"
 #include "PTRemoteCallObject.h"
 #include "PTLog.h"
@@ -73,7 +74,7 @@ void PTPlayerList::Build(UWorld* World, TArray<FPTPlayerListEntry>& Out)
 		{
 			if (AFGDriveablePawn* Vehicle = Cast<AFGDriveablePawn>(Pawn))
 			{
-				Character = Vehicle->GetDriver();
+				Character = FPTGameAccess::GetDriver(Vehicle);
 				bVehicle = true;
 			}
 		}

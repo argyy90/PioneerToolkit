@@ -33,6 +33,7 @@ enum class EPTCompat : uint8
 	PhotoMode,      // photo mode / HUD events (overlays hide in photo mode)
 	IrisPhases,     // game phase events (Iris moments)
 	ActivityBuild,  // "built by player" event (activity log)
+	Unlocks,        // unlock events of the schematic manager (Iris moments, activity log)
 	Blueprints,     // blueprint categories (keeping the sorting)
 	Count
 };

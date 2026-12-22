@@ -334,7 +334,7 @@ void APTSubsystem::StartIris()
 	UWorld* World = GetWorld();
 	if (!World) return;
 	// events: she is happy about unlocks and a finished Space Elevator phase (bound once per world, checked in the handlers)
-	if (AFGSchematicManager* Schematics = AFGSchematicManager::Get(World))
+	if (AFGSchematicManager* Schematics = PTCompat::IsOn(EPTCompat::Unlocks) ? AFGSchematicManager::Get(World) : nullptr)
 	{
 		Schematics->PurchasedSchematicDelegate.AddUniqueDynamic(this, &APTSubsystem::OnIrisSchematicPurchased);
 	}
@@ -366,7 +366,7 @@ void APTSubsystem::StopIris()
 	{
 		World->GetTimerManager().ClearTimer(IrisTimer);
 		World->GetTimerManager().ClearTimer(IrisDeathTimer);
-		if (AFGSchematicManager* Schematics = AFGSchematicManager::Get(World)) Schematics->PurchasedSchematicDelegate.RemoveDynamic(this, &APTSubsystem::OnIrisSchematicPurchased);
+		if (AFGSchematicManager* Schematics = PTCompat::IsOn(EPTCompat::Unlocks) ? AFGSchematicManager::Get(World) : nullptr) Schematics->PurchasedSchematicDelegate.RemoveDynamic(this, &APTSubsystem::OnIrisSchematicPurchased);
 		if (AFGGamePhaseManager* Phases = PTCompat::IsOn(EPTCompat::IrisPhases) ? AFGGamePhaseManager::Get(World) : nullptr)
 		{
 			Phases->mOnCurrentGamePhaseUpdated.RemoveDynamic(this, &APTSubsystem::OnIrisGamePhaseUpdated);

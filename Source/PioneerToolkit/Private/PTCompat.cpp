@@ -68,6 +68,7 @@ FText PTCompat::Name(EPTCompat Feature)
 	case EPTCompat::PhotoMode: return LOCTEXT("CompatPhotoMode", "Hiding the toolkit in photo mode");
 	case EPTCompat::IrisPhases: return LOCTEXT("CompatIrisPhases", "Iris: space elevator moments");
 	case EPTCompat::ActivityBuild: return LOCTEXT("CompatActivityBuild", "Activity log: building");
+	case EPTCompat::Unlocks: return LOCTEXT("CompatUnlocks", "Unlock events (Iris moments, activity log)");
 	case EPTCompat::Blueprints: return LOCTEXT("CompatBlueprints", "Blueprint sorting");
 	default: return FText::GetEmpty();
 	}

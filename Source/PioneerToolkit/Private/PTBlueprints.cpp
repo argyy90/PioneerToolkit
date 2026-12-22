@@ -17,6 +17,7 @@
 
 #include "PTSubsystem.h"
 #include "PTCompat.h"
+#include "PTGameAccess.h"
 #include "PTLog.h"
 #include "PTRemoteCallObject.h"
 
@@ -57,7 +58,7 @@ namespace
 	{
 		const UWorld* World = Ctx ? Ctx->GetWorld() : nullptr;
 		const AFGGameState* GS = World ? World->GetGameState<AFGGameState>() : nullptr;
-		return GS ? GS->GetSessionName() : FString();
+		return FPTGameAccess::GetSessionName(GS);
 	}
 
 	/** categories of a world as JSON (without "Undefined"); counts what is in it */

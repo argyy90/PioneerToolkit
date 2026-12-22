@@ -289,6 +289,7 @@
  "PioneerToolkit|CompatPhotoMode": "フォトモードでツールキットを隠す",
  "PioneerToolkit|CompatPlayTime": "プレイ時間とオートセーブのカウントダウン",
  "PioneerToolkit|CompatTip": "このゲームセッションではオフ：\n{0}",
+ "PioneerToolkit|CompatUnlocks": "アンロックの検知（Iris の反応、アクティビティログ）",
  "PioneerToolkit|CompleteMilestone": "マイルストーンを完了",
  "PioneerToolkit|CreatureAll": "すべて",
  "PioneerToolkit|CreatureFilter": "フィルター",

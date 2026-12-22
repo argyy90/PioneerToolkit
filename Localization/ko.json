@@ -289,6 +289,7 @@
  "PioneerToolkit|CompatPhotoMode": "사진 모드에서 툴킷 숨기기",
  "PioneerToolkit|CompatPlayTime": "플레이 시간과 자동 저장 카운트다운",
  "PioneerToolkit|CompatTip": "이번 게임 세션에서 꺼짐:\n{0}",
+ "PioneerToolkit|CompatUnlocks": "잠금 해제 감지 (Iris의 순간, 활동 기록)",
  "PioneerToolkit|CompleteMilestone": "마일스톤 완료",
  "PioneerToolkit|CreatureAll": "모두",
  "PioneerToolkit|CreatureFilter": "필터",

@@ -82,7 +82,8 @@ void APTSubsystem::ApplyNodePurity()
 		return;
 	default: Root = MakeShared<FJsonObject>(); break;
 	}
-	const FString Session = GS->GetSessionName().IsEmpty() ? FString(TEXT("default")) : GS->GetSessionName();
+	const FString SessionName = FPTGameAccess::GetSessionName(GS);
+	const FString Session = SessionName.IsEmpty() ? FString(TEXT("default")) : SessionName;
 	TSharedPtr<FJsonObject> Originals;
 	{
 		const TSharedPtr<FJsonObject>* Found = nullptr;
@@ -176,7 +177,8 @@ void APTSubsystem::CheckNodePurityForget()
 	if (!GS) return;
 	TSharedPtr<FJsonObject> Root;
 	if (PTSafeFile::LoadJsonObject(PT_NodePurityFile(), Root) != PTSafeFile::EResult::Ok) return; // kept: restoring again is harmless
-	const FString Session = GS->GetSessionName().IsEmpty() ? FString(TEXT("default")) : GS->GetSessionName();
+	const FString SessionName = FPTGameAccess::GetSessionName(GS);
+	const FString Session = SessionName.IsEmpty() ? FString(TEXT("default")) : SessionName;
 	if (!Root->HasField(Session)) return;
 	Root->RemoveField(Session);
 	FString Out;
