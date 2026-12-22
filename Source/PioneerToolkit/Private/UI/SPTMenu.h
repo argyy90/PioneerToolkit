@@ -42,6 +42,8 @@ public:
 	void OnMenuHidden();
 	/** true when the item or research list changed size since the menu was built (e.g. built before the game was ready) */
 	bool IsStale() const;
+	/** the "Machine inspect" side panel is open: the window shows a sample that can be dragged */
+	bool IsInspectPanelOpen() const { return bInspectPanelOpen && IsPanelPage(8); }
 	/** teleports changed: stars and names are updated in place; bAllowRebuild = rows added / deleted / moved are put
 	    in place (only from OnSlatePreTick, never inside a click on a row). Kept rows are reused, never rebuilt. */
 	void SyncTeleportList(bool bAllowRebuild);
@@ -169,6 +171,10 @@ private:
 	/** own hoverpack values: panel to the right of the window (Movement page), one slider per value */
 	TSharedRef<SWidget> MakeHoverpackPanel();
 	bool bHoverpackPanelOpen = false;
+	/** machine inspect: panel to the right of the window (Display page), what the window shows and its background */
+	TSharedRef<SWidget> MakeInspectPanel();
+	TSharedRef<SWidget> MakeInspectPartRow(EPTInspectPart Part, const FText& Name, const FText& Desc);
+	bool bInspectPanelOpen = false;
 	TSharedRef<SWidget> MakeTeleportPage();
 	/** Resource filter: panel that opens to the right of the window (World page) */
 	TSharedRef<SWidget> MakeResourceFilterPanel();

@@ -200,12 +200,29 @@ TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("ScreenshotsInfo", "Photo mode: the toolkit's bars, time bar, FPS, stopwatch and chat hide on their own and come back afterwards.\nHide HUD: the game's HUD and the toolkit's widgets disappear until you switch it off again (key, or this menu). Esc still opens the game menu.\nOpen photo mode: closes this menu and starts the game's photo mode, like its own key."))]);
 
+	TSharedRef<SWidget> InspectCard = MakeGroup(LOCTEXT("GrpInspect", "Machines"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				MakeToggle(LOCTEXT("Inspect", "Machine inspect"), PT_SUB_CALL(S->GetInspect(), false), PT_SUB_SET(SetInspect), LOCTEXT("TipInspect", "A window with the numbers of the machine you look at"))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				MakePanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("TipInspectEdit", "Choose what the window shows and where it is"), &bInspectPanelOpen)
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("InspectInfo", "Look at a machine (production machine, miner, extractor or generator) and the window shows its efficiency, clock speed, power, input and output per minute and what it is doing.\nInput and output: at the machine's clock speed, not reduced by the efficiency.\nEdit: choose the lines and drag the window to its place.\nMultiplayer: the numbers need the toolkit on the server."))]);
+
 	return MakeTwoColumns(
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Screen]
 		+ SVerticalBox::Slot().AutoHeight()[Stopwatch],
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Map]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[InspectCard]
 		+ SVerticalBox::Slot().AutoHeight()[Screenshots]);
 }
 
@@ -467,6 +484,49 @@ TSharedRef<SWidget> SPTMenu::MakeCollectibleFilterPanel()
 		+ SVerticalBox::Slot().FillHeight(1.f)
 		[
 			CollectibleFilterList.ToSharedRef()
+		]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeInspectPartRow(EPTInspectPart Part, const FText& Name, const FText& Desc)
+{
+	return MakeLockedCheckRow(Name, Desc,
+		[this, Part]() { const APTSubsystem* Sx = Sub(); return !Sx || Sx->IsInspectPartShown(Part); },
+		[]() { return false; }, // all of them can go: the machine's name always stays
+		[this, Part]() { if (APTSubsystem* Sx = Sub()) Sx->SetInspectPart(Part, !Sx->IsInspectPartShown(Part)); });
+}
+
+TSharedRef<SWidget> SPTMenu::MakeInspectPanel()
+{
+	TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
+	const auto Add = [this, &Rows](EPTInspectPart Part, const FText& Name, const FText& Desc)
+	{
+		Rows->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)[MakeInspectPartRow(Part, Name, Desc)];
+	};
+	Add(EPTInspectPart::Efficiency, LOCTEXT("InspectEfficiency", "Efficiency"), LOCTEXT("InspectEfficiencyDesc", "How much of the time the machine really works"));
+	Add(EPTInspectPart::Clock, LOCTEXT("InspectClock", "Clock Speed"), LOCTEXT("InspectClockDesc", "Set in the machine's window"));
+	Add(EPTInspectPart::Boost, LOCTEXT("InspectBoost", "Production boost"), LOCTEXT("InspectBoostDesc", "Only shown for machines with Somersloops"));
+	Add(EPTInspectPart::Power, LOCTEXT("InspectPower", "Power"), LOCTEXT("InspectPowerDesc", "Used while working, or produced by a generator"));
+	Add(EPTInspectPart::Input, LOCTEXT("InspectInput", "Input"), LOCTEXT("InspectInputDesc", "What goes in per minute"));
+	Add(EPTInspectPart::Output, LOCTEXT("InspectOutput", "Output"), LOCTEXT("InspectOutputDesc", "What comes out per minute"));
+	Add(EPTInspectPart::Status, LOCTEXT("InspectStatus", "Status"), LOCTEXT("InspectStatusDesc", "Running, no power, waiting for input, output full, ..."));
+
+	return MakeSidePanel(LOCTEXT("Inspect", "Machine inspect"), LOCTEXT("InspectPanelInfo", "Checked: these lines are in the window. Lines a machine does not have are left out.\nWhile this panel is open the window shows a sample: drag it with the mouse to where you want it."), [this]() { bInspectPanelOpen = false; },
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[Rows]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			MakeSlider(LOCTEXT("InspectBg", "Background"), 0.f, 100.f,
+				[this]() { APTSubsystem* S = Sub(); return S ? S->GetSettings().InspectBgOpacity * 100.f : 72.f; },
+				[this](float V) { if (APTSubsystem* S = Sub()) { S->GetSettings().InspectBgOpacity = FMath::RoundToFloat(V) / 100.f; S->SaveSettings(); } },
+				[](float V) { return FText::FromString(FString::Printf(TEXT("%d %%"), FMath::RoundToInt(V))); })
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("IrisPlaceReset", "Default place"), [this]() { if (APTSubsystem* S = Sub()) S->ResetInspectPos(); })]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			MakeNote(LOCTEXT("InspectNote", "The window on the screen is a sample now: drag it to where you want it. Right click puts it back to the default place."))
 		]);
 }
 

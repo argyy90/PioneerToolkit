@@ -107,6 +107,20 @@ FString FPTSettings::GetFilePath()
 	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("PioneerToolkit.json"));
 }
 
+const TCHAR* FPTSettings::InspectPartKey(int32 Part)
+{
+	switch ((EPTInspectPart)Part)
+	{
+	case EPTInspectPart::Efficiency: return TEXT("inspectEfficiency");
+	case EPTInspectPart::Clock: return TEXT("inspectClock");
+	case EPTInspectPart::Boost: return TEXT("inspectBoost");
+	case EPTInspectPart::Power: return TEXT("inspectPower");
+	case EPTInspectPart::Input: return TEXT("inspectInput");
+	case EPTInspectPart::Output: return TEXT("inspectOutput");
+	default: return TEXT("inspectStatus");
+	}
+}
+
 void FPTSettings::SetDefaults()
 {
 	FlyPresets.Reset();
@@ -203,6 +217,10 @@ void FPTSettings::SetDefaults()
 	bShowTimeBar = false;
 	bOwnNotices = false;
 	NoticesPos = FVector2D(-1.0, -1.0);
+	bInspect = false;
+	for (bool& bPart : bInspectPart) bPart = true;
+	InspectPos = FVector2D(-1.0, -1.0);
+	InspectBgOpacity = 0.72f;
 	bTimeBarPart[0] = bTimeBarPart[1] = bTimeBarPart[2] = true;
 	bShowFriendlyHealth = false;
 	HiddenCreatures.Reset();
@@ -520,6 +538,14 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	{
 		NoticesPos = NoticesX < 0.0 ? FVector2D(-1.0, -1.0) : FVector2D(FMath::Min(NoticesX, 8000.0), FMath::Clamp(NoticesY, 0.0, 8000.0));
 	}
+	Root->TryGetBoolField(TEXT("inspect"), bInspect);
+	for (int32 i = 0; i < (int32)EPTInspectPart::Count; ++i) Root->TryGetBoolField(InspectPartKey(i), bInspectPart[i]);
+	double InspectNum = 0.0, InspectY = -1.0;
+	if (Root->TryGetNumberField(TEXT("inspectX"), InspectNum) && Root->TryGetNumberField(TEXT("inspectY"), InspectY))
+	{
+		InspectPos = InspectNum < 0.0 ? FVector2D(-1.0, -1.0) : FVector2D(FMath::Min(InspectNum, 8000.0), FMath::Clamp(InspectY, 0.0, 8000.0));
+	}
+	if (Root->TryGetNumberField(TEXT("inspectBgOpacity"), InspectNum)) InspectBgOpacity = FMath::Clamp((float)InspectNum, 0.f, 1.f);
 	for (int32 i = 0; i < 3; ++i) Root->TryGetBoolField(FString::Printf(TEXT("timeBarPart%d"), i), bTimeBarPart[i]);
 	// never an empty time bar (e.g. all three turned off by hand in the file): show all again
 	if (!bTimeBarPart[0] && !bTimeBarPart[1] && !bTimeBarPart[2]) bTimeBarPart[0] = bTimeBarPart[1] = bTimeBarPart[2] = true;
@@ -890,6 +916,11 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	Root->SetBoolField(TEXT("ownNotices"), bOwnNotices);
 	Root->SetNumberField(TEXT("noticesX"), NoticesPos.X);
 	Root->SetNumberField(TEXT("noticesY"), NoticesPos.Y);
+	Root->SetBoolField(TEXT("inspect"), bInspect);
+	for (int32 i = 0; i < (int32)EPTInspectPart::Count; ++i) Root->SetBoolField(InspectPartKey(i), bInspectPart[i]);
+	Root->SetNumberField(TEXT("inspectX"), InspectPos.X);
+	Root->SetNumberField(TEXT("inspectY"), InspectPos.Y);
+	Root->SetNumberField(TEXT("inspectBgOpacity"), InspectBgOpacity);
 	for (int32 i = 0; i < 3; ++i) Root->SetBoolField(FString::Printf(TEXT("timeBarPart%d"), i), bTimeBarPart[i]);
 	Root->SetBoolField(TEXT("showFriendlyHealth"), bShowFriendlyHealth);
 	for (int32 i = 0; i < 2; ++i)

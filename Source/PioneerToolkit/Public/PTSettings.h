@@ -22,6 +22,9 @@ struct FPTFlyPreset
 /** the values of the "Hoverpack" side panel */
 enum class EPTHoverValue : uint8 { Speed, SprintSpeed, Acceleration, Friction, VerticalFriction, SearchRadius };
 
+/** the lines of the "Machine inspect" window that can be hidden (saved by name, FPTSettings::InspectPartKey) */
+enum class EPTInspectPart : uint8 { Efficiency, Clock, Boost, Power, Input, Output, Status, Count };
+
 /** Own hoverpack values ("Hoverpack" switch, Player card). In m, m/s, m/s2; < 0 = the game's own value. */
 struct FPTHoverpack
 {
@@ -185,6 +188,13 @@ struct FPTSettings
 	bool bOwnNotices = false;
 	/** top left corner of the toast stack (Slate units); X < 0: default place */
 	FVector2D NoticesPos = FVector2D(-1.0, -1.0);
+	/** "Machine inspect": window with the numbers of the machine the player looks at (PTInspect.cpp) */
+	bool bInspect = false;
+	bool bInspectPart[(int32)EPTInspectPart::Count] = { true, true, true, true, true, true, true };
+	static const TCHAR* InspectPartKey(int32 Part);
+	/** top left corner of the window (Slate units); X < 0: default place */
+	FVector2D InspectPos = FVector2D(-1.0, -1.0);
+	float InspectBgOpacity = 0.72f;
 	/** values of the time bar: [0] session, [1] in-game, [2] local time; at least one stays on */
 	bool bTimeBarPart[3] = { true, true, true };
 	/** health bars above passive creatures (they never attack) */

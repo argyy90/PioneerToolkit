@@ -6,11 +6,13 @@
 class AFGResourceNode;
 class APlayerState;
 class AFGBuildable;
+class AFGBuildableFactory;
 class UFGRecipe;
 #include "PTPermissions.h"
 #include "PTSessionStatsData.h"
 #include "PTPlayerListData.h"
 #include "PTActivityData.h"
+#include "PTInspectData.h"
 #include "PTSettings.h"
 struct FPTStatsBaseline; // PTSessionStats.h
 #include "PTRemoteCallObject.generated.h"
@@ -247,6 +249,12 @@ public:
 	UFUNCTION(Client, Reliable)
 	void Client_PlayerList(const TArray<FPTPlayerListEntry>& Entries);
 
+	/** Machine inspect of a joined client (PTInspect.cpp): asked every 0.5 s while it looks at a machine; only reads */
+	UFUNCTION(Server, Reliable)
+	void Server_RequestInspect(AFGBuildableFactory* Machine);
+	UFUNCTION(Client, Reliable)
+	void Client_Inspect(AFGBuildableFactory* Machine, const FPTInspectValues& Values);
+
 	/** Activity log window of a server admin (PTActivity.cpp): the entries after AfterId of the recording Epoch (another
 	 *  epoch = everything again), asked every 2 s while it is open; bMore = ask again, there are more */
 	UFUNCTION(Server, Reliable)
@@ -300,6 +308,8 @@ private:
 	double LastStatsSentTime = -100.0;
 	/** Player list: time of the last answer (at most twice a second per player) */
 	double LastPlayerListSentTime = -100.0;
+	/** Machine inspect: time of the last answer */
+	double LastInspectSentTime = -100.0;
 	bool bWantFly = false;
 	bool bWantNoCollision = false;
 	float WantSpeed = 0.f;

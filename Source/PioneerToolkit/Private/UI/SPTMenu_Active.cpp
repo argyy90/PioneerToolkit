@@ -157,6 +157,7 @@ TSharedPtr<SWidget> SPTMenu::MakeActiveExtra(const FString& Key)
 	if (Key == TEXT("ShowFriendlyHealth")) return MakePanelButton(LOCTEXT("CreatureFilter", "Filter"), FText::GetEmpty(), &bCreatureFilterOpen[1], [this]() { RebuildCreatureFilter(true); });
 	if (Key == TEXT("Hoverpack")) return MakePanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("HoverpackEditTip", "Change speed, sprint speed, acceleration, friction and search radius"), &bHoverpackPanelOpen);
 	if (Key == TEXT("ShowTimeBar")) return MakePanelButton(LOCTEXT("TimeBarValues", "Values"), LOCTEXT("TipTimeBarValues", "Choose which times the bar shows"), &bTimeBarPanelOpen);
+	if (Key == TEXT("Inspect")) return MakePanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("TipInspectEdit", "Choose what the window shows and where it is"), &bInspectPanelOpen);
 	if (Key == TEXT("BeltUnlimited")) return MakePanelButton(LOCTEXT("LengthTypes", "Types"), LOCTEXT("TipLengthTypes", "Choose which ones get unlimited length"), &bLengthPanelOpen);
 	if (Key == TEXT("DepotUploadPrefix")) return MakePanelButton(LOCTEXT("DepotUploadBtn", "Speed"), LOCTEXT("TipDepotUploadBtn", "Choose the speed: Mk.1 to Mk.6 belt"), &bDepotUploadPanelOpen);
 	if (Key == TEXT("AllNodesPrefix")) return MakePanelButton(LOCTEXT("NodePurityBtn", "Purity"), LOCTEXT("TipNodePurityBtn", "Choose impure, normal or pure"), &bNodePurityPanelOpen);

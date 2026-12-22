@@ -13,6 +13,12 @@
 #include "Resources/FGResourceNode.h"
 #include "Resources/FGResourceNodeBase.h"
 #include "Buildables/FGBuildableGeneratorGeoThermal.h"
+#include "Buildables/FGBuildableFactory.h"
+#include "Buildables/FGBuildableGenerator.h"
+#include "Buildables/FGBuildableGeneratorFuel.h"
+#include "Buildables/FGBuildableManufacturer.h"
+#include "Buildables/FGBuildableResourceExtractor.h"
+#include "Buildables/FGBuildableResourceExtractorBase.h"
 #include "Hologram/FGHologram.h"
 #include "Hologram/FGConveyorLiftHologram.h"
 #include "Hologram/FGVehiclePathSegmentHologram.h"
@@ -205,6 +211,16 @@ void FPTGameAccess::CheckGameLayout()
 		PT_CLASS(Notices, AFGGameState);
 		PT_MEMBER(Notices, AFGGameState, mOnAutoSaveTimeNotification);
 		PT_MEMBER(Notices, AFGGameState, mOnAutoSaveFinished);
+	}
+	{
+		// machine inspect: public getters only, but some of them are inline (they read the fields where they were built)
+		PT_CLASS(Inspect, AFGCharacterPlayer);
+		PT_CLASS(Inspect, AFGBuildableFactory);
+		PT_CLASS(Inspect, AFGBuildableManufacturer);
+		PT_CLASS(Inspect, AFGBuildableResourceExtractorBase);
+		PT_CLASS(Inspect, AFGBuildableResourceExtractor);
+		PT_CLASS(Inspect, AFGBuildableGenerator);
+		PT_CLASS(Inspect, AFGBuildableGeneratorFuel);
 	}
 	{
 		// activity log: building

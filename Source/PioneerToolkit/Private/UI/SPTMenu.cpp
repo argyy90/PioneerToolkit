@@ -271,6 +271,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		[
 			MakeSidePanelSlot([this]() { return bTimeBarPanelOpen && IsPanelPage(8); }, MakeTimeBarPanel())
 		]
+		// machine inspect (Display page), same place
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeSidePanelSlot([this]() { return IsInspectPanelOpen(); }, MakeInspectPanel())
+		]
 		// collectibles filter panel, same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -1982,6 +1987,7 @@ void SPTMenu::CloseSidePanels()
 	bFavoritesPanelOpen = false;
 	bPlayersPanelOpen = false;
 	bTimeBarPanelOpen = false;
+	bInspectPanelOpen = false;
 	bLengthPanelOpen = false;
 	bInfListPanelOpen = false;
 	bVehSpeedPanelOpen[0] = bVehSpeedPanelOpen[1] = false;

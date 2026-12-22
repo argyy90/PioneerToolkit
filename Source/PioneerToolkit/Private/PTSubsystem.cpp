@@ -79,6 +79,7 @@
 #include "PTPermissions.h"
 #include "UI/SPTIrisBuddy.h"
 #include "UI/SPTNotices.h"
+#include "UI/SPTInspect.h"
 #include "UI/SPTGameButtons.h"
 #include "UI/SPTAltRecipes.h"
 #include "UI/SPTAdminPanel.h"
@@ -355,6 +356,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		TickGameUIButtons();
 	}
 	TickNotices(RealDelta); // own notifications: a look at the game's panel every 0.2 s while switched on (PTGameNotices.cpp)
+	TickInspect(RealDelta); // machine inspect: look trace every 0.15 s while switched on (PTInspect.cpp)
 	TickGreeting(RealDelta); // Lunar New Year greeting, date checked once a minute (PTGreetings.cpp)
 
 	TickPhotoMode(RealDelta); // photo mode / hidden game HUD: our widgets follow (PTPhotoMode.cpp)
@@ -960,6 +962,15 @@ void APTSubsystem::CreateHud()
 	// above the menu, so the stack can be dragged while the menu is open (toasts themselves let every click through)
 	AddOverlay(Viewport, NoticesContainer.ToSharedRef(), 1004);
 
+	// "Machine inspect" window (collapsed while no machine is looked at); above the menu, so it can be dragged there
+	SAssignNew(Inspect, SPTInspect).Accent_Lambda([this]() { return Settings.Accent; })
+		.BgOpacity_Lambda([this]() { return Settings.InspectBgOpacity; })
+		.Pos(Settings.InspectPos)
+		.OnMoved([this](FVector2D Pos) { Settings.InspectPos = Pos; Settings.Save(); });
+	bInspectPlacing = false;
+	InspectContainer = SNew(SWeakWidget).PossiblyNullContent(Inspect.ToSharedRef());
+	AddOverlay(Viewport, InspectContainer.ToSharedRef(), 1004);
+
 	// "Alternate recipes" window above the menu (collapsed until opened from the Research browser)
 	SAssignNew(AltRecipes, SPTAltRecipes).Subsystem(this);
 	AltRecipesContainer = SNew(SWeakWidget).PossiblyNullContent(AltRecipes.ToSharedRef());
@@ -1017,9 +1028,12 @@ void APTSubsystem::RemoveHud()
 		if (PerfBarContainer.IsValid()) Viewport->RemoveViewportWidgetContent(PerfBarContainer.ToSharedRef());
 		if (IrisBuddyContainer.IsValid()) Viewport->RemoveViewportWidgetContent(IrisBuddyContainer.ToSharedRef());
 		if (NoticesContainer.IsValid()) Viewport->RemoveViewportWidgetContent(NoticesContainer.ToSharedRef());
+		if (InspectContainer.IsValid()) Viewport->RemoveViewportWidgetContent(InspectContainer.ToSharedRef());
 	}
 	NoticesContainer.Reset();
 	Notices.Reset();
+	InspectContainer.Reset();
+	Inspect.Reset();
 	IrisBuddyContainer.Reset();
 	IrisBuddy.Reset();
 	if (ChatInputProcessor.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().UnregisterInputPreProcessor(ChatInputProcessor);

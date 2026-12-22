@@ -418,6 +418,7 @@ void APTSubsystem::ApplySettings(const FPTSettings& Target)
 		ApplyPlayerModel();
 	}
 	if (Target.IrisPos != Old.IrisPos && IrisBuddy.IsValid()) IrisBuddy->SetSpot(Settings.IrisPos);
+	if (Target.InspectPos != Old.InspectPos) SyncInspectPos();
 
 	// favorites, bars, menu: the bars read their settings themselves; the menu is built again next frame (colors, sliders)
 	SyncListWidgets();

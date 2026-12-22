@@ -800,6 +800,12 @@ public:
 	/** placing the toast stack (Display page, Move): a sample toast that can be dragged */
 	bool IsPlacingNotices() const;
 	void SetPlacingNotices(bool bOn);
+	/** Machine inspect (PTInspect.cpp): window with the numbers of the machine the player looks at */
+	bool GetInspect() const { return Settings.bInspect; }
+	void SetInspect(bool bOn) { Settings.bInspect = bOn; Settings.Save(); }
+	bool IsInspectPartShown(EPTInspectPart Part) const { return Settings.bInspectPart[(int32)Part]; }
+	void SetInspectPart(EPTInspectPart Part, bool bShown);
+	void ResetInspectPos();
 	/** shows the greeting right away, whatever the date is (also for the dev tools) */
 	void ShowGreetingNow();
 	UFUNCTION()
@@ -942,6 +948,18 @@ private:
 	/** Own notifications (PTGameNotices.cpp): toast layer, and the game's panel / autosave box made invisible */
 	TSharedPtr<class SPTNotices> Notices;
 	TSharedPtr<SWidget> NoticesContainer;
+	/** Machine inspect (PTInspect.cpp) */
+	TSharedPtr<class SPTInspect> Inspect;
+	TSharedPtr<SWidget> InspectContainer;
+	TWeakObjectPtr<class AFGBuildableFactory> InspectTarget;
+	float InspectTimer = 0.f;
+	double InspectSeenAt = 0.0;
+	double InspectAskedAt = 0.0;
+	double InspectReadAt = 0.0;
+	bool bInspectPlacing = false;
+	void TickInspect(float RealDelta);
+	/** the window goes where the settings say (profile switched, default place) */
+	void SyncInspectPos();
 	/** "Alternate recipes" window (Research browser button), above the menu */
 	TSharedPtr<class SPTAltRecipes> AltRecipes;
 	TSharedPtr<class SPTAdminPanel> AdminPanel;
