@@ -40,6 +40,7 @@ enum class EPTGlobal : uint8
 	NodeUpgradeEnabled = 19,
 	InfButtons = 20,
 	UnlockButtons = 21,
+	TrainStationsRun = 22,
 };
 
 /** Per-player cheats (bits), the server checks them for each player */

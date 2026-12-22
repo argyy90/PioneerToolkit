@@ -1080,6 +1080,7 @@
  "PioneerToolkit|TipSetStubbyLifts": "Conveyor lifts can be as short as between two stacked splitters, everywhere",
  "PioneerToolkit|TipSetThirdPerson": "See your pioneer from behind. Off = the normal first person view",
  "PioneerToolkit|TipSetTimeOfDayPaused": "The sun stops moving",
+ "PioneerToolkit|TipSetTrainStationsRun": "Freight platforms keep taking in and giving out items and fluids while a train is loaded or unloaded",
  "PioneerToolkit|TipSetTrashEverything": "The inventory trash can destroys any item",
  "PioneerToolkit|TipTimeBarLocked": "At least one value stays shown",
  "PioneerToolkit|TipTimeBarValues": "Choose which times the bar shows",
@@ -1136,6 +1137,7 @@
  "PioneerToolkit|TpSave": "Save current location",
  "PioneerToolkit|TpSure": "Sure?",
  "PioneerToolkit|TpUnfavorite": "Remove from the teleport bar",
+ "PioneerToolkit|TrainStationsRun": "Train stations keep running",
  "PioneerToolkit|TrashEverything": "Trash everything (trash can destroys any item)",
  "PioneerToolkit|Unfavorite": "Remove from favorites",
  "PioneerToolkit|UnlockButtonsToggle": "Unlock buttons in MAM and HUB",
@@ -1147,7 +1149,7 @@
  "PioneerToolkit|VehSpeedPanelNote": "Both unchecked: the switch turns off. Turning it on again checks both.",
  "PioneerToolkit|VehSpeedVehicles": "Tractor, truck, explorer",
  "PioneerToolkit|VehTrains": "Trains",
- "PioneerToolkit|VehiclesInfo2": "Types: choose vehicles (self-driving tractors, trucks, explorers) and / or trains. Switching it on checks both, unchecking both turns it off.\nCurves (vehicles): self-driving trucks, tractors and explorers keep their speed in curves (they follow the path, they do not tip over).\nCurves (trains): no extra friction on curved track.\nUphill: engine and air / rolling resistance 5x stronger together: same top speed on flat ground, uphill only a fifth of the slowdown.\nStill slowing down: at intersections, behind other vehicles and when arriving at a station (needed to stop and dock).\nDriving yourself: vehicles drive like normal, trains get the same values.",
+ "PioneerToolkit|VehiclesInfo3": "Types: choose vehicles (self-driving tractors, trucks, explorers) and / or trains. Switching it on checks both, unchecking both turns it off.\nCurves (vehicles): self-driving trucks, tractors and explorers keep their speed in curves (they follow the path, they do not tip over).\nCurves (trains): no extra friction on curved track.\nUphill: engine and air / rolling resistance 5x stronger together: same top speed on flat ground, uphill only a fifth of the slowdown.\nStill slowing down: at intersections, behind other vehicles and when arriving at a station (needed to stop and dock).\nDriving yourself: vehicles drive like normal, trains get the same values.\nTrain stations keep running: belts and pipes of freight platforms no longer stop while a train is loaded or unloaded. Stations for trucks and tractors never stop in the game, they need no switch.",
  "PioneerToolkit|WeatherInfo": "Weather: kept until you pick Game default.\nChange: fades in within a few seconds.",
  "PioneerToolkit|Welcome": "Welcome "
 }

@@ -37,6 +37,7 @@ enum class EPTCompat : uint8
 	ActivityBuild,  // "built by player" event (activity log)
 	Unlocks,        // unlock events of the schematic manager (Iris moments, activity log)
 	Blueprints,     // blueprint categories (keeping the sorting)
+	TrainStations,  // docking status and inventory of freight platforms (Train stations keep running)
 	Count
 };
 

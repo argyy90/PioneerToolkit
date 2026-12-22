@@ -36,6 +36,7 @@ public:
 		FPTGameAccess::InstallSaveTimeHook();
 		FPTGameAccess::InstallFuseHook();
 		FPTGameAccess::InstallDepotUploadHook();
+		FPTGameAccess::InstallTrainStationHooks(); // freight platforms keep running while a train is loaded
 		FPTGameAccess::InstallLockerWindowHook();
 		FPTGameAccess::InstallProductionHook(); // Session statistics: items produced
 		PTSessionStats::InstallDeathHook(); // Session statistics and Iris: deaths of the local player

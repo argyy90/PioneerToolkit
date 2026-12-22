@@ -27,6 +27,7 @@ struct PIONEERTOOLKIT_API FPTWorldSettings
 	UPROPERTY() bool bNodeUpgradeEnabled = true;
 	UPROPERTY() bool bInfButtons = true; // fill / trash buttons
 	UPROPERTY() bool bUnlockButtons = true; // unlock buttons in the MAM and the HUB
+	UPROPERTY() bool bTrainStationsRun = false; // freight platforms do not stop while a train is loaded
 
 	static FPTWorldSettings From(const FPTSettings& Settings);
 	void To(FPTSettings& Settings) const;
@@ -36,7 +37,7 @@ struct PIONEERTOOLKIT_API FPTWorldSettings
 			&& LengthTypes == O.LengthTypes && bStubbyLifts == O.bStubbyLifts && bDepotUploadFast == O.bDepotUploadFast
 			&& DepotUploadTier == O.DepotUploadTier && VehicleFlags == O.VehicleFlags && AllNodesPurity == O.AllNodesPurity
 			&& bNodeUpgradeEnabled == O.bNodeUpgradeEnabled && bInfButtons == O.bInfButtons
-			&& bUnlockButtons == O.bUnlockButtons;
+			&& bUnlockButtons == O.bUnlockButtons && bTrainStationsRun == O.bTrainStationsRun;
 	}
 	bool operator!=(const FPTWorldSettings& O) const { return !(*this == O); }
 };

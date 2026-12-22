@@ -83,6 +83,8 @@ public:
 	static void InstallFuseHook();
 	/** Dimensional depot upload: the game's upload time getters return GPTDepotUploadTime while it is above 0 */
 	static void InstallDepotUploadHook();
+	/** "Train stations keep running": freight platforms do not lock their belts and pipes while a train is docked (PTTrainStations.cpp) */
+	static void InstallTrainStationHooks();
 	/** Locker: the game's interact windows (UFGInteractWidget, protected NativeConstruct / NativeDestruct) tell PTLocker
 	    when they open and close; only the locker window ("Customize Pioneer") is used */
 	static void InstallLockerWindowHook();

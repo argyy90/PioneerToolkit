@@ -190,6 +190,7 @@ void FPTSettings::SetDefaults()
 	bStubbyLifts = false;
 	bExtractorWorldGrid = false;
 	bVehicleCurveFullSpeed = bVehicleSlopeFullSpeed = bTrainCurveFullSpeed = bTrainSlopeFullSpeed = false;
+	bTrainStationsRun = false;
 	bMassUpgradeTool = false;
 	bTrashEverything = false;
 	bNoRadiation = false;
@@ -475,6 +476,7 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	if (!bAnyLengthType) for (bool& b : bLengthType) b = true;
 	Root->TryGetBoolField(TEXT("stubbyLifts"), bStubbyLifts);
 	Root->TryGetBoolField(TEXT("extractorWorldGrid"), bExtractorWorldGrid); // missing (older files) = off
+	Root->TryGetBoolField(TEXT("trainStationsRun"), bTrainStationsRun); // missing (older files) = off
 	Root->TryGetBoolField(TEXT("vehicleCurveFullSpeed"), bVehicleCurveFullSpeed);
 	Root->TryGetBoolField(TEXT("vehicleSlopeFullSpeed"), bVehicleSlopeFullSpeed);
 	Root->TryGetBoolField(TEXT("trainCurveFullSpeed"), bTrainCurveFullSpeed);
@@ -681,6 +683,7 @@ FPTWorldSettings FPTWorldSettings::From(const FPTSettings& S)
 	W.bNodeUpgradeEnabled = S.bNodeUpgradeEnabled;
 	W.bInfButtons = S.bInfButtons;
 	W.bUnlockButtons = S.bUnlockButtons;
+	W.bTrainStationsRun = S.bTrainStationsRun;
 	W.VehicleFlags = (uint8)((S.bVehicleCurveFullSpeed ? 1 : 0) | (S.bVehicleSlopeFullSpeed ? 2 : 0) | (S.bTrainCurveFullSpeed ? 4 : 0) | (S.bTrainSlopeFullSpeed ? 8 : 0));
 	return W;
 }
@@ -702,6 +705,7 @@ void FPTWorldSettings::To(FPTSettings& S) const
 	S.bNodeUpgradeEnabled = bNodeUpgradeEnabled;
 	S.bInfButtons = bInfButtons;
 	S.bUnlockButtons = bUnlockButtons;
+	S.bTrainStationsRun = bTrainStationsRun;
 }
 
 bool FPTSettings::* const PTHeld::Fields[PTHeld::Num] = { &FPTSettings::bGod, &FPTSettings::bNoFallDamage, &FPTSettings::bNoRadiation,
@@ -862,6 +866,7 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	for (int32 i = 0; i < (int32)UE_ARRAY_COUNT(bLengthType); ++i) Root->SetBoolField(FString::Printf(TEXT("lengthType%d"), i), bLengthType[i]);
 	Root->SetBoolField(TEXT("stubbyLifts"), bStubbyLifts);
 	Root->SetBoolField(TEXT("extractorWorldGrid"), bExtractorWorldGrid);
+	Root->SetBoolField(TEXT("trainStationsRun"), bTrainStationsRun);
 	Root->SetBoolField(TEXT("vehicleCurveFullSpeed"), bVehicleCurveFullSpeed);
 	Root->SetBoolField(TEXT("vehicleSlopeFullSpeed"), bVehicleSlopeFullSpeed);
 	Root->SetBoolField(TEXT("trainCurveFullSpeed"), bTrainCurveFullSpeed);

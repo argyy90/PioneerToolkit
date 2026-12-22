@@ -221,6 +221,7 @@ void APTSubsystem::SetGlobalFromClient(EPTGlobal Key, float Value)
 	case EPTGlobal::NodeUpgradeEnabled: SetNodeUpgradeEnabled(bOn); break;
 	case EPTGlobal::InfButtons: SetInfButtons(bOn); break;
 	case EPTGlobal::UnlockButtons: SetUnlockButtons(bOn); break;
+	case EPTGlobal::TrainStationsRun: SetTrainStationsRun(bOn); break;
 	default: break;
 	}
 	PushServerState();

@@ -255,6 +255,10 @@ public:
 	/** 1..6 = Mk.1 .. Mk.6 */
 	int32 GetDepotUploadTier() const { return Settings.DepotUploadTier; }
 	void SetDepotUploadTier(int32 Tier);
+	/** freight platforms keep taking in and giving out while a train is loaded / unloaded (PTTrainStations.cpp); host only */
+	bool GetTrainStationsRun() const { return Settings.bTrainStationsRun; }
+	void SetTrainStationsRun(bool bEnable);
+	void ApplyTrainStations();
 	/** faster build menu: faster opening and search (on by default) */
 	bool GetFastBuildMenuSearch() const { return Settings.bFastBuildMenuSearch; }
 	void SetFastBuildMenuSearch(bool bEnable);

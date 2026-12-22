@@ -219,6 +219,7 @@ void APTSubsystem::StartWhenLoaded()
 		PTActivity::OnWorldStarted(GetWorld());
 	}
 	if (Settings.bDepotUploadFast) ApplyDepotUpload(true); // uploaders that read the time before the toolkit started
+	ApplyTrainStations(); // also when off: the last world may have had it on
 	PTBuildMenuSearch::SetEnabled(Settings.bFastBuildMenuSearch);
 	PTBuildMenuSearch::Install(); // once per game session
 	// blueprint categories of this world for "sorting from another world"; the blueprint subsystem needs a moment

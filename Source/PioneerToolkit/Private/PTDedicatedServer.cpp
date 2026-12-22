@@ -20,6 +20,7 @@ void APTSubsystem::TickDedicatedServer()
 		bWorldStarted = true;
 		PushServerState();
 		if (Settings.bDepotUploadFast) ApplyDepotUpload(true);
+		ApplyTrainStations();
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Dedicated server: world loaded, server part started"));
 		PTSessionStats::ResetProduction(); // Session statistics: production of this save from now on
 		PTActivity::Configure(Settings.bActivityLog, Settings.bActivityLogBuild, Settings.ActivityLogMax);

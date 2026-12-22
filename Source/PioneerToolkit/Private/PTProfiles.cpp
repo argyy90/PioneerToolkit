@@ -372,6 +372,7 @@ void APTSubsystem::ApplySettings(const FPTSettings& Target)
 		if (Target.bNodeUpgradeEnabled != Old.bNodeUpgradeEnabled) SetNodeUpgradeEnabled(Target.bNodeUpgradeEnabled);
 		if (Target.bInfButtons != Old.bInfButtons) SetInfButtons(Target.bInfButtons);
 		if (Target.bUnlockButtons != Old.bUnlockButtons) SetUnlockButtons(Target.bUnlockButtons);
+		if (Target.bTrainStationsRun != Old.bTrainStationsRun) SetTrainStationsRun(Target.bTrainStationsRun);
 		PushServerState();
 	}
 

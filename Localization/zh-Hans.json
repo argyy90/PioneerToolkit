@@ -1072,6 +1072,7 @@
  "PioneerToolkit|TipSetStubbyLifts": "升降机在任何地方都可以短到两个叠放分流器之间的程度",
  "PioneerToolkit|TipSetThirdPerson": "从背后看你的先锋。关闭 = 正常的第一人称视角",
  "PioneerToolkit|TipSetTimeOfDayPaused": "太阳停止移动",
+ "PioneerToolkit|TipSetTrainStationsRun": "火车装卸货时，货运站台继续接收和输出物品与流体",
  "PioneerToolkit|TipSetTrashEverything": "背包垃圾桶可以销毁任何物品",
  "PioneerToolkit|TipTimeBarLocked": "至少保留一个数值显示",
  "PioneerToolkit|TipTimeBarValues": "选择时间栏显示哪些时间",
@@ -1128,6 +1129,7 @@
  "PioneerToolkit|TpSave": "保存当前地点",
  "PioneerToolkit|TpSure": "确定？",
  "PioneerToolkit|TpUnfavorite": "从传送栏移除",
+ "PioneerToolkit|TrainStationsRun": "火车站持续运行",
  "PioneerToolkit|TrashEverything": "丢弃一切（垃圾桶销毁任何物品）",
  "PioneerToolkit|Unfavorite": "从收藏中移除",
  "PioneerToolkit|UnlockButtonsToggle": "MAM 和 HUB 中的解锁按钮",
@@ -1139,7 +1141,7 @@
  "PioneerToolkit|VehSpeedPanelNote": "两个都取消勾选：开关关闭。再次开启时两个都会勾选。",
  "PioneerToolkit|VehSpeedVehicles": "拖拉机、卡车、探索者",
  "PioneerToolkit|VehTrains": "火车",
- "PioneerToolkit|VehiclesInfo2": "类型：选择载具（自动驾驶的拖拉机、卡车、探索者）和 / 或火车。开启时两个都勾选，两个都取消则关闭。\n弯道（载具）：自动驾驶的卡车、拖拉机和探索者在弯道保持速度（它们沿路径行驶，不会翻车）。\n弯道（火车）：弯道轨道上没有额外摩擦。\n上坡：引擎与空气 / 滚动阻力一起增强 5 倍：平地最高速度不变，上坡只有五分之一的减速。\n仍会减速：在路口、跟在其他载具后面以及到达车站时（停车和停靠需要）。\n手动驾驶：载具正常行驶，火车获得相同的数值。",
+ "PioneerToolkit|VehiclesInfo3": "类型：选择载具（自动驾驶的拖拉机、卡车、探索者）和 / 或火车。开启时两个都勾选，两个都取消则关闭。\n弯道（载具）：自动驾驶的卡车、拖拉机和探索者在弯道保持速度（它们沿路径行驶，不会翻车）。\n弯道（火车）：弯道轨道上没有额外摩擦。\n上坡：引擎与空气 / 滚动阻力一起增强 5 倍：平地最高速度不变，上坡只有五分之一的减速。\n仍会减速：在路口、跟在其他载具后面以及到达车站时（停车和停靠需要）。\n手动驾驶：载具正常行驶，火车获得相同的数值。\n火车站持续运行：火车装卸货时，货运站台的传送带和管道不再停止。卡车和拖拉机的车站在游戏中从不停止，因此不需要开关。",
  "PioneerToolkit|WeatherInfo": "天气：保持不变，直到你选择游戏默认。\n切换：几秒内渐变。",
  "PioneerToolkit|Welcome": "欢迎，"
 }

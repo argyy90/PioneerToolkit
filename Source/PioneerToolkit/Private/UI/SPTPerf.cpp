@@ -266,6 +266,7 @@ FString SPTPerfBar::FeatureList() const
 	Check(Set->bNoPower, TEXT("no power"));
 	Check(Set->bNoFuel, TEXT("no fuel"));
 	Check(Set->bSinkEverything, TEXT("sink everything"));
+	Check(Set->bTrainStationsRun, TEXT("train stations keep running"));
 	Check(Set->bTrashEverything, TEXT("trash everything"));
 	Check(Set->bBeltLengthUnlimited, TEXT("unlimited length"));
 	Check(Set->AllNodesPurity == 0, TEXT("all nodes impure"));

@@ -24,6 +24,7 @@
 #include "FGGameState.h"
 #include "FGSaveSession.h"
 #include "Buildables/FGCentralStorageContainer.h"
+#include "Buildables/FGBuildableTrainPlatformCargo.h"
 #include "FGCharacterBase.h"
 #include "FGSkySphere.h"
 #include "Creature/Enemy/FGCrabHatcher.h"
@@ -174,6 +175,13 @@ void FPTGameAccess::CheckGameLayout()
 		PT_CLASS(DepotUpload, AFGCentralStorageContainer);
 		PT_MEMBER(DepotUpload, AFGCentralStorageContainer, mUploadTimer);
 		PT_MEMBER(DepotUpload, AFGCentralStorageContainer, mTimeToUpload);
+	}
+	{
+		// Train stations keep running
+		PT_CLASS(TrainStations, AFGBuildableTrainPlatform);
+		PT_MEMBER(TrainStations, AFGBuildableTrainPlatform, mPlatformDockingStatus);
+		PT_CLASS(TrainStations, AFGBuildableTrainPlatformCargo);
+		PT_MEMBER(TrainStations, AFGBuildableTrainPlatformCargo, mInventory);
 	}
 	{
 		// No fall damage

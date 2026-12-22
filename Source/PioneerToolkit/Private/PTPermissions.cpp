@@ -130,7 +130,8 @@ namespace PTPerm
 		case EPTGlobal::StubbyLifts: Out = EPTPerm::StubbyLifts; return true;
 		case EPTGlobal::DepotUploadFast:
 		case EPTGlobal::DepotUploadTier: Out = EPTPerm::DepotUpload; return true;
-		case EPTGlobal::VehicleOption: Out = EPTPerm::Vehicles; return true;
+		case EPTGlobal::VehicleOption:
+		case EPTGlobal::TrainStationsRun: Out = EPTPerm::Vehicles; return true;
 		case EPTGlobal::AllNodesPurity: Out = EPTPerm::AllNodes; return true;
 		case EPTGlobal::NodeUpgradeEnabled: Out = EPTPerm::NodeUpgrade; return true;
 		case EPTGlobal::InfButtons: Out = EPTPerm::FillTrash; return true;
@@ -206,6 +207,7 @@ namespace PTPerm
 			Keys.Add(TEXT("MassUpgradeTool"), EPTPerm::MassUpgrade);
 			Keys.Add(TEXT("MassUpgradeGive"), EPTPerm::MassUpgrade);
 			Keys.Add(TEXT("GrpVehicles"), EPTPerm::Vehicles);
+			Keys.Add(TEXT("TrainStationsRun"), EPTPerm::Vehicles);
 			Keys.Add(TEXT("NoResearchTime"), EPTPerm::ResearchTime);
 			Keys.Add(TEXT("HddTime"), EPTPerm::ResearchTime);
 			Keys.Add(TEXT("UnlockButtonsToggle"), EPTPerm::Unlock);

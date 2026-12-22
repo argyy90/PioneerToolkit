@@ -161,6 +161,8 @@ struct FPTSettings
 	bool bVehicleSlopeFullSpeed = false;
 	bool bTrainCurveFullSpeed = false;
 	bool bTrainSlopeFullSpeed = false;
+	/** freight platforms keep their belts and pipes running while a train is loaded / unloaded (PTTrainStations.cpp) */
+	bool bTrainStationsRun = false;
 	/** Mass upgrade tool item available (item list, "Give tool") */
 	bool bMassUpgradeTool = false;
 	/** the player's trash can destroys every item */

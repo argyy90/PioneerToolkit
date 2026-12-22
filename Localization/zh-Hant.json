@@ -1072,6 +1072,7 @@
  "PioneerToolkit|TipSetStubbyLifts": "任何地方的升降機都能短到兩個疊放分流器之間的長度",
  "PioneerToolkit|TipSetThirdPerson": "從背後看你的先鋒。關閉 = 正常的第一人稱視角",
  "PioneerToolkit|TipSetTimeOfDayPaused": "太陽停止移動",
+ "PioneerToolkit|TipSetTrainStationsRun": "火車裝卸貨時，貨運月台繼續接收和輸出物品與流體",
  "PioneerToolkit|TipSetTrashEverything": "背包垃圾桶可銷毀任何物品",
  "PioneerToolkit|TipTimeBarLocked": "至少保留一個數值顯示",
  "PioneerToolkit|TipTimeBarValues": "選擇時間列要顯示哪些時間",
@@ -1128,6 +1129,7 @@
  "PioneerToolkit|TpSave": "儲存目前位置",
  "PioneerToolkit|TpSure": "確定嗎？",
  "PioneerToolkit|TpUnfavorite": "從傳送列移除",
+ "PioneerToolkit|TrainStationsRun": "火車站持續運作",
  "PioneerToolkit|TrashEverything": "全部丟棄（垃圾桶銷毀任何物品）",
  "PioneerToolkit|Unfavorite": "從我的最愛移除",
  "PioneerToolkit|UnlockButtonsToggle": "MAM 和 HUB 中的解鎖按鈕",
@@ -1139,7 +1141,7 @@
  "PioneerToolkit|VehSpeedPanelNote": "兩個都取消勾選：開關關閉。再次開啟時兩個都會勾選。",
  "PioneerToolkit|VehSpeedVehicles": "曳引機、卡車、探險車",
  "PioneerToolkit|VehTrains": "火車",
- "PioneerToolkit|VehiclesInfo2": "類型：選擇車輛（自動駕駛的曳引機、卡車、探險車）和 / 或火車。開啟時兩個都勾選，兩個都取消則關閉。\n轉彎（車輛）：自動駕駛的卡車、曳引機與探險車在轉彎時保持速度（沿路線行駛，不會翻車）。\n轉彎（火車）：彎曲軌道上沒有額外摩擦。\n上坡：引擎與空氣 / 滾動阻力同時強化 5 倍：平地最高速度相同，上坡減速只剩五分之一。\n仍會減速：在路口、其他車輛後方以及抵達車站時（停車與停靠所需）。\n自己駕駛：車輛照常，火車套用相同數值。",
+ "PioneerToolkit|VehiclesInfo3": "類型：選擇車輛（自動駕駛的曳引機、卡車、探險車）和 / 或火車。開啟時兩個都勾選，兩個都取消則關閉。\n轉彎（車輛）：自動駕駛的卡車、曳引機與探險車在轉彎時保持速度（沿路線行駛，不會翻車）。\n轉彎（火車）：彎曲軌道上沒有額外摩擦。\n上坡：引擎與空氣 / 滾動阻力同時強化 5 倍：平地最高速度相同，上坡減速只剩五分之一。\n仍會減速：在路口、其他車輛後方以及抵達車站時（停車與停靠所需）。\n自己駕駛：車輛照常，火車套用相同數值。\n火車站持續運作：火車裝卸貨時，貨運月台的輸送帶和管線不再停止。卡車和曳引機的車站在遊戲中從不停止，因此不需要開關。",
  "PioneerToolkit|WeatherInfo": "天氣：會保持到你選擇遊戲預設為止。\n切換：在幾秒內淡入淡出。",
  "PioneerToolkit|Welcome": "歡迎，"
 }

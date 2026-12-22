@@ -70,6 +70,7 @@ FText PTCompat::Name(EPTCompat Feature)
 	case EPTCompat::ActivityBuild: return LOCTEXT("CompatActivityBuild", "Activity log: building");
 	case EPTCompat::Unlocks: return LOCTEXT("CompatUnlocks", "Unlock events (Iris moments, activity log)");
 	case EPTCompat::Blueprints: return LOCTEXT("CompatBlueprints", "Blueprint sorting");
+	case EPTCompat::TrainStations: return LOCTEXT("TrainStationsRun", "Train stations keep running");
 	default: return FText::GetEmpty();
 	}
 }
@@ -107,6 +108,7 @@ bool PTCompat::ForMenuKey(const FString& TextKey, EPTCompat& Out)
 		Keys.Add(TEXT("SinkEverything"), EPTCompat::Sink);
 		Keys.Add(TEXT("ShowCollectibles"), EPTCompat::Collectibles);
 		Keys.Add(TEXT("GrpVehicles"), EPTCompat::VehicleSpeed);
+		Keys.Add(TEXT("TrainStationsRun"), EPTCompat::TrainStations);
 	}
 	if (const EPTCompat* Found = Keys.Find(TextKey)) { Out = *Found; return true; }
 	return false;

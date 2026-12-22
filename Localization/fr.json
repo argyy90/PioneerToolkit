@@ -1072,6 +1072,7 @@
  "PioneerToolkit|TipSetStubbyLifts": "Les ascenseurs peuvent être aussi courts qu'entre deux répartiteurs empilés, partout",
  "PioneerToolkit|TipSetThirdPerson": "Tu vois ton pionnier de dos. Désactivé = la vue normale à la première personne",
  "PioneerToolkit|TipSetTimeOfDayPaused": "Le soleil s'arrête",
+ "PioneerToolkit|TipSetTrainStationsRun": "Les quais de fret continuent de recevoir et de livrer objets et fluides pendant le chargement ou le déchargement d'un train",
  "PioneerToolkit|TipSetTrashEverything": "La corbeille de l'inventaire détruit n'importe quel objet",
  "PioneerToolkit|TipTimeBarLocked": "Au moins une valeur reste affichée",
  "PioneerToolkit|TipTimeBarValues": "Choisir les heures affichées par la barre",
@@ -1128,6 +1129,7 @@
  "PioneerToolkit|TpSave": "Enregistrer le lieu actuel",
  "PioneerToolkit|TpSure": "Sûr ?",
  "PioneerToolkit|TpUnfavorite": "Retirer de la barre de téléportation",
+ "PioneerToolkit|TrainStationsRun": "Gares toujours actives",
  "PioneerToolkit|TrashEverything": "Tout jeter (la corbeille détruit tout objet)",
  "PioneerToolkit|Unfavorite": "Retirer des favoris",
  "PioneerToolkit|UnlockButtonsToggle": "Boutons de déblocage dans le MAM et le HUB",
@@ -1139,7 +1141,7 @@
  "PioneerToolkit|VehSpeedPanelNote": "Les deux décochés : l'option se désactive. La réactiver coche les deux.",
  "PioneerToolkit|VehSpeedVehicles": "Tracteur, camion, explorateur",
  "PioneerToolkit|VehTrains": "Trains",
- "PioneerToolkit|VehiclesInfo2": "Types : choisir véhicules (tracteurs, camions, explorateurs autonomes) et / ou trains. Activer coche les deux, décocher les deux désactive.\nVirages (véhicules) : camions, tracteurs et explorateurs autonomes gardent leur vitesse dans les virages (ils suivent le chemin, ils ne se renversent pas).\nVirages (trains) : pas de frottement en plus dans les voies courbes.\nMontée : moteur et résistance de l'air / au roulement ensemble 5x plus forts : même vitesse max sur le plat, en montée seulement un cinquième du ralentissement.\nRalentissent encore : aux intersections, derrière d'autres véhicules et en arrivant à une gare (nécessaire pour s'arrêter et s'amarrer).\nConduite manuelle : les véhicules roulent normalement, les trains reçoivent les mêmes valeurs.",
+ "PioneerToolkit|VehiclesInfo3": "Types : choisir véhicules (tracteurs, camions, explorateurs autonomes) et / ou trains. Activer coche les deux, décocher les deux désactive.\nVirages (véhicules) : camions, tracteurs et explorateurs autonomes gardent leur vitesse dans les virages (ils suivent le chemin, ils ne se renversent pas).\nVirages (trains) : pas de frottement en plus dans les voies courbes.\nMontée : moteur et résistance de l'air / au roulement ensemble 5x plus forts : même vitesse max sur le plat, en montée seulement un cinquième du ralentissement.\nRalentissent encore : aux intersections, derrière d'autres véhicules et en arrivant à une gare (nécessaire pour s'arrêter et s'amarrer).\nConduite manuelle : les véhicules roulent normalement, les trains reçoivent les mêmes valeurs.\nGares toujours actives : les convoyeurs et tuyaux des quais de fret ne s'arrêtent plus pendant le chargement ou le déchargement d'un train. Les stations pour camions et tracteurs ne s'arrêtent jamais dans le jeu, elles n'ont pas besoin d'option.",
  "PioneerToolkit|WeatherInfo": "Météo : gardée jusqu'à ce que tu choisisses Défaut du jeu.\nChangement : fondu en quelques secondes.",
  "PioneerToolkit|Welcome": "Bienvenue "
 }

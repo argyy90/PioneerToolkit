@@ -1072,6 +1072,7 @@
  "PioneerToolkit|TipSetStubbyLifts": "Los elevadores pueden ser tan cortos como entre dos divisores apilados, en todas partes",
  "PioneerToolkit|TipSetThirdPerson": "Ves a tu pionero desde atrás. Desactivado = la vista normal en primera persona",
  "PioneerToolkit|TipSetTimeOfDayPaused": "El sol deja de moverse",
+ "PioneerToolkit|TipSetTrainStationsRun": "Los andenes de carga siguen recibiendo y entregando objetos y fluidos mientras se carga o descarga un tren",
  "PioneerToolkit|TipSetTrashEverything": "La papelera del inventario destruye cualquier objeto",
  "PioneerToolkit|TipTimeBarLocked": "Al menos un valor sigue visible",
  "PioneerToolkit|TipTimeBarValues": "Elige qué horas muestra la barra",
@@ -1128,6 +1129,7 @@
  "PioneerToolkit|TpSave": "Guardar lugar actual",
  "PioneerToolkit|TpSure": "¿Seguro?",
  "PioneerToolkit|TpUnfavorite": "Quitar de la barra de teletransporte",
+ "PioneerToolkit|TrainStationsRun": "Estaciones de tren sin pausa",
  "PioneerToolkit|TrashEverything": "Tirar todo (la papelera destruye cualquier objeto)",
  "PioneerToolkit|Unfavorite": "Quitar de favoritos",
  "PioneerToolkit|UnlockButtonsToggle": "Botones de desbloqueo en MAM y HUB",
@@ -1139,7 +1141,7 @@
  "PioneerToolkit|VehSpeedPanelNote": "Ambos desmarcados: la opción se desactiva. Al activarla de nuevo se marcan ambos.",
  "PioneerToolkit|VehSpeedVehicles": "Tractor, camión, explorador",
  "PioneerToolkit|VehTrains": "Trenes",
- "PioneerToolkit|VehiclesInfo2": "Tipos: elige vehículos (tractores, camiones, exploradores autónomos) y / o trenes. Activar marca ambos, desmarcar ambos lo desactiva.\nCurvas (vehículos): camiones, tractores y exploradores autónomos mantienen su velocidad en las curvas (siguen la ruta, no vuelcan).\nCurvas (trenes): sin fricción extra en vías curvas.\nCuesta arriba: motor y resistencia del aire / rodadura juntos 5x más fuertes: misma velocidad máxima en llano, cuesta arriba solo una quinta parte del frenado.\nSiguen frenando: en cruces, detrás de otros vehículos y al llegar a una estación (necesario para parar y acoplarse).\nConducción manual: los vehículos van normal, los trenes reciben los mismos valores.",
+ "PioneerToolkit|VehiclesInfo3": "Tipos: elige vehículos (tractores, camiones, exploradores autónomos) y / o trenes. Activar marca ambos, desmarcar ambos lo desactiva.\nCurvas (vehículos): camiones, tractores y exploradores autónomos mantienen su velocidad en las curvas (siguen la ruta, no vuelcan).\nCurvas (trenes): sin fricción extra en vías curvas.\nCuesta arriba: motor y resistencia del aire / rodadura juntos 5x más fuertes: misma velocidad máxima en llano, cuesta arriba solo una quinta parte del frenado.\nSiguen frenando: en cruces, detrás de otros vehículos y al llegar a una estación (necesario para parar y acoplarse).\nConducción manual: los vehículos van normal, los trenes reciben los mismos valores.\nEstaciones de tren sin pausa: las cintas y tuberías de los andenes de carga ya no se detienen mientras se carga o descarga un tren. Las estaciones de camiones y tractores nunca se detienen en el juego, no necesitan opción.",
  "PioneerToolkit|WeatherInfo": "Clima: se mantiene hasta que elijas Predeterminado del juego.\nCambio: transición en pocos segundos.",
  "PioneerToolkit|Welcome": "Bienvenido "
 }

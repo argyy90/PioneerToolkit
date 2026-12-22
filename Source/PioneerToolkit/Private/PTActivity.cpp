@@ -401,6 +401,7 @@ namespace
 			case EPTGlobal::DepotUploadFast:
 			case EPTGlobal::DepotUploadTier: return LOCTEXT("PermDepotUpload", "Depot upload speed");
 			case EPTGlobal::VehicleOption: return LOCTEXT("GrpVehicles", "Vehicles");
+			case EPTGlobal::TrainStationsRun: return LOCTEXT("TrainStationsRun", "Train stations keep running");
 			case EPTGlobal::AllNodesPurity: return LOCTEXT("PermAllNodes", "All nodes impure / normal / pure");
 			case EPTGlobal::NodeUpgradeEnabled: return LOCTEXT("NodeUpgradeToggle", "Node Upgrade");
 			case EPTGlobal::InfButtons: return LOCTEXT("PermFillTrash", "Fill / trash buttons");

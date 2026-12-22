@@ -81,6 +81,7 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 
 **Vehicles**
 - Full speed in curves and uphill for self-driving trucks, tractors and explorers, and for trains
+- Train stations keep running: freight platforms do not stop their belts and pipes while a train is loaded or unloaded
 
 **Research**
 - No research time, hard drive time slider, unlock or unresearch milestones and MAM research from a browser

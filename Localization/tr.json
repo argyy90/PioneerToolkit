@@ -1072,6 +1072,7 @@
  "PioneerToolkit|TipSetStubbyLifts": "Asansörler her yerde iki üst üste ayırıcı arasındaki kadar kısa olabilir",
  "PioneerToolkit|TipSetThirdPerson": "Öncünü arkadan görürsün. Kapalı = normal birinci şahıs görünümü",
  "PioneerToolkit|TipSetTimeOfDayPaused": "Güneş hareket etmeyi bırakır",
+ "PioneerToolkit|TipSetTrainStationsRun": "Bir tren yüklenirken veya boşaltılırken yük platformları eşya ve sıvı almaya ve vermeye devam eder",
  "PioneerToolkit|TipSetTrashEverything": "Envanter çöp kutusu her eşyayı yok eder",
  "PioneerToolkit|TipTimeBarLocked": "En az bir değer görünür kalır",
  "PioneerToolkit|TipTimeBarValues": "Çubuğun hangi saatleri göstereceğini seç",
@@ -1128,6 +1129,7 @@
  "PioneerToolkit|TpSave": "Mevcut konumu kaydet",
  "PioneerToolkit|TpSure": "Emin misin?",
  "PioneerToolkit|TpUnfavorite": "Işınlanma çubuğundan kaldır",
+ "PioneerToolkit|TrainStationsRun": "Tren istasyonları durmaz",
  "PioneerToolkit|TrashEverything": "Her şeyi at (çöp kutusu her eşyayı yok eder)",
  "PioneerToolkit|Unfavorite": "Favorilerden kaldır",
  "PioneerToolkit|UnlockButtonsToggle": "MAM ve HUB'da kilit açma düğmeleri",
@@ -1139,7 +1141,7 @@
  "PioneerToolkit|VehSpeedPanelNote": "İkisi de işaretsiz: anahtar kapanır. Tekrar açmak ikisini de işaretler.",
  "PioneerToolkit|VehSpeedVehicles": "Traktör, kamyon, kaşif",
  "PioneerToolkit|VehTrains": "Trenler",
- "PioneerToolkit|VehiclesInfo2": "Türler: araçları (otonom traktörler, kamyonlar, kaşifler) ve / veya trenleri seç. Açmak ikisini de işaretler, ikisini kaldırmak kapatır.\nVirajlar (araçlar): otonom kamyonlar, traktörler ve kaşifler virajlarda hızlarını korur (rotayı izlerler, devrilmezler).\nVirajlar (trenler): virajlı raylarda ek sürtünme yok.\nYokuş: motor ve hava / yuvarlanma direnci birlikte 5 kat güçlü: düzlükte aynı en yüksek hız, yokuşta yavaşlamanın sadece beşte biri.\nHâlâ yavaşlarlar: kavşaklarda, diğer araçların arkasında ve bir istasyona varırken (durmak ve yanaşmak için gerekli).\nKendin sürersen: araçlar normal gider, trenler aynı değerleri alır.",
+ "PioneerToolkit|VehiclesInfo3": "Türler: araçları (otonom traktörler, kamyonlar, kaşifler) ve / veya trenleri seç. Açmak ikisini de işaretler, ikisini kaldırmak kapatır.\nVirajlar (araçlar): otonom kamyonlar, traktörler ve kaşifler virajlarda hızlarını korur (rotayı izlerler, devrilmezler).\nVirajlar (trenler): virajlı raylarda ek sürtünme yok.\nYokuş: motor ve hava / yuvarlanma direnci birlikte 5 kat güçlü: düzlükte aynı en yüksek hız, yokuşta yavaşlamanın sadece beşte biri.\nHâlâ yavaşlarlar: kavşaklarda, diğer araçların arkasında ve bir istasyona varırken (durmak ve yanaşmak için gerekli).\nKendin sürersen: araçlar normal gider, trenler aynı değerleri alır.\nTren istasyonları durmaz: bir tren yüklenirken veya boşaltılırken yük platformlarının bantları ve boruları artık durmaz. Kamyon ve traktör istasyonları oyunda hiç durmaz, anahtara ihtiyaçları yoktur.",
  "PioneerToolkit|WeatherInfo": "Hava: Oyun varsayılanını seçene kadar korunur.\nDeğişim: birkaç saniye içinde geçiş yapar.",
  "PioneerToolkit|Welcome": "Hoş geldin, "
 }

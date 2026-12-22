@@ -1072,6 +1072,7 @@
  "PioneerToolkit|TipSetStubbyLifts": "Windy mogą być wszędzie tak krótkie jak między dwoma ułożonymi rozdzielaczami",
  "PioneerToolkit|TipSetThirdPerson": "Widzisz swojego pioniera od tyłu. Wył. = zwykły widok z pierwszej osoby",
  "PioneerToolkit|TipSetTimeOfDayPaused": "Słońce przestaje się poruszać",
+ "PioneerToolkit|TipSetTrainStationsRun": "Perony towarowe nadal przyjmują i wydają przedmioty i płyny podczas załadunku lub rozładunku pociągu",
  "PioneerToolkit|TipSetTrashEverything": "Kosz w ekwipunku niszczy każdy przedmiot",
  "PioneerToolkit|TipTimeBarLocked": "Co najmniej jedna wartość zostaje widoczna",
  "PioneerToolkit|TipTimeBarValues": "Wybierz, które czasy pokazuje pasek",
@@ -1128,6 +1129,7 @@
  "PioneerToolkit|TpSave": "Zapisz bieżącą lokalizację",
  "PioneerToolkit|TpSure": "Na pewno?",
  "PioneerToolkit|TpUnfavorite": "Usuń z paska teleportacji",
+ "PioneerToolkit|TrainStationsRun": "Stacje kolejowe bez przerw",
  "PioneerToolkit|TrashEverything": "Wyrzucaj wszystko (kosz niszczy każdy przedmiot)",
  "PioneerToolkit|Unfavorite": "Usuń z ulubionych",
  "PioneerToolkit|UnlockButtonsToggle": "Przyciski odblokowania w MAM i HUB",
@@ -1139,7 +1141,7 @@
  "PioneerToolkit|VehSpeedPanelNote": "Oba odznaczone: przełącznik się wyłącza. Ponowne włączenie zaznacza oba.",
  "PioneerToolkit|VehSpeedVehicles": "Traktor, ciężarówka, eksplorator",
  "PioneerToolkit|VehTrains": "Pociągi",
- "PioneerToolkit|VehiclesInfo2": "Typy: wybierz pojazdy (autonomiczne traktory, ciężarówki, eksploratory) i / lub pociągi. Włączenie zaznacza oba, odznaczenie obu wyłącza.\nZakręty (pojazdy): autonomiczne ciężarówki, traktory i eksploratory utrzymują prędkość na zakrętach (jadą po trasie, nie przewracają się).\nZakręty (pociągi): bez dodatkowego tarcia na zakrętach torów.\nPod górę: silnik oraz opór powietrza / toczenia razem 5x silniejsze: ta sama prędkość maksymalna na płaskim, pod górę tylko jedna piąta spowolnienia.\nNadal hamują: na skrzyżowaniach, za innymi pojazdami i przy dojeździe do stacji (potrzebne, by stanąć i zadokować).\nJazda samemu: pojazdy jeżdżą normalnie, pociągi dostają te same wartości.",
+ "PioneerToolkit|VehiclesInfo3": "Typy: wybierz pojazdy (autonomiczne traktory, ciężarówki, eksploratory) i / lub pociągi. Włączenie zaznacza oba, odznaczenie obu wyłącza.\nZakręty (pojazdy): autonomiczne ciężarówki, traktory i eksploratory utrzymują prędkość na zakrętach (jadą po trasie, nie przewracają się).\nZakręty (pociągi): bez dodatkowego tarcia na zakrętach torów.\nPod górę: silnik oraz opór powietrza / toczenia razem 5x silniejsze: ta sama prędkość maksymalna na płaskim, pod górę tylko jedna piąta spowolnienia.\nNadal hamują: na skrzyżowaniach, za innymi pojazdami i przy dojeździe do stacji (potrzebne, by stanąć i zadokować).\nJazda samemu: pojazdy jeżdżą normalnie, pociągi dostają te same wartości.\nStacje kolejowe bez przerw: taśmy i rury peronów towarowych nie zatrzymują się już podczas załadunku lub rozładunku pociągu. Stacje dla ciężarówek i traktorów nigdy się w grze nie zatrzymują, nie potrzebują przełącznika.",
  "PioneerToolkit|WeatherInfo": "Pogoda: zostaje, dopóki nie wybierzesz Domyślne gry.\nZmiana: przejście w ciągu kilku sekund.",
  "PioneerToolkit|Welcome": "Witaj, "
 }

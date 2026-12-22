@@ -694,13 +694,15 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[SpeedRow(0, LOCTEXT("VehCurves", "Full speed in curves"), LOCTEXT("TipVehSpeedCurves", "Self-driving vehicles and trains do not slow down in curves"))]
 		+ SVerticalBox::Slot().AutoHeight()[SpeedRow(1, LOCTEXT("VehSlopes", "Full speed uphill"), LOCTEXT("TipVehSpeedSlopes", "Self-driving vehicles and trains barely slow down uphill"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("VehiclesInfo2",
+		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("TrainStationsRun", "Train stations keep running"), PT_SUB_CALL(S->GetTrainStationsRun(), false), PT_SUB_SET(SetTrainStationsRun), LOCTEXT("TipSetTrainStationsRun", "Freight platforms keep taking in and giving out items and fluids while a train is loaded or unloaded"))]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("VehiclesInfo3",
 			"Types: choose vehicles (self-driving tractors, trucks, explorers) and / or trains. Switching it on checks both, unchecking both turns it off.\n"
 			"Curves (vehicles): self-driving trucks, tractors and explorers keep their speed in curves (they follow the path, they do not tip over).\n"
 			"Curves (trains): no extra friction on curved track.\n"
 			"Uphill: engine and air / rolling resistance 5x stronger together: same top speed on flat ground, uphill only a fifth of the slowdown.\n"
 			"Still slowing down: at intersections, behind other vehicles and when arriving at a station (needed to stop and dock).\n"
-			"Driving yourself: vehicles drive like normal, trains get the same values."))]);
+			"Driving yourself: vehicles drive like normal, trains get the same values.\n"
+			"Train stations keep running: belts and pipes of freight platforms no longer stop while a train is loaded or unloaded. Stations for trucks and tractors never stop in the game, they need no switch."))]);
 
 	return MakeTwoColumns(
 		SNew(SVerticalBox)

@@ -1072,6 +1072,7 @@
  "PioneerToolkit|TipSetStubbyLifts": "どこでも 2 つ重ねた分配器の間と同じくらいリフトを短くできます",
  "PioneerToolkit|TipSetThirdPerson": "パイオニアを後ろから見ます。オフ = 通常の一人称視点",
  "PioneerToolkit|TipSetTimeOfDayPaused": "太陽が止まります",
+ "PioneerToolkit|TipSetTrainStationsRun": "列車の積み下ろし中も、貨物プラットフォームがアイテムと液体の搬入と搬出を続けます",
  "PioneerToolkit|TipSetTrashEverything": "インベントリのゴミ箱があらゆるアイテムを破棄できます",
  "PioneerToolkit|TipTimeBarLocked": "少なくとも1つは表示されたままです",
  "PioneerToolkit|TipTimeBarValues": "時間バーに表示する時刻を選ぶ",
@@ -1128,6 +1129,7 @@
  "PioneerToolkit|TpSave": "現在地を保存",
  "PioneerToolkit|TpSure": "よろしいですか？",
  "PioneerToolkit|TpUnfavorite": "テレポートバーから削除",
+ "PioneerToolkit|TrainStationsRun": "列車の駅を止めない",
  "PioneerToolkit|TrashEverything": "すべて捨てる（ゴミ箱があらゆるアイテムを破棄）",
  "PioneerToolkit|Unfavorite": "お気に入りから削除",
  "PioneerToolkit|UnlockButtonsToggle": "MAM と HUB のアンロックボタン",
@@ -1139,7 +1141,7 @@
  "PioneerToolkit|VehSpeedPanelNote": "両方チェックなし：スイッチがオフになります。再びオンにすると両方にチェックが入ります。",
  "PioneerToolkit|VehSpeedVehicles": "トラクター、トラック、エクスプローラー",
  "PioneerToolkit|VehTrains": "列車",
- "PioneerToolkit|VehiclesInfo2": "種類：車両（自動運転のトラクター、トラック、エクスプローラー）と / または列車を選びます。オンにすると両方にチェック、両方外すとオフ。\nカーブ（車両）：自動運転のトラック、トラクター、エクスプローラーはカーブでも速度を保ちます（経路をたどり、転倒しません）。\nカーブ（列車）：曲線の線路で追加の摩擦なし。\n上り坂：エンジンと空気 / 転がり抵抗を合わせて 5 倍に：平地の最高速度は同じ、上り坂の減速は 5 分の 1 だけ。\nそれでも減速する場面：交差点、他の車両の後ろ、駅に到着するとき（停車とドッキングに必要）。\n自分で運転：車両は通常どおり、列車は同じ値になります。",
+ "PioneerToolkit|VehiclesInfo3": "種類：車両（自動運転のトラクター、トラック、エクスプローラー）と / または列車を選びます。オンにすると両方にチェック、両方外すとオフ。\nカーブ（車両）：自動運転のトラック、トラクター、エクスプローラーはカーブでも速度を保ちます（経路をたどり、転倒しません）。\nカーブ（列車）：曲線の線路で追加の摩擦なし。\n上り坂：エンジンと空気 / 転がり抵抗を合わせて 5 倍に：平地の最高速度は同じ、上り坂の減速は 5 分の 1 だけ。\nそれでも減速する場面：交差点、他の車両の後ろ、駅に到着するとき（停車とドッキングに必要）。\n自分で運転：車両は通常どおり、列車は同じ値になります。\n列車の駅を止めない：列車の積み下ろし中も、貨物プラットフォームのコンベアとパイプが止まりません。トラックやトラクターの駅はゲーム内で止まることがないため、スイッチは不要です。",
  "PioneerToolkit|WeatherInfo": "天気：「ゲームの既定」を選ぶまで維持されます。\n切り替え：数秒かけてフェードします。",
  "PioneerToolkit|Welcome": "ようこそ、"
 }

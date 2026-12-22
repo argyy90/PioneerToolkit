@@ -1074,6 +1074,7 @@
  "PioneerToolkit|TipSetStubbyLifts": "Förderlifte können überall so kurz sein wie zwischen zwei gestapelten Teilern",
  "PioneerToolkit|TipSetThirdPerson": "Du siehst deinen Pionier von hinten. Aus = die normale Ego-Sicht",
  "PioneerToolkit|TipSetTimeOfDayPaused": "Die Sonne bleibt stehen",
+ "PioneerToolkit|TipSetTrainStationsRun": "Güterbahnsteige nehmen weiter Items und Flüssigkeiten an und geben sie aus, während ein Zug be- oder entladen wird",
  "PioneerToolkit|TipSetTrashEverything": "Der Inventar-Mülleimer zerstört jedes Item",
  "PioneerToolkit|TipTimeBarLocked": "Mindestens ein Wert bleibt sichtbar",
  "PioneerToolkit|TipTimeBarValues": "Wähle, welche Zeiten die Leiste zeigt",
@@ -1130,6 +1131,7 @@
  "PioneerToolkit|TpSave": "Aktuellen Ort speichern",
  "PioneerToolkit|TpSure": "Sicher?",
  "PioneerToolkit|TpUnfavorite": "Von der Teleportleiste entfernen",
+ "PioneerToolkit|TrainStationsRun": "Zugstationen laufen weiter",
  "PioneerToolkit|TrashEverything": "Alles löschen (Mülleimer zerstört jedes Item)",
  "PioneerToolkit|Unfavorite": "Aus Favoriten entfernen",
  "PioneerToolkit|UnlockButtonsToggle": "Freischalt-Knöpfe in MAM und HUB",
@@ -1141,7 +1143,7 @@
  "PioneerToolkit|VehSpeedPanelNote": "Beide abgehakt: der Schalter geht aus. Wieder einschalten hakt beide an.",
  "PioneerToolkit|VehSpeedVehicles": "Traktor, Truck, Explorer",
  "PioneerToolkit|VehTrains": "Züge",
- "PioneerToolkit|VehiclesInfo2": "Typen: Fahrzeuge (selbstfahrende Traktoren, Trucks, Explorer) und / oder Züge wählen. Einschalten hakt beide an, beide abhaken schaltet aus.\nKurven (Fahrzeuge): selbstfahrende Trucks, Traktoren und Explorer behalten in Kurven ihr Tempo (sie folgen dem Pfad, sie kippen nicht um).\nKurven (Züge): keine zusätzliche Reibung auf kurvigen Gleisen.\nBergauf: Motor und Luft- / Rollwiderstand zusammen 5x stärker: gleiche Höchstgeschwindigkeit in der Ebene, bergauf nur ein Fünftel der Verlangsamung.\nBremsen weiterhin: an Kreuzungen, hinter anderen Fahrzeugen und beim Ankommen an einer Station (nötig zum Anhalten und Andocken).\nSelbst fahren: Fahrzeuge fahren wie normal, Züge bekommen dieselben Werte.",
+ "PioneerToolkit|VehiclesInfo3": "Typen: Fahrzeuge (selbstfahrende Traktoren, Trucks, Explorer) und / oder Züge wählen. Einschalten hakt beide an, beide abhaken schaltet aus.\nKurven (Fahrzeuge): selbstfahrende Trucks, Traktoren und Explorer behalten in Kurven ihr Tempo (sie folgen dem Pfad, sie kippen nicht um).\nKurven (Züge): keine zusätzliche Reibung auf kurvigen Gleisen.\nBergauf: Motor und Luft- / Rollwiderstand zusammen 5x stärker: gleiche Höchstgeschwindigkeit in der Ebene, bergauf nur ein Fünftel der Verlangsamung.\nBremsen weiterhin: an Kreuzungen, hinter anderen Fahrzeugen und beim Ankommen an einer Station (nötig zum Anhalten und Andocken).\nSelbst fahren: Fahrzeuge fahren wie normal, Züge bekommen dieselben Werte.\nZugstationen laufen weiter: Förderbänder und Rohre der Güterbahnsteige halten nicht mehr an, während ein Zug be- oder entladen wird. Stationen für Trucks und Traktoren halten im Spiel nie an, sie brauchen keinen Schalter.",
  "PioneerToolkit|WeatherInfo": "Wetter: bleibt, bis du Spielstandard wählst.\nWechsel: blendet innerhalb weniger Sekunden über.",
  "PioneerToolkit|Welcome": "Willkommen "
 }
