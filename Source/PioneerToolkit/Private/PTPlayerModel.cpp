@@ -33,8 +33,6 @@ namespace
 		TEXT("/PioneerToolkit/PlayerModel/Adult/SK_Iris_Adult.SK_Iris_Adult"),
 		TEXT("/PioneerToolkit/PlayerModel/Exo/SK_Iris_Exo.SK_Iris_Exo"),
 		TEXT("/PioneerToolkit/PlayerModel/Scarlet/SK_Iris_Scarlet.SK_Iris_Scarlet"),
-		// TEMPORARY test model (alex, 22.12.2026): remove with Content/PlayerModel/Test and the dev button
-		TEXT("/PioneerToolkit/PlayerModel/Test/Moonlit/SK_MoonlitOfficeV9.SK_MoonlitOfficeV9"),
 	};
 	/** own 1P arm meshes (1PCharacter_Skeleton) of the skins; null = the game's arms with Iris' textures (ApplyArmAlbedo) */
 	const TCHAR* ArmPaths[PTPlayerModel::NumModels] = {
@@ -42,7 +40,6 @@ namespace
 		nullptr,
 		TEXT("/PioneerToolkit/PlayerModel/Exo/SK_Iris_Exo_1P.SK_Iris_Exo_1P"),
 		TEXT("/PioneerToolkit/PlayerModel/Scarlet/SK_Iris_Scarlet_1P.SK_Iris_Scarlet_1P"),
-		nullptr, // test model: no own arms
 	};
 	int32 GModelOn = -1;
 	/** a model that could not be loaded is not tried again on every equipment change */
