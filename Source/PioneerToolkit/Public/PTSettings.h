@@ -323,6 +323,9 @@ struct FPTSettings
 	    they are back in the next game */
 	uint8 HeldBack = 0;
 
+	/** Load ran: before that Save() writes nothing, these are only the defaults and would replace the player's file */
+	bool bLoaded = false;
+
 	void SetDefaults();
 	void Load();
 	void Save() const;

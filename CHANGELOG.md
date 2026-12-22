@@ -43,6 +43,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Player model: dying as Iris no longer leaves you walking around with "Press ... to Respawn" and unable to do anything
 - Multiplayer: "Heal me" now works for joined players (health jumped to full and straight back)
 - Multiplayer: options the host does not allow (e.g. No fall damage) are only off in that game. Your own settings and profiles keep them; before, joining such a game switched them off for good
+- Multiplayer: joining a game could reset your own settings, mostly the world options (e.g. belt length, node purity, vehicle speed) and in rare cases all of them
 
 ## 2.0.0 – live (2026-12-20)
 

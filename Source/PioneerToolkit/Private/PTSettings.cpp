@@ -278,6 +278,7 @@ void FPTSettings::Load()
 {
 	SetDefaults();
 	GPTSettingsFileLocked = false;
+	bLoaded = true;
 
 	FString Text;
 	const PTSafeFile::EResult Loaded = PTSafeFile::LoadText(GetFilePath(), Text);
@@ -789,6 +790,11 @@ FPTSettings::FBatchSave::~FBatchSave()
 void FPTSettings::Save() const
 {
 	++GPTSettingsRevision;
+	if (!bLoaded)
+	{
+		UE_LOG(LogPioneerToolkit, Warning, TEXT("Settings: not saved, PioneerToolkit.json was not read yet"));
+		return;
+	}
 	if (GPTSettingsFileLocked) return; // see Load: never write the defaults over the player's file
 	if (GPTSaveBatch > 0) { GPTSaveDue = true; return; }
 	// joined a multiplayer game: keep the player's own world settings in the file, not the server's, and the cheats the host blocks

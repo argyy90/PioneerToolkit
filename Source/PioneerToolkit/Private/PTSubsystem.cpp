@@ -287,6 +287,9 @@ void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void APTSubsystem::Tick(float DeltaSeconds)
 {
+	// A joined client ticks before BeginPlay (up to 2 s, until the server's game state is here). The settings are only read in
+	// BeginPlay: until then nothing may start, it would work with the defaults and could save them over the player's file.
+	if (!HasActorBegunPlay()) return;
 	PTPerf::GEnabled = Settings.bPerfBarOn;
 	PTPerf::FScope PerfScope(PTPerf::SubTick);
 	Super::Tick(DeltaSeconds);
