@@ -171,6 +171,17 @@ FText APTSubsystem::SetBinding(int32 Index, const FPTKeyCombo& Combo)
 	return GameUsesKeyText(Combo);
 }
 
+void APTSubsystem::ClearBindings(bool bOnlyFly)
+{
+	StopKeyCapture();
+	KeyMessageIndex = -1;
+	for (int32 i = PTBind::Chat + 1; i < PTBind::Count; ++i)
+	{
+		if (!bOnlyFly || i == PTBind::Fly || i >= PTBind::FlySpeed1) *BindingSlot(i) = FPTKeyCombo();
+	}
+	Settings.Save();
+}
+
 FText APTSubsystem::GameUsesKeyText(const FPTKeyCombo& Combo) const
 {
 	const APlayerController* PC = GetLocalPC();

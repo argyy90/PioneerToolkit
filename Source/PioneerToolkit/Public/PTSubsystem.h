@@ -426,6 +426,8 @@ public:
 	    Node Upgrade / chat) or set, but the game uses it too; empty = nothing to say */
 	FText SetBinding(int32 Index, const FPTKeyCombo& Combo);
 	FText GetBindingName(int32 Index) const;
+	/** removes the keys of all actions that may be without one (not menu, Node Upgrade, chat), or only the fly keys */
+	void ClearBindings(bool bOnlyFly);
 	/** Does this press (key + what is held) belong to the binding? Extra Ctrl / Shift / Alt is fine unless another binding fits better */
 	bool IsBindingFor(int32 Index, const FPTKeyCombo& Pressed) const;
 	/** The menu waits for a new key for this binding (again = cancel) */

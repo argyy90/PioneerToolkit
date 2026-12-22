@@ -78,27 +78,41 @@ TSharedRef<SWidget> SPTMenu::MakeFlySpeedPanel()
 				]
 			];
 		}
-
-		// keys: one for each speed, next / previous
-		List->AddSlot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, Spacing::Block)
-		[
-			SNew(STextBlock).Text(LOCTEXT("FlySpeedKeys", "Keys")).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextTitle))
-		];
-		auto AddKeyRow = [this, &List](int32 Bind, const FText& Label)
-		{
-			List->AddSlot().AutoHeight()[SNew(SBox).Padding(FMargin(-21.f, 0.f, 0.f, 0.f))[MakeKeyRow(Bind, Label)]];
-		};
-		for (int32 i = 0; i < FMath::Min(Presets.Num(), PTBind::NumFlySpeeds); ++i) AddKeyRow(PTBind::FlySpeed1 + i, Presets[i].GetDisplayLabel());
-		AddKeyRow(PTBind::FlyNext, LOCTEXT("FlyNextKey", "Next"));
-		AddKeyRow(PTBind::FlyPrevious, LOCTEXT("FlyPreviousKey", "Previous"));
 	}
 
-	return MakeSidePanel(LOCTEXT("FlySpeedPanelTitle", "Fly speeds"), LOCTEXT("FlySpeedPanelInfo", "Speed of each preset, saved right away.\nSprint: its speed is shown under each slider.\nMaximum: 1000 m/s, faster than that the game can not load the world in time.\nKeys: switch the speed while playing, one key for each speed or next / previous. Also with Ctrl, Shift, Alt, mouse buttons and the wheel."), [this]() { bFlySpeedPanelOpen = false; },
+	return MakeSidePanel(LOCTEXT("FlySpeedPanelTitle", "Fly speeds"), LOCTEXT("FlySpeedPanelInfo", "Speed of each preset, saved right away.\nSprint: its speed is shown under each slider.\nMaximum: 1000 m/s, faster than that the game can not load the world in time."), [this]() { bFlySpeedPanelOpen = false; },
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[List]]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
 		[
 			SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("FlySpeedReset", "Default speeds"), [this]() { if (APTSubsystem* S = Sub()) S->ResetFlyPresetSpeeds(); })]
+		]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeFlyKeysPanel()
+{
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	// rows indent like in a card, the panel does not
+	auto Add = [&List](TSharedRef<SWidget> Row) { List->AddSlot().AutoHeight()[SNew(SBox).Padding(FMargin(-21.f, 0.f, 0.f, 0.f))[Row]]; };
+	Add(MakeKeyRow(PTBind::Fly, LOCTEXT("KeyFly", "Fly on / off")));
+	if (const APTSubsystem* S = Sub())
+	{
+		const TArray<FPTFlyPreset>& Presets = S->GetSettings().FlyPresets;
+		for (int32 i = 0; i < FMath::Min(Presets.Num(), PTBind::NumFlySpeeds); ++i) Add(MakeKeyRow(PTBind::FlySpeed1 + i, Presets[i].GetDisplayLabel()));
+	}
+	Add(MakeKeyRow(PTBind::FlyNext, LOCTEXT("FlyNextKey", "Next")));
+	Add(MakeKeyRow(PTBind::FlyPrevious, LOCTEXT("FlyPreviousKey", "Previous")));
+
+	return MakeSidePanel(LOCTEXT("FlyKeysTitle", "Fly keys"), LOCTEXT("FlyKeysInfo", "Change: click, then press the new key (Esc cancels, Backspace clears it). Also with Ctrl, Shift, Alt, mouse buttons and the wheel.\nSpeeds: one key for each speed, or next / previous.\nClear all: removes only the keys in this list."), [this]() { bFlyKeysPanelOpen = false; },
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[List]]
+		+ SVerticalBox::Slot().AutoHeight().Padding(-21.f, Spacing::Block, 0.f, 0.f)
+		[
+			MakeConfirmButton(LOCTEXT("KeysClearLabel", "All keys"), LOCTEXT("KeysClearAll", "Clear all"), [this]()
+			{
+				if (APTSubsystem* S = Sub()) S->ClearBindings(true);
+				return FText::GetEmpty();
+			}, nullptr)
 		]);
 }
 
@@ -218,7 +232,7 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					PanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("FlySpeedEditTip", "Change the speed of each preset and give it a key"),
+					PanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("FlySpeedEditTip", "Change the speed of each preset"),
 						[this]() { const bool bOpen = !bFlySpeedPanelOpen; CloseSidePanels(); bFlySpeedPanelOpen = bOpen; CloseInfoPopup(); },
 						[this]() { return bFlySpeedPanelOpen; })
 				]
@@ -253,11 +267,19 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 	// Fly: switches first, then the speed (same order as the other cards: switches, then rows with a button)
 	TSharedRef<SWidget> Fly = MakeGroup(LOCTEXT("GrpFly", "Fly"),
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[FlyToggle()]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[FlyToggle()]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				MakePanelButton(LOCTEXT("FlySpeedKeys", "Keys"), LOCTEXT("FlyKeysTip", "Set keys for fly on / off and the fly speeds"), &bFlyKeysPanelOpen)
+			]
+		]
 		+ SVerticalBox::Slot().AutoHeight()[NoClipToggle()]
 		+ SVerticalBox::Slot().AutoHeight()[FlyHudToggle()]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)[FlySpeedBlock()]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyHint", "Fly again: after landing, double-tap Space.\nNo clip: fly through walls and terrain. Only works while flying, on its own it does nothing (you would fall through the floor).\nKey: fly on / off can have its own key (Settings, Keys).\nChat: !fly, !fly on/off, !fly <s|m|f|vf>, !flyspeeds"))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FlyHint", "Fly again: after landing, double-tap Space.\nNo clip: fly through walls and terrain. Only works while flying, on its own it does nothing (you would fall through the floor).\nKeys: the \"Keys\" button sets keys for fly on / off and the fly speeds.\nChat: !fly, !fly on/off, !fly <s|m|f|vf>, !flyspeeds"))]);
 
 	// Fly bar: its own card, built like "Teleport bar"
 	TSharedRef<SWidget> FlyBar = MakeGroup(LOCTEXT("GrpFlyBar", "Fly bar"),

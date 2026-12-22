@@ -155,6 +155,7 @@ TSharedPtr<SWidget> SPTMenu::MakeActiveExtra(const FString& Key)
 	if (Key == TEXT("ShowCollectibles")) return MakePanelButton(LOCTEXT("ColFilter", "Filter"), FText::GetEmpty(), &bCollectibleFilterOpen, [this]() { RebuildCollectibleFilter(); });
 	if (Key == TEXT("ShowEnemyHealth")) return MakePanelButton(LOCTEXT("CreatureFilter", "Filter"), FText::GetEmpty(), &bCreatureFilterOpen[0], [this]() { RebuildCreatureFilter(false); });
 	if (Key == TEXT("ShowFriendlyHealth")) return MakePanelButton(LOCTEXT("CreatureFilter", "Filter"), FText::GetEmpty(), &bCreatureFilterOpen[1], [this]() { RebuildCreatureFilter(true); });
+	if (Key == TEXT("Fly")) return MakePanelButton(LOCTEXT("FlySpeedKeys", "Keys"), LOCTEXT("FlyKeysTip", "Set keys for fly on / off and the fly speeds"), &bFlyKeysPanelOpen);
 	if (Key == TEXT("Hoverpack")) return MakePanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("HoverpackEditTip", "Change speed, sprint speed, acceleration, friction and search radius"), &bHoverpackPanelOpen);
 	if (Key == TEXT("ShowTimeBar")) return MakePanelButton(LOCTEXT("TimeBarValues", "Values"), LOCTEXT("TipTimeBarValues", "Choose which times the bar shows"), &bTimeBarPanelOpen);
 	if (Key == TEXT("Inspect")) return MakePanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("TipInspectEdit", "Choose what the window shows and where it is"), &bInspectPanelOpen);

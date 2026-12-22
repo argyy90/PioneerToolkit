@@ -217,6 +217,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		[
 			MakeSidePanelSlot([this]() { return bFlySpeedPanelOpen && ActiveTab == 0; }, MakeFlySpeedPanel())
 		]
+		// fly keys, same place
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeSidePanelSlot([this]() { return bFlyKeysPanelOpen && IsPanelPage(0); }, MakeFlyKeysPanel())
+		]
 		// hoverpack values, same place
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -1626,6 +1631,7 @@ void SPTMenu::OnMenuShown()
 void SPTMenu::OnMenuHidden()
 {
 	CloseInfoPopup();
+	KeysClearStatus = FText::GetEmpty();
 	FinishAnims(); // no half-faded page or lit icon when the menu opens again
 	bDragging = false;
 	bDraggingDev = false;
@@ -1962,6 +1968,7 @@ void SPTMenu::CloseSidePanels()
 	bCreatureFilterOpen[0] = bCreatureFilterOpen[1] = false;
 	bUnresearchRiskOpen = false;
 	bFlySpeedPanelOpen = false;
+	bFlyKeysPanelOpen = false;
 	bHoverpackPanelOpen = false;
 	bFavoritesPanelOpen = false;
 	bPlayersPanelOpen = false;

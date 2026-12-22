@@ -163,6 +163,10 @@ private:
 	/** fly speeds: panel to the right of the window (Movement page), one slider per preset */
 	TSharedRef<SWidget> MakeFlySpeedPanel();
 	bool bFlySpeedPanelOpen = false;
+	/** keys for fly on / off and the speeds: panel to the right of the window, button next to "Fly" */
+	TSharedRef<SWidget> MakeFlyKeysPanel();
+	bool bFlyKeysPanelOpen = false;
+	FText KeysClearStatus; // under "Clear all" on the Settings page
 	/** own hoverpack values: panel to the right of the window (Movement page), one slider per value */
 	TSharedRef<SWidget> MakeHoverpackPanel();
 	bool bHoverpackPanelOpen = false;

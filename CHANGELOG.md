@@ -26,7 +26,8 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - A greeting for Lunar New Year at the top of the screen, shown when you enter a world during the first five days
 - Display page: "Machine inspect". A window on the screen with the numbers of the machine you look at: efficiency, clock speed, power, input and output per minute and what it is doing. "Edit" chooses the lines and the background, and lets you drag the window to its place. Off by default. In multiplayer the numbers need the toolkit on the server
 - Key bindings: combinations with Ctrl, Shift and Alt (also several at once), mouse buttons and the mouse wheel, e.g. Ctrl+Alt+Wheel up. 4 and Alt+4 can do different things. When you set a key the game uses too, a note says what for. Your current keys stay as they are
-- Fly speeds: a key for each speed plus next / previous (Movement page, Fly speed, "Edit"). No keys set by default
+- Fly speeds: a key for each speed plus next / previous (Movement page, "Keys" next to Fly). No keys set by default
+- Key bindings: "Clear all" removes all keys at once (Settings page, or only the fly keys in their panel). Open menu, Node Upgrade and Open chat keep theirs
 
 **Improvements**
 
