@@ -321,6 +321,7 @@ FText APTSubsystem::ReloadBlueprints()
 	}
 
 	const int32 Loaded = LoadedNames.Num();
+	ActionDone = Loaded;
 	if (Loaded > 0)
 	{
 		Blueprints->RefreshBlueprintsAndDescriptors();

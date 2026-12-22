@@ -244,6 +244,7 @@ void APTSubsystem::HealActingPlayer()
 	if (UFGHealthComponent* Health = Player ? Player->GetHealthComponent() : nullptr)
 	{
 		Health->Heal(Health->GetMaxHealth());
+		ActionDone = 1;
 	}
 }
 

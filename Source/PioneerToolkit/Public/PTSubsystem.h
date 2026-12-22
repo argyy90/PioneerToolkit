@@ -211,7 +211,8 @@ public:
 	/** Hoverpack range on every hoverpack, each by its player's toggle */
 	void ApplyHoverpackRange();
 	/** Host: a joined client asked for a one-off action (unlocks, items); done as if that player clicked it here */
-	FText DoActionForClient(EPTAction Action, UClass* Class, int32 Amount, AFGCharacterPlayer* Player);
+	/** OutDone: how much it really changed (items, slots; else 1), 0 = nothing happened (activity log) */
+	FText DoActionForClient(EPTAction Action, UClass* Class, int32 Amount, AFGCharacterPlayer* Player, int32& OutDone);
 	/** Player is currently in the air in fly mode */
 	bool IsFlying() const;
 	bool IsNoClip() const { return Settings.bNoClip; }
@@ -1024,6 +1025,8 @@ private:
 	/** The player an action is for: the client's player while the host does it for a client, else ours */
 	AFGCharacterPlayer* GetActingPlayer() const;
 	TWeakObjectPtr<AFGCharacterPlayer> ActingPlayer;
+	/** set by the actions where they really change something (see DoActionForClient) */
+	int32 ActionDone = 0;
 	/** Joined client: how many schematics of these types are still locked (for the message) */
 	int32 CountLockedOfTypes(const TArray<uint8>& Types) const;
 	/** Host: copies the world-wide settings into APTServerState for the clients */

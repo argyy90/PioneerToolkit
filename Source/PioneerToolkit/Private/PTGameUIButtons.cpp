@@ -52,6 +52,7 @@ FText APTSubsystem::UnlockResearchTree(TSubclassOf<UFGResearchTree> Tree)
 	}
 	// the same thing the game does when the tree's item is found
 	Research->UnlockResearchTree(Tree);
+	ActionDone = 1;
 	MamRefreshTimer = 0.15f; // the open MAM window shows the nodes right away
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Research tree unlocked (MAM button): %s"), *Name.ToString());
 	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Unlocked_N", "Unlocked: {0}"), Name);

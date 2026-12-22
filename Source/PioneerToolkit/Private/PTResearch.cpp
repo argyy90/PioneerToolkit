@@ -102,6 +102,7 @@ FText APTSubsystem::CompleteCurrentMilestone()
 	const FText Done = FText::Format(NSLOCTEXT("PioneerToolkit", "T_Completed_N", "Completed: {0}"), UFGSchematic::GetSchematicDisplayName(Active));
 	if (IsJoinedClient()) return SendAction(EPTAction::CompleteMilestone, nullptr, 0, Done);
 	Manager->GiveAccessToSchematic(Active, Player);
+	ActionDone = 1;
 	return Done;
 }
 
@@ -122,6 +123,7 @@ FText APTSubsystem::UnlockSchematicsOfTypes(const TArray<uint8>& Types, const FT
 		}
 	}
 	if (ToGive.Num() > 0) Manager->GiveAccessToSchematics(ToGive, Player);
+	ActionDone = ToGive.Num();
 	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_N_N_unlocked", "{0}: {1} unlocked"), What, FText::AsNumber(ToGive.Num()));
 }
 
@@ -169,6 +171,7 @@ FText APTSubsystem::UnlockBlueprintDesigners()
 			}
 		}
 	}
+	ActionDone = Done.Num();
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Blueprint Designer: %d recipes unlocked"), Done.Num());
 	return FText::FromString(Done.Num() > 0 ? FString::Printf(TEXT("Blueprint Designer unlocked (%d)"), Done.Num()) : TEXT("No Blueprint Designer recipe found"));
 }
@@ -361,6 +364,7 @@ FText APTSubsystem::UnresearchSchematic(TSubclassOf<UFGSchematic> Schematic)
 
 	// the game resets the schematic but keeps what it unlocked
 	Manager->ResetPurchasedSchematics({ Schematic });
+	ActionDone = 1;
 
 	if (ToRemove.Num() > 0)
 	{
@@ -409,6 +413,7 @@ FText APTSubsystem::UnlockSchematic(TSubclassOf<UFGSchematic> Schematic)
 	if (Manager->IsSchematicPurchased(Schematic)) return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Already_unlocked_N", "Already unlocked: {0}"), Name);
 	if (IsJoinedClient()) return SendAction(EPTAction::UnlockSchematic, Schematic, 0, FText::Format(NSLOCTEXT("PioneerToolkit", "T_Unlocked_N", "Unlocked: {0}"), Name));
 	Manager->GiveAccessToSchematic(Schematic, Player);
+	ActionDone = 1;
 	UnlockResearchTreeOf(Schematic);
 	RefreshPurchasedCache();
 	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_Unlocked_N", "Unlocked: {0}"), Name);

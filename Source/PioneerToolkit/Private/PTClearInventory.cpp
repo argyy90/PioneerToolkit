@@ -94,6 +94,7 @@ FText APTSubsystem::ClearInventory()
 		Inventory->RemoveAllFromIndex(Index);
 		++Removed;
 	}
+	ActionDone = Removed;
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Clear inventory: %d stacks removed (%s)"), Removed, *GetNameSafe(Player));
 	return LOCTEXT("ClearInvDone", "Inventory cleared");
 }

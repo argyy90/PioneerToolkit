@@ -126,6 +126,7 @@ FText APTSubsystem::GiveItem(TSubclassOf<UFGItemDescriptor> ItemClass, int32 Amo
 	if (!Inventory || !ItemClass || Amount <= 0) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 
 	const int32 Added = Inventory->AddStack(FInventoryStack(Amount, ItemClass), true);
+	ActionDone = Added;
 	const FText Name = UFGItemDescriptor::GetItemName(ItemClass);
 	if (Added < Amount)
 	{
@@ -145,6 +146,7 @@ FText APTSubsystem::AddInventorySlots(int32 Amount)
 	AFGUnlockSubsystem* Unlocks = AFGUnlockSubsystem::Get(GetWorld());
 	if (!Unlocks || Amount <= 0) return NSLOCTEXT("PioneerToolkit", "T_Not_available", "Not available");
 	Unlocks->UnlockInventorySlots(Amount);
+	ActionDone = Amount;
 	return FText::Format(NSLOCTEXT("PioneerToolkit", "T_N_inventory_slots", "+{0} inventory slots"), FText::AsNumber(Amount));
 }
 

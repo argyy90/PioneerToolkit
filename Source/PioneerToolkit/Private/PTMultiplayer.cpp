@@ -6,6 +6,7 @@
 #include "PTServerState.h"
 #include "PTPermissions.h"
 #include "PTGameAccess.h"
+#include "Misc/ScopeExit.h"
 #include "PTLog.h"
 #include "PTNodeUpgradeUI.h"
 #include "FGPlayerController.h"
@@ -257,9 +258,12 @@ int32 APTSubsystem::CountLockedOfTypes(const TArray<uint8>& Types) const
 	return Locked.Num();
 }
 
-FText APTSubsystem::DoActionForClient(EPTAction Action, UClass* Class, int32 Amount, AFGCharacterPlayer* Player)
+FText APTSubsystem::DoActionForClient(EPTAction Action, UClass* Class, int32 Amount, AFGCharacterPlayer* Player, int32& OutDone)
 {
+	OutDone = 0;
 	if (IsJoinedClient() || !Player) return FText::GetEmpty();
+	ActionDone = 0;
+	ON_SCOPE_EXIT { OutDone = ActionDone; };
 	TGuardValue<TWeakObjectPtr<AFGCharacterPlayer>> Acting(ActingPlayer, Player);
 	switch (Action)
 	{
@@ -274,7 +278,7 @@ FText APTSubsystem::DoActionForClient(EPTAction Action, UClass* Class, int32 Amo
 	case EPTAction::UnlockResearchTree: return (Class && Class->IsChildOf(UFGResearchTree::StaticClass())) ? UnlockResearchTree(Class) : FText::GetEmpty();
 	case EPTAction::GiveItem: return (Class && Class->IsChildOf(UFGItemDescriptor::StaticClass())) ? GiveItem(Class, FMath::Clamp(Amount, 1, 100000)) : FText::GetEmpty();
 	case EPTAction::AddInventorySlots: return AddInventorySlots(FMath::Clamp(Amount, 1, 500));
-	case EPTAction::ClearFillTrash: ClearInfAll(); return FText::GetEmpty();
+	case EPTAction::ClearFillTrash: ClearInfAll(); ActionDone = 1; return FText::GetEmpty();
 	case EPTAction::ReloadBlueprints: return ReloadBlueprints();
 	case EPTAction::ClearInventory: return ClearInventory();
 	case EPTAction::Heal: HealActingPlayer(); return FText::GetEmpty();

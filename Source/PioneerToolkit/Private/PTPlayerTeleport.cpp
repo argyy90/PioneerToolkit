@@ -369,6 +369,8 @@ void APTSubsystem::ServerTeleportToPlayer(AFGPlayerController* From, APlayerStat
 		return;
 	}
 	TellPlayerTp(From, (uint8)EPTPlayerTpResult::WentTo, Name);
+	// activity log: only when it worked, and only joined players (the host's own actions are not recorded)
+	if (!From->IsLocalController()) PTActivity::Add(EPTActivity::Toolkit, PTActivity::NameOf(From), EPTActivityTool::TeleportToPlayer, 0, Name);
 }
 
 void APTSubsystem::ServerBringPlayer(AFGPlayerController* From, APlayerState* Target)
@@ -463,6 +465,7 @@ void APTSubsystem::ServerBringAnswer(AFGPlayerController* Answerer, int32 Reques
 		return;
 	}
 	TellPlayerTp(From, (uint8)EPTPlayerTpResult::Brought, Name);
+	if (!From->IsLocalController()) PTActivity::Add(EPTActivity::Toolkit, PTActivity::NameOf(From), EPTActivityTool::BringPlayer, 0, Name);
 	TellPlayerTp(Answerer, (uint8)EPTPlayerTpResult::BroughtYou, FromName);
 }
 
@@ -474,7 +477,6 @@ void UPTRemoteCallObject::Server_TeleportToPlayer_Implementation(APlayerState* T
 	APTSubsystem* Host = APTSubsystem::Get(this);
 	if (!PC || !Host || !CanUse()) return;
 	if (!Allowed(EPTPerm::TeleportToPlayer)) { Host->TellPlayerTp(PC, (uint8)EPTPlayerTpResult::Denied, FString()); return; }
-	PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::TeleportToPlayer, 0, PTActivity::NameOf(Target));
 	Host->ServerTeleportToPlayer(PC, Target);
 }
 
@@ -484,7 +486,6 @@ void UPTRemoteCallObject::Server_BringPlayer_Implementation(APlayerState* Target
 	APTSubsystem* Host = APTSubsystem::Get(this);
 	if (!PC || !Host || !CanUse()) return;
 	if (!Allowed(EPTPerm::BringPlayer)) { Host->TellPlayerTp(PC, (uint8)EPTPlayerTpResult::Denied, FString()); return; }
-	PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::BringPlayer, 0, PTActivity::NameOf(Target));
 	Host->ServerBringPlayer(PC, Target);
 }
 

@@ -276,8 +276,9 @@ void UPTRemoteCallObject::Server_Action_Implementation(uint8 Action, UClass* Cla
 	USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
 	APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr;
 	if (!Host) return; // no toolkit in this world
-	const FText Result = Host->DoActionForClient((EPTAction)Action, Class, Amount, GetOwnerPlayerCharacter());
-	PTActivity::AddAction(ActivityName(), Action, Class, Amount);
+	int32 Done = 0;
+	const FText Result = Host->DoActionForClient((EPTAction)Action, Class, Amount, GetOwnerPlayerCharacter(), Done);
+	if (Done > 0) PTActivity::AddAction(ActivityName(), Action, Class, Done); // only what really happened
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s action %d (%s, %d): %s"), *GetNameSafe(GetOwnerPlayerCharacter()), Action, *GetNameSafe(Class), Amount, *Result.ToString());
 }
 
@@ -303,7 +304,7 @@ void UPTRemoteCallObject::Server_NodeChange_Implementation(AFGResourceNode* Node
 	const EPTNodeResult Result = bUp ? Sub->Upgrade(Node, Player) : Sub->Downgrade(Node, Player);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s node %s %s -> result %d"), *GetNameSafe(Player), *Node->GetName(), bUp ? TEXT("up") : TEXT("down"), (int32)Result);
 	Client_NodeResult(Node, (uint8)Result, bUp, (uint8)Node->GetResourcePurity());
-	PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::NodeUpgrade, bUp ? 1 : 2, PTActivity::ClassText(Node->GetResourceClass()));
+	if (Result == EPTNodeResult::Done) PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::NodeUpgrade, bUp ? 1 : 2, PTActivity::ClassText(Node->GetResourceClass()));
 	Server_NodePreview_Implementation(Node); // the new state for the window
 }
 
@@ -363,7 +364,7 @@ void UPTRemoteCallObject::Server_MassUpgrade_Implementation(AFGBuildable* Start,
 	bool bError = true;
 	const FText Line = PTMassUpgrade::Execute(MassScan, Player, bError);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s mass upgrade from %s: %s"), *GetNameSafe(Player), *Start->GetName(), *Line.ToString());
-	PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::MassUpgrade, 0, Line.ToString());
+	if (!bError) PTActivity::Add(EPTActivity::Toolkit, ActivityName(), EPTActivityTool::MassUpgrade, 0, Line.ToString());
 	Client_MassResult(Line, bError);
 }
 
