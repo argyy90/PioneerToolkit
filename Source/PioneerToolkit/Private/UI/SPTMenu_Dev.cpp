@@ -177,6 +177,18 @@ TSharedRef<SWidget> FPTMenuDev::IrisButtons(SPTMenu& Menu)
 	Add(LOCTEXT("IrisTestStartle", "Fright (power out)"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStartle(APTSubsystem::IrisPowerText()); });
 	Add(LOCTEXT("IrisTestClap", "Celebrate (game completed)"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayCelebrate(APTSubsystem::IrisDoneText()); });
 	Add(LOCTEXT("IrisTestStop", "Stop"), [](APTSubsystem*, SPTIrisBuddy* B) { B->Stop(); });
+	// TEMPORARY (alex, 22.12.2026): test player model 4 (Moonlit Office V9); back via the Iris page's model buttons
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+	[
+		SNew(SBox).HeightOverride(28.f)
+		[
+			M->MakeButton(LOCTEXT("DevTestModel", "Player model: Moonlit Office V9 (test)"), [M]()
+			{
+				if (!PTDev::IsDeveloper()) return;
+				if (APTSubsystem* S = M->Sub()) S->SetIrisPlayerModel(4);
+			})
+		]
+	];
 	return List;
 }
 
