@@ -416,8 +416,8 @@ namespace
 			case 1: return LOCTEXT("NoRadiation", "No radiation");
 			case 2: return LOCTEXT("OneHitKill", "One hit kill (creatures)");
 			case 3: return LOCTEXT("NoAmmo", "No ammo");
-			case 4: return LOCTEXT("HoverpackRange", "Hoverpack range 500 m");
-			case 5: return LOCTEXT("HoverpackNoDrift", "Hoverpack: stop without drifting");
+			case 4:
+			case 5: return LOCTEXT("Hoverpack", "Hoverpack");
 			default: break;
 			}
 		}

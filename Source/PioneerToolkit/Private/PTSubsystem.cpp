@@ -578,7 +578,7 @@ void APTSubsystem::RunEventChecks(float RealDelta)
 		if (Settings.bBeltLengthUnlimited) TickLengthHolograms();
 		if (Settings.bStubbyLifts) TickStubbyLifts();
 	}
-	if (IsCheckDue(HoverpackCheckFrame)) ApplyHoverpackRange(); // also other players' (multiplayer host)
+	if (IsCheckDue(HoverpackCheckFrame)) ApplyHoverpack(); // also other players' (multiplayer host)
 	if (IsCheckDue(VehicleSpeedCheckFrame)) ApplyVehicleSpeed(); // nothing to do when all options are off
 	if (IsCheckDue(ResourceRevealCheckFrame) && Settings.bShowResourcesOnMap && !bDedicatedServer) ApplyResourceReveal();
 	// long vehicle paths: a segment with a vehicle on it is split later, so this one is tried again every 0.5 s until done

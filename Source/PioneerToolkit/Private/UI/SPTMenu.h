@@ -166,6 +166,9 @@ private:
 	/** fly speeds: panel to the right of the window (Movement page), one slider per preset */
 	TSharedRef<SWidget> MakeFlySpeedPanel();
 	bool bFlySpeedPanelOpen = false;
+	/** own hoverpack values: panel to the right of the window (Movement page), one slider per value */
+	TSharedRef<SWidget> MakeHoverpackPanel();
+	bool bHoverpackPanelOpen = false;
 	TSharedRef<SWidget> MakeTeleportPage();
 	/** Resource filter: panel that opens to the right of the window (World page) */
 	TSharedRef<SWidget> MakeResourceFilterPanel();

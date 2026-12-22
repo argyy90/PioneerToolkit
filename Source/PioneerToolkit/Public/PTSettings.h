@@ -19,6 +19,35 @@ struct FPTFlyPreset
 	FText GetDisplayLabel() const;
 };
 
+/** the values of the "Hoverpack" side panel */
+enum class EPTHoverValue : uint8 { Speed, SprintSpeed, Acceleration, Friction, SearchRadius };
+
+/** Own hoverpack values ("Hoverpack" switch, Player card). In m, m/s, m/s2; < 0 = the game's own value. */
+struct FPTHoverpack
+{
+	static constexpr float MaxSpeed = 100.f;
+	static constexpr float MaxSprintSpeed = 200.f;
+	static constexpr float MaxAcceleration = 200.f;
+	static constexpr float MaxRadius = 1000.f;
+	/** right end of the friction slider: the game's friction while a movement key is held, stop at once without one */
+	static constexpr float StopAtOnce = 3.f;
+
+	float Speed = -1.f;
+	float SprintSpeed = -1.f;
+	float Acceleration = -1.f;
+	float Friction = StopAtOnce;
+	float SearchRadius = 500.f;
+
+	float& Get(EPTHoverValue Value);
+	/** every value in its range, broken ones (config file, modified client) back to the game's */
+	FPTHoverpack Sanitized() const;
+	bool operator==(const FPTHoverpack& O) const
+	{
+		return Speed == O.Speed && SprintSpeed == O.SprintSpeed && Acceleration == O.Acceleration && Friction == O.Friction && SearchRadius == O.SearchRadius;
+	}
+	bool operator!=(const FPTHoverpack& O) const { return !(*this == O); }
+};
+
 /** Colors as the player sees them (sRGB, 8 bit per channel, like the game's color picker) */
 namespace PTColor
 {
@@ -138,10 +167,9 @@ struct FPTSettings
 	bool bTrashEverything = false;
 	/** the player takes no radiation damage (like wearing the hazmat suit) */
 	bool bNoRadiation = false;
-	/** hoverpack finds and keeps a power connection up to 500 m away */
-	bool bHoverpackRange = false;
-	/** the hoverpack stops right away when no movement key is held (no drifting) */
-	bool bHoverpackNoDrift = false;
+	/** own hoverpack values (2.0.1; before: "Hoverpack range 500 m" and "stop without drifting", see FromJson) */
+	bool bHoverpack = false;
+	FPTHoverpack Hoverpack;
 	/** creatures die from any damage the player does */
 	bool bOneHitKill = false;
 	/** health bars above creatures */

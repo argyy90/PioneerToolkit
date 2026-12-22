@@ -299,7 +299,7 @@ void APTSubsystem::ApplySettings(const FPTSettings& Target)
 #define PT_KEEP(Field) Next.Field = Old.Field
 	PT_KEEP(bNoCost); PT_KEEP(bNoPower); PT_KEEP(bNoFuel); PT_KEEP(bTimeOfDayPaused); PT_KEEP(GameSpeed); PT_KEEP(ForcedWeather);
 	PT_KEEP(bNoResearchTime); PT_KEEP(HardDriveTime);
-	PT_KEEP(bGod); PT_KEEP(bNoFallDamage); PT_KEEP(bNoRadiation); PT_KEEP(bNoAmmo); PT_KEEP(bOneHitKill); PT_KEEP(bHoverpackRange); PT_KEEP(bHoverpackNoDrift);
+	PT_KEEP(bGod); PT_KEEP(bNoFallDamage); PT_KEEP(bNoRadiation); PT_KEEP(bNoAmmo); PT_KEEP(bOneHitKill); PT_KEEP(bHoverpack);
 	PT_KEEP(bMassUpgradeTool); PT_KEEP(bNoFog); PT_KEEP(bFastBuildMenuSearch); PT_KEEP(bOwnChat); PT_KEEP(bOwnNotices);
 	PT_KEEP(bBlockTeleportRequests); PT_KEEP(bIrisInGame);
 #undef PT_KEEP
@@ -381,8 +381,8 @@ void APTSubsystem::ApplySettings(const FPTSettings& Target)
 	if (Target.bNoRadiation != Old.bNoRadiation) SetNoRadiation(Target.bNoRadiation);
 	if (Target.bNoAmmo != Old.bNoAmmo) SetNoAmmo(Target.bNoAmmo);
 	if (Target.bOneHitKill != Old.bOneHitKill) SetOneHitKill(Target.bOneHitKill);
-	if (Target.bHoverpackRange != Old.bHoverpackRange) SetHoverpackRange(Target.bHoverpackRange);
-	if (Target.bHoverpackNoDrift != Old.bHoverpackNoDrift) SetHoverpackNoDrift(Target.bHoverpackNoDrift);
+	if (Target.bHoverpack != Old.bHoverpack) SetHoverpack(Target.bHoverpack);
+	else if (Target.Hoverpack != Old.Hoverpack) ApplyHoverpack();
 	if (Target.bMassUpgradeTool != Old.bMassUpgradeTool) SetMassUpgradeTool(Target.bMassUpgradeTool);
 	// blocked right now (admin panel of the host, game update protection): off, but the profile keeps them on
 	for (bool FPTSettings::* Field : PTHeld::Fields)

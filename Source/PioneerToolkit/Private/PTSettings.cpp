@@ -22,6 +22,30 @@ static FLinearColor PT_ColorFromHex(const FString& Hex, const FLinearColor& Fall
 	return FLinearColor::FromSRGBColor(FColor::FromHex(Hex));
 }
 
+float& FPTHoverpack::Get(EPTHoverValue Value)
+{
+	switch (Value)
+	{
+	case EPTHoverValue::Speed: return Speed;
+	case EPTHoverValue::SprintSpeed: return SprintSpeed;
+	case EPTHoverValue::Acceleration: return Acceleration;
+	case EPTHoverValue::Friction: return Friction;
+	default: return SearchRadius;
+	}
+}
+
+FPTHoverpack FPTHoverpack::Sanitized() const
+{
+	auto Clean = [](float V, float Min, float Max) { return FMath::IsFinite(V) && V >= 0.f ? FMath::Clamp(V, Min, Max) : -1.f; };
+	FPTHoverpack Out;
+	Out.Speed = Clean(Speed, 1.f, MaxSpeed);
+	Out.SprintSpeed = Clean(SprintSpeed, 1.f, MaxSprintSpeed);
+	Out.Acceleration = Clean(Acceleration, 1.f, MaxAcceleration);
+	Out.Friction = Clean(Friction, 0.f, StopAtOnce);
+	Out.SearchRadius = Clean(SearchRadius, 1.f, MaxRadius);
+	return Out;
+}
+
 FText FPTFlyPreset::GetDisplayLabel() const
 {
 	// the label comes from the config file: only the names the toolkit gives by default are translated
@@ -169,8 +193,8 @@ void FPTSettings::SetDefaults()
 	bMassUpgradeTool = false;
 	bTrashEverything = false;
 	bNoRadiation = false;
-	bHoverpackRange = false;
-	bHoverpackNoDrift = false;
+	bHoverpack = false;
+	Hoverpack = FPTHoverpack();
 	bOneHitKill = false;
 	bShowEnemyHealth = false;
 	bShowTimeBar = false;
@@ -257,6 +281,12 @@ void FPTSettings::Load()
 		return;
 	}
 	FromJson(Root);
+}
+
+/** favorite / most used switches are stored by key: switches that were merged into another one */
+static FString PT_CurrentToggleKey(const FString& Key)
+{
+	return Key == TEXT("HoverpackRange") || Key == TEXT("HoverpackNoDrift") ? FString(TEXT("Hoverpack")) : Key;
 }
 
 void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
@@ -452,8 +482,30 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	Root->TryGetBoolField(TEXT("massUpgradeTool"), bMassUpgradeTool);
 	Root->TryGetBoolField(TEXT("trashEverything"), bTrashEverything);
 	Root->TryGetBoolField(TEXT("noRadiation"), bNoRadiation);
-	Root->TryGetBoolField(TEXT("hoverpackRange"), bHoverpackRange);
-	Root->TryGetBoolField(TEXT("hoverpackNoDrift"), bHoverpackNoDrift); // missing (older files) = off
+	if (Root->TryGetBoolField(TEXT("hoverpack"), bHoverpack))
+	{
+		auto Read = [&Root](const TCHAR* Key, float& Value) { double V = Value; if (Root->TryGetNumberField(Key, V)) Value = (float)V; };
+		Read(TEXT("hoverpackSpeed"), Hoverpack.Speed);
+		Read(TEXT("hoverpackSprintSpeed"), Hoverpack.SprintSpeed);
+		Read(TEXT("hoverpackAcceleration"), Hoverpack.Acceleration);
+		Read(TEXT("hoverpackFriction"), Hoverpack.Friction);
+		Read(TEXT("hoverpackSearchRadius"), Hoverpack.SearchRadius);
+		Hoverpack = Hoverpack.Sanitized();
+	}
+	else
+	{
+		// files and profiles from before the one switch: two switches. What was on stays on, the other part stays the game's
+		bool bOldRange = false, bOldNoDrift = false;
+		Root->TryGetBoolField(TEXT("hoverpackRange"), bOldRange);
+		Root->TryGetBoolField(TEXT("hoverpackNoDrift"), bOldNoDrift);
+		if (bOldRange || bOldNoDrift)
+		{
+			bHoverpack = true;
+			Hoverpack = FPTHoverpack();
+			if (!bOldRange) Hoverpack.SearchRadius = -1.f;
+			if (!bOldNoDrift) Hoverpack.Friction = -1.f;
+		}
+	}
 	Root->TryGetBoolField(TEXT("oneHitKill"), bOneHitKill);
 	Root->TryGetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->TryGetBoolField(TEXT("showTimeBar"), bShowTimeBar);
@@ -582,7 +634,8 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 		for (const TSharedPtr<FJsonValue>& V : *FavToggles)
 		{
 			FString Key;
-			if (V.IsValid() && V->TryGetString(Key) && !Key.IsEmpty() && FavoriteToggles.Num() < MaxFavoriteToggles) FavoriteToggles.AddUnique(Key);
+			if (V.IsValid() && V->TryGetString(Key)) Key = PT_CurrentToggleKey(Key);
+			if (!Key.IsEmpty() && FavoriteToggles.Num() < MaxFavoriteToggles) FavoriteToggles.AddUnique(Key);
 		}
 	}
 	const TSharedPtr<FJsonObject>* Usage = nullptr;
@@ -593,7 +646,10 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 		{
 			double Score = 0.0;
 			if (!Field.Key.IsEmpty() && Field.Value.IsValid() && Field.Value->TryGetNumber(Score) && FMath::IsFinite(Score) && Score > 0.0)
-				ToggleUsage.Add(Field.Key, FMath::Min((float)Score, 1000.f));
+			{
+				float& Kept = ToggleUsage.FindOrAdd(PT_CurrentToggleKey(Field.Key), 0.f);
+				Kept = FMath::Max(Kept, FMath::Min((float)Score, 1000.f));
+			}
 		}
 	}
 	Root->TryGetBoolField(TEXT("toggleBarVisible"), bToggleBarVisible);
@@ -649,7 +705,7 @@ void FPTWorldSettings::To(FPTSettings& S) const
 }
 
 bool FPTSettings::* const PTHeld::Fields[PTHeld::Num] = { &FPTSettings::bGod, &FPTSettings::bNoFallDamage, &FPTSettings::bNoRadiation,
-	&FPTSettings::bNoAmmo, &FPTSettings::bOneHitKill, &FPTSettings::bHoverpackRange, &FPTSettings::bMassUpgradeTool };
+	&FPTSettings::bNoAmmo, &FPTSettings::bOneHitKill, &FPTSettings::bHoverpack, &FPTSettings::bMassUpgradeTool };
 
 void PTHeld::Set(FPTSettings& Settings, bool FPTSettings::* Field, bool bHeld)
 {
@@ -813,8 +869,12 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	Root->SetBoolField(TEXT("massUpgradeTool"), bMassUpgradeTool);
 	Root->SetBoolField(TEXT("trashEverything"), bTrashEverything);
 	Root->SetBoolField(TEXT("noRadiation"), bNoRadiation);
-	Root->SetBoolField(TEXT("hoverpackRange"), bHoverpackRange);
-	Root->SetBoolField(TEXT("hoverpackNoDrift"), bHoverpackNoDrift);
+	Root->SetBoolField(TEXT("hoverpack"), bHoverpack);
+	Root->SetNumberField(TEXT("hoverpackSpeed"), Hoverpack.Speed);
+	Root->SetNumberField(TEXT("hoverpackSprintSpeed"), Hoverpack.SprintSpeed);
+	Root->SetNumberField(TEXT("hoverpackAcceleration"), Hoverpack.Acceleration);
+	Root->SetNumberField(TEXT("hoverpackFriction"), Hoverpack.Friction);
+	Root->SetNumberField(TEXT("hoverpackSearchRadius"), Hoverpack.SearchRadius);
 	Root->SetBoolField(TEXT("oneHitKill"), bOneHitKill);
 	Root->SetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);
 	Root->SetBoolField(TEXT("showTimeBar"), bShowTimeBar);

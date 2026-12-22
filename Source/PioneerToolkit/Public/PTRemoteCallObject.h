@@ -11,6 +11,7 @@ class UFGRecipe;
 #include "PTSessionStatsData.h"
 #include "PTPlayerListData.h"
 #include "PTActivityData.h"
+#include "PTSettings.h"
 struct FPTStatsBaseline; // PTSessionStats.h
 #include "PTRemoteCallObject.generated.h"
 
@@ -50,8 +51,8 @@ namespace EPTPlayerFlag
 		NoRadiation = 1 << 1,
 		OneHitKill = 1 << 2,
 		NoAmmo = 1 << 3,
-		HoverpackRange = 1 << 4,
-		HoverpackNoDrift = 1 << 5,
+		Hoverpack = 1 << 4,
+		HoverpackNoDrift = 1 << 5, // part of Hoverpack: friction slider at "stops at once"
 	};
 }
 
@@ -146,6 +147,14 @@ public:
 	static bool HasPlayerFlag(const AActor* Actor, uint8 Flag);
 	/** Our own toggles, set by APTSubsystem every frame */
 	static uint8 LocalPlayerFlags;
+
+	/** The owning player's hoverpack values (FPTHoverpack); sent when they change and after joining. */
+	UFUNCTION(Server, Reliable)
+	void Server_SetHoverpack(float Speed, float SprintSpeed, float Acceleration, float Friction, float SearchRadius);
+	/** the hoverpack values of an actor's player; false = that player has the switch off (or may not use it) */
+	static bool GetHoverpack(const AActor* Actor, FPTHoverpack& Out);
+	/** the values of the player of this machine, set by APTSubsystem */
+	static FPTHoverpack LocalHoverpack;
 
 	/** Node Upgrade window of a joined client: the server makes the preview / changes the node and answers */
 	UFUNCTION(Server, Reliable)
@@ -280,7 +289,10 @@ private:
 	void StartKeepTimer();
 	void StopKeepTimer();
 
+	/** the player an actor belongs to: itself, its instigator (weapons, equipment) or its owner (inventories) */
+	static const AController* FindPlayer(const AActor* Actor);
 	uint8 PlayerFlags = 0;
+	FPTHoverpack Hoverpack;
 	bool bItemListSent = false;
 	/** Session statistics: this player's numbers when they joined (server) and the last answer's time */
 	TSharedPtr<FPTStatsBaseline> StatsBaseline;

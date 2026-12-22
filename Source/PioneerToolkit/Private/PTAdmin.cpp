@@ -128,7 +128,7 @@ void APTSubsystem::SwitchOffDeniedOwnCheats(uint64 Denied)
 	if (Has(EPTPerm::NoClip) && IsNoClip()) SetNoClip(false);
 	if (Has(EPTPerm::NoFallDamage) && Settings.bNoFallDamage) { SetNoFallDamage(false); PTHeld::Set(Settings, &FPTSettings::bNoFallDamage, true); }
 	if (Has(EPTPerm::NoRadiation) && Settings.bNoRadiation) { SetNoRadiation(false); PTHeld::Set(Settings, &FPTSettings::bNoRadiation, true); }
-	if (Has(EPTPerm::HoverpackRange) && Settings.bHoverpackRange) { SetHoverpackRange(false); PTHeld::Set(Settings, &FPTSettings::bHoverpackRange, true); }
+	if (Has(EPTPerm::Hoverpack) && Settings.bHoverpack) { SetHoverpack(false); PTHeld::Set(Settings, &FPTSettings::bHoverpack, true); }
 	if (Has(EPTPerm::OneHitKill) && Settings.bOneHitKill) { SetOneHitKill(false); PTHeld::Set(Settings, &FPTSettings::bOneHitKill, true); }
 	if (Has(EPTPerm::NoAmmo) && Settings.bNoAmmo) { SetNoAmmo(false); PTHeld::Set(Settings, &FPTSettings::bNoAmmo, true); }
 	if (Has(EPTPerm::MassUpgrade) && Settings.bMassUpgradeTool) { SetMassUpgradeTool(false); PTHeld::Set(Settings, &FPTSettings::bMassUpgradeTool, true); }

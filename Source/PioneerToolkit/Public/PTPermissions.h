@@ -15,7 +15,7 @@ enum class EPTPerm : uint8
 	Heal = 3,
 	NoFallDamage = 4,
 	NoRadiation = 5,
-	HoverpackRange = 6,
+	Hoverpack = 6,
 	OneHitKill = 7,
 	NoAmmo = 8,
 	Teleport = 9,

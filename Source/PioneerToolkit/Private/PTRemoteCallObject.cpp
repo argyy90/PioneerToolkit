@@ -43,9 +43,10 @@ void UPTRemoteCallObject::BeginDestroy()
 
 uint8 UPTRemoteCallObject::LocalPlayerFlags = 0;
 
-bool UPTRemoteCallObject::HasPlayerFlag(const AActor* Actor, uint8 Flag)
+FPTHoverpack UPTRemoteCallObject::LocalHoverpack;
+
+const AController* UPTRemoteCallObject::FindPlayer(const AActor* Actor)
 {
-	// find the player: the actor itself, its instigator (weapons, equipment) or its owner (inventories)
 	const APawn* Pawn = Cast<APawn>(Actor);
 	for (int32 i = 0; !Pawn && Actor && i < 4; ++i)
 	{
@@ -53,7 +54,38 @@ bool UPTRemoteCallObject::HasPlayerFlag(const AActor* Actor, uint8 Flag)
 		Actor = Actor->GetOwner();
 		if (!Pawn) Pawn = Cast<APawn>(Actor);
 	}
-	const AController* Controller = Pawn ? Pawn->GetController() : nullptr;
+	return Pawn ? Pawn->GetController() : nullptr;
+}
+
+bool UPTRemoteCallObject::GetHoverpack(const AActor* Actor, FPTHoverpack& Out)
+{
+	if (!HasPlayerFlag(Actor, EPTPlayerFlag::Hoverpack)) return false;
+	const AController* Controller = FindPlayer(Actor);
+	if (Controller->IsLocalController()) { Out = LocalHoverpack; return true; }
+	AFGPlayerController* PC = Cast<AFGPlayerController>(const_cast<AController*>(Controller));
+	const UPTRemoteCallObject* Rco = PC ? PC->GetRemoteCallObjectOfClass<UPTRemoteCallObject>() : nullptr;
+	if (!Rco) return false;
+	Out = Rco->Hoverpack;
+	return true;
+}
+
+void UPTRemoteCallObject::Server_SetHoverpack_Implementation(float Speed, float SprintSpeed, float Acceleration, float Friction, float SearchRadius)
+{
+	if (!CanUse()) return;
+	FPTHoverpack Values;
+	Values.Speed = Speed;
+	Values.SprintSpeed = SprintSpeed;
+	Values.Acceleration = Acceleration;
+	Values.Friction = Friction;
+	Values.SearchRadius = SearchRadius;
+	Hoverpack = Values.Sanitized(); // broken values of a modified client
+	if (!(PlayerFlags & EPTPlayerFlag::Hoverpack)) return; // applied when the switch is turned on
+	if (APTSubsystem* Host = PT_HostSubsystem(this)) Host->ApplyHoverpack();
+}
+
+bool UPTRemoteCallObject::HasPlayerFlag(const AActor* Actor, uint8 Flag)
+{
+	const AController* Controller = FindPlayer(Actor);
 	if (!Controller) return false;
 	if (Controller->IsLocalController()) return (LocalPlayerFlags & Flag) != 0;
 	AFGPlayerController* PC = Cast<AFGPlayerController>(const_cast<AController*>(Controller));
@@ -69,16 +101,16 @@ void UPTRemoteCallObject::Server_SetPlayerFlags_Implementation(uint8 Flags)
 	if (!CanUse()) return;
 	const uint8 Changed = PlayerFlags ^ Flags;
 	PlayerFlags = Flags;
-	for (int32 Bit = 0; Bit < 6; ++Bit)
+	for (int32 Bit = 0; Bit < 5; ++Bit) // HoverpackNoDrift is no switch of its own
 	{
 		if (Changed & (1 << Bit)) PTActivity::Add(EPTActivity::Toolkit, ActivityName(), (uint8)(EPTActivityTool::FlagBase + Bit), (Flags & (1 << Bit)) ? 1 : 2);
 	}
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Multiplayer: %s player cheats 0x%02x"), *GetNameSafe(GetOwnerPlayerCharacter()), Flags);
-	if (Changed & EPTPlayerFlag::HoverpackRange)
+	if (Changed & EPTPlayerFlag::Hoverpack)
 	{
 		UWorld* World = GetWorld();
 		USubsystemActorManager* Manager = World ? World->GetSubsystem<USubsystemActorManager>() : nullptr;
-		if (APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr) Host->ApplyHoverpackRange();
+		if (APTSubsystem* Host = Manager ? Manager->GetSubsystemActor<APTSubsystem>() : nullptr) Host->ApplyHoverpack();
 	}
 }
 
@@ -144,9 +176,9 @@ void UPTRemoteCallObject::EnforcePerms()
 		AFGPlayerController* PC = GetOwnerPlayerController();
 		if (AFGPlayerState* PS = PC ? PC->GetPlayerState<AFGPlayerState>() : nullptr) PS->SetGodMode(false);
 	}
-	if (PlayerFlags & EPTPlayerFlag::HoverpackRange)
+	if (PlayerFlags & EPTPlayerFlag::Hoverpack)
 	{
-		if (APTSubsystem* Host = PT_HostSubsystem(this)) Host->ApplyHoverpackRange();
+		if (APTSubsystem* Host = PT_HostSubsystem(this)) Host->ApplyHoverpack();
 	}
 	if (bHasLook) ApplyLook();
 }

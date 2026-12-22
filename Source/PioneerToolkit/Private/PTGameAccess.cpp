@@ -40,6 +40,7 @@
 #include "Buildables/FGBuildableFactory.h"
 #include "PTSessionStats.h"
 #include "Equipment/FGJetPack.h"
+#include "Equipment/FGHoverPack.h"
 #include "FGGameState.h"
 #include "FGSaveSession.h"
 #include "FGCircuitSubsystem.h"
@@ -262,7 +263,7 @@ void FPTGameAccess::InstallJetpackFuelHook()
 void FPTGameAccess::InstallHoverpackNoDriftHook()
 {
 #if !WITH_EDITOR
-	// "Hoverpack: stop without drifting": while hovering, the game lets the pioneer glide on after the movement keys
+	// "Hoverpack", friction slider at "stops at once": while hovering, the game lets the pioneer glide on after the movement keys
 	// are released. After every movement step: hovering + no movement key held -> horizontal speed 0 (up / down stays).
 	// Runs where the move is simulated: the moving player's own game and the server (host / dedicated server, by the
 	// player's flag from UPTRemoteCallObject), so both agree and the server does not pull the player back.
@@ -290,6 +291,31 @@ void FPTGameAccess::InstallHoverpackNoDriftHook()
 		}
 		Self->Velocity.X = 0.f;
 		Self->Velocity.Y = 0.f;
+	});
+#endif
+}
+
+void FPTGameAccess::InstallHoverpackAccelerationHook()
+{
+#if !WITH_EDITOR
+	// The game takes the hoverpack's acceleration only for up / down; sideways it uses the pioneer's normal one
+	// (PhysHover -> CalcVelocity). While hovering that one is scaled like the hoverpack's (APTSubsystem::ApplyHoverpack
+	// set it), only during the calculation: the input saved with the move stays as it was, so server and client agree.
+	SUBSCRIBE_METHOD_VIRTUAL(UFGCharacterMovementComponent::CalcVelocity, GetMutableDefault<UFGCharacterMovementComponent>(),
+		[](auto& Scope, UFGCharacterMovementComponent* Self, float DeltaSeconds, float Friction, bool bFluid, float BrakingDeceleration)
+	{
+		// cheap checks first: this runs for every movement step of every player
+		if (!Self || Self->MovementMode != MOVE_Custom || Self->CustomMovementMode != (uint8)ECustomMovementMode::CMM_Hover) return;
+		if (Self->Acceleration.IsNearlyZero(1.f)) return;
+		const AFGHoverPack* Pack = Self->GetCachedHoverPack();
+		if (!IsValid(Pack)) return;
+		const float Game = Pack->GetClass()->GetDefaultObject<AFGHoverPack>()->GetHoverAccelerationSpeed(false);
+		const float Now = Pack->GetHoverAccelerationSpeed(false);
+		if (Game < 1.f || FMath::IsNearlyEqual(Game, Now)) return; // switch off or the game's value
+		const FVector Input = Self->Acceleration;
+		Self->Acceleration = Input * (Now / Game);
+		Scope(Self, DeltaSeconds, Friction, bFluid, BrakingDeceleration);
+		Self->Acceleration = Input;
 	});
 #endif
 }

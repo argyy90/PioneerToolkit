@@ -60,7 +60,7 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 
 **Movement**
 - Fly (double-tap Space after landing), no clip, fly speed presets (speeds editable in the menu, up to 1000 m/s), on-screen fly bar
-- Hoverpack range 500 m, and stopping without drifting
+- Hoverpack: one switch for your own speed, sprint speed, acceleration, friction (up to stopping at once) and power search radius (up to 1 km)
 - Teleports: save locations, star favorites, sort them by drag & drop, `!tp <name>`, *Back* to where you came from
 
 **Player**

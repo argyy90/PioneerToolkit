@@ -35,7 +35,7 @@ namespace EPTActivityTool
 		NodeUpgrade = 7,      // Flag 1 = up, 2 = down; What = resource class path
 		MassUpgrade = 8,      // What = the result line
 		FillTrash = 9,        // Flag 1 = fill, 2 = trash, 0 = stop; What = building class path
-		// player cheats: FlagBase + bit index of EPTPlayerFlag (no fall damage, no radiation, one hit kill, no ammo, hoverpack range, hoverpack no drift)
+		// player cheats: FlagBase + bit index of EPTPlayerFlag (no fall damage, no radiation, one hit kill, no ammo, hoverpack)
 		FlagBase = 20,
 		// a world option of the toolkit: GlobalBase + EPTGlobal
 		GlobalBase = 100,

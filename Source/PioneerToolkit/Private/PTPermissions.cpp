@@ -25,7 +25,7 @@ namespace PTPerm
 		Add(EPTPerm::Heal, TEXT("heal"), PageMovement, GPlayer, LOCTEXT("Heal", "Heal me"));
 		Add(EPTPerm::NoFallDamage, TEXT("noFallDamage"), PageMovement, GPlayer, LOCTEXT("NoFallDamage", "No fall damage"));
 		Add(EPTPerm::NoRadiation, TEXT("noRadiation"), PageMovement, GPlayer, LOCTEXT("NoRadiation", "No radiation"));
-		Add(EPTPerm::HoverpackRange, TEXT("hoverpackRange"), PageMovement, GPlayer, LOCTEXT("HoverpackRange", "Hoverpack range 500 m"));
+		Add(EPTPerm::Hoverpack, TEXT("hoverpackRange"), PageMovement, GPlayer, LOCTEXT("Hoverpack", "Hoverpack")); // key: name from before 2.0.1
 		Add(EPTPerm::OneHitKill, TEXT("oneHitKill"), PageMovement, GCombat, LOCTEXT("OneHitKill", "One hit kill (creatures)"));
 		Add(EPTPerm::NoAmmo, TEXT("noAmmo"), PageMovement, GCombat, LOCTEXT("NoAmmo", "No ammo"));
 
@@ -169,7 +169,7 @@ namespace PTPerm
 		if (Denied & Bit(EPTPerm::NoRadiation)) Flags |= EPTPlayerFlag::NoRadiation;
 		if (Denied & Bit(EPTPerm::OneHitKill)) Flags |= EPTPlayerFlag::OneHitKill;
 		if (Denied & Bit(EPTPerm::NoAmmo)) Flags |= EPTPlayerFlag::NoAmmo;
-		if (Denied & Bit(EPTPerm::HoverpackRange)) Flags |= EPTPlayerFlag::HoverpackRange;
+		if (Denied & Bit(EPTPerm::Hoverpack)) Flags |= EPTPlayerFlag::Hoverpack | EPTPlayerFlag::HoverpackNoDrift;
 		return Flags;
 	}
 
@@ -184,7 +184,7 @@ namespace PTPerm
 			Keys.Add(TEXT("Heal"), EPTPerm::Heal);
 			Keys.Add(TEXT("NoFallDamage"), EPTPerm::NoFallDamage);
 			Keys.Add(TEXT("NoRadiation"), EPTPerm::NoRadiation);
-			Keys.Add(TEXT("HoverpackRange"), EPTPerm::HoverpackRange);
+			Keys.Add(TEXT("Hoverpack"), EPTPerm::Hoverpack);
 			Keys.Add(TEXT("OneHitKill"), EPTPerm::OneHitKill);
 			Keys.Add(TEXT("NoAmmo"), EPTPerm::NoAmmo);
 			Keys.Add(TEXT("GrpTeleports"), EPTPerm::Teleport);

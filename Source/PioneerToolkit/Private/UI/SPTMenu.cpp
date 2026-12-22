@@ -217,6 +217,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		[
 			MakeSidePanelSlot([this]() { return bFlySpeedPanelOpen && ActiveTab == 0; }, MakeFlySpeedPanel())
 		]
+		// hoverpack values, same place
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeSidePanelSlot([this]() { return bHoverpackPanelOpen && IsPanelPage(0); }, MakeHoverpackPanel())
+		]
 		// unresearch disclaimer ("Risk"), same place as the filter panels
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 		[
@@ -1972,6 +1977,7 @@ void SPTMenu::CloseSidePanels()
 	bCreatureFilterOpen[0] = bCreatureFilterOpen[1] = false;
 	bUnresearchRiskOpen = false;
 	bFlySpeedPanelOpen = false;
+	bHoverpackPanelOpen = false;
 	bFavoritesPanelOpen = false;
 	bPlayersPanelOpen = false;
 	bTimeBarPanelOpen = false;

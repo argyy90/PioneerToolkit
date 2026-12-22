@@ -208,8 +208,8 @@ public:
 	void CloseAdminPanel();
 	/** Host: a joined client changed a world-wide setting (through UPTRemoteCallObject) */
 	void SetGlobalFromClient(EPTGlobal Key, float Value);
-	/** Hoverpack range on every hoverpack, each by its player's toggle */
-	void ApplyHoverpackRange();
+	/** own hoverpack values on every hoverpack, each by its player's switch and values */
+	void ApplyHoverpack();
 	/** Host: a joined client asked for a one-off action (unlocks, items); done as if that player clicked it here */
 	/** OutDone: how much it really changed (items, slots; else 1), 0 = nothing happened (activity log) */
 	FText DoActionForClient(EPTAction Action, UClass* Class, int32 Amount, AFGCharacterPlayer* Player, int32& OutDone);
@@ -265,10 +265,17 @@ public:
 	bool GetTrashEverything() const { return Settings.bTrashEverything; }
 	bool GetNoRadiation() const { return Settings.bNoRadiation; }
 	void SetNoRadiation(bool bEnable);
-	bool GetHoverpackRange() const { return Settings.bHoverpackRange; }
-	void SetHoverpackRange(bool bEnable);
-	bool GetHoverpackNoDrift() const { return Settings.bHoverpackNoDrift; }
-	void SetHoverpackNoDrift(bool bEnable);
+	/** "Hoverpack": own speed, sprint speed, acceleration, friction and search radius (PTHoverpack.cpp) */
+	bool GetHoverpack() const { return Settings.bHoverpack; }
+	void SetHoverpack(bool bEnable);
+	/** the value in use for the sliders (m, m/s, m/s2): the player's own or the game's */
+	float GetHoverpackValue(EPTHoverValue Value) const;
+	void SetHoverpackValue(EPTHoverValue Value, float NewValue);
+	void ResetHoverpackValues();
+	/** the game's search radius: the slider starts there */
+	float GetHoverpackGameRadius() const { return HoverGameRadius; }
+	/** speed (m/s) that can be reached: friction eats the acceleration up at some point */
+	float GetHoverpackReachableSpeed() const;
 	bool GetBeltLengthUnlimited() const { return Settings.bBeltLengthUnlimited; }
 	void SetBeltLengthUnlimited(bool bEnable);
 	/** kinds of "Unlimited length": 0 belts, 1 pipes, 2 lifts, 3 power wires, 4 vehicle paths, 5 railways */
@@ -1044,6 +1051,17 @@ private:
 	uint64 SeenClientDenied = 0; // joined client: what the host had forbidden at the last look (own cheats switched off)
 	void SwitchOffDeniedOwnCheats(uint64 Denied);
 	int32 SentPlayerFlags = -1;
+	/** hoverpack: EPTPlayerFlag bits of our settings, the values the server has (joined client), the game's own values
+	    (m; read from the hoverpack that is worn, before that the ones of the game's hoverpack) */
+	uint8 HoverpackFlags() const;
+	void SendHoverpack();
+	TOptional<FPTHoverpack> SentHoverpack;
+	double SentHoverpackTime = 0.0;
+	float HoverGameSpeed = 8.2f;
+	float HoverGameSprint = 1.9f; // multiplier
+	float HoverGameAcceleration = 20.f;
+	float HoverGameFriction = 0.8f;
+	float HoverGameRadius = 62.f;
 	int32 SeenInfRevision = -1;
 	int32 PushedInfRevision = -1;
 	/** joined client: some of the host's jobs point to buildings not here yet; tried again at this time (FPlatformTime, <0 = none) */

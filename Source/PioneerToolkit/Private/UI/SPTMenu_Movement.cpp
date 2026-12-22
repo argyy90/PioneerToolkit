@@ -1,4 +1,4 @@
-// Movement & Player page and its side panels: fly speed, creature filters.
+// Movement & Player page and its side panels: fly speed, hoverpack, creature filters.
 // Part of SPTMenu: the menu is split by page, the window itself and the shared building blocks are in SPTMenu.cpp.
 #include "UI/SPTMenuInternal.h"
 
@@ -86,6 +86,72 @@ TSharedRef<SWidget> SPTMenu::MakeFlySpeedPanel()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
 		[
 			SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("FlySpeedReset", "Default speeds"), [this]() { if (APTSubsystem* S = Sub()) S->ResetFlyPresetSpeeds(); })]
+		]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeHoverpackPanel()
+{
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	// slider position 0..1 between Min (read live: the search radius starts at the game's) and Max, in steps
+	auto AddSlider = [this, &List](const FText& Label, EPTHoverValue Value, TFunction<float()> Min, float Max, float Step, TFunction<FText(float)> Format)
+	{
+		auto GetValue = [this, Value]() { const APTSubsystem* S = Sub(); return S ? S->GetHoverpackValue(Value) : 0.f; };
+		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		[
+			SNew(SBox).Padding(FMargin(-21.f, 0.f, 0.f, 0.f)) // the slider indents like in a card, the panel does not
+			[
+				MakeSlider(Label, 0.f, 1.f,
+					[GetValue, Min, Max]() { return FMath::Clamp((GetValue() - Min()) / FMath::Max(Max - Min(), 1.f), 0.f, 1.f); },
+					[this, Value, Min, Max, Step](float T)
+					{
+						const float V = FMath::RoundToFloat(FMath::Lerp(Min(), Max, T) / Step) * Step;
+						if (APTSubsystem* S = Sub()) S->SetHoverpackValue(Value, FMath::Clamp(V, Min(), Max));
+					},
+					[GetValue, Format](float) { return Format(GetValue()); })
+			]
+		];
+	};
+	auto Number = [](float V)
+	{
+		FNumberFormattingOptions Opt;
+		Opt.SetMinimumFractionalDigits(0).SetMaximumFractionalDigits(1);
+		return FText::AsNumber(V, &Opt);
+	};
+	auto Speed = [Number](float V) { return FText::Format(LOCTEXT("HoverSpeedValue", "{0} m/s"), Number(V)); };
+	auto One = []() { return 1.f; };
+
+	AddSlider(LOCTEXT("HoverSpeed", "Speed"), EPTHoverValue::Speed, One, FPTHoverpack::MaxSpeed, 1.f, Speed);
+	AddSlider(LOCTEXT("HoverSprintSpeed", "Sprint speed"), EPTHoverValue::SprintSpeed, One, FPTHoverpack::MaxSprintSpeed, 1.f, Speed);
+	AddSlider(LOCTEXT("HoverAcceleration", "Acceleration"), EPTHoverValue::Acceleration, One, FPTHoverpack::MaxAcceleration, 1.f,
+		[Number](float V) { return FText::Format(LOCTEXT("HoverAccelerationValue", "{0} m/s²"), Number(V)); });
+	AddSlider(LOCTEXT("HoverFriction", "Friction"), EPTHoverValue::Friction, []() { return 0.f; }, FPTHoverpack::StopAtOnce, 0.1f,
+		[Number](float V) { return V >= FPTHoverpack::StopAtOnce ? LOCTEXT("HoverStopAtOnce", "stops at once") : Number(V); });
+	AddSlider(LOCTEXT("HoverSearchRadius", "Search radius"), EPTHoverValue::SearchRadius,
+		[this]() { const APTSubsystem* S = Sub(); return S ? S->GetHoverpackGameRadius() : 62.f; }, FPTHoverpack::MaxRadius, 10.f,
+		[Number](float V) { return FText::Format(LOCTEXT("PlayerListMeters", "{0} m"), Number(V)); });
+	// only while the speed that was set can not be reached
+	List->AddSlot().AutoHeight()
+	[
+		SNew(STextBlock)
+		.Font(Font(FontSize::Small))
+		.ColorAndOpacity(FSlateColor(Warning))
+		.AutoWrapText(true)
+		.Text_Lambda([this]()
+		{
+			const APTSubsystem* S = Sub();
+			if (!S) return FText::GetEmpty();
+			const float Reach = S->GetHoverpackReachableSpeed();
+			if (Reach >= S->GetHoverpackValue(EPTHoverValue::SprintSpeed)) return FText::GetEmpty();
+			return FText::Format(LOCTEXT("HoverReach", "With this acceleration and friction you reach about {0} m/s."), FText::AsNumber(FMath::RoundToInt(Reach)));
+		})
+	];
+
+	return MakeSidePanel(LOCTEXT("Hoverpack", "Hoverpack"), LOCTEXT("HoverpackPanelInfo", "Used while \"Hoverpack\" is on, saved right away.\nAcceleration: how quickly you get to the speed, also up and down.\nFriction: low = you glide on for longer, high = you stop sooner. All the way to the right you stop at once.\nSearch radius: how far away the power connection or railway can be."), [this]() { bHoverpackPanelOpen = false; },
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[List]]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
+		[
+			SNew(SBox).HeightOverride(28.f)[MakeButton(LOCTEXT("IrisMomentsReset", "Default values"), [this]() { if (APTSubsystem* S = Sub()) S->ResetHoverpackValues(); })]
 		]);
 }
 
@@ -217,8 +283,18 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoFallDamage", "No fall damage"), PT_SUB_CALL(S->GetNoFallDamage(), false), PT_SUB_SET(SetNoFallDamage), LOCTEXT("TipSetNoFallDamage", "Falling never hurts"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("NoRadiation", "No radiation"), PT_SUB_CALL(S->GetNoRadiation(), false), PT_SUB_SET(SetNoRadiation), LOCTEXT("TipSetNoRadiation", "Radiation does not damage you"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("ThirdPerson", "Third person"), PT_SUB_CALL(S->IsThirdPerson(), false), PT_SUB_SET(SetThirdPerson), LOCTEXT("TipSetThirdPerson", "See your pioneer from behind. Off = the normal first person view"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HoverpackRange", "Hoverpack range 500 m"), PT_SUB_CALL(S->GetHoverpackRange(), false), PT_SUB_SET(SetHoverpackRange), LOCTEXT("TipSetHoverpackRange", "The hoverpack keeps its power connection up to 500 m away"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("HoverpackNoDrift", "Hoverpack: stop without drifting"), PT_SUB_CALL(S->GetHoverpackNoDrift(), false), PT_SUB_SET(SetHoverpackNoDrift), LOCTEXT("TipSetHoverpackNoDrift", "While hovering you stop right away when you let go of the movement keys, instead of gliding on. Up and down work as before."))]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+			[
+				MakeToggle(LOCTEXT("Hoverpack", "Hoverpack"), PT_SUB_CALL(S->GetHoverpack(), false), PT_SUB_SET(SetHoverpack), LOCTEXT("TipSetHoverpack", "The hoverpack uses your own values. By default: power connection up to 500 m away and stopping at once instead of gliding on. \"Edit\" changes them"))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			[
+				MakePanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("HoverpackEditTip", "Change speed, sprint speed, acceleration, friction and search radius"), &bHoverpackPanelOpen)
+			]
+		]
 		// field of view and first person equipment scale: the game's own options (Options > Video), so both menus show the same value
 		+ SVerticalBox::Slot().AutoHeight()[GameSlider(LOCTEXT("Fov", "Field of view"),
 			LOCTEXT("FovTip", "How wide you see. The same setting as Field of view in the game's options (Video), saved there."), TEXT("FG.FOV"), true)]
