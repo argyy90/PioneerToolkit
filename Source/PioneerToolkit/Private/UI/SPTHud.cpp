@@ -111,6 +111,9 @@ namespace
 	constexpr float ToastInTime = 0.22f;
 	constexpr float ToastOutTime = 0.16f;
 	constexpr double ToastShowSeconds = 5.0; // closes by itself after this, like a notification
+	constexpr float GreetingInTime = 0.45f;
+	constexpr float GreetingOutTime = 0.4f;
+	constexpr double GreetingShowSeconds = 15.0;
 	float ToastEaseOut(float T) { T = 1.f - FMath::Clamp(T, 0.f, 1.f); return 1.f - T * T * T; }
 	/** 1:02:03 */
 	FText FormatHms(int32 Seconds)
@@ -250,6 +253,71 @@ TSharedRef<SWidget> SPTHud::MakePlaytimeToast()
 		];
 }
 
+TSharedRef<SWidget> SPTHud::MakeGreetingToast()
+{
+	// the look of the toolkit's toasts (black box, outlined text), a little more noticeable: a line on top and the title
+	// in the menu color, larger centered text
+	const auto AccentColor = [this]()
+	{
+		const APTSubsystem* S = Subsystem.Get();
+		return FSlateColor(S ? S->GetSettings().Accent : PTStyle::DefaultAccent);
+	};
+	return SAssignNew(Greeting, SBorder)
+		.Visibility(EVisibility::Collapsed)
+		.RenderTransformPivot(FVector2D(0.5f, 0.f))
+		.BorderImage(PTStyle::White())
+		.BorderBackgroundColor(FSlateColor(FLinearColor(0.f, 0.f, 0.f, 0.72f)))
+		.Padding(0.f)
+		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SBox).HeightOverride(2.f)
+				[
+					SNew(SBorder).BorderImage(PTStyle::White()).BorderBackgroundColor_Lambda(AccentColor)
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(20.f, 7.f, 20.f, 0.f)
+			[
+				SAssignNew(GreetingTitle, STextBlock).Font(PTStyle::FontOutlined(15, true))
+				.ColorAndOpacity_Lambda(AccentColor)
+				.Justification(ETextJustify::Center).WrapTextAt(460.f)
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(20.f, 2.f, 20.f, 9.f)
+			[
+				SAssignNew(GreetingBody, STextBlock).Font(PTStyle::FontOutlined(10, true))
+				.ColorAndOpacity(FSlateColor(FLinearColor::White))
+				.Justification(ETextJustify::Center).WrapTextAt(460.f)
+			]
+		];
+}
+
+void SPTHud::ShowGreeting(const FText& Title, const FText& Body)
+{
+	if (!Greeting.IsValid()) return;
+	GreetingTitle->SetText(Title);
+	GreetingBody->SetText(Body);
+	bGreetingOpen = true;
+	GreetingCloseAt = FPlatformTime::Seconds() + GreetingShowSeconds;
+	if (GreetingAnim <= 0.f) ApplyGreetingVisual(); // shown at 0 opacity before the first frame moves it
+	SetPreTick(true);
+}
+
+void SPTHud::ApplyGreetingVisual()
+{
+	if (GreetingAnim <= 0.f && !bGreetingOpen)
+	{
+		Greeting->SetVisibility(EVisibility::Collapsed);
+		Greeting->SetRenderTransform(TOptional<FSlateRenderTransform>());
+		return;
+	}
+	const float T = ToastEaseOut(GreetingAnim);
+	Greeting->SetVisibility(EVisibility::HitTestInvisible);
+	Greeting->SetRenderOpacity(T);
+	// drops out from under the bar like the playtime popup, a little further
+	Greeting->SetRenderTransform(FSlateRenderTransform(FScale2f(0.96f + 0.04f * T), FVector2f(0.f, -16.f * (1.f - T))));
+}
+
 SPTHud::~SPTHud()
 {
 	SetPreTick(false);
@@ -335,11 +403,18 @@ void SPTHud::OnSlatePreTick(float DeltaTime)
 		ToastAnim = FMath::FInterpConstantTo(ToastAnim, Target, DeltaTime, 1.f / (bToastOpen ? ToastInTime : ToastOutTime));
 		ApplyToastVisual();
 	}
-	else if (!bToastOpen)
+
+	if (bGreetingOpen && FPlatformTime::Seconds() >= GreetingCloseAt) bGreetingOpen = false;
+	const float GreetingTarget = bGreetingOpen ? 1.f : 0.f;
+	if (GreetingAnim != GreetingTarget)
 	{
-		SetPreTick(false); // closed and faded out: nothing runs any more
+		GreetingAnim = FMath::FInterpConstantTo(GreetingAnim, GreetingTarget, DeltaTime, 1.f / (bGreetingOpen ? GreetingInTime : GreetingOutTime));
+		ApplyGreetingVisual();
 	}
-	// open and arrived: only the close time above is checked until it goes
+
+	// both closed and faded out: nothing runs any more
+	if (!bToastOpen && ToastAnim <= 0.f && !bGreetingOpen && GreetingAnim <= 0.f) SetPreTick(false);
+	// open and arrived: only the close times above are checked until they go
 }
 
 void SPTHud::ApplyToastVisual()
@@ -424,6 +499,10 @@ void SPTHud::Construct(const FArguments& InArgs)
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 0.f)
 			[
 				MakePlaytimeToast()
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 0.f)
+			[
+				MakeGreetingToast()
 			]
 		]
 

@@ -21,6 +21,9 @@ public:
 	bool HandleClickAt(const FVector2D& ScreenPos);
 	/** opens / closes the playtime popup under the time bar */
 	void TogglePlaytime();
+	/** highlighted toast (toolkit look, title in the menu color) at the place of the time bar, under it when it is shown; also with the time bar
+	    switched off (Lunar New Year, PTGreetings.cpp). Shown again while it is open: its time starts over */
+	void ShowGreeting(const FText& Title, const FText& Body);
 
 private:
 	TSharedRef<SWidget> MakeTimeItem(const FText& Label, TFunction<FText()> Value);
@@ -34,6 +37,8 @@ private:
 	    (nothing runs while it is closed) */
 	void OnSlatePreTick(float DeltaTime);
 	void ApplyToastVisual();
+	TSharedRef<SWidget> MakeGreetingToast();
+	void ApplyGreetingVisual();
 	void SetPreTick(bool bOn);
 
 	TSharedPtr<SWidget> BarPart;
@@ -43,6 +48,11 @@ private:
 	bool bToastOpen = false;
 	float ToastAnim = 0.f;        // 0 = hidden, 1 = fully shown
 	double ToastCloseAt = 0.0;    // FPlatformTime seconds when it closes by itself
+	TSharedPtr<SWidget> Greeting;
+	TSharedPtr<class STextBlock> GreetingTitle, GreetingBody;
+	bool bGreetingOpen = false;
+	float GreetingAnim = 0.f;
+	double GreetingCloseAt = 0.0;
 	FDelegateHandle PreTickHandle;
 	/** read once when the popup opens (counting buildings is not for every frame) */
 	FText StatPhase, StatMilestones, StatBuildings;

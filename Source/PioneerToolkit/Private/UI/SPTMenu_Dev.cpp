@@ -20,6 +20,7 @@ struct FPTMenuDev
 	static TSharedRef<SWidget> ErrorReportButtons(SPTMenu& Menu);
 	static TSharedRef<SWidget> ActivityButtons(SPTMenu& Menu);
 	static TSharedRef<SWidget> CompatButtons(SPTMenu& Menu);
+	static TSharedRef<SWidget> GreetingButtons(SPTMenu& Menu);
 };
 
 namespace
@@ -49,7 +50,34 @@ TSharedRef<SWidget> FPTMenuDev::Tools(SPTMenu& Menu)
 		+ SScrollBox::Slot()
 		[
 			CompatButtons(Menu)
+		]
+		+ SScrollBox::Slot()
+		[
+			GreetingButtons(Menu)
 		];
+}
+
+TSharedRef<SWidget> FPTMenuDev::GreetingButtons(SPTMenu& Menu)
+{
+	SPTMenu* M = &Menu;
+	// Lunar New Year greeting (PTGreetings.cpp): shows it now, the real one still comes on its days
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	List->AddSlot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, Spacing::Block)
+	[
+		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("DevGreetTitle", "Greetings"))
+	];
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+	[
+		SNew(SBox).HeightOverride(28.f)
+		[
+			M->MakeButton(LOCTEXT("DevGreetLunar", "Test Lunar New Year message"), [M]()
+			{
+				if (!PTDev::IsDeveloper()) return;
+				if (APTSubsystem* S = M->Sub()) S->ShowGreetingNow();
+			})
+		]
+	];
+	return List;
 }
 
 TSharedRef<SWidget> FPTMenuDev::CompatButtons(SPTMenu& Menu)

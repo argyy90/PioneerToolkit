@@ -355,6 +355,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 		TickGameUIButtons();
 	}
 	TickNotices(RealDelta); // own notifications: a look at the game's panel every 0.2 s while switched on (PTGameNotices.cpp)
+	TickGreeting(RealDelta); // Lunar New Year greeting, date checked once a minute (PTGreetings.cpp)
 
 	TickPhotoMode(RealDelta); // photo mode / hidden game HUD: our widgets follow (PTPhotoMode.cpp)
 

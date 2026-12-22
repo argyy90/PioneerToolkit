@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Layout/Visibility.h"
 #include "Curves/CurveFloat.h"
 #include "Subsystem/ModSubsystem.h"
 #include "PTSettings.h"
@@ -799,6 +800,8 @@ public:
 	/** placing the toast stack (Display page, Move): a sample toast that can be dragged */
 	bool IsPlacingNotices() const;
 	void SetPlacingNotices(bool bOn);
+	/** shows the greeting right away, whatever the date is (also for the dev tools) */
+	void ShowGreetingNow();
 	UFUNCTION()
 	void OnNoticeAutosaveTime(float TimeLeft);
 	UFUNCTION()
@@ -980,6 +983,11 @@ private:
 	int32 NoticeAutosaveShown = -1;  // seconds shown in the countdown toast
 	void TickNotices(float RealDelta);
 	void StopNotices();
+	/** Lunar New Year greeting (PTGreetings.cpp): looks at the local date once a minute until it was shown in this world */
+	void TickGreeting(float RealDelta);
+	float GreetingTimer = 0.f;
+	bool bGreetingChecked = false;
+	bool bGreetingShown = false;
 	void ShowAutosaveCountdown();
 	/** unlock banners ("Milestone unlocked" + what it brings): read while they fill in, then shown as one toast */
 	struct FNoticeStinger { TWeakObjectPtr<UObject> Schematic; double Since = 0.0; int32 Lines = 0; FName Key; };

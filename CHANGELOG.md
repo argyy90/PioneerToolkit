@@ -23,6 +23,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Factory page: "Extractors on the world grid". New miners, oil and well extractors and geothermal generators are placed on the 1 m world grid instead of the middle of the node, so they line up with foundations on the world grid. Off by default
 - Factory page: "Train stations keep running". Freight platforms (items and fluids) keep taking in and giving out while a train is loaded or unloaded. Off by default
 - Menu: "N active" button at the top right shows how many options are switched on. A click opens a page with all of them as cards, where you can switch them off, open their filters or mark favorites; a click on a card title opens the page the option is on
+- A greeting for Lunar New Year at the top of the screen, shown when you enter a world during the first five days
 
 **Improvements**
 
