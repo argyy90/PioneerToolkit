@@ -96,9 +96,8 @@
 #include "UI/SPTFavBar.h"
 #include "UI/SPTPerf.h"
 #include "PTPerf.h"
-#include "Framework/Application/IInputProcessor.h"
 
-void PT_CreateChat(APTSubsystem* Self, UGameViewportClient* Viewport, TSharedPtr<SPTChat>& OutWidget, TSharedPtr<SWidget>& OutContainer, TSharedPtr<IInputProcessor>& OutProcessor);
+void PT_CreateChat(APTSubsystem* Self, UGameViewportClient* Viewport, TSharedPtr<SPTChat>& OutWidget, TSharedPtr<SWidget>& OutContainer);
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -380,38 +379,42 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	{
 		// a teleport request was answered with its key (PTPlayerTeleport.cpp): no other action for that key this frame
 	}
-	else if (PC && !bMenuOpen && PC->WasInputKeyJustPressed(Settings.MenuKey))
+	else if (PC && !bMenuOpen && WasBindingPressed(PTBind::Menu, PC))
 	{
 		OpenMenu();
 	}
-	else if (PC && !bMenuOpen && Settings.GameSpeedKey.IsValid() && PC->WasInputKeyJustPressed(Settings.GameSpeedKey))
+	else if (PC && !bMenuOpen && WasBindingPressed(PTBind::GameSpeed, PC))
 	{
 		SetGameSpeedActive(!IsGameSpeedActive()); // joined client: the server's state
 	}
-	else if (PC && !bMenuOpen && Settings.StopwatchKey.IsValid() && PC->WasInputKeyJustPressed(Settings.StopwatchKey))
+	else if (PC && !bMenuOpen && WasBindingPressed(PTBind::Stopwatch, PC))
 	{
 		ToggleStopwatch();
 	}
-	else if (PC && !bMenuOpen && Settings.AdminPanelKey.IsValid() && PC->WasInputKeyJustPressed(Settings.AdminPanelKey) && CanEditPermissions())
+	else if (PC && !bMenuOpen && WasBindingPressed(PTBind::AdminPanel, PC) && CanEditPermissions())
 	{
 		OpenMenu(); // the panel lives on top of the (hidden) menu
 		OpenAdminPanel();
 	}
-	else if (PC && !bMenuOpen && Settings.StatsKey.IsValid() && PC->WasInputKeyJustPressed(Settings.StatsKey))
+	else if (PC && !bMenuOpen && WasBindingPressed(PTBind::Stats, PC))
 	{
 		OpenSessionStats(); // opens the (hidden) menu under it
 	}
-	else if (PC && !bMenuOpen && Settings.HealKey.IsValid() && PC->WasInputKeyJustPressed(Settings.HealKey))
+	else if (PC && !bMenuOpen && WasBindingPressed(PTBind::Heal, PC))
 	{
 		HealPlayer();
 	}
-	else if (PC && !bMenuOpen && Settings.FlyKey.IsValid() && PC->WasInputKeyJustPressed(Settings.FlyKey))
+	else if (PC && !bMenuOpen && WasBindingPressed(PTBind::Fly, PC))
 	{
 		SetFly(!IsFlyEnabled());
 	}
-	else if (PC && !bMenuOpen && Settings.HideHudKey.IsValid() && PC->WasInputKeyJustPressed(Settings.HideHudKey))
+	else if (PC && !bMenuOpen && WasBindingPressed(PTBind::HideHud, PC))
 	{
 		SetHideHudForShots(!bHideHudForShots);
+	}
+	else if (PC && !bMenuOpen && TickFlySpeedKeys(PC))
+	{
+		// one of the fly speed keys (PTKeys.cpp)
 	}
 	else if (PC && !bMenuOpen && Settings.bNodeUpgradeEnabled && Settings.NodeUpgradeKey.IsValid() && NodeKeyPressed(PC) && FSlateApplication::IsInitialized())
 	{
@@ -428,7 +431,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	else if (bMenuOpen && Menu.IsValid())
 	{
 		// game popups (e.g. milestone completed) can steal the keyboard focus from the menu
-		if (PC && (PC->WasInputKeyJustPressed(Settings.MenuKey) || PC->WasInputKeyJustPressed(EKeys::Escape)))
+		if (PC && (WasBindingPressed(PTBind::Menu, PC) || PC->WasInputKeyJustPressed(EKeys::Escape)))
 		{
 			CloseMenu();
 			return;
@@ -924,7 +927,8 @@ void APTSubsystem::CreateHud()
 	InfButtonsContainer = SNew(SWeakWidget).PossiblyNullContent(InfButtons.ToSharedRef());
 	AddOverlay(Viewport, InfButtonsContainer.ToSharedRef(), 951);
 
-	PT_CreateChat(this, Viewport, ChatWidget, ChatContainer, ChatInputProcessor);
+	PT_CreateChat(this, Viewport, ChatWidget, ChatContainer);
+	StartKeyInput();
 
 	SAssignNew(FavBar, SPTFavBar).Subsystem(this);
 	FavBarContainer = SNew(SWeakWidget).PossiblyNullContent(FavBar.ToSharedRef());
@@ -1039,8 +1043,7 @@ void APTSubsystem::RemoveHud()
 	Inspect.Reset();
 	IrisBuddyContainer.Reset();
 	IrisBuddy.Reset();
-	if (ChatInputProcessor.IsValid() && FSlateApplication::IsInitialized()) FSlateApplication::Get().UnregisterInputPreProcessor(ChatInputProcessor);
-	ChatInputProcessor.Reset();
+	StopKeyInput();
 	ChatContainer.Reset();
 	bChatOnTop = false;
 	bChatPreview = false;
@@ -1157,79 +1160,6 @@ void APTSubsystem::SetBlueprintTabButton(bool bShow)
 {
 	Settings.bBlueprintTabButton = bShow;
 	Settings.Save();
-}
-
-// ---------------------------------------------------------------- Key bindings
-
-FKey APTSubsystem::GetBinding(int32 Index) const
-{
-	switch (Index)
-	{
-	case 0: return Settings.MenuKey;
-	case 1: return Settings.NodeUpgradeKey;
-	case 2: return Settings.ChatKey;
-	case 3: return Settings.GameSpeedKey;
-	case 4: return Settings.StopwatchKey;
-	case 5: return Settings.HealKey;
-	case 6: return Settings.FlyKey;
-	case 7: return Settings.HideHudKey;
-	case 9: return Settings.AcceptTeleportKey;
-	case 10: return Settings.DeclineTeleportKey;
-	case 11: return Settings.StatsKey;
-	default: return Settings.AdminPanelKey;
-	}
-}
-
-FText APTSubsystem::GetBindingName(int32 Index)
-{
-	switch (Index)
-	{
-	case 0: return NSLOCTEXT("PioneerToolkit", "BindMenu", "Open menu");
-	case 1: return NSLOCTEXT("PioneerToolkit", "BindNode", "Node Upgrade");
-	case 2: return NSLOCTEXT("PioneerToolkit", "BindChat", "Open chat");
-	case 3: return NSLOCTEXT("PioneerToolkit", "BindSpeed", "Game speed");
-	case 4: return NSLOCTEXT("PioneerToolkit", "BindStopwatch", "Stopwatch");
-	case 5: return NSLOCTEXT("PioneerToolkit", "BindHeal", "Heal me");
-	case 6: return NSLOCTEXT("PioneerToolkit", "BindFly", "Fly on / off");
-	case 7: return NSLOCTEXT("PioneerToolkit", "BindHideHud", "Hide HUD");
-	case 9: return NSLOCTEXT("PioneerToolkit", "BindTpAccept", "Accept teleport request");
-	case 10: return NSLOCTEXT("PioneerToolkit", "BindTpDecline", "Decline teleport request");
-	case 11: return NSLOCTEXT("PioneerToolkit", "BindStats", "Session statistics");
-	default: return NSLOCTEXT("PioneerToolkit", "BindAdminPanel", "Player permissions");
-	}
-}
-
-FText APTSubsystem::SetBinding(int32 Index, const FKey& Key)
-{
-	FKey* Keys[] = { &Settings.MenuKey, &Settings.NodeUpgradeKey, &Settings.ChatKey, &Settings.GameSpeedKey, &Settings.StopwatchKey, &Settings.HealKey, &Settings.FlyKey, &Settings.HideHudKey, &Settings.AdminPanelKey,
-		&Settings.AcceptTeleportKey, &Settings.DeclineTeleportKey, &Settings.StatsKey };
-	constexpr int32 NumKeys = UE_ARRAY_COUNT(Keys);
-	Index = FMath::Clamp(Index, 0, NumKeys - 1);
-	if (Index >= 3 && (Key == EKeys::BackSpace || Key == EKeys::Delete))
-	{
-		*Keys[Index] = FKey(); // all but menu, Node Upgrade and chat may be empty
-		Settings.Save();
-		return FText::GetEmpty();
-	}
-	if (!Key.IsValid() || Key == EKeys::Escape) return FText::GetEmpty();
-	// key already used: menu, Node Upgrade and chat (0..2) must always have a key, so it is refused with a note
-	// (change that one first); any other action simply loses it
-	for (int32 i = 0; i < NumKeys; ++i)
-	{
-		if (i != Index && i < 3 && *Keys[i] == Key)
-		{
-			return FText::Format(NSLOCTEXT("PioneerToolkit", "KeyTaken", "{0} is already used by \"{1}\". Give \"{1}\" another key first."),
-				Key.GetDisplayName(), GetBindingName(i));
-		}
-	}
-	for (int32 i = 0; i < NumKeys; ++i)
-	{
-		if (i != Index && *Keys[i] == Key) *Keys[i] = FKey();
-	}
-	*Keys[Index] = Key;
-	Settings.Save();
-	NodeHintTimer = 0.f; // "Press [key]" line with the new key
-	return FText::GetEmpty();
 }
 
 void APTSubsystem::PlayToggleSound(bool bOn)

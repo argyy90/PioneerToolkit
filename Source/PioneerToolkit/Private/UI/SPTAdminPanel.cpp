@@ -147,18 +147,16 @@ TSharedRef<SWidget> SPTAdminPanel::MakeKeyBox()
 				.ToolTipText(LOCTEXT("AdminKeyTip", "Click, then press a key. Backspace / Delete: no key."))
 				.OnClicked_Lambda([this]()
 				{
-					bCapturingKey = !bCapturingKey;
+					if (APTSubsystem* S = Subsystem.Get()) S->ToggleKeyCapture(PTBind::AdminPanel);
 					return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::SetDirectly);
 				})
 				[
 					SNew(STextBlock).Font(Font(FontSize::Body, true))
-					.ColorAndOpacity_Lambda([this]() { return FSlateColor(bCapturingKey ? Accent() : TextTitle); })
+					.ColorAndOpacity_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return FSlateColor(S && S->IsCapturingKey(PTBind::AdminPanel) ? Accent() : TextTitle); })
 					.Text_Lambda([this]()
 					{
-						if (bCapturingKey) return LOCTEXT("PressKey", "Press a key...");
 						const APTSubsystem* S = Subsystem.Get();
-						const FKey Key = S ? S->GetSettings().AdminPanelKey : FKey();
-						return Key.IsValid() ? Key.GetDisplayName() : LOCTEXT("NoKey", "None");
+						return S ? S->GetKeyButtonText(PTBind::AdminPanel) : FText::GetEmpty();
 					})
 				]
 			]
@@ -167,32 +165,16 @@ TSharedRef<SWidget> SPTAdminPanel::MakeKeyBox()
 		+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 3.f, 0.f, 0.f)
 		[
 			SNew(STextBlock).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(Warning)).AutoWrapText(true)
-			.Visibility_Lambda([this]() { return !KeyMessage.IsEmpty() && FPlatformTime::Seconds() - KeyMessageTime < 6.0 ? EVisibility::Visible : EVisibility::Collapsed; })
-			.Text_Lambda([this]() { return KeyMessage; })
+			.Visibility_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return S && !S->GetKeyMessage(PTBind::AdminPanel).IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed; })
+			.Text_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return S ? S->GetKeyMessage(PTBind::AdminPanel) : FText::GetEmpty(); })
 		];
-}
-
-FReply SPTAdminPanel::OnPreviewKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
-{
-	if (!bCapturingKey) return FReply::Unhandled();
-	bCapturingKey = false;
-	const FKey Key = InKeyEvent.GetKey();
-	if (Key != EKeys::Escape)
-	{
-		if (APTSubsystem* S = Subsystem.Get())
-		{
-			KeyMessage = S->SetBinding(8, Key);
-			KeyMessageTime = FPlatformTime::Seconds();
-		}
-	}
-	return FReply::Handled();
 }
 
 FReply SPTAdminPanel::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
 	APTSubsystem* S = Subsystem.Get();
 	const FKey Key = InKeyEvent.GetKey();
-	if (S && !InKeyEvent.IsRepeat() && (Key == EKeys::Escape || Key == S->GetSettings().MenuKey || Key == S->GetSettings().AdminPanelKey))
+	if (S && !InKeyEvent.IsRepeat() && (Key == EKeys::Escape || S->IsBindingFor(PTBind::Menu, FPTKeyCombo(Key, InKeyEvent.GetModifierKeys())) || S->IsBindingFor(PTBind::AdminPanel, FPTKeyCombo(Key, InKeyEvent.GetModifierKeys()))))
 	{
 		S->CloseAdminPanel(); // closes the menu too
 	}
@@ -404,7 +386,7 @@ void SPTAdminPanel::Close()
 	if (!bOpen) return;
 	bOpen = false;
 	bDragging = false;
-	bCapturingKey = false;
+	if (APTSubsystem* S = Subsystem.Get()) S->StopKeyCapture();
 	SetVisibility(EVisibility::Collapsed);
 }
 

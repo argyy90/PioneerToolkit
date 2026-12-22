@@ -78,9 +78,22 @@ TSharedRef<SWidget> SPTMenu::MakeFlySpeedPanel()
 				]
 			];
 		}
+
+		// keys: one for each speed, next / previous
+		List->AddSlot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, Spacing::Block)
+		[
+			SNew(STextBlock).Text(LOCTEXT("FlySpeedKeys", "Keys")).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextTitle))
+		];
+		auto AddKeyRow = [this, &List](int32 Bind, const FText& Label)
+		{
+			List->AddSlot().AutoHeight()[SNew(SBox).Padding(FMargin(-21.f, 0.f, 0.f, 0.f))[MakeKeyRow(Bind, Label)]];
+		};
+		for (int32 i = 0; i < FMath::Min(Presets.Num(), PTBind::NumFlySpeeds); ++i) AddKeyRow(PTBind::FlySpeed1 + i, Presets[i].GetDisplayLabel());
+		AddKeyRow(PTBind::FlyNext, LOCTEXT("FlyNextKey", "Next"));
+		AddKeyRow(PTBind::FlyPrevious, LOCTEXT("FlyPreviousKey", "Previous"));
 	}
 
-	return MakeSidePanel(LOCTEXT("FlySpeedPanelTitle", "Fly speeds"), LOCTEXT("FlySpeedPanelInfo", "Speed of each preset, saved right away.\nSprint: its speed is shown under each slider.\nMaximum: 1000 m/s, faster than that the game can not load the world in time."), [this]() { bFlySpeedPanelOpen = false; },
+	return MakeSidePanel(LOCTEXT("FlySpeedPanelTitle", "Fly speeds"), LOCTEXT("FlySpeedPanelInfo", "Speed of each preset, saved right away.\nSprint: its speed is shown under each slider.\nMaximum: 1000 m/s, faster than that the game can not load the world in time.\nKeys: switch the speed while playing, one key for each speed or next / previous. Also with Ctrl, Shift, Alt, mouse buttons and the wheel."), [this]() { bFlySpeedPanelOpen = false; },
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[List]]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)
@@ -205,7 +218,7 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					PanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("FlySpeedEditTip", "Change the speed of each preset"),
+					PanelButton(LOCTEXT("FlySpeedEdit", "Edit"), LOCTEXT("FlySpeedEditTip", "Change the speed of each preset and give it a key"),
 						[this]() { const bool bOpen = !bFlySpeedPanelOpen; CloseSidePanels(); bFlySpeedPanelOpen = bOpen; CloseInfoPopup(); },
 						[this]() { return bFlySpeedPanelOpen; })
 				]

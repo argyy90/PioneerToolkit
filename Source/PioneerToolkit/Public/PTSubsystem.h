@@ -420,13 +420,26 @@ public:
 	/** Running, or stopped less than the "show after stop" time ago */
 	bool ShouldShowStopwatch() const;
 
-	// Key bindings: 0 = menu, 1 = Node Upgrade, 2 = chat, 3 = game speed, 4 = stopwatch, 5 = heal, 6 = fly, 7 = hide HUD,
-	// 8 = player permissions, 9 / 10 = accept / decline a teleport request (3 and up can be empty)
-	FKey GetBinding(int32 Index) const;
-	/** Sets a key; if another action already uses it, that action gets the old key (swap) */
-	/** empty when done, otherwise why not (key used by menu / Node Upgrade / chat) */
-	FText SetBinding(int32 Index, const FKey& Key);
-	static FText GetBindingName(int32 Index);
+	// Key bindings (PTKeys.cpp), Index = PTBind
+	FPTKeyCombo GetBinding(int32 Index) const;
+	/** Sets a key; another action with the same one loses it. Returns a note for the player: refused (key of menu /
+	    Node Upgrade / chat) or set, but the game uses it too; empty = nothing to say */
+	FText SetBinding(int32 Index, const FPTKeyCombo& Combo);
+	FText GetBindingName(int32 Index) const;
+	/** Does this press (key + what is held) belong to the binding? Extra Ctrl / Shift / Alt is fine unless another binding fits better */
+	bool IsBindingFor(int32 Index, const FPTKeyCombo& Pressed) const;
+	/** The menu waits for a new key for this binding (again = cancel) */
+	void ToggleKeyCapture(int32 Index);
+	void StopKeyCapture();
+	bool IsCapturingKey(int32 Index) const { return CapturingBinding == Index; }
+	/** text of a key button: the key, "None", or what is held while waiting */
+	FText GetKeyButtonText(int32 Index) const;
+	/** note under a key row for a few seconds after setting it */
+	FText GetKeyMessage(int32 Index) const;
+	// called by the input processor in PTKeys.cpp; true = nobody else gets the press
+	bool HandleKeyInput(const FPTKeyCombo& Pressed, bool bRepeat);
+	void HandleKeyReleased(const FKey& Key);
+	void TickKeyCapture();
 
 	// Research
 	bool GetNoResearchTime() const;
@@ -1224,7 +1237,23 @@ private:
 	// toolkit chat
 	TSharedPtr<class SPTChat> ChatWidget;
 	TSharedPtr<SWidget> ChatContainer;
-	TSharedPtr<class IInputProcessor> ChatInputProcessor;
+	// key bindings (PTKeys.cpp)
+	TSharedPtr<class IInputProcessor> KeyInputProcessor;
+	int32 CapturingBinding = -1;
+	TArray<FKey> CaptureHeld;        // Ctrl / Shift / Alt held while waiting for a key
+	FKey CaptureLoneModifier;        // the only one pressed so far: becomes the key itself when released alone
+	double CaptureLoneUpTime = 0.0;
+	FText KeyMessage;
+	int32 KeyMessageIndex = -1;
+	double KeyMessageTime = 0.0;
+	void StartKeyInput();
+	void StopKeyInput();
+	FPTKeyCombo* BindingSlot(int32 Index);
+	void FinishKeyCapture(const FPTKeyCombo& Combo);
+	FText GameUsesKeyText(const FPTKeyCombo& Combo) const;
+	static FPTKeyCombo WithHeldModifiers(const APlayerController* PC, const FKey& Key);
+	bool WasBindingPressed(int32 Index, const APlayerController* PC) const;
+	bool TickFlySpeedKeys(const APlayerController* PC);
 	TArray<FPTChatLine> ChatLines;
 	TArray<FString> ChatHistory;
 	int32 ChatRevision = 0;

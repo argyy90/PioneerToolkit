@@ -675,10 +675,11 @@ FText APTNodeUpgradeSubsystem::ResultText(EPTNodeResult Result, bool bUp, EResou
 bool APTSubsystem::NodeKeyPressed(APlayerController* PC)
 {
 	// own edge detection on the key state: works even when the game's input did not report "just pressed"
-	const bool bDown = PC && PC->IsInputKeyDown(Settings.NodeUpgradeKey);
+	const bool bDown = PC && PC->IsInputKeyDown(Settings.NodeUpgradeKey.Key);
 	const bool bPressed = bDown && !bNodeKeyWasDown;
 	bNodeKeyWasDown = bDown;
-	return bPressed || (PC && PC->WasInputKeyJustPressed(Settings.NodeUpgradeKey) && !bDown);
+	if (!bPressed && !(PC && PC->WasInputKeyJustPressed(Settings.NodeUpgradeKey.Key) && !bDown)) return false;
+	return IsBindingFor(PTBind::NodeUpgrade, WithHeldModifiers(PC, Settings.NodeUpgradeKey.Key));
 }
 
 void APTSubsystem::TickNodeHint(float RealDelta)

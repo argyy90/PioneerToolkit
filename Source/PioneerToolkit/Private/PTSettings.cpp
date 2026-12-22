@@ -138,18 +138,21 @@ void FPTSettings::SetDefaults()
 	MenuKey = EKeys::Insert;
 	NodeUpgradeKey = EKeys::Y;
 	ChatKey = EKeys::Enter;
-	GameSpeedKey = FKey();
+	GameSpeedKey = FPTKeyCombo();
 	GameSpeed = 2.f;
 	bShowGameSpeedHud = true;
 	ForcedWeather = 0;
-	StopwatchKey = FKey();
-	HealKey = FKey();
-	FlyKey = FKey();
-	HideHudKey = FKey();
-	AdminPanelKey = FKey();
-	StatsKey = FKey();
+	StopwatchKey = FPTKeyCombo();
+	HealKey = FPTKeyCombo();
+	FlyKey = FPTKeyCombo();
+	HideHudKey = FPTKeyCombo();
+	AdminPanelKey = FPTKeyCombo();
+	StatsKey = FPTKeyCombo();
 	AcceptTeleportKey = EKeys::PageUp;
 	DeclineTeleportKey = EKeys::PageDown;
+	for (FPTKeyCombo& Key : FlySpeedKeys) Key = FPTKeyCombo();
+	FlyNextKey = FPTKeyCombo();
+	FlyPreviousKey = FPTKeyCombo();
 	bBlockTeleportRequests = true;
 	StopwatchShowSeconds = 5.f;
 	bStopwatchLocked = false;
@@ -341,14 +344,11 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 		ActiveFlyPreset = FMath::Clamp(Active, 0, FMath::Max(0, FlyPresets.Num() - 1));
 	}
 
-	auto ReadKey = [&Root](const TCHAR* Field, FKey& Out)
+	// a key name ("F2", as before 2.0.1) or a combination ("Ctrl+Alt+MouseScrollUp")
+	auto ReadKey = [&Root](const TCHAR* Field, FPTKeyCombo& Out)
 	{
 		FString KeyName;
-		if (Root->TryGetStringField(Field, KeyName))
-		{
-			const FKey Key(*KeyName);
-			if (Key.IsValid()) Out = Key;
-		}
+		if (Root->TryGetStringField(Field, KeyName)) FPTKeyCombo::Parse(KeyName, Out);
 	};
 	ReadKey(TEXT("menuKey"), MenuKey);
 	ReadKey(TEXT("nodeUpgradeKey"), NodeUpgradeKey);
@@ -360,16 +360,19 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	ReadKey(TEXT("hideHudKey"), HideHudKey);
 	ReadKey(TEXT("adminPanelKey"), AdminPanelKey);
 	// keys with a default that may also be cleared: an empty string in the file = no key (the others fall back to the default)
-	auto ReadKeyOrNone = [&Root](const TCHAR* Field, FKey& Out)
+	auto ReadKeyOrNone = [&Root](const TCHAR* Field, FPTKeyCombo& Out)
 	{
 		FString KeyName;
 		if (!Root->TryGetStringField(Field, KeyName)) return; // older file: default
-		const FKey Key(*KeyName);
-		Out = KeyName.IsEmpty() ? FKey() : Key.IsValid() ? Key : Out;
+		if (KeyName.IsEmpty()) Out = FPTKeyCombo();
+		else FPTKeyCombo::Parse(KeyName, Out);
 	};
 	ReadKeyOrNone(TEXT("acceptTeleportKey"), AcceptTeleportKey);
 	ReadKeyOrNone(TEXT("declineTeleportKey"), DeclineTeleportKey);
 	ReadKeyOrNone(TEXT("statsKey"), StatsKey); // 2.0.1, older files: no key
+	for (int32 i = 0; i < PTBind::NumFlySpeeds; ++i) ReadKeyOrNone(*FString::Printf(TEXT("flySpeed%dKey"), i + 1), FlySpeedKeys[i]); // 2.0.1
+	ReadKeyOrNone(TEXT("flyNextKey"), FlyNextKey);
+	ReadKeyOrNone(TEXT("flyPreviousKey"), FlyPreviousKey);
 	Root->TryGetBoolField(TEXT("blockTeleportRequests"), bBlockTeleportRequests);
 	double SwShow = StopwatchShowSeconds;
 	if (Root->TryGetNumberField(TEXT("stopwatchShowSeconds"), SwShow)) StopwatchShowSeconds = FMath::Clamp((float)SwShow, 1.f, 61.f);
@@ -822,19 +825,22 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	}
 	Root->SetArrayField(TEXT("flyPresets"), Presets);
 	Root->SetNumberField(TEXT("activeFlyPreset"), ActiveFlyPreset);
-	Root->SetStringField(TEXT("menuKey"), MenuKey.GetFName().ToString());
-	Root->SetStringField(TEXT("nodeUpgradeKey"), NodeUpgradeKey.GetFName().ToString());
-	Root->SetStringField(TEXT("chatKey"), ChatKey.GetFName().ToString());
-	Root->SetStringField(TEXT("gameSpeedKey"), GameSpeedKey.IsValid() ? GameSpeedKey.GetFName().ToString() : FString());
+	Root->SetStringField(TEXT("menuKey"), MenuKey.ToString());
+	Root->SetStringField(TEXT("nodeUpgradeKey"), NodeUpgradeKey.ToString());
+	Root->SetStringField(TEXT("chatKey"), ChatKey.ToString());
+	Root->SetStringField(TEXT("gameSpeedKey"), GameSpeedKey.ToString());
 	Root->SetNumberField(TEXT("gameSpeed"), GameSpeed);
-	Root->SetStringField(TEXT("stopwatchKey"), StopwatchKey.IsValid() ? StopwatchKey.GetFName().ToString() : FString());
-	Root->SetStringField(TEXT("healKey"), HealKey.IsValid() ? HealKey.GetFName().ToString() : FString());
-	Root->SetStringField(TEXT("flyKey"), FlyKey.IsValid() ? FlyKey.GetFName().ToString() : FString());
-	Root->SetStringField(TEXT("hideHudKey"), HideHudKey.IsValid() ? HideHudKey.GetFName().ToString() : FString());
-	Root->SetStringField(TEXT("adminPanelKey"), AdminPanelKey.IsValid() ? AdminPanelKey.GetFName().ToString() : FString());
-	Root->SetStringField(TEXT("acceptTeleportKey"), AcceptTeleportKey.IsValid() ? AcceptTeleportKey.GetFName().ToString() : FString());
-	Root->SetStringField(TEXT("declineTeleportKey"), DeclineTeleportKey.IsValid() ? DeclineTeleportKey.GetFName().ToString() : FString());
-	Root->SetStringField(TEXT("statsKey"), StatsKey.IsValid() ? StatsKey.GetFName().ToString() : FString());
+	Root->SetStringField(TEXT("stopwatchKey"), StopwatchKey.ToString());
+	Root->SetStringField(TEXT("healKey"), HealKey.ToString());
+	Root->SetStringField(TEXT("flyKey"), FlyKey.ToString());
+	Root->SetStringField(TEXT("hideHudKey"), HideHudKey.ToString());
+	Root->SetStringField(TEXT("adminPanelKey"), AdminPanelKey.ToString());
+	Root->SetStringField(TEXT("acceptTeleportKey"), AcceptTeleportKey.ToString());
+	Root->SetStringField(TEXT("declineTeleportKey"), DeclineTeleportKey.ToString());
+	Root->SetStringField(TEXT("statsKey"), StatsKey.ToString());
+	for (int32 i = 0; i < PTBind::NumFlySpeeds; ++i) Root->SetStringField(FString::Printf(TEXT("flySpeed%dKey"), i + 1), FlySpeedKeys[i].ToString());
+	Root->SetStringField(TEXT("flyNextKey"), FlyNextKey.ToString());
+	Root->SetStringField(TEXT("flyPreviousKey"), FlyPreviousKey.ToString());
 	Root->SetBoolField(TEXT("blockTeleportRequests"), bBlockTeleportRequests);
 	Root->SetNumberField(TEXT("stopwatchShowSeconds"), StopwatchShowSeconds);
 	Root->SetBoolField(TEXT("stopwatchLocked"), bStopwatchLocked);

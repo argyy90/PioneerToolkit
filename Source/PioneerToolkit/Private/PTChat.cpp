@@ -11,7 +11,6 @@
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Engine/GameViewportClient.h"
-#include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -63,30 +62,9 @@ namespace
 		}
 		return Out;
 	}
-
-	/** Enter while playing opens our chat instead of the game's one */
-	class FPTChatInputProcessor : public IInputProcessor
-	{
-	public:
-		explicit FPTChatInputProcessor(APTSubsystem* InOwner) : Owner(InOwner) {}
-
-		virtual void Tick(const float DeltaTime, FSlateApplication& SlateApp, TSharedRef<ICursor> Cursor) override {}
-
-		virtual bool HandleKeyDownEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override
-		{
-			if (InKeyEvent.IsRepeat()) return false;
-			APTSubsystem* S = Owner.Get();
-			if (!S || InKeyEvent.GetKey() != S->GetSettings().ChatKey) return false;
-			return S->TryOpenChatFromKey();
-		}
-
-		virtual const TCHAR* GetDebugName() const override { return TEXT("PioneerToolkitChat"); }
-
-	private:
-		TWeakObjectPtr<APTSubsystem> Owner;
-	};
 }
 
+// the chat key while playing opens our chat instead of the game's one (called from HandleKeyInput, PTKeys.cpp)
 bool APTSubsystem::TryOpenChatFromKey()
 {
 	if (!Settings.bOwnChat || bChatOpen || bMenuOpen || !ChatWidget.IsValid()) return false;
@@ -439,15 +417,9 @@ void APTSubsystem::EnforceGameChatHidden()
 
 // ---- called from CreateHud / RemoveHud / Tick (PTSubsystem.cpp)
 
-void PT_CreateChat(APTSubsystem* Self, UGameViewportClient* Viewport, TSharedPtr<SPTChat>& OutWidget, TSharedPtr<SWidget>& OutContainer, TSharedPtr<IInputProcessor>& OutProcessor)
+void PT_CreateChat(APTSubsystem* Self, UGameViewportClient* Viewport, TSharedPtr<SPTChat>& OutWidget, TSharedPtr<SWidget>& OutContainer)
 {
 	SAssignNew(OutWidget, SPTChat).Subsystem(Self);
 	OutContainer = SNew(SWeakWidget).PossiblyNullContent(OutWidget.ToSharedRef());
 	Self->AddOverlay(Viewport, OutContainer.ToSharedRef(), 940);
-
-	if (FSlateApplication::IsInitialized() && !OutProcessor.IsValid())
-	{
-		OutProcessor = MakeShared<FPTChatInputProcessor>(Self);
-		FSlateApplication::Get().RegisterInputPreProcessor(OutProcessor);
-	}
 }

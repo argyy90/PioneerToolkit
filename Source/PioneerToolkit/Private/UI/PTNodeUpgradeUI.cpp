@@ -176,7 +176,7 @@ FReply UPTNodeUpgradeWindow::NativeOnPreviewKeyDown(const FGeometry& InGeometry,
 {
 	// the game UI keeps the keyboard while the window is open: the node upgrade key closes it here
 	const APTSubsystem* S = APTSubsystem::Get(this);
-	if (!bClosing && S && !InKeyEvent.IsRepeat() && InKeyEvent.GetKey() == S->GetSettings().NodeUpgradeKey)
+	if (!bClosing && S && !InKeyEvent.IsRepeat() && S->IsBindingFor(PTBind::NodeUpgrade, FPTKeyCombo(InKeyEvent.GetKey(), InKeyEvent.GetModifierKeys())))
 	{
 		Close();
 		return FReply::Handled();

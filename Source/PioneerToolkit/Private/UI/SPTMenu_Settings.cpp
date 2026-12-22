@@ -452,7 +452,7 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(6, LOCTEXT("KeyFly", "Fly on / off"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(7, LOCTEXT("KeyHideHud", "Hide HUD"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeKeyRow(11, LOCTEXT("KeyStats", "Session statistics"))]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("KeysInfo", "Change: click, then press the new key (Esc cancels, Backspace clears the key, except for Open menu, Node Upgrade and Open chat).\nSame key: if the key is already used, the other action loses it (no key). Keys of Open menu, Node Upgrade and Open chat are never taken away: change those first."))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("KeysInfo", "Change: click, then press the new key (Esc cancels, Backspace clears the key, except for Open menu, Node Upgrade and Open chat).\nCombinations: hold Ctrl, Shift or Alt (also several) and press a key, a mouse button or turn the wheel. 4 and Alt+4 can do different things.\nFly speeds: their keys are on the Movement page (Fly speed, Edit).\nSame key: if the key is already used, the other action loses it (no key). Keys of Open menu, Node Upgrade and Open chat are never taken away: change those first."))]);
 
 	TSharedRef<SWidget> Perf = MakeGroup(LOCTEXT("GrpPerf", "Performance"),
 		SNew(SVerticalBox)

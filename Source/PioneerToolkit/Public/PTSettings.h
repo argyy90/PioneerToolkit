@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
+#include "PTKeyCombo.h"
 #include "PTWorldSettings.h"
 
 /** One fly speed step (speed in m/s, like the UtilityMod config). */
@@ -72,30 +73,34 @@ struct FPTSettings
 {
 	TArray<FPTFlyPreset> FlyPresets;
 	int32 ActiveFlyPreset = 1;
-	FKey MenuKey = EKeys::Insert;
-	FKey NodeUpgradeKey = EKeys::Y;
-	FKey ChatKey = EKeys::Enter;
+	FPTKeyCombo MenuKey = EKeys::Insert;
+	FPTKeyCombo NodeUpgradeKey = EKeys::Y;
+	FPTKeyCombo ChatKey = EKeys::Enter;
 	/** Switches between 1x and GameSpeed (no key by default) */
-	FKey GameSpeedKey;
+	FPTKeyCombo GameSpeedKey;
 	float GameSpeed = 2.f;
 	bool bShowGameSpeedHud = true;
 	/** 0 = game default weather, otherwise index into the toolkit weather list */
 	int32 ForcedWeather = 0;
 	/** Stopwatch: start / stop key (empty by default), how long it stays after stop (61 = always), floating box */
-	FKey StopwatchKey;
+	FPTKeyCombo StopwatchKey;
 	/** optional keys: heal me, fly on/off */
-	FKey HealKey;
-	FKey FlyKey;
+	FPTKeyCombo HealKey;
+	FPTKeyCombo FlyKey;
 	/** optional key: hide the HUD for screenshots (game HUD and the toolkit's widgets) */
-	FKey HideHudKey;
+	FPTKeyCombo HideHudKey;
 	/** optional key: "Player permissions (Admin Panel)" for the host / server admins */
-	FKey AdminPanelKey;
+	FPTKeyCombo AdminPanelKey;
 	/** opens the Session statistics window (2.0.1; none = no key) */
-	FKey StatsKey;
+	FPTKeyCombo StatsKey;
 	/** Teleport requests of other players (Players panel of the Teleport page, 2.0.0): keys to accept / decline one.
 	    Only read while a request is shown. Older files do not have them: these defaults; an empty string = no key */
-	FKey AcceptTeleportKey = EKeys::PageUp;
-	FKey DeclineTeleportKey = EKeys::PageDown;
+	FPTKeyCombo AcceptTeleportKey = EKeys::PageUp;
+	FPTKeyCombo DeclineTeleportKey = EKeys::PageDown;
+	/** fly speeds: one key for each of the first four presets, next / previous one (all empty by default) */
+	FPTKeyCombo FlySpeedKeys[PTBind::NumFlySpeeds];
+	FPTKeyCombo FlyNextKey;
+	FPTKeyCombo FlyPreviousKey;
 	/** other players can not bring me to them (no request is shown, it is declined right away). Default on; older files
 	    do not have it: on, so nobody is moved by surprise after the update */
 	bool bBlockTeleportRequests = true;

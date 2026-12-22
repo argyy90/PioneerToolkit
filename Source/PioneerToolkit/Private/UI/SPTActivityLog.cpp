@@ -396,7 +396,7 @@ FReply SPTActivityLog::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& I
 {
 	APTSubsystem* S = Subsystem.Get();
 	const FKey Key = InKeyEvent.GetKey();
-	if (S && !InKeyEvent.IsRepeat() && (Key == EKeys::Escape || Key == S->GetSettings().MenuKey))
+	if (S && !InKeyEvent.IsRepeat() && (Key == EKeys::Escape || S->IsBindingFor(PTBind::Menu, FPTKeyCombo(Key, InKeyEvent.GetModifierKeys()))))
 	{
 		S->RequestCloseMenu(); // the window closes with the menu
 	}

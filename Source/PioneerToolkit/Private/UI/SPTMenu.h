@@ -31,7 +31,6 @@ public:
 
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
-	virtual FReply OnPreviewKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
 	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
@@ -89,10 +88,6 @@ private:
 	int32 NextInfoId = 0;
 	FText InfoTitle;
 	FText InfoBody;
-	/** note under a key row when a key could not be set */
-	FText KeyMessage;
-	int32 KeyMessageIndex = -1;
-	double KeyMessageTime = 0.0;
 	TSharedPtr<class SBox> InfoBodyBox;
 	/** popup text: one line per function, "Name: text" with the name in the accent color */
 	TSharedRef<SWidget> MakeInfoBody(const FText& Body);
@@ -459,9 +454,8 @@ private:
 	static FText SortingLabel(const TSharedPtr<FPTSavedSorting>& Option);
 	int32 PendingDeleteTeleport = -1;
 	double PendingDeleteTime = 0.0;
-	/** Key binding row: click, then press the new key (Esc cancels) */
+	/** Key binding row (Index = PTBind): click, then press the new key (Esc cancels) */
 	TSharedRef<SWidget> MakeKeyRow(int32 Index, const FText& Label);
-	int32 CapturingBinding = -1;
 
 	FLinearColor GetAccent() const;
 	APTSubsystem* Sub() const { return Subsystem.Get(); }

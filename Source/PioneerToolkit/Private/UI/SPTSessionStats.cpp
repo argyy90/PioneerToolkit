@@ -608,7 +608,7 @@ FReply SPTSessionStats::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& 
 {
 	APTSubsystem* S = Subsystem.Get();
 	const FKey Key = InKeyEvent.GetKey();
-	if (S && !InKeyEvent.IsRepeat() && (Key == EKeys::Escape || Key == S->GetSettings().MenuKey || Key == S->GetSettings().StatsKey))
+	if (S && !InKeyEvent.IsRepeat() && (Key == EKeys::Escape || S->IsBindingFor(PTBind::Menu, FPTKeyCombo(Key, InKeyEvent.GetModifierKeys())) || S->IsBindingFor(PTBind::Stats, FPTKeyCombo(Key, InKeyEvent.GetModifierKeys()))))
 	{
 		S->CloseSessionStats();
 	}

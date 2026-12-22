@@ -601,28 +601,11 @@ FReply SPTMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEve
 	if (APTSubsystem* S = Sub())
 	{
 		const FKey Key = InKeyEvent.GetKey();
-		if (Key == EKeys::Escape || Key == S->GetSettings().MenuKey)
+		if (Key == EKeys::Escape || S->IsBindingFor(PTBind::Menu, FPTKeyCombo(Key, InKeyEvent.GetModifierKeys())))
 		{
 			S->RequestCloseMenu();
 		}
 	}
-	return FReply::Handled();
-}
-
-FReply SPTMenu::OnPreviewKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
-{
-	if (CapturingBinding < 0) return FReply::Unhandled();
-	const FKey Key = InKeyEvent.GetKey();
-	if (Key != EKeys::Escape)
-	{
-		if (APTSubsystem* S = Sub())
-		{
-			KeyMessage = S->SetBinding(CapturingBinding, Key);
-			KeyMessageIndex = KeyMessage.IsEmpty() ? -1 : CapturingBinding;
-			KeyMessageTime = FPlatformTime::Seconds();
-		}
-	}
-	CapturingBinding = -1;
 	return FReply::Handled();
 }
 
@@ -646,7 +629,7 @@ TSharedRef<SWidget> SPTMenu::MakeKeyRow(int32 Index, const FText& Label)
 					SNew(SBorder)
 					.BorderImage(White())
 					.Padding(1.f)
-					.BorderBackgroundColor_Lambda([this, Index]() { return FSlateColor(CapturingBinding == Index ? GetAccent() : ControlOutline); })
+					.BorderBackgroundColor_Lambda([this, Index]() { const APTSubsystem* S = Sub(); return FSlateColor(S && S->IsCapturingKey(Index) ? GetAccent() : ControlOutline); })
 					[
 						SNew(SButton)
 						.ButtonStyle(&DarkButton())
@@ -655,21 +638,14 @@ TSharedRef<SWidget> SPTMenu::MakeKeyRow(int32 Index, const FText& Label)
 						.VAlign(VAlign_Center)
 						.OnClicked_Lambda([this, Index]()
 						{
-							CapturingBinding = CapturingBinding == Index ? -1 : Index;
+							if (APTSubsystem* S = Sub()) S->ToggleKeyCapture(Index);
 							return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::SetDirectly);
 						})
 						[
-							SNew(STextBlock)
+							FitText(SNew(STextBlock) // combinations can be long
 							.Font(Font(FontSize::Body, true))
-							.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(CapturingBinding == Index ? GetAccent() : TextTitle); })
-							.Text_Lambda([this, Index]()
-							{
-								if (CapturingBinding == Index) return LOCTEXT("PressKey", "Press a key...");
-								const APTSubsystem* S = Sub();
-								if (!S) return FText::GetEmpty();
-								const FKey Key = S->GetBinding(Index);
-								return Key.IsValid() ? Key.GetDisplayName() : LOCTEXT("NoKey", "None");
-							})
+							.ColorAndOpacity_Lambda([this, Index]() { const APTSubsystem* S = Sub(); return FSlateColor(S && S->IsCapturingKey(Index) ? GetAccent() : TextTitle); })
+							.Text_Lambda([this, Index]() { const APTSubsystem* S = Sub(); return S ? S->GetKeyButtonText(Index) : FText::GetEmpty(); }))
 						]
 					]
 				]
@@ -681,8 +657,8 @@ TSharedRef<SWidget> SPTMenu::MakeKeyRow(int32 Index, const FText& Label)
 				SNew(STextBlock)
 				.Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(Warning))
 				.WrapTextAt(330.f)
-				.Visibility_Lambda([this, Index]() { return KeyMessageIndex == Index && FPlatformTime::Seconds() - KeyMessageTime < 6.0 ? EVisibility::Visible : EVisibility::Collapsed; })
-				.Text_Lambda([this]() { return KeyMessage; })
+				.Visibility_Lambda([this, Index]() { const APTSubsystem* S = Sub(); return S && !S->GetKeyMessage(Index).IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed; })
+				.Text_Lambda([this, Index]() { const APTSubsystem* S = Sub(); return S ? S->GetKeyMessage(Index) : FText::GetEmpty(); })
 			]
 		];
 }
@@ -1651,11 +1627,14 @@ void SPTMenu::OnMenuHidden()
 {
 	CloseInfoPopup();
 	FinishAnims(); // no half-faded page or lit icon when the menu opens again
-	CapturingBinding = -1; // a key capture must not survive closing
 	bDragging = false;
 	bDraggingDev = false;
 	StopQuickDrag(true);
-	if (APTSubsystem* S = Sub()) S->SaveToggleUsageIfDirty(); // switch clicks of this visit ("most used")
+	if (APTSubsystem* S = Sub())
+	{
+		S->StopKeyCapture(); // must not survive closing
+		S->SaveToggleUsageIfDirty(); // switch clicks of this visit ("most used")
+	}
 }
 
 void SPTMenu::CloseInfoPopup()

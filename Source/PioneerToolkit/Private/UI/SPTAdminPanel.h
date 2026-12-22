@@ -23,7 +23,6 @@ public:
 	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
-	virtual FReply OnPreviewKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
 
 	void Open();
 	void Close();
@@ -50,9 +49,6 @@ private:
 	FVector2D AreaSize = FVector2D(1180.f, 640.f);
 	bool bPlaced = false;       // moved by the player: keep the position (else centered)
 	bool bDragging = false;
-	bool bCapturingKey = false; // the panel's own key: waiting for the next key press
-	FText KeyMessage;
-	double KeyMessageTime = 0.0;
 	TSharedRef<SWidget> MakeKeyBox();
 	FVector2D DragStartCursor = FVector2D::ZeroVector;
 	FVector2D DragStartPos = FVector2D::ZeroVector;

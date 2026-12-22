@@ -184,7 +184,7 @@ void APTSubsystem::ShowBringToast()
 	const int32 Left = FMath::Max(0, FMath::CeilToInt(BringRequest.ExpireAt - FPlatformTime::Seconds()));
 	if (Left == BringRequest.ShownLeft) return;
 	BringRequest.ShownLeft = Left;
-	auto KeyName = [](const FKey& Key) { return Key.IsValid() ? Key.GetDisplayName() : LOCTEXT("NoKey", "None"); };
+	auto KeyName = [](const FPTKeyCombo& Key) { return Key.IsValid() ? Key.GetDisplayName() : LOCTEXT("NoKey", "None"); };
 	FPTNotice Notice;
 	Notice.Key = BringToastKey;
 	Notice.Title = FText::Format(LOCTEXT("PTpAskTitle", "{0} wants to bring you to them"), FText::FromString(BringRequest.FromName));
@@ -229,12 +229,12 @@ bool APTSubsystem::TickBringRequest(APlayerController* PC)
 	}
 	ShowBringToast(); // countdown: pushes only when the shown second changes
 	if (!PC) return false;
-	if (Settings.AcceptTeleportKey.IsValid() && PC->WasInputKeyJustPressed(Settings.AcceptTeleportKey))
+	if (WasBindingPressed(PTBind::TpAccept, PC))
 	{
 		AnswerBringRequest((uint8)EPTBringAnswer::Accept);
 		return true;
 	}
-	if (Settings.DeclineTeleportKey.IsValid() && PC->WasInputKeyJustPressed(Settings.DeclineTeleportKey))
+	if (WasBindingPressed(PTBind::TpDecline, PC))
 	{
 		AnswerBringRequest((uint8)EPTBringAnswer::Decline);
 		return true;

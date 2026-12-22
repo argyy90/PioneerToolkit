@@ -25,6 +25,8 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 - Menu: "N active" button at the top right shows how many options are switched on. A click opens a page with all of them as cards, where you can switch them off, open their filters or mark favorites; a click on a card title opens the page the option is on
 - A greeting for Lunar New Year at the top of the screen, shown when you enter a world during the first five days
 - Display page: "Machine inspect". A window on the screen with the numbers of the machine you look at: efficiency, clock speed, power, input and output per minute and what it is doing. "Edit" chooses the lines and the background, and lets you drag the window to its place. Off by default. In multiplayer the numbers need the toolkit on the server
+- Key bindings: combinations with Ctrl, Shift and Alt (also several at once), mouse buttons and the mouse wheel, e.g. Ctrl+Alt+Wheel up. 4 and Alt+4 can do different things. When you set a key the game uses too, a note says what for. Your current keys stay as they are
+- Fly speeds: a key for each speed plus next / previous (Movement page, Fly speed, "Edit"). No keys set by default
 
 **Improvements**
 
