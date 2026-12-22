@@ -151,7 +151,7 @@ public:
 
 	/** The owning player's hoverpack values (FPTHoverpack); sent when they change and after joining. */
 	UFUNCTION(Server, Reliable)
-	void Server_SetHoverpack(float Speed, float SprintSpeed, float Acceleration, float Friction, float SearchRadius);
+	void Server_SetHoverpack(float Speed, float SprintSpeed, float Acceleration, float Friction, float VerticalFriction, float SearchRadius);
 	/** the hoverpack values of an actor's player; false = that player has the switch off (or may not use it) */
 	static bool GetHoverpack(const AActor* Actor, FPTHoverpack& Out);
 	/** the values of the player of this machine, set by APTSubsystem */

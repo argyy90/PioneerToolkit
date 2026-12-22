@@ -30,6 +30,7 @@ float& FPTHoverpack::Get(EPTHoverValue Value)
 	case EPTHoverValue::SprintSpeed: return SprintSpeed;
 	case EPTHoverValue::Acceleration: return Acceleration;
 	case EPTHoverValue::Friction: return Friction;
+	case EPTHoverValue::VerticalFriction: return VerticalFriction;
 	default: return SearchRadius;
 	}
 }
@@ -42,6 +43,7 @@ FPTHoverpack FPTHoverpack::Sanitized() const
 	Out.SprintSpeed = Clean(SprintSpeed, 1.f, MaxSprintSpeed);
 	Out.Acceleration = Clean(Acceleration, 1.f, MaxAcceleration);
 	Out.Friction = Clean(Friction, 0.f, StopAtOnce);
+	Out.VerticalFriction = Clean(VerticalFriction, 0.f, StopAtOnce);
 	Out.SearchRadius = Clean(SearchRadius, 1.f, MaxRadius);
 	return Out;
 }
@@ -491,6 +493,7 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 		Read(TEXT("hoverpackSprintSpeed"), Hoverpack.SprintSpeed);
 		Read(TEXT("hoverpackAcceleration"), Hoverpack.Acceleration);
 		Read(TEXT("hoverpackFriction"), Hoverpack.Friction);
+		Read(TEXT("hoverpackVerticalFriction"), Hoverpack.VerticalFriction); // missing (older files) = the game's
 		Read(TEXT("hoverpackSearchRadius"), Hoverpack.SearchRadius);
 		Hoverpack = Hoverpack.Sanitized();
 	}
@@ -879,6 +882,7 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	Root->SetNumberField(TEXT("hoverpackSprintSpeed"), Hoverpack.SprintSpeed);
 	Root->SetNumberField(TEXT("hoverpackAcceleration"), Hoverpack.Acceleration);
 	Root->SetNumberField(TEXT("hoverpackFriction"), Hoverpack.Friction);
+	Root->SetNumberField(TEXT("hoverpackVerticalFriction"), Hoverpack.VerticalFriction);
 	Root->SetNumberField(TEXT("hoverpackSearchRadius"), Hoverpack.SearchRadius);
 	Root->SetBoolField(TEXT("oneHitKill"), bOneHitKill);
 	Root->SetBoolField(TEXT("showEnemyHealth"), bShowEnemyHealth);

@@ -44,7 +44,7 @@ public:
 	/** with No cost the jetpack uses the preferred fuel, also when it is not in the inventory */
 	static void InstallJetpackFuelHook();
 	/** "Hoverpack": the acceleration also counts for moving sideways (the game uses the hoverpack's only for up / down) */
-	static void InstallHoverpackAccelerationHook();
+	static void InstallHoverpackVelocityHook();
 	/** "Hoverpack", friction at "stops at once": no glide when the movement keys are released (each player by their own flag) */
 	static void InstallHoverpackNoDriftHook();
 	/** own chat on: the game's chat key does nothing (its window is hidden, an open one would keep the keyboard) */

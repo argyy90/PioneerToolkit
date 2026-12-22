@@ -295,27 +295,58 @@ void FPTGameAccess::InstallHoverpackNoDriftHook()
 #endif
 }
 
-void FPTGameAccess::InstallHoverpackAccelerationHook()
+void FPTGameAccess::InstallHoverpackVelocityHook()
 {
 #if !WITH_EDITOR
-	// The game takes the hoverpack's acceleration only for up / down; sideways it uses the pioneer's normal one
-	// (PhysHover -> CalcVelocity). While hovering that one is scaled like the hoverpack's (APTSubsystem::ApplyHoverpack
-	// set it), only during the calculation: the input saved with the move stays as it was, so server and client agree.
+	// PhysHover adds the up / down input to the velocity, then CalcVelocity does the sideways input and the friction.
+	// Acceleration: the game takes the hoverpack's only for up / down, sideways the pioneer's normal one. That one is
+	// scaled like the hoverpack's (APTSubsystem::ApplyHoverpack set it), only during the calculation: the input saved
+	// with the move stays as it was, so server and client agree.
+	// Friction: the game has one for all directions. With own values the calculation runs without the up / down speed,
+	// which gets its own friction here.
 	SUBSCRIBE_METHOD_VIRTUAL(UFGCharacterMovementComponent::CalcVelocity, GetMutableDefault<UFGCharacterMovementComponent>(),
 		[](auto& Scope, UFGCharacterMovementComponent* Self, float DeltaSeconds, float Friction, bool bFluid, float BrakingDeceleration)
 	{
 		// cheap checks first: this runs for every movement step of every player
 		if (!Self || Self->MovementMode != MOVE_Custom || Self->CustomMovementMode != (uint8)ECustomMovementMode::CMM_Hover) return;
-		if (Self->Acceleration.IsNearlyZero(1.f)) return;
 		const AFGHoverPack* Pack = Self->GetCachedHoverPack();
-		if (!IsValid(Pack)) return;
-		const float Game = Pack->GetClass()->GetDefaultObject<AFGHoverPack>()->GetHoverAccelerationSpeed(false);
-		const float Now = Pack->GetHoverAccelerationSpeed(false);
-		if (Game < 1.f || FMath::IsNearlyEqual(Game, Now)) return; // switch off or the game's value
+		const ACharacter* Character = Self->GetCharacterOwner();
+		if (!IsValid(Pack) || !Character) return;
+		// the game would not calculate anything either
+		if (DeltaSeconds < UCharacterMovementComponent::MIN_TICK_TIME || Self->HasAnimRootMotion() || Character->GetLocalRole() == ROLE_SimulatedProxy) return;
+
+		const AFGHoverPack* Game = Pack->GetClass()->GetDefaultObject<AFGHoverPack>();
+		const float GameAcceleration = Game->GetHoverAccelerationSpeed(false);
+		const float AccelerationScale = GameAcceleration < 1.f ? 1.f : Pack->GetHoverAccelerationSpeed(false) / GameAcceleration;
+
+		const float GameFriction = Game->GetFriction();
+		float VerticalFriction = GameFriction;
+		FPTHoverpack Values;
+		if (UPTRemoteCallObject::GetHoverpack(Character, Values) && Values.VerticalFriction >= 0.f)
+		{
+			// a joined client whose server has no toolkit: the server would keep the game's friction and pull us back
+			AFGPlayerController* PC = Character->HasAuthority() ? nullptr : Cast<AFGPlayerController>(Character->GetController());
+			if (Character->HasAuthority() || (PC && PC->GetRemoteCallObjectOfClass<UPTRemoteCallObject>())) VerticalFriction = Values.VerticalFriction;
+		}
+		const bool bOwnVertical = !FMath::IsNearlyEqual(VerticalFriction, GameFriction) || !FMath::IsNearlyEqual(Friction, GameFriction);
+		if (!bOwnVertical && FMath::IsNearlyEqual(AccelerationScale, 1.f)) return; // switch off or the game's values
+
 		const FVector Input = Self->Acceleration;
-		Self->Acceleration = Input * (Now / Game);
+		const double SpeedZ = Self->Velocity.Z;
+		if (bOwnVertical) Self->Velocity.Z = 0.0;
+		Self->Acceleration = Input * AccelerationScale;
 		Scope(Self, DeltaSeconds, Friction, bFluid, BrakingDeceleration);
 		Self->Acceleration = Input;
+		if (!bOwnVertical) return;
+
+		// jump / crouch held in the direction of movement: never more than the game's friction, else a high one would
+		// only make climbing slow. Same input on the server: both keys are part of the move that is sent.
+		const int32 InputZ = (Self->mIsPressingJump ? 1 : 0) - (Self->bWantsToCrouch ? 1 : 0);
+		const bool bHeld = InputZ * SpeedZ > 0.0;
+		if (bHeld) VerticalFriction = FMath::Min(VerticalFriction, GameFriction);
+		// like the game slows down without input: braking (friction * BrakingFrictionFactor) plus fluid friction
+		Self->Velocity.Z = VerticalFriction >= FPTHoverpack::StopAtOnce ? 0.0
+			: SpeedZ * FMath::Exp(-VerticalFriction * (Self->BrakingFrictionFactor + 1.f) * DeltaSeconds);
 	});
 #endif
 }

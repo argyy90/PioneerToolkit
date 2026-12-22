@@ -29,7 +29,7 @@ public:
 		FPTGameAccess::InstallOneHitKillHook();
 		FPTGameAccess::InstallJetpackFuelHook();
 		FPTGameAccess::InstallHoverpackNoDriftHook();
-		FPTGameAccess::InstallHoverpackAccelerationHook();
+		FPTGameAccess::InstallHoverpackVelocityHook();
 		FPTGameAccess::InstallGameChatHook();
 		FPTGameAccess::InstallLiftHologramMeshHook();
 		FPTGameAccess::InstallLongPathHologramHook();

@@ -124,8 +124,10 @@ TSharedRef<SWidget> SPTMenu::MakeHoverpackPanel()
 	AddSlider(LOCTEXT("HoverSprintSpeed", "Sprint speed"), EPTHoverValue::SprintSpeed, One, FPTHoverpack::MaxSprintSpeed, 1.f, Speed);
 	AddSlider(LOCTEXT("HoverAcceleration", "Acceleration"), EPTHoverValue::Acceleration, One, FPTHoverpack::MaxAcceleration, 1.f,
 		[Number](float V) { return FText::Format(LOCTEXT("HoverAccelerationValue", "{0} m/s²"), Number(V)); });
-	AddSlider(LOCTEXT("HoverFriction", "Friction"), EPTHoverValue::Friction, []() { return 0.f; }, FPTHoverpack::StopAtOnce, 0.1f,
-		[Number](float V) { return V >= FPTHoverpack::StopAtOnce ? LOCTEXT("HoverStopAtOnce", "stops at once") : Number(V); });
+	auto FrictionText = [Number](float V) { return V >= FPTHoverpack::StopAtOnce ? LOCTEXT("HoverStopAtOnce", "stops at once") : Number(V); };
+	auto Zero = []() { return 0.f; };
+	AddSlider(LOCTEXT("HoverFriction", "Friction"), EPTHoverValue::Friction, Zero, FPTHoverpack::StopAtOnce, 0.1f, FrictionText);
+	AddSlider(LOCTEXT("HoverVerticalFriction", "Friction up / down"), EPTHoverValue::VerticalFriction, Zero, FPTHoverpack::StopAtOnce, 0.1f, FrictionText);
 	AddSlider(LOCTEXT("HoverSearchRadius", "Search radius"), EPTHoverValue::SearchRadius,
 		[this]() { const APTSubsystem* S = Sub(); return S ? S->GetHoverpackGameRadius() : 62.f; }, FPTHoverpack::MaxRadius, 10.f,
 		[Number](float V) { return FText::Format(LOCTEXT("PlayerListMeters", "{0} m"), Number(V)); });
@@ -146,7 +148,7 @@ TSharedRef<SWidget> SPTMenu::MakeHoverpackPanel()
 		})
 	];
 
-	return MakeSidePanel(LOCTEXT("Hoverpack", "Hoverpack"), LOCTEXT("HoverpackPanelInfo", "Used while \"Hoverpack\" is on, saved right away.\nAcceleration: how quickly you get to the speed, also up and down.\nFriction: low = you glide on for longer, high = you stop sooner. All the way to the right you stop at once.\nSearch radius: how far away the power connection or railway can be."), [this]() { bHoverpackPanelOpen = false; },
+	return MakeSidePanel(LOCTEXT("Hoverpack", "Hoverpack"), LOCTEXT("HoverpackPanelInfo", "Used while \"Hoverpack\" is on, saved right away.\nAcceleration: how quickly you get to the speed, also up and down.\nFriction: low = you glide on for longer, high = you stop sooner. All the way to the right you stop at once.\nFriction up / down: the same for rising and sinking.\nSearch radius: how far away the power connection or railway can be."), [this]() { bHoverpackPanelOpen = false; },
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[List]]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, 0.f)

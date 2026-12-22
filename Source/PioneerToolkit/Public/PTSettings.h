@@ -20,7 +20,7 @@ struct FPTFlyPreset
 };
 
 /** the values of the "Hoverpack" side panel */
-enum class EPTHoverValue : uint8 { Speed, SprintSpeed, Acceleration, Friction, SearchRadius };
+enum class EPTHoverValue : uint8 { Speed, SprintSpeed, Acceleration, Friction, VerticalFriction, SearchRadius };
 
 /** Own hoverpack values ("Hoverpack" switch, Player card). In m, m/s, m/s2; < 0 = the game's own value. */
 struct FPTHoverpack
@@ -29,13 +29,15 @@ struct FPTHoverpack
 	static constexpr float MaxSprintSpeed = 200.f;
 	static constexpr float MaxAcceleration = 200.f;
 	static constexpr float MaxRadius = 1000.f;
-	/** right end of the friction slider: the game's friction while a movement key is held, stop at once without one */
+	/** right end of the friction sliders: the game's friction while a movement key is held, stop at once without one */
 	static constexpr float StopAtOnce = 3.f;
 
 	float Speed = -1.f;
 	float SprintSpeed = -1.f;
 	float Acceleration = -1.f;
 	float Friction = StopAtOnce;
+	/** up / down (the game uses one friction for all directions) */
+	float VerticalFriction = -1.f;
 	float SearchRadius = 500.f;
 
 	float& Get(EPTHoverValue Value);
@@ -43,7 +45,8 @@ struct FPTHoverpack
 	FPTHoverpack Sanitized() const;
 	bool operator==(const FPTHoverpack& O) const
 	{
-		return Speed == O.Speed && SprintSpeed == O.SprintSpeed && Acceleration == O.Acceleration && Friction == O.Friction && SearchRadius == O.SearchRadius;
+		return Speed == O.Speed && SprintSpeed == O.SprintSpeed && Acceleration == O.Acceleration && Friction == O.Friction
+			&& VerticalFriction == O.VerticalFriction && SearchRadius == O.SearchRadius;
 	}
 	bool operator!=(const FPTHoverpack& O) const { return !(*this == O); }
 };

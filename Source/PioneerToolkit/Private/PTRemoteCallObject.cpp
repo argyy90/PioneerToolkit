@@ -69,7 +69,7 @@ bool UPTRemoteCallObject::GetHoverpack(const AActor* Actor, FPTHoverpack& Out)
 	return true;
 }
 
-void UPTRemoteCallObject::Server_SetHoverpack_Implementation(float Speed, float SprintSpeed, float Acceleration, float Friction, float SearchRadius)
+void UPTRemoteCallObject::Server_SetHoverpack_Implementation(float Speed, float SprintSpeed, float Acceleration, float Friction, float VerticalFriction, float SearchRadius)
 {
 	if (!CanUse()) return;
 	FPTHoverpack Values;
@@ -77,6 +77,7 @@ void UPTRemoteCallObject::Server_SetHoverpack_Implementation(float Speed, float 
 	Values.SprintSpeed = SprintSpeed;
 	Values.Acceleration = Acceleration;
 	Values.Friction = Friction;
+	Values.VerticalFriction = VerticalFriction;
 	Values.SearchRadius = SearchRadius;
 	Hoverpack = Values.Sanitized(); // broken values of a modified client
 	if (!(PlayerFlags & EPTPlayerFlag::Hoverpack)) return; // applied when the switch is turned on

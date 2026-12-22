@@ -15,7 +15,7 @@
 // How the game uses the fields (read from the dedicated server's DLL): sprinting multiplies speed and up / down
 // acceleration, friction slows down all the time (top speed = acceleration / friction at most), the search radius is
 // also how far away the connection may get. Sideways the game takes the pioneer's own acceleration, see
-// FPTGameAccess::InstallHoverpackAccelerationHook; "stops at once" is FPTGameAccess::InstallHoverpackNoDriftHook.
+// FPTGameAccess::InstallHoverpackVelocityHook (it also does the friction up / down); "stops at once" is FPTGameAccess::InstallHoverpackNoDriftHook.
 // All of it is set on the hoverpack actors, on the player's own game and on the server, so both move alike.
 
 namespace
@@ -54,8 +54,8 @@ void APTSubsystem::SetHoverpack(bool bEnable)
 	UPTRemoteCallObject::LocalPlayerFlags = (uint8)((UPTRemoteCallObject::LocalPlayerFlags & ~Both) | HoverpackFlags());
 	ApplyHoverpack();
 	const FPTHoverpack& V = Settings.Hoverpack;
-	UE_LOG(LogPioneerToolkit, Display, TEXT("Hoverpack: %s (speed %.1f, sprint %.1f, acceleration %.1f, friction %.1f, radius %.0f; -1 = game)"),
-		bEnable ? TEXT("on") : TEXT("off"), V.Speed, V.SprintSpeed, V.Acceleration, V.Friction, V.SearchRadius);
+	UE_LOG(LogPioneerToolkit, Display, TEXT("Hoverpack: %s (speed %.1f, sprint %.1f, acceleration %.1f, friction %.1f / vertical %.1f, radius %.0f; -1 = game)"),
+		bEnable ? TEXT("on") : TEXT("off"), V.Speed, V.SprintSpeed, V.Acceleration, V.Friction, V.VerticalFriction, V.SearchRadius);
 }
 
 float APTSubsystem::GetHoverpackValue(EPTHoverValue Value) const
@@ -68,6 +68,7 @@ float APTSubsystem::GetHoverpackValue(EPTHoverValue Value) const
 	case EPTHoverValue::SprintSpeed: return V.SprintSpeed > 0.f ? FMath::Max(V.SprintSpeed, Speed) : Speed * HoverGameSprint;
 	case EPTHoverValue::Acceleration: return V.Acceleration > 0.f ? V.Acceleration : HoverGameAcceleration;
 	case EPTHoverValue::Friction: return V.Friction >= 0.f ? V.Friction : HoverGameFriction;
+	case EPTHoverValue::VerticalFriction: return V.VerticalFriction >= 0.f ? V.VerticalFriction : HoverGameFriction;
 	default: return FMath::Max(V.SearchRadius, HoverGameRadius);
 	}
 }
@@ -110,7 +111,7 @@ void APTSubsystem::SendHoverpack()
 	if (!Rco) return;
 	const bool bFirst = !SentHoverpack.IsSet();
 	const FPTHoverpack& V = Settings.Hoverpack;
-	Rco->Server_SetHoverpack(V.Speed, V.SprintSpeed, V.Acceleration, V.Friction, V.SearchRadius);
+	Rco->Server_SetHoverpack(V.Speed, V.SprintSpeed, V.Acceleration, V.Friction, V.VerticalFriction, V.SearchRadius);
 	SentHoverpack = V;
 	SentHoverpackTime = Now;
 	if (bFirst) ApplyHoverpack(); // the server's toolkit is known now: speeds count from here on
