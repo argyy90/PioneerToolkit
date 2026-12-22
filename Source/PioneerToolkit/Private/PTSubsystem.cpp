@@ -1188,7 +1188,7 @@ FText APTSubsystem::SetBinding(int32 Index, const FKey& Key)
 	Index = FMath::Clamp(Index, 0, NumKeys - 1);
 	if (Index >= 3 && (Key == EKeys::BackSpace || Key == EKeys::Delete))
 	{
-		*Keys[Index] = FKey(); // game speed, stopwatch, heal and fly keys may be empty
+		*Keys[Index] = FKey(); // all but menu, Node Upgrade and chat may be empty
 		Settings.Save();
 		return FText::GetEmpty();
 	}

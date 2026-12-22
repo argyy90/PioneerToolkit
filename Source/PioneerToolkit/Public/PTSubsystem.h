@@ -716,7 +716,7 @@ public:
 	void SaveSettings() const { Settings.Save(); }
 
 	// ---- Settings profiles (Settings page, PTProfiles.cpp)
-	/** stores the settings in use in the active profile, then applies the other one; false = nothing changed */
+	/** applies the other profile; changes that were not saved in the active one (Save button) are dropped; false = nothing changed */
 	bool SwitchSettingsProfile(int32 Index);
 	/** new profile from the settings in use (becomes the active one); result: PTProfiles::EResult */
 	uint8 AddSettingsProfile(const FString& Name);

@@ -204,7 +204,7 @@ void SPTSessionStats::Construct(const FArguments& InArgs)
 						]
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 12.f, 0.f)
 						[
-							MakeScopeButton(true, LOCTEXT("StatsScopeSave", "Whole save"), LOCTEXT("StatsScopeSaveTip", "Everything the game counted in this save"))
+							MakeScopeButton(true, LOCTEXT("StatsScopeSave", "Whole save"), LOCTEXT("StatsScopeSaveTip", "Everything counted in this save.\nThe toolkit counts items produced, deaths and distance per session name: after loading an older save, what you play again counts twice."))
 						]
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 						[

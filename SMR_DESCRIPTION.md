@@ -65,7 +65,7 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 
 **Movement**
 - Fly (double-tap Space after landing), no clip, fly speed presets (speeds editable in the menu, up to 1000 m/s), on-screen fly bar
-- Hoverpack range 500 m
+- Hoverpack range 500 m, and stopping without drifting
 - Teleports: save locations, star favorites, sort them by drag & drop, `!tp <name>`, *Back* to where you came from
 
 **Player**
@@ -81,6 +81,7 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 - All nodes pure, impure or normal, **Node Upgrade** (look at a node and press Y: upgrade or downgrade its purity)
 - **Mass upgrade tool**: upgrade (or downgrade) whole belt, pipe and power networks with one click, cost and refund shown first
 - AWESOME Sink takes everything, trash everything
+- Extractors on the world grid: new miners, oil and well extractors and geothermal generators line up with foundations on the world grid
 - Dimensional depot uploads at belt speed, from Mk.1 (60 / min) to Mk.6 (1200 / min)
 
 **Vehicles**
@@ -93,17 +94,22 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 
 **Items**
 - Give any item, favorites bar on screen (sort it by drag & drop in the Favorites panel)
+- Clear inventory: a button next to the trash can empties your inventory after a confirmation (equipment stays)
 
 **World & display**
 - Game speed (with key), time of day and pause, forced weather, no fog
 - Creatures: hostility (default, passive, retaliate) and Arachnophobia mode, the game's own options right in the menu
 - Resources and collectibles (slugs, somersloops, mercer spheres, hard drives) on the map, with filters
 - Resource overview per type: nodes in use / all nodes, and mined now / world maximum per minute (filter by resource and purity)
+- Session statistics: playtime, buildings built, items produced, sink points, deaths and distance, for this session or the whole save
 - Time bar (session, in-game and local time), FPS, stopwatch, performance graph with spike log
 - Faster build menu: opens faster, no stutter while typing in its search (idea from Snappy Build Menu by slyfox)
 - Playtime popup: click the time bar for the save's playtime (real time, also with Game speed), last save, next autosave, milestones, buildings and your Steam playtime
 - Toolkit notifications: the game's messages, unlock banners and the autosave countdown as movable toasts in the toolkit's look (optional)
 - Screenshots: hide the HUD and the toolkit with one key, open the game's photo mode from the menu; the toolkit's overlays hide by themselves in photo mode
+- Favorite switches: star any switch for the Quick page and an optional quick bar on screen; "N active" shows everything that is switched on
+- Settings profiles: keep different sets of settings and switch between them
+- After a game update, options whose game data changed are turned off until the toolkit is updated, instead of risking a crash
 - Menu colors: six presets plus up to 12 own colors from a color picker
 - Christmas look for the menu from 1 December to 15 January (snow, light chain, tree and snowman; can be switched off)
 - Error report: if the toolkit runs into an error or crashed last time, a window shows a report to copy into a GitHub issue (nothing is sent)
@@ -111,6 +117,7 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 
 **Iris**
 - A chibi companion in the game (optional, Iris button at the top of the menu): tips about every half hour, joy over milestones, research and Space Elevator phases, a walk along the bottom of the screen, tired late at night, a fright when the power goes out
+- Four personalities (friendly, sarcastic, calm, chaotic), and she comments on your deaths
 - Drag her where she should stand on the screen
 - Play as Iris: four skins (Adult, Chibi, Exo, Scarlet) as your character, with matching arms in first person; pick one on the Iris page or in the locker (the locker preview shows it)
 - Wings on your back while a jetpack or hoverpack is equipped: Angel, Devil, Vector, Prism (also seen by the other players)
@@ -122,9 +129,11 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 **Multiplayer**
 - Works with a host or on a dedicated server: joined players use the toolkit too, world settings follow the host
 - Player permissions (Admin Panel): the host (on a dedicated server the game's server admins) sets every option to *Only me* or *All*, e.g. fly for everyone but no cost only for the host. What the others may not use is purple for them
+- Player list: who is in the game, with state, health, distance and ping, plus "Go to" and "Bring"
+- Activity log for the host and server admins: who joined, built, dismantled, unlocked or used which toolkit option
 
 **Keys**
-- Menu, Node Upgrade, chat, game speed, stopwatch, heal, fly, hide HUD and the Admin Panel can be bound
+- Menu, Node Upgrade, chat, game speed, stopwatch, heal, fly, hide HUD, session statistics and the Admin Panel can be bound
 
 **Languages**
 - English, Deutsch, Français, Español, Português (Brasil), Русский, Polski, Italiano, Українська, Türkçe, 日本語, 한국어, 简体中文, 繁體中文
