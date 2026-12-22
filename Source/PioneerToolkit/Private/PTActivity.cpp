@@ -39,7 +39,9 @@ namespace
 {
 	constexpr double Act_PendingSeconds = 2.0;    // building in a row is summed up while it goes on
 	constexpr double Act_FileWriteSeconds = 10.0;
-	constexpr int64 Act_FileRotateBytes = 5 * 1024 * 1024;
+	constexpr int64 Act_FileRotateBytes = 5 * 1024 * 1024; // then it becomes PioneerToolkit_Activity.old.log
+	constexpr int64 Act_ReadBytesPerEntry = 512; // read back at world start: about this much of the end of the file per wanted entry
+	constexpr double Act_ToolkitMaxSeconds = 10.0;
 	constexpr int32 Act_ClientMaxEntries = 20000;
 
 	// ---- server (host / dedicated server)
@@ -57,6 +59,7 @@ namespace
 	{
 		FPTActivityEntry Entry;
 		double LastTime = 0.0;
+		double Since = 0.0;
 		bool bReplace = false; // a value (game speed...): the last one counts; else the counts add up
 	};
 	TArray<Act_FPending> Act_GPending;
@@ -91,6 +94,11 @@ namespace
 	FString Act_LogPath()
 	{
 		return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs"), TEXT("PioneerToolkit_Activity.log"));
+	}
+
+	FString Act_OldLogPath()
+	{
+		return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs"), TEXT("PioneerToolkit_Activity.old.log"));
 	}
 
 	bool Act_IsServerWorld(const UWorld* World)
@@ -155,6 +163,16 @@ namespace
 		if (!Act_GTestMode) Act_GFileLines.Add(Act_ToJsonLine(Entry));
 	}
 
+	/** switched on / off or repeated quickly: one line for it (last state, or the sum), so the log can not be flooded */
+	bool Act_IsMergedTool(uint8 Code, uint8 Flag, bool& bOutReplace)
+	{
+		if (Code >= EPTActivityTool::ActionBase) { bOutReplace = false; return true; } // give items, slots...: the amounts add up
+		bOutReplace = true;
+		if (Act_IsNumericTool(Code)) return true;
+		const bool bSwitch = Code == EPTActivityTool::Fly || Code == EPTActivityTool::NoClip || Code == EPTActivityTool::Invincible || Code >= EPTActivityTool::FlagBase;
+		return bSwitch && Flag != 0;
+	}
+
 	void Act_AddPending(const FPTActivityEntry& Entry, bool bReplace)
 	{
 		const double Now = FPlatformTime::Seconds();
@@ -172,6 +190,7 @@ namespace
 		P.Entry = Entry;
 		P.Entry.Time = FDateTime::UtcNow().ToUnixTimestamp();
 		P.LastTime = Now;
+		P.Since = Now;
 		P.bReplace = bReplace;
 	}
 
@@ -180,7 +199,9 @@ namespace
 		const double Now = FPlatformTime::Seconds();
 		for (int32 i = 0; i < Act_GPending.Num();)
 		{
-			if (bAll || Now - Act_GPending[i].LastTime >= Act_PendingSeconds)
+			// a toolkit option that never rests is written every 10 s; building goes on until a pause
+			const bool bLong = Act_GPending[i].Entry.Type == (uint8)EPTActivity::Toolkit && Now - Act_GPending[i].Since >= Act_ToolkitMaxSeconds;
+			if (bAll || bLong || Now - Act_GPending[i].LastTime >= Act_PendingSeconds)
 			{
 				Act_Commit(Act_GPending[i].Entry);
 				Act_GPending.RemoveAt(i);
@@ -195,6 +216,9 @@ namespace
 		if (Act_GFileLines.Num() == 0) return;
 		const FString Text = FString::Join(Act_GFileLines, TEXT("\n")) + TEXT("\n");
 		Act_GFileLines.Reset();
+		// checked with every write: a dedicated server can run for weeks
+		IFileManager& Files = IFileManager::Get();
+		if (Files.FileSize(*Act_LogPath()) > Act_FileRotateBytes) Files.Move(*Act_OldLogPath(), *Act_LogPath(), true);
 		if (!FFileHelper::SaveStringToFile(Text, *Act_LogPath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append))
 		{
 			UE_LOG(LogPioneerToolkit, Warning, TEXT("Activity log: could not write %s"), *Act_LogPath());
@@ -234,23 +258,41 @@ namespace
 		return true;
 	}
 
+	/** the lines in the last Budget bytes of a file (oldest first); Budget: what is left of it */
+	void Act_ReadTail(const FString& Path, int64& Budget, TArray<FString>& OutLines)
+	{
+		const TUniquePtr<FArchive> File(IFileManager::Get().CreateFileReader(*Path, FILEREAD_Silent));
+		if (!File) return;
+		const int64 Size = File->TotalSize();
+		const int64 Num = FMath::Min(Size, Budget);
+		Budget -= Num;
+		if (Num <= 0) return;
+		TArray<uint8> Bytes;
+		Bytes.SetNumUninitialized((int32)Num);
+		File->Seek(Size - Num);
+		File->Serialize(Bytes.GetData(), Num);
+		if (File->IsError()) return;
+		int32 Start = 0;
+		if (Num < Size)
+		{
+			// started in the middle of a line: from the next one on
+			Start = Bytes.IndexOfByKey((uint8)'\n') + 1;
+			if (Start == 0) return;
+		}
+		const FUTF8ToTCHAR Text(reinterpret_cast<const ANSICHAR*>(Bytes.GetData() + Start), Bytes.Num() - Start);
+		FString(FStringView(Text.Get(), Text.Length())).ParseIntoArrayLines(OutLines);
+	}
+
 	/** the last entries of this session from the file (a restarted dedicated server, a host that loaded the save again) */
 	int32 Act_ReadBack()
 	{
-		const FString Path = Act_LogPath();
-		IFileManager& Files = IFileManager::Get();
-		const int64 Size = Files.FileSize(*Path);
-		if (Size > Act_FileRotateBytes)
-		{
-			const FString Old = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("Logs"), TEXT("PioneerToolkit_Activity.old.log"));
-			Files.Move(*Old, *Path, true);
-			return 0;
-		}
-		if (Size <= 0) return 0;
-		FString Text;
-		if (!FFileHelper::LoadFileToString(Text, *Path)) return 0;
+		// only the end of the file; right after a rotation the older part is in the .old file
+		int64 Budget = Act_GMax * Act_ReadBytesPerEntry;
+		TArray<FString> NewLines;
+		Act_ReadTail(Act_LogPath(), Budget, NewLines);
 		TArray<FString> Lines;
-		Text.ParseIntoArrayLines(Lines);
+		if (Budget > 0) Act_ReadTail(Act_OldLogPath(), Budget, Lines);
+		Lines.Append(MoveTemp(NewLines));
 		TArray<FPTActivityEntry> Found;
 		for (int32 i = Lines.Num() - 1; i >= 0 && Found.Num() < Act_GMax; --i)
 		{
@@ -508,7 +550,8 @@ void PTActivity::Add(EPTActivity Type, const FString& Who, int32 Code, int32 Fla
 		if (Act_GBuild && Count > 0) Act_AddPending(E, false);
 		return;
 	}
-	if (Type == EPTActivity::Toolkit && Act_IsNumericTool(E.Code)) { Act_AddPending(E, true); return; }
+	bool bReplace = false;
+	if (Type == EPTActivity::Toolkit && Act_IsMergedTool(E.Code, E.Flag, bReplace)) { Act_AddPending(E, bReplace); return; }
 	Act_Commit(E);
 }
 
