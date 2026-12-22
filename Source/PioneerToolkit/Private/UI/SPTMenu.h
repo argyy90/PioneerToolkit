@@ -343,7 +343,7 @@ private:
 	TSharedRef<SWidget> MakeIrisPlaceRow();
 	// developer / test tools: UI/SPTMenu_Dev.cpp registers them itself, so that file can be left out of a release
 	friend struct FPTMenuDev;
-	// the dev tools window: opened by a click on the player name (developer only), floats on its own, draggable
+	// the dev tools window: opened / closed by a double click on the player name (developer only), floats on its own, draggable
 	TSharedRef<SWidget> MakeDevWindow();
 	TSharedPtr<SBox> DevWindow;
 	bool bDevWindowOpen = false;

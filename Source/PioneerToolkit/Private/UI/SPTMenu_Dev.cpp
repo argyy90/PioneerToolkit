@@ -1,7 +1,7 @@
 // Developer / test tools in the menu: only for the mod author (PTDev::IsDeveloper, see Dev/PTDev.h).
 // Put every test button here, not in the normal pages, so it is all gated in one place.
 // This file can be deleted before a release: it registers itself (SPTMenu::DevTools), nothing else calls into it.
-// The menu shows it in its own window, opened by a click on the player name (developer only).
+// The menu shows it in its own window, opened by a double click on the player name (developer only).
 #include "UI/SPTMenuInternal.h"
 #include "UI/SPTIrisBuddy.h"
 #include "Dev/PTDev.h"

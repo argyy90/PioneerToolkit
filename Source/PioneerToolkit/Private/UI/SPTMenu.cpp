@@ -406,10 +406,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 									]
 									+ SHorizontalBox::Slot().AutoWidth()
 									[
-										// developer: a click on the name opens the dev tools window (nothing to see or click for anybody else)
+										// developer: a double click on the name opens / closes the dev tools window (nothing to see or click for
+										// anybody else); a single click goes on to the window, so it can be dragged by the name too
 										SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBorder")).Padding(0.f)
 										.Visibility_Lambda([]() { return DevTools && PTDev::IsDeveloper() ? EVisibility::Visible : EVisibility::HitTestInvisible; })
-										.OnMouseButtonDown_Lambda([this](const FGeometry&, const FPointerEvent& E)
+										.OnMouseDoubleClick_Lambda([this](const FGeometry&, const FPointerEvent& E)
 										{
 											if (E.GetEffectingButton() != EKeys::LeftMouseButton || !DevTools || !PTDev::IsDeveloper()) return FReply::Unhandled();
 											bDevWindowOpen = !bDevWindowOpen;
@@ -2023,7 +2024,7 @@ TSharedRef<SWidget> SPTMenu::MakeDevWindow()
 			return TOptional<FSlateRenderTransform>(FSlateRenderTransform(DevOffset));
 		})
 		[
-			MakeSidePanel(INVTEXT("Dev tools"), INVTEXT("Only for the developer (Steam account, Dev/PTDev.cpp). Opened by a click on the player name. Drag it anywhere."),
+			MakeSidePanel(INVTEXT("Dev tools"), INVTEXT("Only for the developer (Steam account, Dev/PTDev.cpp). Opened and closed by a double click on the player name. Drag it anywhere."),
 				[this]() { bDevWindowOpen = false; }, DevTools(*this))
 		];
 }
