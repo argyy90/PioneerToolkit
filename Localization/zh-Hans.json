@@ -716,7 +716,7 @@
  "PioneerToolkit|KeysClearAll": "全部清除",
  "PioneerToolkit|KeysClearLabel": "所有按键",
  "PioneerToolkit|KeysCleared": "按键已移除。打开菜单、Node Upgrade 和打开聊天保留各自的按键。",
- "PioneerToolkit|KeysInfo": "更改：点击后按下新按键（Esc 取消，退格键清除按键，打开菜单、Node Upgrade 和打开聊天除外）。\n组合键:按住 Ctrl、Shift 或 Alt(可多个),再按一个键、鼠标按钮或转动滚轮。4 和 Alt+4 可以执行不同的操作。\n飞行速度：其按键在“移动与玩家”页面（“飞行”旁边的“按键”）。\n全部清除：移除所有按键，包括其他页面上的。打开菜单、Node Upgrade 和打开聊天保留各自的按键。\n相同按键：如果按键已被使用，另一个操作会失去它（无按键）。打开菜单、Node Upgrade 和打开聊天的按键永远不会被抢走：请先更改它们。",
+ "PioneerToolkit|KeysInfo": "更改：点击后按下新按键（Esc 取消，退格键清除按键，打开菜单、Node Upgrade 和打开聊天除外）。\n组合键:按住 Ctrl、Shift 或 Alt(可多个),再按一个键、鼠标按钮或转动滚轮。4 和 Alt+4 可以执行不同的操作。\n飞行开 / 关和飞行速度：按键在“移动与玩家”页面（“飞行”旁边的“按键”）。\n全部清除：移除所有按键，包括其他页面上的。打开菜单、Node Upgrade 和打开聊天保留各自的按键。\n相同按键：如果按键已被使用，另一个操作会失去它（无按键）。打开菜单、Node Upgrade 和打开聊天的按键永远不会被抢走：请先更改它们。",
  "PioneerToolkit|LanguageAuto": "自动",
  "PioneerToolkit|LanguageInfo": "自动：工具包使用游戏的语言（如果工具包没有该语言则使用英语）。\n国旗：工具包始终使用这种语言，无论游戏使用哪种语言。",
  "PioneerToolkit|LanguageTip": "语言",

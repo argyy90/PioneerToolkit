@@ -716,7 +716,7 @@
  "PioneerToolkit|KeysClearAll": "모두 지우기",
  "PioneerToolkit|KeysClearLabel": "모든 키",
  "PioneerToolkit|KeysCleared": "키를 제거했습니다. 메뉴 열기, Node Upgrade, 채팅 열기의 키는 유지됩니다.",
- "PioneerToolkit|KeysInfo": "변경: 클릭한 뒤 새 키를 누르세요 (Esc는 취소, Backspace는 키를 지움, 메뉴 열기, Node Upgrade, 채팅 열기는 제외).\n조합: Ctrl, Shift 또는 Alt(여러 개 가능)를 누른 채 키나 마우스 버튼을 누르거나 휠을 돌리세요. 4와 Alt+4는 서로 다른 동작을 할 수 있습니다.\n비행 속도: 키는 이동 및 플레이어 페이지에 있습니다 (비행 옆의 \"키\").\n모두 지우기: 다른 페이지의 키까지 모두 제거합니다. 메뉴 열기, Node Upgrade, 채팅 열기의 키는 유지됩니다.\n같은 키: 이미 사용 중인 키면 다른 동작이 그 키를 잃습니다 (키 없음). 메뉴 열기, Node Upgrade, 채팅 열기 키는 절대 빼앗기지 않습니다: 그것들을 먼저 바꾸세요.",
+ "PioneerToolkit|KeysInfo": "변경: 클릭한 뒤 새 키를 누르세요 (Esc는 취소, Backspace는 키를 지움, 메뉴 열기, Node Upgrade, 채팅 열기는 제외).\n조합: Ctrl, Shift 또는 Alt(여러 개 가능)를 누른 채 키나 마우스 버튼을 누르거나 휠을 돌리세요. 4와 Alt+4는 서로 다른 동작을 할 수 있습니다.\n비행 켜기 / 끄기와 비행 속도: 키는 이동 및 플레이어 페이지에 있습니다 (비행 옆의 \"키\").\n모두 지우기: 다른 페이지의 키까지 모두 제거합니다. 메뉴 열기, Node Upgrade, 채팅 열기의 키는 유지됩니다.\n같은 키: 이미 사용 중인 키면 다른 동작이 그 키를 잃습니다 (키 없음). 메뉴 열기, Node Upgrade, 채팅 열기 키는 절대 빼앗기지 않습니다: 그것들을 먼저 바꾸세요.",
  "PioneerToolkit|LanguageAuto": "자동",
  "PioneerToolkit|LanguageInfo": "자동: 툴킷이 게임 언어를 사용합니다 (툴킷에 없으면 영어).\n국기: 게임 언어와 관계없이 툴킷이 항상 이 언어를 사용합니다.",
  "PioneerToolkit|LanguageTip": "언어",
