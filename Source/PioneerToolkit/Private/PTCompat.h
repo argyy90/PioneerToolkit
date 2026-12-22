@@ -7,11 +7,13 @@
  *
  * The toolkit reads and writes some of the game's internal fields directly and hooks game functions. After a game
  * update those fields can sit somewhere else: the old DLL would then read or write the wrong memory (crash, broken
- * save). At the start of the game (module start, before any hook) the toolkit compares, for every game class it
+ * save). At the start of the game (when the engine is up, before a world is loaded) the toolkit compares, for every game class it
  * touches, the size and the place of the fields it uses with what it was built against (FPTGameAccess::CheckGameLayout).
  * A feature whose class or field changed is turned off for this game session: its switches are red and locked in
  * the menu, a red line below the menu says why. Nothing is changed in the saved settings, so after a toolkit update
  * everything is back as it was.
+ * Not covered: the hooks themselves. They are installed at module start, before this check (the game's classes are not
+ * complete yet), and a hooked virtual function that moved in the game is not noticed.
  */
 enum class EPTCompat : uint8
 {
