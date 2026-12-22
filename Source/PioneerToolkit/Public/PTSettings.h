@@ -275,6 +275,10 @@ struct FPTSettings
 	/** Multiplayer, joined client: the fields of FPTWorldSettings hold the server's values while playing there;
 	    these are the player's own, and Save() writes these instead (the JSON keeps the player's own settings) */
 	TOptional<FPTWorldSettings> OwnWorldValues;
+	/** Player cheats the player has on, but that are off right now because the host (admin panel) or the game update
+	    protection blocks them: one bit per PTHeld::Fields entry, not saved. Save() and the profiles store them as on, so
+	    they are back in the next game */
+	uint8 HeldBack = 0;
 
 	void SetDefaults();
 	void Load();
@@ -286,7 +290,7 @@ struct FPTSettings
 	TSharedRef<class FJsonObject> ToJson() const;
 	/** reads the fields that are in Root; a missing field keeps its value (older files) */
 	void FromJson(const TSharedPtr<class FJsonObject>& Root);
-	/** the player's own values: as a joined client the world fields hold the server's (OwnWorldValues) */
+	/** the player's own values: as a joined client the world fields hold the server's (OwnWorldValues); blocked cheats count as on (HeldBack) */
 	FPTSettings GetOwn() const;
 	/** counts up with every Save() (also inside a batch): lets others notice changes cheaply (profiles: unsaved marker) */
 	static uint32 GetRevision();
@@ -302,3 +306,11 @@ struct FPTSettings
 		const FPTSettings& Settings;
 	};
 };
+
+/** the player cheats that can be blocked (FPTSettings::HeldBack) */
+namespace PTHeld
+{
+	constexpr int32 Num = 7;
+	extern bool FPTSettings::* const Fields[Num];
+	void Set(FPTSettings& Settings, bool FPTSettings::* Field, bool bHeld);
+}

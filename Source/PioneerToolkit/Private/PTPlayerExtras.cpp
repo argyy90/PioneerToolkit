@@ -109,6 +109,7 @@ void APTSubsystem::SetHoverpackRange(bool bEnable)
 {
 	if (bEnable && BlockedByHost(EPTPerm::HoverpackRange)) return;
 	Settings.bHoverpackRange = bEnable;
+	PTHeld::Set(Settings, &FPTSettings::bHoverpackRange, false); // the player's own choice from now on
 	Settings.Save();
 	UPTRemoteCallObject::LocalPlayerFlags = (uint8)(bEnable ? (UPTRemoteCallObject::LocalPlayerFlags | EPTPlayerFlag::HoverpackRange) : (UPTRemoteCallObject::LocalPlayerFlags & ~EPTPlayerFlag::HoverpackRange));
 	ApplyHoverpackRange();

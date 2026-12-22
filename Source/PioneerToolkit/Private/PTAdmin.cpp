@@ -122,14 +122,16 @@ void APTSubsystem::CloseAdminPanel()
 void APTSubsystem::SwitchOffDeniedOwnCheats(uint64 Denied)
 {
 	auto Has = [Denied](EPTPerm P) { return (Denied & PTPerm::Bit(P)) != 0; };
+	// off in this game only: the player's file (and profile) keep them on (HeldBack), written once at the end
+	FPTSettings::FBatchSave Batch(Settings);
 	if (Has(EPTPerm::Fly) && IsFlyEnabled()) SetFly(false);
 	if (Has(EPTPerm::NoClip) && IsNoClip()) SetNoClip(false);
-	if (Has(EPTPerm::NoFallDamage) && Settings.bNoFallDamage) SetNoFallDamage(false);
-	if (Has(EPTPerm::NoRadiation) && Settings.bNoRadiation) SetNoRadiation(false);
-	if (Has(EPTPerm::HoverpackRange) && Settings.bHoverpackRange) SetHoverpackRange(false);
-	if (Has(EPTPerm::OneHitKill) && Settings.bOneHitKill) SetOneHitKill(false);
-	if (Has(EPTPerm::NoAmmo) && Settings.bNoAmmo) SetNoAmmo(false);
-	if (Has(EPTPerm::MassUpgrade) && Settings.bMassUpgradeTool) SetMassUpgradeTool(false);
+	if (Has(EPTPerm::NoFallDamage) && Settings.bNoFallDamage) { SetNoFallDamage(false); PTHeld::Set(Settings, &FPTSettings::bNoFallDamage, true); }
+	if (Has(EPTPerm::NoRadiation) && Settings.bNoRadiation) { SetNoRadiation(false); PTHeld::Set(Settings, &FPTSettings::bNoRadiation, true); }
+	if (Has(EPTPerm::HoverpackRange) && Settings.bHoverpackRange) { SetHoverpackRange(false); PTHeld::Set(Settings, &FPTSettings::bHoverpackRange, true); }
+	if (Has(EPTPerm::OneHitKill) && Settings.bOneHitKill) { SetOneHitKill(false); PTHeld::Set(Settings, &FPTSettings::bOneHitKill, true); }
+	if (Has(EPTPerm::NoAmmo) && Settings.bNoAmmo) { SetNoAmmo(false); PTHeld::Set(Settings, &FPTSettings::bNoAmmo, true); }
+	if (Has(EPTPerm::MassUpgrade) && Settings.bMassUpgradeTool) { SetMassUpgradeTool(false); PTHeld::Set(Settings, &FPTSettings::bMassUpgradeTool, true); }
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Admin panel: the host set 0x%llx to only me, own options switched off"), Denied);
 }
 

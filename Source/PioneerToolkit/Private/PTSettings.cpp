@@ -648,6 +648,19 @@ void FPTWorldSettings::To(FPTSettings& S) const
 	S.bUnlockButtons = bUnlockButtons;
 }
 
+bool FPTSettings::* const PTHeld::Fields[PTHeld::Num] = { &FPTSettings::bGod, &FPTSettings::bNoFallDamage, &FPTSettings::bNoRadiation,
+	&FPTSettings::bNoAmmo, &FPTSettings::bOneHitKill, &FPTSettings::bHoverpackRange, &FPTSettings::bMassUpgradeTool };
+
+void PTHeld::Set(FPTSettings& Settings, bool FPTSettings::* Field, bool bHeld)
+{
+	for (int32 i = 0; i < Num; ++i)
+	{
+		if (Fields[i] != Field) continue;
+		if (bHeld) Settings.HeldBack |= (uint8)(1 << i);
+		else Settings.HeldBack &= (uint8)~(1 << i);
+	}
+}
+
 FPTSettings FPTSettings::GetOwn() const
 {
 	FPTSettings Own = *this;
@@ -656,6 +669,8 @@ FPTSettings FPTSettings::GetOwn() const
 		Own.OwnWorldValues.Reset();
 		OwnWorldValues->To(Own);
 	}
+	for (int32 i = 0; i < PTHeld::Num; ++i) if (HeldBack & (1 << i)) Own.*PTHeld::Fields[i] = true;
+	Own.HeldBack = 0;
 	return Own;
 }
 
@@ -687,8 +702,8 @@ void FPTSettings::Save() const
 	++GPTSettingsRevision;
 	if (GPTSettingsFileLocked) return; // see Load: never write the defaults over the player's file
 	if (GPTSaveBatch > 0) { GPTSaveDue = true; return; }
-	// joined a multiplayer game: keep the player's own world settings in the file, not the server's
-	const TSharedRef<FJsonObject> Root = OwnWorldValues.IsSet() ? GetOwn().ToJson() : ToJson();
+	// joined a multiplayer game: keep the player's own world settings in the file, not the server's, and the cheats the host blocks
+	const TSharedRef<FJsonObject> Root = OwnWorldValues.IsSet() || HeldBack != 0 ? GetOwn().ToJson() : ToJson();
 	FString Out;
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
 	FJsonSerializer::Serialize(Root, Writer);

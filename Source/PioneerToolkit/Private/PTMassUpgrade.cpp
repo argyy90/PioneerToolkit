@@ -763,6 +763,7 @@ void APTSubsystem::SetMassUpgradeTool(bool bEnable)
 {
 	if (bEnable && (BlockedByHost(EPTPerm::MassUpgrade) || PTCompat::IsOff(EPTCompat::MassUpgrade))) return; // admin panel: switching off always works
 	Settings.bMassUpgradeTool = bEnable;
+	PTHeld::Set(Settings, &FPTSettings::bMassUpgradeTool, false); // the player's own choice from now on
 	Settings.Save();
 	ItemList.Reset(); // the tool shows up in / leaves the item list
 	if (bEnable) return;

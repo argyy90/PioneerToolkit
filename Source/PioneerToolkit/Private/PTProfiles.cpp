@@ -384,6 +384,11 @@ void APTSubsystem::ApplySettings(const FPTSettings& Target)
 	if (Target.bHoverpackRange != Old.bHoverpackRange) SetHoverpackRange(Target.bHoverpackRange);
 	if (Target.bHoverpackNoDrift != Old.bHoverpackNoDrift) SetHoverpackNoDrift(Target.bHoverpackNoDrift);
 	if (Target.bMassUpgradeTool != Old.bMassUpgradeTool) SetMassUpgradeTool(Target.bMassUpgradeTool);
+	// blocked right now (admin panel of the host, game update protection): off, but the profile keeps them on
+	for (bool FPTSettings::* Field : PTHeld::Fields)
+	{
+		if (Target.*Field && !(Settings.*Field)) PTHeld::Set(Settings, Field, true);
+	}
 	if (IsFlying()) ApplyFlySpeed(); // fly speeds and the active one came with the profile
 
 	// screen and menu

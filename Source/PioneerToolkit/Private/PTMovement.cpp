@@ -214,6 +214,7 @@ void APTSubsystem::SetGod(bool bEnable)
 	if (bEnable && BlockedByHost(EPTPerm::Invincible)) return;
 	APlayerController* PC = GetLocalPC();
 	Settings.bGod = bEnable;
+	PTHeld::Set(Settings, &FPTSettings::bGod, false); // the player's own choice from now on
 	Settings.Save();
 	if (IsJoinedClient())
 	{
@@ -263,6 +264,7 @@ void APTSubsystem::SetNoFallDamage(bool bEnable)
 {
 	if (bEnable && (BlockedByHost(EPTPerm::NoFallDamage) || PTCompat::IsOff(EPTCompat::FallDamage))) return;
 	Settings.bNoFallDamage = bEnable;
+	PTHeld::Set(Settings, &FPTSettings::bNoFallDamage, false); // the player's own choice from now on
 	Settings.Save();
 }
 
@@ -270,6 +272,7 @@ void APTSubsystem::SetNoRadiation(bool bEnable)
 {
 	if (bEnable && BlockedByHost(EPTPerm::NoRadiation)) return;
 	Settings.bNoRadiation = bEnable;
+	PTHeld::Set(Settings, &FPTSettings::bNoRadiation, false); // the player's own choice from now on
 	Settings.Save();
 }
 
@@ -277,6 +280,7 @@ void APTSubsystem::SetNoAmmo(bool bEnable)
 {
 	if (bEnable && BlockedByHost(EPTPerm::NoAmmo)) return;
 	Settings.bNoAmmo = bEnable;
+	PTHeld::Set(Settings, &FPTSettings::bNoAmmo, false); // the player's own choice from now on
 	Settings.Save();
 }
 
@@ -284,6 +288,7 @@ void APTSubsystem::SetOneHitKill(bool bEnable)
 {
 	if (bEnable && BlockedByHost(EPTPerm::OneHitKill)) return;
 	Settings.bOneHitKill = bEnable;
+	PTHeld::Set(Settings, &FPTSettings::bOneHitKill, false); // the player's own choice from now on
 	Settings.Save();
 }
 
