@@ -2,6 +2,7 @@
 // Until 2.0.1 two switches: "Hoverpack range 500 m" and "stop without drifting" (moved over in FPTSettings::FromJson).
 
 #include "PTSubsystem.h"
+#include "PTCompat.h"
 #include "PTGameAccess.h"
 #include "PTLog.h"
 #include "PTRemoteCallObject.h"
@@ -39,13 +40,13 @@ namespace
 
 uint8 APTSubsystem::HoverpackFlags() const
 {
-	if (!Settings.bHoverpack) return 0;
+	if (!Settings.bHoverpack || PTCompat::IsOff(EPTCompat::Hoverpack)) return 0; // game update protection: the saved switch stays on
 	return (uint8)(EPTPlayerFlag::Hoverpack | (Settings.Hoverpack.Friction >= FPTHoverpack::StopAtOnce ? EPTPlayerFlag::HoverpackNoDrift : 0));
 }
 
 void APTSubsystem::SetHoverpack(bool bEnable)
 {
-	if (bEnable && BlockedByHost(EPTPerm::Hoverpack)) return;
+	if (bEnable && (BlockedByHost(EPTPerm::Hoverpack) || PTCompat::IsOff(EPTCompat::Hoverpack))) return;
 	Settings.bHoverpack = bEnable;
 	PTHeld::Set(Settings, &FPTSettings::bHoverpack, false); // the player's own choice from now on
 	Settings.Save();

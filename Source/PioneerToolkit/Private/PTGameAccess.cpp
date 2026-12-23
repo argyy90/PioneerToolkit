@@ -274,6 +274,7 @@ void FPTGameAccess::InstallHoverpackNoDriftHook()
 	{
 		// cheap checks first: this runs for every movement step of every player
 		if (!Self || Self->MovementMode != MOVE_Custom || Self->CustomMovementMode != (uint8)ECustomMovementMode::CMM_Hover) return;
+		if (PTCompat::IsOff(EPTCompat::Hoverpack)) return; // game update protection
 		if (Self->Velocity.SizeSquared2D() < 1.f || !Self->GetCurrentAcceleration().IsNearlyZero(1.f)) return;
 		ACharacter* Character = Self->GetCharacterOwner();
 		if (!Character || !UPTRemoteCallObject::HasPlayerFlag(Character, EPTPlayerFlag::HoverpackNoDrift)) return;
@@ -309,6 +310,7 @@ void FPTGameAccess::InstallHoverpackVelocityHook()
 	{
 		// cheap checks first: this runs for every movement step of every player
 		if (!Self || Self->MovementMode != MOVE_Custom || Self->CustomMovementMode != (uint8)ECustomMovementMode::CMM_Hover) return;
+		if (PTCompat::IsOff(EPTCompat::Hoverpack)) return; // game update protection
 		const AFGHoverPack* Pack = Self->GetCachedHoverPack();
 		const ACharacter* Character = Self->GetCharacterOwner();
 		if (!IsValid(Pack) || !Character) return;
@@ -319,7 +321,10 @@ void FPTGameAccess::InstallHoverpackVelocityHook()
 		const float GameAcceleration = Game->GetHoverAccelerationSpeed(false);
 		const float AccelerationScale = GameAcceleration < 1.f ? 1.f : Pack->GetHoverAccelerationSpeed(false) / GameAcceleration;
 
-		const float GameFriction = Game->GetFriction();
+		// by the field's name: the game's GetFriction() is inline, after a game update it could read the wrong memory
+		static const FFloatProperty* FrictionField = FindFProperty<FFloatProperty>(AFGHoverPack::StaticClass(), TEXT("mHoverFriction"));
+		if (!FrictionField) return;
+		const float GameFriction = FrictionField->GetPropertyValue_InContainer(Game);
 		float VerticalFriction = GameFriction;
 		FPTHoverpack Values;
 		if (UPTRemoteCallObject::GetHoverpack(Character, Values) && Values.VerticalFriction >= 0.f)

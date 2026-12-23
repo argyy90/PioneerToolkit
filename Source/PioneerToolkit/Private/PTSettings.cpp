@@ -524,14 +524,15 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	{
 		// files and profiles from before the one switch: two switches. What was on stays on, the other part stays the game's
 		bool bOldRange = false, bOldNoDrift = false;
-		Root->TryGetBoolField(TEXT("hoverpackRange"), bOldRange);
-		Root->TryGetBoolField(TEXT("hoverpackNoDrift"), bOldNoDrift);
-		if (bOldRange || bOldNoDrift)
+		const bool bHasRange = Root->TryGetBoolField(TEXT("hoverpackRange"), bOldRange);
+		const bool bHasNoDrift = Root->TryGetBoolField(TEXT("hoverpackNoDrift"), bOldNoDrift);
+		if (bHasRange || bHasNoDrift)
 		{
-			bHoverpack = true;
+			// both off = off, also when a profile is loaded over settings that have it on
+			bHoverpack = bOldRange || bOldNoDrift;
 			Hoverpack = FPTHoverpack();
-			if (!bOldRange) Hoverpack.SearchRadius = -1.f;
-			if (!bOldNoDrift) Hoverpack.Friction = -1.f;
+			if (bHoverpack && !bOldRange) Hoverpack.SearchRadius = -1.f;
+			if (bHoverpack && !bOldNoDrift) Hoverpack.Friction = -1.f;
 		}
 	}
 	Root->TryGetBoolField(TEXT("oneHitKill"), bOneHitKill);

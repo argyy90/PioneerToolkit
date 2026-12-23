@@ -1,4 +1,5 @@
 #include "PTRemoteCallObject.h"
+#include "PTCompat.h"
 #include "PTGameAccess.h"
 #include "PTLog.h"
 #include "PTIrisWings.h"
@@ -59,7 +60,7 @@ const AController* UPTRemoteCallObject::FindPlayer(const AActor* Actor)
 
 bool UPTRemoteCallObject::GetHoverpack(const AActor* Actor, FPTHoverpack& Out)
 {
-	if (!HasPlayerFlag(Actor, EPTPlayerFlag::Hoverpack)) return false;
+	if (PTCompat::IsOff(EPTCompat::Hoverpack) || !HasPlayerFlag(Actor, EPTPlayerFlag::Hoverpack)) return false;
 	const AController* Controller = FindPlayer(Actor);
 	if (Controller->IsLocalController()) { Out = LocalHoverpack; return true; }
 	AFGPlayerController* PC = Cast<AFGPlayerController>(const_cast<AController*>(Controller));

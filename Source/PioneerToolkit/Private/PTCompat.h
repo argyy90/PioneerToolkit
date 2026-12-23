@@ -39,6 +39,7 @@ enum class EPTCompat : uint8
 	Blueprints,     // blueprint categories (keeping the sorting)
 	TrainStations,  // docking status and inventory of freight platforms (Train stations keep running)
 	Inspect,        // machines the player looks at (Machine inspect)
+	Hoverpack,      // hoverpack and movement component while hovering (Hoverpack)
 	Count
 };
 

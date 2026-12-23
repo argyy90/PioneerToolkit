@@ -27,6 +27,7 @@
 #include "Resources/FGItemDescriptor.h"
 #include "Resources/FGEquipmentDescriptor.h"
 #include "Equipment/FGJetPack.h"
+#include "Equipment/FGHoverPack.h"
 #include "FGGameState.h"
 #include "FGSaveSession.h"
 #include "Buildables/FGCentralStorageContainer.h"
@@ -168,6 +169,11 @@ void FPTGameAccess::CheckGameLayout()
 		PT_CLASS(JetpackFuel, AFGJetPack);
 		PT_MEMBER(JetpackFuel, AFGJetPack, mSelectedFuelType);
 		PT_MEMBER(JetpackFuel, AFGJetPack, mAllowedFuelTypes);
+	}
+	{
+		// Hoverpack: its own fields are only read and written by name (PTHoverpack.cpp), the hooks also use the movement component's
+		PT_CLASS(Hoverpack, AFGHoverPack);
+		PT_CLASS(Hoverpack, UFGCharacterMovementComponent);
 	}
 	{
 		// play time counter, autosave timer

@@ -202,6 +202,9 @@ namespace PTProfiles
 		{
 			if (!IsMachineKey(Field.Key)) Merged->SetField(Field.Key, Field.Value);
 		}
+		// a profile from before the one "Hoverpack" switch: without the default FromJson moves its two old switches over
+		const TSharedPtr<FJsonObject>& Data = GProfiles[Index].Data;
+		if (!Data->HasField(TEXT("hoverpack")) && (Data->HasField(TEXT("hoverpackRange")) || Data->HasField(TEXT("hoverpackNoDrift")))) Merged->RemoveField(TEXT("hoverpack"));
 		Out = Own; // what is not in the JSON (session values) stays
 		Out.FromJson(Merged);
 		return true;

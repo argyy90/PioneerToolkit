@@ -72,6 +72,7 @@ FText PTCompat::Name(EPTCompat Feature)
 	case EPTCompat::Blueprints: return LOCTEXT("CompatBlueprints", "Blueprint sorting");
 	case EPTCompat::TrainStations: return LOCTEXT("TrainStationsRun", "Train stations keep running");
 	case EPTCompat::Inspect: return LOCTEXT("Inspect", "Machine inspect");
+	case EPTCompat::Hoverpack: return LOCTEXT("Hoverpack", "Hoverpack");
 	default: return FText::GetEmpty();
 	}
 }
@@ -111,6 +112,7 @@ bool PTCompat::ForMenuKey(const FString& TextKey, EPTCompat& Out)
 		Keys.Add(TEXT("GrpVehicles"), EPTCompat::VehicleSpeed);
 		Keys.Add(TEXT("TrainStationsRun"), EPTCompat::TrainStations);
 		Keys.Add(TEXT("Inspect"), EPTCompat::Inspect);
+		Keys.Add(TEXT("Hoverpack"), EPTCompat::Hoverpack);
 	}
 	if (const EPTCompat* Found = Keys.Find(TextKey)) { Out = *Found; return true; }
 	return false;
