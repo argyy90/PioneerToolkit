@@ -114,7 +114,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	if (FSlateApplication::IsInitialized()) PreTickHandle = FSlateApplication::Get().OnPreTick().AddSP(this, &SPTMenu::OnSlatePreTick);
 	if (APTSubsystem* S = Sub())
 	{
-		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, ActivePage);
+		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, SkinsPage);
 		if (S->bOpenLanguagePanelOnBuild) { bLanguagePanelOpen = true; S->bOpenLanguagePanelOnBuild = false; }
 		WindowOffset = S->GetSettings().WindowOffset;
 	}
@@ -175,6 +175,9 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	PendingSwitches.Reset(); // switches outside of a card (none so far)
 	Pages->AddSlot()[MakeActivePage()]; // index 11, no sidebar button: the "N active" button at the top opens it; filled when shown
 	Took(TEXT("active"));
+	Pages->AddSlot()[MakeSkinsPage()]; // index 12, only reachable while a skin is installed
+	if (ActiveTab == SkinsPage && !bHasSkins) ActiveTab = 0; // the skin mod was removed since the last time
+	Took(TEXT("skins"));
 	if (APTSubsystem* S = Sub())
 	{
 		BuiltItemCount = S->GetItemList().Num();
@@ -789,6 +792,14 @@ TSharedRef<SWidget> SPTMenu::MakeSidebar()
 	Box->AddSlot().AutoHeight()[MakeTabButton(4, TEXT("world"),    LOCTEXT("TabWorld", "World"))];
 	Box->AddSlot().AutoHeight()[MakeTabButton(8, TEXT("display"),  LOCTEXT("TabDisplay", "Display & Map"))];
 	Box->AddSlot().AutoHeight()[MakeTabButton(5, TEXT("chat"),     LOCTEXT("TabChat", "Chat"))];
+	Box->AddSlot().AutoHeight()
+	[
+		SNew(SBox)
+		.Visibility_Lambda([this]() { return bHasSkins ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; })
+		[
+			MakeTabButton(SkinsPage, TEXT("skins"), LOCTEXT("TabSkins", "Skins"))
+		]
+	];
 	Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)];
 	Box->AddSlot().AutoHeight()[MakeTabButton(6, TEXT("settings"), LOCTEXT("TabSettings", "Settings"))];
 
@@ -820,7 +831,7 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 			.Padding(0.f)
 			[
 				SNew(SBox)
-				.HeightOverride(62.f) // 10 tabs (2.0.1: Quick) in the 660 px window
+				.HeightOverride_Lambda([this]() { return FOptionalSize(bHasSkins ? 55.f : 62.f); }) // + 4 px button padding: 10 tabs in the 660 px window, 11 with Skins
 				.HAlign(HAlign_Center)
 				.VAlign(VAlign_Center)
 				[
