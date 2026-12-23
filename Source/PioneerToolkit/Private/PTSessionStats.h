@@ -39,6 +39,13 @@ namespace PTSessionStats
 
 	using FBaseline = FPTStatsBaseline;
 
+	/** Off: no production, no distance, nothing written to the stats file. Deaths are still counted in memory and
+	 *  OnLocalDeath() still fires (Iris death counter), they are just not saved. On by default (dedicated server too). */
+	void SetEnabled(bool bOn);
+	/** Statistics off but the Iris death counter on: the deaths of the save are still saved (only those are new then) */
+	void SetKeepDeaths(bool bKeep);
+	bool IsEnabled();
+
 	/** reads the game's statistics now (only where the world is owned: single player, host, server) */
 	void TakeBaseline(UWorld* World, const AFGPlayerState* Player, FBaseline& Out);
 	/** this session (from the baseline) and the whole save, for one player (built / crafted / picked up by them) */

@@ -195,6 +195,8 @@ struct FPTSettings
 	FVector2D NoticesPos = FVector2D(-1.0, -1.0);
 	/** "Machine inspect": window with the numbers of the machine the player looks at (PTInspect.cpp) */
 	bool bInspect = false;
+	/** Session statistics: the toolkit counts production, distance and deaths (2.0.1; off = it tracks nothing) */
+	bool bStats = true;
 	bool bInspectPart[(int32)EPTInspectPart::Count] = { true, true, true, true, true, true, true };
 	static const TCHAR* InspectPartKey(int32 Part);
 	/** top left corner of the window (Slate units); X < 0: default place */

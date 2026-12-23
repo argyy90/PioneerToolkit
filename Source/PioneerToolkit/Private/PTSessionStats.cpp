@@ -129,6 +129,8 @@ namespace PTSessionStats
 		// (tested 20.12.2026: a constructor making concrete, nothing counted). Hook on Factory_ProductionCycleCompleted
 		// (FPTGameAccess::InstallProductionHook). Factories tick on several threads: the counter is under a lock.
 		FCriticalSection GProducedLock;
+		std::atomic<bool> GEnabled{true}; // read on the factory threads
+		bool bKeepDeaths = false;
 		// fields read by reflection, not through the game's FORCEINLINE getters: those are compiled into our DLL with the
 		// field offsets of our headers, which would read garbage after a game patch moves the field. Looked up on the game thread.
 		const FObjectPropertyBase* GPropRecipe = nullptr;      // AFGBuildableManufacturer::mCurrentRecipe
@@ -485,7 +487,7 @@ namespace PTSessionStats
 	void OnWorldEnd(UWorld* World)
 	{
 		if (GSaveKey.IsEmpty()) return; // never started (dedicated server, main menu)
-		WriteSaveTotals();
+		if (IsEnabled() || bKeepDeaths) WriteSaveTotals();
 		GWorld.Reset();
 		GSaveKey.Reset();
 	}
@@ -495,6 +497,7 @@ namespace PTSessionStats
 		const double Now = FPlatformTime::Seconds();
 		if (Now < GNextSample) return;
 		GNextSample = Now + 1.0;
+		if (!IsEnabled()) { bHasLastPos = false; return; }
 		TickProduction(World);
 		// the save totals now and then too (a crash would lose them otherwise)
 		if (GNextFileWrite == 0.0) GNextFileWrite = Now + 300.0;
@@ -555,8 +558,24 @@ namespace PTSessionStats
 		while (GProducedHistory.Num() > 1 && Now - GProducedHistory[0].Time > 75.0) GProducedHistory.RemoveAt(0);
 	}
 
+	void SetEnabled(bool bOn)
+	{
+		const bool bWas = GEnabled.exchange(bOn);
+		if (bWas == bOn) return;
+		UE_LOG(LogPioneerToolkit, Display, TEXT("Session statistics: %s"), bOn ? TEXT("on") : TEXT("off"));
+		if (!bOn && !GSaveKey.IsEmpty()) WriteSaveTotals(); // keep what was counted until now
+		bHasLastPos = false;
+		GProducedHistory.Reset(); // "per minute" starts fresh, no jump over the time it was off
+		GNextProducedSnapshot = 0.0;
+	}
+
+	bool IsEnabled() { return GEnabled.load(std::memory_order_relaxed); }
+
+	void SetKeepDeaths(bool bKeep) { bKeepDeaths = bKeep; }
+
 	void OnProductionCycle(AFGBuildableFactory* Factory)
 	{
+		if (!IsEnabled()) return;
 		static std::atomic<bool> bLoggedFirst{false};
 		if (!bLoggedFirst.exchange(true) && Factory)
 		{
@@ -600,7 +619,7 @@ namespace PTSessionStats
 			GLastDeathTime = Now;
 			++GSessionDeaths;
 			UE_LOG(LogPioneerToolkit, Display, TEXT("Session statistics: player died (%d this session, %d in this save)"), GSessionDeaths, GetSaveDeaths());
-			WriteSaveTotals();
+			if (IsEnabled() || bKeepDeaths) WriteSaveTotals(); // off: still counted for Iris, saved only if her counter is on
 			GOnLocalDeath.Broadcast(GSessionDeaths, GetSaveDeaths());
 		});
 #endif
@@ -622,9 +641,19 @@ namespace PTSessionStats
 
 // ---------------------------------------------------------------- APTSubsystem part: window, key, multiplayer
 
+bool APTSubsystem::GetStatsOn() const { return Settings.bStats; }
+
+void APTSubsystem::SetStatsOn(bool bOn)
+{
+	Settings.bStats = bOn;
+	Settings.Save();
+	PTSessionStats::SetEnabled(bOn);
+	if (!bOn) CloseSessionStats();
+}
+
 void APTSubsystem::OpenSessionStats()
 {
-	if (!SessionStats.IsValid() || SessionStats->IsOpen()) return;
+	if (!Settings.bStats || !SessionStats.IsValid() || SessionStats->IsOpen()) return;
 	// from the key (menu closed): closing the window closes the menu again; from the menu: back to the menu
 	bStatsClosesMenu = !bMenuOpen;
 	if (!bMenuOpen) OpenMenu(); // the window lives on top of the (hidden) menu: cursor, keys
@@ -652,6 +681,7 @@ bool APTSubsystem::IsSessionStatsOpen() const
 bool APTSubsystem::GetSessionStats(FPTStatsData& OutSession, FPTStatsData& OutSave, bool& bOutNoServerMod)
 {
 	bOutNoServerMod = false;
+	if (!Settings.bStats) return false; // off: no popup line either
 	if (IsJoinedClient())
 	{
 		// the game's statistics only live on the server: its last answer
@@ -668,14 +698,17 @@ bool APTSubsystem::GetSessionStats(FPTStatsData& OutSession, FPTStatsData& OutSa
 
 void APTSubsystem::RequestSessionStats()
 {
-	if (!IsJoinedClient()) return;
+	if (!Settings.bStats || !IsJoinedClient()) return;
 	if (UPTRemoteCallObject* Rco = GetServerRco()) Rco->Server_RequestSessionStats(false);
 }
 
 void APTSubsystem::TickSessionStats()
 {
+	PTSessionStats::SetEnabled(Settings.bStats); // only does something when it changes (settings loaded, joined)
+	PTSessionStats::SetKeepDeaths(Settings.bIrisDeaths && Settings.bIrisUnlocked && Settings.bIrisInGame);
 	APlayerController* PC = GetLocalPC();
 	PTSessionStats::Tick(GetWorld(), PC ? PC->GetPawn() : nullptr);
+	if (!Settings.bStats) return;
 	// joined client: the server notes where "this session" starts as soon as our bridge is there (= when we joined)
 	if (!bStatsBaselineAsked && IsJoinedClient())
 	{

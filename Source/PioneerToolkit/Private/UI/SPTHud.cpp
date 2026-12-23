@@ -238,6 +238,8 @@ TSharedRef<SWidget> SPTHud::MakePlaytimeToast()
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 5.f, 0.f, 0.f)
 				[
 					SNew(SHorizontalBox)
+					// statistics switched off (World page): no line, a click does nothing
+					.Visibility_Lambda([this]() { const APTSubsystem* MS = Subsystem.Get(); return MS && MS->GetStatsOn() ? EVisibility::Visible : EVisibility::Collapsed; })
 					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
 					[
 						SNew(STextBlock).Font(PTStyle::FontOutlined(9, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))

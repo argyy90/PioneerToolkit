@@ -221,6 +221,7 @@ void FPTSettings::SetDefaults()
 	bOwnNotices = false;
 	NoticesPos = FVector2D(-1.0, -1.0);
 	bInspect = false;
+	bStats = true;
 	for (bool& bPart : bInspectPart) bPart = true;
 	InspectPos = FVector2D(-1.0, -1.0);
 	InspectBgOpacity = 0.72f;
@@ -543,6 +544,7 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 		NoticesPos = NoticesX < 0.0 ? FVector2D(-1.0, -1.0) : FVector2D(FMath::Min(NoticesX, 8000.0), FMath::Clamp(NoticesY, 0.0, 8000.0));
 	}
 	Root->TryGetBoolField(TEXT("inspect"), bInspect);
+	Root->TryGetBoolField(TEXT("stats"), bStats); // 2.0.1, older files: on
 	for (int32 i = 0; i < (int32)EPTInspectPart::Count; ++i) Root->TryGetBoolField(InspectPartKey(i), bInspectPart[i]);
 	double InspectNum = 0.0, InspectY = -1.0;
 	if (Root->TryGetNumberField(TEXT("inspectX"), InspectNum) && Root->TryGetNumberField(TEXT("inspectY"), InspectY))
@@ -929,6 +931,7 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	Root->SetNumberField(TEXT("noticesX"), NoticesPos.X);
 	Root->SetNumberField(TEXT("noticesY"), NoticesPos.Y);
 	Root->SetBoolField(TEXT("inspect"), bInspect);
+	Root->SetBoolField(TEXT("stats"), bStats);
 	for (int32 i = 0; i < (int32)EPTInspectPart::Count; ++i) Root->SetBoolField(InspectPartKey(i), bInspectPart[i]);
 	Root->SetNumberField(TEXT("inspectX"), InspectPos.X);
 	Root->SetNumberField(TEXT("inspectY"), InspectPos.Y);

@@ -11,7 +11,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Session statistics: own window for this session or the whole save with playtime, production, buildings, sink points, deaths and distance
+- Session statistics: own window for this session or the whole save with playtime, production, buildings, sink points, deaths and distance. Can be switched off on the World page, then nothing is tracked
 - Settings profiles: keep different sets of settings and switch between them. Language, keys and saved colors stay the same in every profile
 - Quick page: mark switches with a star to collect them there. Optional quick bar on screen with 1 to 10 switches
 - "N active" button at the top of the menu: shows all switched on options on one page

@@ -474,6 +474,9 @@ public:
 	// Session statistics (2.0.1, PTSessionStats.cpp, UI/SPTSessionStats)
 	/** own window on top of the hidden menu (World page, playtime popup, its key); opens the menu when it is closed */
 	void OpenSessionStats();
+	/** Session statistics on / off (off: the toolkit counts nothing, the window and the popup line are gone) */
+	bool GetStatsOn() const;
+	void SetStatsOn(bool bOn);
 	/** back to the menu, or closes the menu too when the window was opened with its key */
 	void CloseSessionStats();
 	bool IsSessionStatsOpen() const;
