@@ -11,42 +11,40 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Inventory: "Clear" button next to the trash can removes all items from your inventory after a confirmation (equipment stays). Can be hidden on the Items page and limited in the admin panel
-- Session statistics: own window (World page "Statistics", click on the playtime popup or its own key) with playtime, buildings built, items produced, sink points, deaths and distance, for this session or the whole save. Tabs for production (per item and per minute), buildings and your own numbers. Works in multiplayer (needs the toolkit on the server for the game's numbers)
-- Settings page: profiles. Keep different sets of settings (e.g. building and exploring) and switch between them in a list; Save keeps your changes in the active profile. Language, key bindings and saved colors stay the same in every profile
-- Favorite switches: a star next to every switch (shown on hover) puts it on the new Quick page (star at the top of the sidebar), sorted by dragging. The page also lists your most used switches. Optional quick bar on screen with 1 to 10 switches (favorites, most used or both)
-- Multiplayer: "Players" button at the top of the menu opens a player list with everyone in the game: color, host / admin, state (playing, dead, flying, in a vehicle), health, distance, ping and online time, plus "Go to" and "Bring". Needs the toolkit on the server for state, health, distance and online time
-- Multiplayer: activity log for the host and server admins ("Activity log" next to "Player permissions"): who joined, left, died, built, dismantled or unlocked what, which toolkit options the players used (also the ones the admin panel refused) and admin panel changes. Filters, search and copy; recorded only when something happens, also saved to Saved/Logs/PioneerToolkit_Activity.log
-- Iris: comments on your deaths. After you respawn she says something and counts your deaths in this save (on the Iris page under her moments, can be switched off)
-- Iris: personalities. Friendly, sarcastic, calm or chaotic: changes how she talks in tips, cheers, tired moments, falls, power outages and death comments. Chosen on the Iris page, with an example line
-- Movement page: "Hoverpack" switch with your own values. "Edit" opens sliders for speed, sprint speed, acceleration, friction and friction up / down (all the way right: you stop at once instead of gliding on) and search radius (up to 1 km). Replaces "Hoverpack range 500 m", which stays on if you had it on. Works in multiplayer (needs the toolkit on the server)
-- Factory page: "Extractors on the world grid". New miners, oil and well extractors and geothermal generators are placed on the 1 m world grid instead of the middle of the node, so they line up with foundations on the world grid. Off by default
-- Factory page: "Train stations keep running". Freight platforms (items and fluids) keep taking in and giving out while a train is loaded or unloaded. Off by default
-- Menu: "N active" button at the top right shows how many options are switched on. A click opens a page with all of them as cards, where you can switch them off, open their filters or mark favorites; a click on a card title opens the page the option is on
-- A greeting for Lunar New Year at the top of the screen, shown when you enter a world during the first five days
-- Display page: "Machine inspect". A window on the screen with the numbers of the machine you look at: efficiency, clock speed, power, input and output per minute and what it is doing. "Edit" chooses the lines and the background, and lets you drag the window to its place. Off by default. In multiplayer the numbers need the toolkit on the server
-- Key bindings: combinations with Ctrl, Shift and Alt (also several at once), mouse buttons and the mouse wheel, e.g. Ctrl+Alt+Wheel up. 4 and Alt+4 can do different things. When you set a key the game uses too, a note says what for. Your current keys stay as they are
-- Fly speeds: a key for each speed plus next / previous (Movement page, "Keys" next to Fly). No keys set by default. The key for fly on / off moved there from the Settings page, your key stays
-- Key bindings: "Clear all" removes all keys at once (Settings page, or only the fly keys in their panel). Open menu, Node Upgrade and Open chat keep theirs
+- Session statistics: own window for this session or the whole save with playtime, production, buildings, sink points, deaths and distance
+- Settings profiles: keep different sets of settings and switch between them. Language, keys and saved colors stay the same in every profile
+- Quick page: mark switches with a star to collect them there. Optional quick bar on screen with 1 to 10 switches
+- "N active" button at the top of the menu: shows all switched on options on one page
+- Machine inspect (Display page): window with efficiency, power, input and output of the machine you look at. Off by default
+- Hoverpack (Movement page): own values for speed, acceleration, friction and search radius (up to 1 km). Replaces "Hoverpack range 500 m", which stays on if you had it on
+- Extractors on the world grid (Factory page): new miners, oil and well extractors and geothermal generators line up with foundations. Off by default
+- Train stations keep running (Factory page): freight platforms keep taking in and giving out while a train is docked. Off by default
+- Inventory: "Clear" button next to the trash can removes all items after a confirmation (equipment stays)
+- Key bindings: combinations with Ctrl, Shift and Alt, mouse buttons and mouse wheel, a note when the game uses the same key, and "Clear all". Your current keys stay
+- Fly speeds: own keys for each speed and next / previous. The key for fly on / off is now there too (Movement page, "Keys" next to Fly)
+- Iris: four personalities (friendly, sarcastic, calm, chaotic), and she comments on and counts your deaths
+- Multiplayer: "Players" list with state, health, distance and ping, plus "Go to" and "Bring"
+- Multiplayer: activity log for the host and server admins (joins, deaths, building, used toolkit options, admin changes)
+- Multiplayer: statistics, player list, Hoverpack and Machine inspect need the toolkit on the server to work fully
+- A greeting for Lunar New Year
 
 **Improvements**
 
-- Menu: long player names in the title line are shortened to 20 characters
+- Menu: long player names in the title line are shortened
 
 **Crash prevention**
 
-- Game update protection: at the start the toolkit checks that the game's internal data it uses still looks the same. After a game update, options whose data changed are turned off for that session instead of risking a crash or a broken save: they are red and locked in the menu, and a red line at the bottom of the menu says the game was updated and to check for a toolkit update. Your settings are kept, everything comes back with a toolkit update
-- Sink everything, collectibles on the map and vehicle full speed only use the game's tables when they still have the expected type
-- Dimensional depot upload: switching the fast upload off at the wrong moment could leave an uploader stuck (it never uploaded again)
-- Multiplayer: broken values sent by a modified client (teleport place, hard drive time, fly speed, other settings) are ignored
-- Player model: if the Iris arm material can not be made, the arms keep the game's material
+- Game update protection: options that no longer fit after a game update are locked (red in the menu) instead of risking a crash or a broken save. Your settings are kept
+- Sink everything, collectibles on the map and vehicle full speed: extra checks before using game data
+- Dimensional depot upload: switching the fast upload off no longer leaves an uploader stuck
+- Multiplayer: broken values sent by a modified client are ignored
+- Player model: the arms keep the game's material if the Iris material can not be made
 
 **Bug fixes**
 
-- Player model: dying as Iris no longer leaves you walking around with "Press ... to Respawn" and unable to do anything
-- Multiplayer: "Heal me" now works for joined players (health jumped to full and straight back)
-- Multiplayer: options the host does not allow (e.g. No fall damage) are only off in that game. Your own settings and profiles keep them; before, joining such a game switched them off for good
-- Multiplayer: joining a game could reset your own settings, mostly the world options (e.g. belt length, node purity, vehicle speed) and in rare cases all of them
+- Player model: dying as Iris no longer leaves you stuck at "Press ... to Respawn"
+- Multiplayer: "Heal me" now works for joined players
+- Multiplayer: joining a game no longer resets your settings or switches off options the host does not allow for good
 
 ## 2.0.0 – live (2026-12-20)
 
