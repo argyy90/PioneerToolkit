@@ -1,6 +1,7 @@
 // The main toolkit window: frame, sidebar, animations, side panel frame and the shared building blocks (cards, toggles,
 // sliders, buttons). The pages are in SPTMenu_<Page>.cpp (Movement, Lists = teleports + favorites, Factory, Research,
 // Items, Panels = side panels, World = World / Display / Chat, Settings), shared helpers in SPTMenuInternal.h.
+// Menu layouts: the window is here, the other two in SPTMenu_Ring.cpp and SPTMenu_Edge.cpp.
 #include "UI/SPTMenu.h"
 #include "UI/SPTMenuInternal.h"
 #include "UI/SPTChristmas.h"
@@ -78,6 +79,12 @@ SPTMenu::~SPTMenu()
 
 void SPTMenu::OnSlatePreTick(float DeltaTime)
 {
+	const FRoundScope RoundLook(Layout == EPTMenuLayout::Ring); // rows that are made here
+	bPanelOpen = false;
+	for (const FPTMenuPanel& Panel : SidePanels)
+	{
+		if (Panel.IsOpen()) { bPanelOpen = true; break; }
+	}
 	// menu color moved in the color picker: everything in the accent color follows before this frame is drawn
 	if (bAccentRefreshPending)
 	{
@@ -95,11 +102,11 @@ void SPTMenu::OnSlatePreTick(float DeltaTime)
 	{
 		if (S->GetTeleportRevision() != TeleportBuiltRevision) SyncTeleportList(true);
 		// favorites panel: rows for new / removed favorites (only while it is open; opened = filled before it is drawn)
-		if (bFavoritesPanelOpen && S->GetFavoritesRevision() != FavoriteListRevision) SyncFavoriteList();
+		if ((bFavoritesPanelOpen || IsPanelInPage(TEXT("ItemFavorites"))) && S->GetFavoritesRevision() != FavoriteListRevision) SyncFavoriteList();
 		// fill / trash list: rebuilt only when a job was added, removed or got another item
 		if (bInfListPanelOpen && S->GetInfRevision() != InfListRevision) RebuildInfList();
 		// players panel: rows for players who joined / left (a look twice a second, only while it is open)
-		if (bPlayersPanelOpen && ActiveTab == 7) SyncPlayerList();
+		if ((bPlayersPanelOpen || IsPanelInPage(TEXT("Players"))) && ActiveTab == 7) SyncPlayerList();
 		// Quick page: favorites added / removed / sorted, "most used" when the page was opened
 		if (ActiveTab == QuickTab && (S->GetToggleRevision() != QuickRevision || bQuickUsedDirty)) SyncQuickPage();
 	}
@@ -117,7 +124,13 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, ActivePage);
 		if (S->bOpenLanguagePanelOnBuild) { bLanguagePanelOpen = true; S->bOpenLanguagePanelOnBuild = false; }
 		WindowOffset = S->GetSettings().WindowOffset;
+		Layout = (EPTMenuLayout)FMath::Clamp(S->GetSettings().MenuLayout, 0, 2);
+		bEdgeRight = S->GetSettings().bMenuEdgeRight;
+		bEdgeCollapsed = S->GetSettings().bMenuEdgeCollapsed;
 	}
+	const FRoundScope RoundLook(Layout == EPTMenuLayout::Ring);
+	// the window takes every click on the screen itself; the others only what is on them (the rest: OnBackdropClicked)
+	if (Layout != EPTMenuLayout::Window) SetVisibility(EVisibility::SelfHitTestInvisible);
 
 	SAssignNew(Pages, SWidgetSwitcher)
 		.WidgetIndex_Lambda([this]() { return ActiveTab; });
@@ -138,32 +151,36 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		S->GetSchematicList();
 		Took(TEXT("research list"));
 	}
+	// side panels first: the ring layout puts some of them into its pages as cards (IsPanelInPage)
+	AddSidePanels();
+	PendingSwitches.Reset(); // switches outside of a card
+	Took(TEXT("side panels"));
 	BuildingPage = 0;
-	Pages->AddSlot()[MakeMovementPage()];
+	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeMovementPage()) : MakeMovementPage()];
 	Took(TEXT("movement"));
 	BuildingPage = 1;
-	Pages->AddSlot()[MakeFactoryPage()];
+	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeFactoryPage()) : MakeFactoryPage()];
 	Took(TEXT("factory"));
 	BuildingPage = 2;
-	Pages->AddSlot()[MakeResearchPage()];
+	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeResearchPage()) : MakeResearchPage()];
 	Took(TEXT("research"));
 	BuildingPage = 3;
-	Pages->AddSlot()[MakeItemsPage()];
+	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeItemsPage()) : MakeItemsPage()];
 	Took(TEXT("items"));
 	BuildingPage = 4;
-	Pages->AddSlot()[MakeWorldPage()];
+	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeWorldPage()) : MakeWorldPage()];
 	Took(TEXT("world"));
 	BuildingPage = 5;
-	Pages->AddSlot()[MakeChatPage()];
+	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeChatPage()) : MakeChatPage()];
 	Took(TEXT("chat"));
 	BuildingPage = 6;
-	Pages->AddSlot()[MakeSettingsPage()];
+	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeSettingsPage()) : MakeSettingsPage()];
 	Took(TEXT("settings"));
 	BuildingPage = 7;
-	Pages->AddSlot()[MakeTeleportPage()]; // index 7, shown second in the sidebar
+	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeTeleportPage()) : MakeTeleportPage()]; // index 7, shown second in the sidebar
 	Took(TEXT("teleport"));
 	BuildingPage = 8;
-	Pages->AddSlot()[MakeDisplayPage()]; // index 8, after World
+	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeDisplayPage()) : MakeDisplayPage()]; // index 8, after World
 	Took(TEXT("display"));
 	BuildingPage = 9;
 	Pages->AddSlot()[MakeIrisPage()]; // index 9, no sidebar button: the Iris button at the top opens it
@@ -171,8 +188,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	BuildingPage = QuickTab;
 	Pages->AddSlot()[MakeQuickPage()]; // index 10, first in the sidebar; its rows are made before the page is first drawn
 	Took(TEXT("quick"));
-	BuildingPage = -1; // side panels below
-	PendingSwitches.Reset(); // switches outside of a card (none so far)
+	BuildingPage = -1;
 	Pages->AddSlot()[MakeActivePage()]; // index 11, no sidebar button: the "N active" button at the top opens it; filled when shown
 	Took(TEXT("active"));
 	if (APTSubsystem* S = Sub())
@@ -181,18 +197,13 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		BuiltSchematicCount = S->GetSchematicList().Num();
 	}
 
-	AddSidePanels();
-
-	// thin multicolor line on top of the window
-	TSharedRef<SWidget> TopLine = MakeTopLine();
-
 	ChildSlot
 	[
 		SNew(SOverlay)
-		// side panels: right next to the window, only one is open at a time (CloseSidePanels)
+		// side panels: right next to the window or the bar, only one is open at a time (CloseSidePanels); the ring has them in its middle
 		+ SOverlay::Slot()
 		[
-			MakeSidePanelLayer()
+			Layout == EPTMenuLayout::Ring ? SNullWidget::NullWidget : MakeSidePanelLayer()
 		]
 		// easter egg: Iris stands left of the window once the rose was found (feet on the window's bottom line, clicks go through)
 		+ SOverlay::Slot()
@@ -200,219 +211,12 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		.VAlign(VAlign_Center)
 		[
 			SAssignNew(Iris, SPTIris)
-			.Height_Lambda([]() { return GIrisHeight; })
-			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset
-				+ FVector2D(-WindowWidth * 0.5f - 6.f - SPTIris::WidthFor(GIrisHeight) * 0.5f, WindowHeight * 0.5f - GIrisHeight * 0.5f))); })
+			.Height_Lambda([this]() { return GetIrisHeight(); })
+			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(GetIrisOffset())); })
 		]
 		+ SOverlay::Slot()
 		[
-		SNew(SBox)
-		.Visibility(EVisibility::SelfHitTestInvisible) // full-screen wrapper must not cover the filter panel
-		.HAlign(HAlign_Center)
-		.VAlign(VAlign_Center)
-		[
-			SAssignNew(Window, SBox)
-			.WidthOverride(WindowWidth)
-			.HeightOverride(WindowHeight)
-			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset)); })
-			[
-				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
-				[
-					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowBg)).Padding(0.f)
-					[
-						SNew(SOverlay)
-						+ SOverlay::Slot()
-						[
-						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight()
-						[
-							TopLine
-						]
-						+ SVerticalBox::Slot().FillHeight(1.f)
-						[
-							SNew(SHorizontalBox)
-							+ SHorizontalBox::Slot().AutoWidth()
-							[
-								MakeSidebar()
-							]
-							+ SHorizontalBox::Slot().FillWidth(1.f)
-							[
-								SNew(SOverlay)
-								+ SOverlay::Slot()
-								[
-									SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(0.f)
-									[
-										SNew(SOverlay)
-										// easter egg: the found rose, faint behind the cards (static, clicks go through)
-										+ SOverlay::Slot()
-										[
-											SAssignNew(RoseBack, SPTRose).SizeFactor(1.45f).BackdropAlpha(0.22f)
-										]
-										// Christmas look: snow falls behind the cards, a snow drift lies along the bottom (clicks go through)
-										+ SOverlay::Slot()
-										[
-											SNew(SPTChristmas).Part(SPTChristmas::EPart::Backdrop)
-											.Visibility_Lambda([this]() { return ChristmasLookOn(Sub()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
-										]
-										+ SOverlay::Slot()
-										[
-											SNew(SVerticalBox)
-											+ SVerticalBox::Slot().FillHeight(1.f).Padding(TAttribute<FMargin>::CreateLambda([this]() { return FMargin(24.f, 30.f, 24.f, IsMultiplayer() || PTCompat::AnyOff() ? 6.f : 20.f); }))
-											[
-												Pages.ToSharedRef()
-											]
-											// multiplayer: what the purple options mean
-											+ SVerticalBox::Slot().AutoHeight()
-											[
-												MakeHostOnlyBar()
-											]
-											// game update protection: what the red options mean (below the host line)
-											+ SVerticalBox::Slot().AutoHeight()
-											[
-												MakeCompatBar()
-											]
-										]
-									]
-								]
-								+ SOverlay::Slot()
-								.HAlign(HAlign_Left)
-								.VAlign(VAlign_Top)
-								.Padding(10.f, 5.f, 0.f, 0.f)
-								[
-									SNew(SHorizontalBox)
-									.Visibility(EVisibility::SelfHitTestInvisible) // only the logo takes clicks (easter egg)
-									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
-									[
-										SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBorder")).Padding(0.f)
-										.OnMouseButtonDown_Lambda([this](const FGeometry&, const FPointerEvent& E)
-											{ return E.GetEffectingButton() == EKeys::LeftMouseButton ? OnLogoClicked() : FReply::Unhandled(); })
-										// quick clicks arrive as double clicks (every 2nd one): count them too
-										.OnMouseDoubleClick_Lambda([this](const FGeometry&, const FPointerEvent& E)
-											{ return E.GetEffectingButton() == EKeys::LeftMouseButton ? OnLogoClicked() : FReply::Unhandled(); })
-										[
-											SAssignNew(LogoImage, SImage).Image(Icon(RoseLookOn() ? TEXT("rose_logo") : TEXT("logo"))).DesiredSizeOverride(FVector2D(20.f, 20.f))
-										]
-									]
-									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-									[
-										SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted))
-										.Text(TitleWithVersion())
-									]
-									// shortcut to the Iris page (for everyone; the rose settings there only once the rose was found)
-									+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f, 0.f, 0.f)
-									[
-										SNew(SBox).WidthOverride(54.f).HeightOverride(20.f)
-										.ToolTipText(LOCTEXT("RoseBarIrisTestTip", "Iris settings and animations"))
-										[
-											MakeButton(LOCTEXT("RoseBarIrisTest", "Iris"),
-												[this]() { CloseSidePanels(); SetActiveTab(ActiveTab == 9 ? IrisReturnTab : 9); RefreshStateVisuals(); })
-										]
-									]
-								]
-								+ SOverlay::Slot()
-								.HAlign(HAlign_Center)
-								.VAlign(VAlign_Top)
-								.Padding(0.f, Spacing::Block, 0.f, 0.f)
-								[
-									SNew(SHorizontalBox)
-									.Visibility(EVisibility::SelfHitTestInvisible) // only the slider takes clicks
-									+ SHorizontalBox::Slot().AutoWidth()
-									[
-										// FICSIT orange
-										SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Large, true)).ColorAndOpacity(FSlateColor(FicsitOrange))
-										.Text(LOCTEXT("Welcome", "Welcome "))
-									]
-									+ SHorizontalBox::Slot().AutoWidth()
-									[
-										// developer: a double click on the name opens / closes the dev tools window (nothing to see or click for
-										// anybody else); a single click goes on to the window, so it can be dragged by the name too
-										SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBorder")).Padding(0.f)
-										.Visibility_Lambda([]() { return DevTools && PTDev::IsDeveloper() ? EVisibility::Visible : EVisibility::HitTestInvisible; })
-										.OnMouseDoubleClick_Lambda([this](const FGeometry&, const FPointerEvent& E)
-										{
-											if (E.GetEffectingButton() != EKeys::LeftMouseButton || !DevTools || !PTDev::IsDeveloper()) return FReply::Unhandled();
-											bDevWindowOpen = !bDevWindowOpen;
-											return FReply::Handled();
-										})
-										[
-											SNew(STextBlock)
-											.Font(Font(FontSize::Large, true))
-											.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
-											.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? ShortTitleName(S->GetLocalPlayerName()) : FString()); })
-										]
-									]
-								]
-								// multiplayer: the "Players" window (who is online, state, distance, ping; go to / bring),
-								// left of the Christmas tree (in its place when the tree is not shown)
-								+ SOverlay::Slot()
-								.HAlign(HAlign_Right)
-								.VAlign(VAlign_Top)
-								.Padding(TAttribute<FMargin>::CreateLambda([]() { return FMargin(0.f, 4.f, PTChristmas::IsSeason() ? 100.f : 72.f, 0.f); }))
-								[
-									SNew(SBox).WidthOverride(64.f).HeightOverride(20.f)
-									.Visibility_Lambda([this]() { return IsMultiplayer() ? EVisibility::Visible : EVisibility::Collapsed; })
-									.ToolTipText(LOCTEXT("PlayerListBtnTip", "Who is in this game: state, health, distance, ping and online time. Go to or bring a player"))
-									[
-										MakeButton(LOCTEXT("PlayerListBtn", "Players"),
-											[this]()
-											{
-												APTSubsystem* S = Sub();
-												if (!S) return;
-												if (S->IsPlayerListOpen()) S->ClosePlayerList();
-												else { CloseSidePanels(); S->OpenPlayerList(); }
-											})
-									]
-								]
-								// "N active": how many switches are on, opens the Active page; left of the tree and the "Players" button
-								+ SOverlay::Slot()
-								.HAlign(HAlign_Right)
-								.VAlign(VAlign_Top)
-								.Padding(TAttribute<FMargin>::CreateLambda([this]() { return FMargin(0.f, 4.f, (PTChristmas::IsSeason() ? 100.f : 72.f) + (IsMultiplayer() ? 70.f : 0.f), 0.f); }))
-								[
-									MakeActiveButton()
-								]
-								// Christmas look on / off (tree left of the flag, only there from 1 Dec to 15 Jan)
-								+ SOverlay::Slot()
-								.HAlign(HAlign_Right)
-								.VAlign(VAlign_Top)
-								.Padding(0.f, 5.f, 72.f, 0.f)
-								[
-									MakeChristmasButton()
-								]
-								+ SOverlay::Slot()
-								.HAlign(HAlign_Right)
-								.VAlign(VAlign_Top)
-								.Padding(0.f, 5.f, 38.f, 0.f)
-								[
-									MakeLanguageButton()
-								]
-								+ SOverlay::Slot()
-								.HAlign(HAlign_Right)
-								.VAlign(VAlign_Top)
-								.Padding(0.f, 3.f, 8.f, 0.f)
-								[
-									SNew(SBox).MinDesiredWidth(22.f).HeightOverride(22.f).VAlign(VAlign_Center)
-									[
-										MakeCloseButton([this]() { if (APTSubsystem* S = Sub()) S->RequestCloseMenu(); }, LOCTEXT("Close", "Close (Esc)"), FontSize::Title)
-									]
-								]
-							]
-						]
-						]
-						// easter egg: the rose blooms in front of the window, then fades out (clicks go through)
-						+ SOverlay::Slot()
-						[
-							SAssignNew(Rose, SPTRose)
-						]
-						// easter egg: walks along the bottom edge, clicks go through
-						+ SOverlay::Slot().VAlign(VAlign_Bottom)
-						[
-							SAssignNew(Doggo, SPTDoggo)
-						]
-					]
-				]
-			]
-		]
+			Layout == EPTMenuLayout::Edge ? MakeEdgeFrame() : Layout == EPTMenuLayout::Ring ? MakeRingFrame() : MakeWindowFrame()
 		]
 		// Christmas look: snow on the window's top edge, a light chain along it, a tree and a snowman standing on it (clicks go through)
 		+ SOverlay::Slot()
@@ -420,7 +224,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		.VAlign(VAlign_Center)
 		[
 			SNew(SPTChristmas).Part(SPTChristmas::EPart::Roof).Width(WindowWidth)
-			.Visibility_Lambda([this]() { return ChristmasLookOn(Sub()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			.Visibility_Lambda([this]() { return Layout == EPTMenuLayout::Window && ChristmasLookOn(Sub()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
 			.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset
 				+ FVector2D(0.f, -WindowHeight * 0.5f + SPTChristmas::RoofOverlap - (SPTChristmas::RoofHeight + SPTChristmas::RoofOverlap) * 0.5f))); })
 		]
@@ -458,7 +262,8 @@ void SPTMenu::Construct(const FArguments& InArgs)
 			MakeDevWindow()
 		]
 	];
-	Took(TEXT("window and side panels"));
+	Took(TEXT("window"));
+	OnPageShown();
 	// saved menu colors (Settings card and color panel) get their colors; before, this call sat after a return and never ran
 	SyncCustomSwatches();
 	UpdateActiveCount();
@@ -473,6 +278,301 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	if (RoseLookOn() && LogoImage.IsValid()) LogoImage->SetImage(Icon(TEXT("rose_logo")));
 	if (GRoseFound && !GIrisHidden && Iris.IsValid()) Iris->Show(false);
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Menu parts (ms): %s"), *Timing);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLogo()
+{
+	// 5 quick clicks: easter egg
+	return SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBorder")).Padding(0.f)
+	.OnMouseButtonDown_Lambda([this](const FGeometry&, const FPointerEvent& E)
+		{ return E.GetEffectingButton() == EKeys::LeftMouseButton ? OnLogoClicked() : FReply::Unhandled(); })
+	// quick clicks arrive as double clicks (every 2nd one): count them too
+	.OnMouseDoubleClick_Lambda([this](const FGeometry&, const FPointerEvent& E)
+		{ return E.GetEffectingButton() == EKeys::LeftMouseButton ? OnLogoClicked() : FReply::Unhandled(); })
+	[
+		SAssignNew(LogoImage, SImage).Image(Icon(RoseLookOn() ? TEXT("rose_logo") : TEXT("logo"))).DesiredSizeOverride(FVector2D(20.f, 20.f))
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeIrisButton()
+{
+	// shortcut to the Iris page (for everyone; the rose settings there only once the rose was found)
+	const FText Tooltip = LOCTEXT("RoseBarIrisTestTip", "Iris settings and animations");
+	auto OnClick = [this]() { CloseSidePanels(); SetActiveTab(ActiveTab == 9 ? IrisReturnTab : 9); RefreshStateVisuals(); };
+	if (Layout == EPTMenuLayout::Ring) return MakeTitleButton(LOCTEXT("RoseBarIrisTest", "Iris"), Tooltip, OnClick);
+	return SNew(SBox).WidthOverride(54.f).HeightOverride(20.f)
+	.ToolTipText(Tooltip)
+	[
+		MakeButton(LOCTEXT("RoseBarIrisTest", "Iris"), OnClick)
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakePlayerName()
+{
+	// developer: a double click on the name opens / closes the dev tools window (nothing to see or click for
+	// anybody else); a single click goes on to the window, so it can be dragged by the name too
+	return SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush("NoBorder")).Padding(0.f)
+	.Visibility_Lambda([]() { return DevTools && PTDev::IsDeveloper() ? EVisibility::Visible : EVisibility::HitTestInvisible; })
+	.OnMouseDoubleClick_Lambda([this](const FGeometry&, const FPointerEvent& E)
+	{
+		if (E.GetEffectingButton() != EKeys::LeftMouseButton || !DevTools || !PTDev::IsDeveloper()) return FReply::Unhandled();
+		bDevWindowOpen = !bDevWindowOpen;
+		return FReply::Handled();
+	})
+	[
+		SNew(STextBlock)
+		.Font(Font(FontSize::Large, true))
+		.ColorAndOpacity_Lambda([this]() { return FSlateColor(GetAccent()); })
+		.Text_Lambda([this]() { const APTSubsystem* S = Sub(); return FText::FromString(S ? ShortTitleName(S->GetLocalPlayerName()) : FString()); })
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakePlayersButton()
+{
+	// multiplayer: the "Players" window (who is online, state, distance, ping; go to / bring)
+	const FText Tooltip = LOCTEXT("PlayerListBtnTip", "Who is in this game: state, health, distance, ping and online time. Go to or bring a player");
+	auto OnClick = [this]()
+	{
+		APTSubsystem* S = Sub();
+		if (!S) return;
+		if (S->IsPlayerListOpen()) S->ClosePlayerList();
+		else { CloseSidePanels(); S->OpenPlayerList(); }
+	};
+	const TAttribute<EVisibility> Shown = TAttribute<EVisibility>::CreateLambda([this]() { return IsMultiplayer() ? EVisibility::Visible : EVisibility::Collapsed; });
+	if (Layout == EPTMenuLayout::Ring) return SNew(SBox).Visibility(Shown)[MakeTitleButton(LOCTEXT("PlayerListBtn", "Players"), Tooltip, OnClick)];
+	return SNew(SBox).WidthOverride(64.f).HeightOverride(20.f)
+	.Visibility(Shown)
+	.ToolTipText(Tooltip)
+	[
+		MakeButton(LOCTEXT("PlayerListBtn", "Players"), OnClick)
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeWindowCloseButton()
+{
+	return SNew(SBox).MinDesiredWidth(22.f).HeightOverride(22.f).VAlign(VAlign_Center)
+	[
+		MakeCloseButton([this]() { if (APTSubsystem* S = Sub()) S->RequestCloseMenu(); }, LOCTEXT("Close", "Close (Esc)"), FontSize::Title)
+	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeWelcome()
+{
+	return SNew(SHorizontalBox)
+		.Visibility(EVisibility::SelfHitTestInvisible) // only the name takes clicks (developer)
+		+ SHorizontalBox::Slot().AutoWidth()
+		[
+			// FICSIT orange
+			SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Large, true)).ColorAndOpacity(FSlateColor(FicsitOrange))
+			.Text(LOCTEXT("Welcome", "Welcome "))
+		]
+		+ SHorizontalBox::Slot().AutoWidth()
+		[
+			MakePlayerName()
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeBackLayer(float RoseSize)
+{
+	return SNew(SOverlay)
+		.Visibility(EVisibility::HitTestInvisible)
+		// easter egg: the found rose, faint behind the cards (static)
+		+ SOverlay::Slot()
+		[
+			SAssignNew(RoseBack, SPTRose).SizeFactor(RoseSize).BackdropAlpha(0.22f)
+		]
+		// Christmas look: snow falls behind the cards, a snow drift lies along the bottom
+		+ SOverlay::Slot()
+		[
+			SNew(SPTChristmas).Part(SPTChristmas::EPart::Backdrop)
+			.Visibility_Lambda([this]() { return ChristmasLookOn(Sub()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeFrontLayer()
+{
+	return SNew(SOverlay)
+		.Visibility(EVisibility::HitTestInvisible)
+		// easter egg: the rose blooms in front of the menu, then fades out
+		+ SOverlay::Slot()
+		[
+			SAssignNew(Rose, SPTRose)
+		]
+		// easter egg: walks along the bottom edge
+		+ SOverlay::Slot().VAlign(VAlign_Bottom)
+		[
+			SAssignNew(Doggo, SPTDoggo)
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeWindowFrame()
+{
+	TSharedRef<SWidget> TopLine = MakeTopLine(); // thin multicolor line on top of the window
+	return SNew(SBox)
+	.Visibility(EVisibility::SelfHitTestInvisible) // full-screen wrapper must not cover the filter panel
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center)
+	[
+		SAssignNew(Window, SBox)
+		.WidthOverride(WindowWidth)
+		.HeightOverride(WindowHeight)
+		.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset)); })
+		[
+			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+			[
+				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowBg)).Padding(0.f)
+				[
+					SNew(SOverlay)
+					+ SOverlay::Slot()
+					[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()
+					[
+						TopLine
+					]
+					+ SVerticalBox::Slot().FillHeight(1.f)
+					[
+						SNew(SHorizontalBox)
+						+ SHorizontalBox::Slot().AutoWidth()
+						[
+							MakeSidebar()
+						]
+						+ SHorizontalBox::Slot().FillWidth(1.f)
+						[
+							SNew(SOverlay)
+							+ SOverlay::Slot()
+							[
+								SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(0.f)
+								[
+									SNew(SOverlay)
+									+ SOverlay::Slot()
+									[
+										MakeBackLayer(1.45f)
+									]
+									+ SOverlay::Slot()
+									[
+										SNew(SVerticalBox)
+										+ SVerticalBox::Slot().FillHeight(1.f).Padding(TAttribute<FMargin>::CreateLambda([this]() { return FMargin(24.f, 30.f, 24.f, IsMultiplayer() || PTCompat::AnyOff() ? 6.f : 20.f); }))
+										[
+											Pages.ToSharedRef()
+										]
+										// multiplayer: what the purple options mean
+										+ SVerticalBox::Slot().AutoHeight()
+										[
+											MakeHostOnlyBar()
+										]
+										// game update protection: what the red options mean (below the host line)
+										+ SVerticalBox::Slot().AutoHeight()
+										[
+											MakeCompatBar()
+										]
+									]
+								]
+							]
+							+ SOverlay::Slot()
+							.HAlign(HAlign_Left)
+							.VAlign(VAlign_Top)
+							.Padding(10.f, 5.f, 0.f, 0.f)
+							[
+								SNew(SHorizontalBox)
+								.Visibility(EVisibility::SelfHitTestInvisible) // only the logo takes clicks (easter egg)
+								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
+								[
+									MakeLogo()
+								]
+								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+								[
+									SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted))
+									.Text(TitleWithVersion())
+								]
+								// shortcut to the Iris page (for everyone; the rose settings there only once the rose was found)
+								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f, 0.f, 0.f)
+								[
+									MakeIrisButton()
+								]
+							]
+							+ SOverlay::Slot()
+							.HAlign(HAlign_Center)
+							.VAlign(VAlign_Top)
+							.Padding(0.f, Spacing::Block, 0.f, 0.f)
+							[
+								MakeWelcome()
+							]
+							// multiplayer: the "Players" window (who is online, state, distance, ping; go to / bring),
+							// left of the Christmas tree (in its place when the tree is not shown)
+							+ SOverlay::Slot()
+							.HAlign(HAlign_Right)
+							.VAlign(VAlign_Top)
+							.Padding(TAttribute<FMargin>::CreateLambda([]() { return FMargin(0.f, 4.f, PTChristmas::IsSeason() ? 100.f : 72.f, 0.f); }))
+							[
+								MakePlayersButton()
+							]
+							// "N active": how many switches are on, opens the Active page; left of the tree and the "Players" button
+							+ SOverlay::Slot()
+							.HAlign(HAlign_Right)
+							.VAlign(VAlign_Top)
+							.Padding(TAttribute<FMargin>::CreateLambda([this]() { return FMargin(0.f, 4.f, (PTChristmas::IsSeason() ? 100.f : 72.f) + (IsMultiplayer() ? 70.f : 0.f), 0.f); }))
+							[
+								MakeActiveButton()
+							]
+							// Christmas look on / off (tree left of the flag, only there from 1 Dec to 15 Jan)
+							+ SOverlay::Slot()
+							.HAlign(HAlign_Right)
+							.VAlign(VAlign_Top)
+							.Padding(0.f, 5.f, 72.f, 0.f)
+							[
+								MakeChristmasButton()
+							]
+							+ SOverlay::Slot()
+							.HAlign(HAlign_Right)
+							.VAlign(VAlign_Top)
+							.Padding(0.f, 5.f, 38.f, 0.f)
+							[
+								MakeLanguageButton()
+							]
+							+ SOverlay::Slot()
+							.HAlign(HAlign_Right)
+							.VAlign(VAlign_Top)
+							.Padding(0.f, 3.f, 8.f, 0.f)
+							[
+								MakeWindowCloseButton()
+							]
+						]
+					]
+					]
+					+ SOverlay::Slot()
+					[
+						MakeFrontLayer()
+					]
+				]
+			]
+		]
+	];
+}
+
+float SPTMenu::GetIrisHeight() const
+{
+	// ring: she stands below the ring, there is less room
+	return Layout == EPTMenuLayout::Ring ? FMath::Min(GIrisHeight, 220.f) : GIrisHeight;
+}
+
+FVector2D SPTMenu::GetIrisOffset() const
+{
+	// from the middle of the screen: left of the window, next to the edge bar, or at the bottom below the ring
+	const float Height = GetIrisHeight();
+	const float Half = SPTIris::WidthFor(Height) * 0.5f;
+	if (Layout == EPTMenuLayout::Window) return WindowOffset + FVector2D(-WindowWidth * 0.5f - 6.f - Half, WindowHeight * 0.5f - Height * 0.5f);
+	const FVector2D Screen = GetScreenSize();
+	const float Bottom = Screen.Y * 0.5f - Height * 0.5f;
+	if (Layout == EPTMenuLayout::Ring) return FVector2D(0.f, Bottom);
+	const float Side = Screen.X * 0.5f - GetEdgeWidth() - 6.f - Half;
+	return FVector2D(bEdgeRight ? Side : -Side, Bottom);
+}
+
+FVector2D SPTMenu::GetScreenSize() const
+{
+	const FVector2D Size = GetPaintSpaceGeometry().GetLocalSize();
+	return Size.X > 100.f && Size.Y > 100.f ? Size : FVector2D(1920.f, 1080.f); // not drawn yet
 }
 
 FReply SPTMenu::OnLogoClicked()
@@ -540,7 +640,7 @@ TSharedRef<SWidget> SPTMenu::MakeKeyRow(int32 Index, const FText& Label)
 				SNew(SBox).WidthOverride(150.f).HeightOverride(30.f)
 				[
 					SNew(SBorder)
-					.BorderImage(White())
+					.BorderImage(ControlFrame())
 					.Padding(1.f)
 					.BorderBackgroundColor_Lambda([this, Index]() { const APTSubsystem* S = Sub(); return FSlateColor(S && S->IsCapturingKey(Index) ? GetAccent() : ControlOutline); })
 					[
@@ -581,7 +681,8 @@ FReply SPTMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEve
 	FReply Reply = FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse);
 	CloseInfoPopup(); // a click next to the controls closes the help popup
 	// the time bar lies under the menu: a click on it (outside the window) opens the playtime popup
-	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton
+	// (ring / edge bar: only clicks on the menu itself come here, see OnBackdropClicked)
+	if (Layout == EPTMenuLayout::Window && MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton
 		&& !(Window.IsValid() && Window->GetPaintSpaceGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition())))
 	{
 		if (APTSubsystem* S = Sub())
@@ -597,14 +698,25 @@ FReply SPTMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEve
 		Reply.CaptureMouse(SharedThis(this));
 		return Reply;
 	}
-	// clicks that no control used land here: drag the window if they are on it
-	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && Window.IsValid()
+	// clicks that no control used land here: drag the window if they are on it (the other layouts stay where they are)
+	if (Layout == EPTMenuLayout::Window && MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && Window.IsValid()
 		&& Window->GetPaintSpaceGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition()))
 	{
 		bDragging = true;
 		Reply.CaptureMouse(SharedThis(this));
 	}
 	return Reply;
+}
+
+FReply SPTMenu::OnBackdropClicked(const FPointerEvent& MouseEvent)
+{
+	CloseInfoPopup();
+	// the time bar lies below the backdrop
+	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
+	{
+		if (APTSubsystem* S = Sub()) S->HandleTimeBarClick(MouseEvent.GetScreenSpacePosition());
+	}
+	return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse); // the menu keeps the keyboard (Esc)
 }
 
 FReply SPTMenu::OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
@@ -670,6 +782,7 @@ void SPTMenu::SetActiveTab(int32 Index)
 	if (Index == QuickTab && ActiveTab != QuickTab) bQuickUsedDirty = true; // "most used" is sorted when the page opens
 	ActiveTab = Index;
 	CloseInfoPopup();
+	OnPageShown();
 	if (APTSubsystem* S = Sub())
 	{
 		S->GetSettings().LastTab = Index;
@@ -685,20 +798,36 @@ FLinearColor SPTMenu::GetAccent() const
 
 // ------------------------------------------------------------------ building blocks
 
+const TArray<FPTMenuTab>& SPTMenu::GetTabs()
+{
+	// order on screen; Page = index of the page in the switcher (saved as lastTab, never changes)
+	static const TArray<FPTMenuTab> Tabs = {
+		{ QuickTab, TEXT("star") }, { 0, TEXT("movement") }, { 7, TEXT("teleport") }, { 1, TEXT("factory") }, { 2, TEXT("research") },
+		{ 3, TEXT("items") }, { 4, TEXT("world") }, { 8, TEXT("display") }, { 5, TEXT("chat") }, { 6, TEXT("settings") } };
+	return Tabs;
+}
+
+FText SPTMenu::ShortPageName(int32 Page)
+{
+	switch (Page)
+	{
+	case 0: return LOCTEXT("ShortMovement", "Movement");
+	case 8: return LOCTEXT("ShortDisplay", "Display");
+	case QuickTab: return LOCTEXT("ActivePageQuick", "Quick");
+	case ActivePage: return LOCTEXT("ShortActive", "Switched on");
+	default: return PageName(Page);
+	}
+}
+
 TSharedRef<SWidget> SPTMenu::MakeSidebar()
 {
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Box->AddSlot().AutoHeight()[MakeTabButton(QuickTab, TEXT("star"), LOCTEXT("TabQuick", "Quick (favorite switches)"))];
-	Box->AddSlot().AutoHeight()[MakeTabButton(0, TEXT("movement"), LOCTEXT("TabMovement", "Movement & Player"))];
-	Box->AddSlot().AutoHeight()[MakeTabButton(7, TEXT("teleport"), LOCTEXT("TabTeleport", "Teleport"))];
-	Box->AddSlot().AutoHeight()[MakeTabButton(1, TEXT("factory"),  LOCTEXT("TabFactory", "Factory"))];
-	Box->AddSlot().AutoHeight()[MakeTabButton(2, TEXT("research"), LOCTEXT("TabResearch", "Research"))];
-	Box->AddSlot().AutoHeight()[MakeTabButton(3, TEXT("items"),    LOCTEXT("TabItems", "Items"))];
-	Box->AddSlot().AutoHeight()[MakeTabButton(4, TEXT("world"),    LOCTEXT("TabWorld", "World"))];
-	Box->AddSlot().AutoHeight()[MakeTabButton(8, TEXT("display"),  LOCTEXT("TabDisplay", "Display & Map"))];
-	Box->AddSlot().AutoHeight()[MakeTabButton(5, TEXT("chat"),     LOCTEXT("TabChat", "Chat"))];
-	Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)];
-	Box->AddSlot().AutoHeight()[MakeTabButton(6, TEXT("settings"), LOCTEXT("TabSettings", "Settings"))];
+	for (const FPTMenuTab& Tab : GetTabs())
+	{
+		if (Tab.Page == 6) Box->AddSlot().FillHeight(1.f)[SNew(SSpacer)]; // settings at the bottom
+		const FText Tooltip = Tab.Page == QuickTab ? LOCTEXT("TabQuick", "Quick (favorite switches)") : PageName(Tab.Page);
+		Box->AddSlot().AutoHeight()[MakeTabButton(Tab.Page, Tab.Icon, Tooltip)];
+	}
 
 	return SNew(SBox)
 		.WidthOverride(96.f)
@@ -712,13 +841,37 @@ TSharedRef<SWidget> SPTMenu::MakeSidebar()
 
 TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName, const FText& Tooltip)
 {
+	// edge bar: a smaller icon with the name below it and a strip in the menu color at the outer side
+	const bool bNamed = Layout == EPTMenuLayout::Edge;
+	const float IconSize = bNamed ? 26.f : 40.f;
 	TSharedPtr<SBorder> Box;
 	TSharedPtr<SImage> Image;
 	TSharedPtr<SButton> Button;
+	TSharedPtr<STextBlock> Name;
+	TSharedPtr<SImage> Strip;
+	TSharedRef<SVerticalBox> Face = SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+		[
+			SAssignNew(Image, SImage)
+			.Image(Icon(IconName))
+			.DesiredSizeOverride(FVector2D(IconSize, IconSize))
+		];
+	if (bNamed)
+	{
+		Face->AddSlot().AutoHeight().Padding(3.f, 4.f, 3.f, 0.f)
+		[
+			FitText(SAssignNew(Name, STextBlock).Text(ShortPageName(Index)).Font(Font(FontSize::Tiny, true)))
+		];
+	}
 	TSharedRef<SWidget> Result = SAssignNew(Button, SButton)
 		.ButtonStyle(&FlatButton())
-		.ToolTipText(Tooltip)
-		.OnClicked_Lambda([this, Index]() { SetActiveTab(Index); return FReply::Handled(); })
+		.ToolTipText(Tooltip.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Tooltip))
+		.OnClicked_Lambda([this, Index]()
+		{
+			SetActiveTab(Index);
+			if (bEdgeCollapsed) SetEdgeCollapsed(false); // only the icons were shown: the page opens
+			return FReply::Handled();
+		})
 		// hover: start the animation, it follows IsHovered() until it has arrived
 		.OnHovered_Lambda([this]() { StartAnim(); })
 		.OnUnhovered_Lambda([this]() { StartAnim(); })
@@ -727,14 +880,21 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 			.BorderImage(White())
 			.Padding(0.f)
 			[
-				SNew(SBox)
-				.HeightOverride(62.f) // 10 tabs (2.0.1: Quick) in the 660 px window
-				.HAlign(HAlign_Center)
-				.VAlign(VAlign_Center)
+				SNew(SOverlay)
+				+ SOverlay::Slot()
 				[
-					SAssignNew(Image, SImage)
-					.Image(Icon(IconName))
-					.DesiredSizeOverride(FVector2D(40.f, 40.f))
+					SNew(SBox)
+					.HeightOverride(bNamed ? 64.f : 62.f) // 10 tabs (2.0.1: Quick) in the 660 px window
+					.HAlign(bNamed ? HAlign_Fill : HAlign_Center)
+					.VAlign(VAlign_Center)
+					[
+						Face
+					]
+				]
+				+ SOverlay::Slot().HAlign(bEdgeRight ? HAlign_Right : HAlign_Left)
+				[
+					SAssignNew(Strip, SImage).Image(White()).DesiredSizeOverride(FVector2D(3.f, 1.f))
+					.Visibility(bNamed ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
 				]
 			]
 		];
@@ -745,8 +905,19 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 	Tab.Button = Button;
 	Tab.Box = Box;
 	Tab.Image = Image;
+	Tab.Name = Name;
+	Tab.Strip = Strip;
 	Tab.Selected = ActiveTab == Index ? 1.f : 0.f;
 	ApplyTabVisual(Tab);
+	if (bNamed)
+	{
+		// the strip follows the menu color
+		TWeakPtr<SImage> WeakStrip = Strip;
+		AddStateVisual([]() { return false; }, [WeakStrip](bool, const FLinearColor& Accent)
+		{
+			if (TSharedPtr<SImage> S = WeakStrip.Pin()) S->SetColorAndOpacity(FSlateColor(Accent));
+		});
+	}
 	return Result;
 }
 
@@ -784,6 +955,9 @@ void SPTMenu::ApplyTabVisual(const FTabAnim& Tab) const
 		if (Hov > 0.f) I->SetRenderTransform(FSlateRenderTransform(1.f + 0.08f * Hov));
 		else I->SetRenderTransform(TOptional<FSlateRenderTransform>());
 	}
+	if (TSharedPtr<STextBlock> T = Tab.Name.Pin())
+		T->SetColorAndOpacity(FSlateColor(FMath::Lerp(TextMuted, TextTitle, FMath::Max(Sel, Hov * 0.65f))));
+	if (TSharedPtr<SImage> S = Tab.Strip.Pin()) S->SetRenderOpacity(Sel);
 }
 
 void SPTMenu::TickAnim(float DeltaTime)
@@ -856,6 +1030,12 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 	// Active page: the switches in this card belong to it
 	if (PendingSwitches.Num() > 0) ClaimSwitches(*Content, Title, NextActiveCard++);
 
+	// edge bar: the cards have no frame, their titles are in the menu color (purple while the host forbids the option)
+	TSharedRef<STextBlock> TitleText = SNew(STextBlock).Text(Title).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextTitle));
+	uint8 TitlePerm = 0;
+	if (Layout == EPTMenuLayout::Edge && !FindPerm(Title, TitlePerm)) TrackAccent(TitleText);
+	else PermTint(TitleText, Title, TextTitle);
+
 	return MakeCardFrame(
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
@@ -863,7 +1043,7 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
-					PermTint(SNew(STextBlock).Text(Title).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextTitle)), Title, TextTitle)
+					TitleText
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
 				[
@@ -882,13 +1062,40 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 
 TSharedRef<SWidget> SPTMenu::MakeCardFrame(TSharedRef<SWidget> Body)
 {
-	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupOutline); }).Padding(1.f)
+	if (Layout == EPTMenuLayout::Edge)
+	{
+		// one below the other in the bar: only a line between them
+		return SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 10.f)[Body]
+			+ SVerticalBox::Slot().AutoHeight()
+			[
+				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupOutline)).Padding(0.f)
+				[
+					SNew(SBox).HeightOverride(1.f)
+				]
+			];
+	}
+	return SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupOutline); }).Padding(1.f)
 	[
-		SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupBg); }).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
+		SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupBg); }).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
 		[
 			Body
 		]
 	];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeRingCard(TSharedRef<SWidget> Card, bool bLeft)
+{
+	// ring: a line in the menu color at the side of the ring (gone while a panel is open in the middle, and with see-through
+	// cards, where it would shine through the whole card). A collapsed card (Rose) leaves an empty border without height; the
+	// border itself must not be collapsed with it: Slate would not ask the card for its visibility any more
+	return SNew(SBorder).BorderImage(CardBox())
+		.BorderBackgroundColor_Lambda([this]() { return FSlateColor(bPanelOpen || GCardSeeThrough > 0.f ? FLinearColor::Transparent : GetAccent()); })
+		.Padding(bLeft ? FMargin(0.f, 0.f, 3.f, 0.f) : FMargin(3.f, 0.f, 0.f, 0.f))
+		.Visibility(EVisibility::SelfHitTestInvisible)
+		[
+			Card
+		];
 }
 
 bool SPTMenu::CanFavoriteToggle(const FString& Key)
@@ -1008,10 +1215,10 @@ TSharedRef<SWidget> SPTMenu::MakeToggleButton(const FText& Label, TFunction<bool
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
 				[
-					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+					SNew(SBorder).BorderImage(SwitchBox()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
 					[
 						SAssignNew(Box, SBorder)
-						.BorderImage(White())
+						.BorderImage(SwitchBox())
 						.Padding(0.f)
 						[
 							SNew(SBox).WidthOverride(9.f).HeightOverride(9.f)
@@ -1182,6 +1389,54 @@ TSharedRef<SWidget> SPTMenu::MakeHostOnlyBar()
 			return LOCTEXT("HostOnlyBarClient2", "Options in purple are turned off by the host or only work for the host");
 		return LOCTEXT("HostOnlyBarHost", "Options in purple only work for you as the host, not for players who joined");
 	};
+	TSharedRef<SWidget> Buttons = SNew(SHorizontalBox)
+		// host / server admin: the admin panel (what joined players may use)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f, 0.f, 0.f)
+		[
+			SNew(SBox).HeightOverride(24.f).MinDesiredWidth(150.f)
+			.Visibility_Lambda([this]() { const APTSubsystem* S = Sub(); return S && S->CanEditPermissions() ? EVisibility::Visible : EVisibility::Collapsed; })
+			[
+				SNew(SButton)
+				.ButtonStyle(&DarkButton())
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(10.f, 0.f))
+				.ToolTipText(LOCTEXT("AdminBtnTip", "Choose what the players who joined may use"))
+				.OnClicked_Lambda([this]() { if (APTSubsystem* S = Sub()) S->OpenAdminPanel(); return FReply::Handled(); })
+				[
+					SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(HostOnly))
+					.Text(LOCTEXT("AdminBtn", "Player permissions"))
+				]
+			]
+		]
+		// host / server admin: what the players did (join, build, toolkit options, refused options)
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
+		[
+			SNew(SBox).HeightOverride(24.f).MinDesiredWidth(110.f)
+			.Visibility_Lambda([this]() { const APTSubsystem* S = Sub(); return S && S->CanEditPermissions() ? EVisibility::Visible : EVisibility::Collapsed; })
+			[
+				SNew(SButton)
+				.ButtonStyle(&DarkButton())
+				.HAlign(HAlign_Center)
+				.VAlign(VAlign_Center)
+				.ContentPadding(FMargin(10.f, 0.f))
+				.ToolTipText(LOCTEXT("ActivityBtnTip", "What the players did: joining, building, toolkit options, refused options"))
+				.OnClicked_Lambda([this]()
+				{
+					APTSubsystem* S = Sub();
+					if (!S) return FReply::Handled();
+					if (S->IsActivityLogOpen()) S->CloseActivityLog();
+					else { CloseSidePanels(); S->OpenActivityLog(); }
+					return FReply::Handled();
+				})
+				[
+					SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(HostOnly))
+					.Text(LOCTEXT("ActivityBtn", "Activity log"))
+				]
+			]
+		];
+	// the window has room for text and buttons in one line, the other layouts not
+	const bool bOneLine = Layout == EPTMenuLayout::Window;
 	return SNew(SVerticalBox)
 		.Visibility(IsMultiplayer() ? EVisibility::Visible : EVisibility::Collapsed)
 		+ SVerticalBox::Slot().AutoHeight().Padding(24.f, 0.f)
@@ -1205,51 +1460,14 @@ TSharedRef<SWidget> SPTMenu::MakeHostOnlyBar()
 			[
 				SNew(STextBlock).Text_Lambda(Hint).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(HostOnly)).AutoWrapText(true)
 			]
-			// host / server admin: the admin panel (what joined players may use)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f, 0.f, 0.f)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).HeightOverride(24.f).MinDesiredWidth(150.f)
-				.Visibility_Lambda([this]() { const APTSubsystem* S = Sub(); return S && S->CanEditPermissions() ? EVisibility::Visible : EVisibility::Collapsed; })
-				[
-					SNew(SButton)
-					.ButtonStyle(&DarkButton())
-					.HAlign(HAlign_Center)
-					.VAlign(VAlign_Center)
-					.ContentPadding(FMargin(10.f, 0.f))
-					.ToolTipText(LOCTEXT("AdminBtnTip", "Choose what the players who joined may use"))
-					.OnClicked_Lambda([this]() { if (APTSubsystem* S = Sub()) S->OpenAdminPanel(); return FReply::Handled(); })
-					[
-						SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(HostOnly))
-						.Text(LOCTEXT("AdminBtn", "Player permissions"))
-					]
-				]
+				bOneLine ? Buttons : SNullWidget::NullWidget
 			]
-			// host / server admin: what the players did (join, build, toolkit options, refused options)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6.f, 0.f, 0.f, 0.f)
-			[
-				SNew(SBox).HeightOverride(24.f).MinDesiredWidth(110.f)
-				.Visibility_Lambda([this]() { const APTSubsystem* S = Sub(); return S && S->CanEditPermissions() ? EVisibility::Visible : EVisibility::Collapsed; })
-				[
-					SNew(SButton)
-					.ButtonStyle(&DarkButton())
-					.HAlign(HAlign_Center)
-					.VAlign(VAlign_Center)
-					.ContentPadding(FMargin(10.f, 0.f))
-					.ToolTipText(LOCTEXT("ActivityBtnTip", "What the players did: joining, building, toolkit options, refused options"))
-					.OnClicked_Lambda([this]()
-					{
-						APTSubsystem* S = Sub();
-						if (!S) return FReply::Handled();
-						if (S->IsActivityLogOpen()) S->CloseActivityLog();
-						else { CloseSidePanels(); S->OpenActivityLog(); }
-						return FReply::Handled();
-					})
-					[
-						SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(HostOnly))
-						.Text(LOCTEXT("ActivityBtn", "Activity log"))
-					]
-				]
-			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+		[
+			bOneLine ? SNullWidget::NullWidget : Buttons
 		];
 }
 
@@ -1310,6 +1528,23 @@ TSharedRef<SWidget> SPTMenu::MakeButton(const FText& Label, TFunction<void()> On
 		.OnClicked_Lambda([OnClick]() { OnClick(); return FReply::Handled(); })
 		[
 			FitText(SNew(STextBlock).Text(Label).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextNormal)))
+		];
+}
+
+TSharedRef<SWidget> SPTMenu::MakeTitleButton(const FText& Label, const FText& Tooltip, TFunction<void()> OnClick)
+{
+	return SNew(SBox).HeightOverride(20.f)
+		[
+			SNew(SButton)
+			.ButtonStyle(&TightButton())
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			.ContentPadding(FMargin(8.f, 0.f))
+			.ToolTipText(Tooltip)
+			.OnClicked_Lambda([OnClick]() { OnClick(); return FReply::Handled(); })
+			[
+				SNew(STextBlock).Text(Label).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+			]
 		];
 }
 
@@ -1534,6 +1769,13 @@ void SPTMenu::OnMenuShown()
 	}
 	if (ActiveTab == QuickTab) bQuickUsedDirty = true; // opened on the Quick page: "most used" sorted again
 	if (ActiveTab == ActivePage) bActiveDirty = true; // opened on the Active page: only what is on now
+	OnPageShown();
+}
+
+void SPTMenu::OnPageShown()
+{
+	// a list that is filled when its panel opens; as a card of the page it is filled with the page
+	if (ActiveTab == 8 && IsPanelInPage(TEXT("ResourceFilter"))) RebuildResourceFilter();
 }
 
 void SPTMenu::OnMenuHidden()
@@ -1544,6 +1786,9 @@ void SPTMenu::OnMenuHidden()
 	bDragging = false;
 	bDraggingDev = false;
 	StopQuickDrag(true);
+	// ring: opens with the ring again, not with a panel in its place. Here and not in OnMenuShown: that one also runs when the
+	// menu is built again while it is open, and the language panel stays open then
+	if (Layout == EPTMenuLayout::Ring) CloseSidePanels();
 	if (APTSubsystem* S = Sub())
 	{
 		S->StopKeyCapture(); // must not survive closing
@@ -1610,15 +1855,14 @@ TSharedRef<SWidget> SPTMenu::MakeNote(const FText& Text)
 TSharedRef<SWidget> SPTMenu::MakeHeaderButton(const FText& Label, const FLinearColor& Color, TFunction<bool()> IsActive, TFunction<void()> OnClick, const FText& Tooltip)
 {
 	// small button in a card title line ("i", "Risk"): same look everywhere
-	static const FButtonStyle TightStyle = FButtonStyle(DarkButton()).SetNormalPadding(FMargin(0.f)).SetPressedPadding(FMargin(0.f, 1.f, 0.f, 0.f));
 	TSharedPtr<SBorder> Box;
 	TSharedPtr<STextBlock> Text;
 	TSharedRef<SWidget> Result = SNew(SBox).HeightOverride(22.f).MinDesiredWidth(22.f)
 		[
-			SAssignNew(Box, SBorder).BorderImage(White()).Padding(1.f)
+			SAssignNew(Box, SBorder).BorderImage(ControlFrame()).Padding(1.f)
 			[
 				SNew(SButton)
-				.ButtonStyle(&TightStyle)
+				.ButtonStyle(&TightButton())
 				.HAlign(HAlign_Center)
 				.VAlign(VAlign_Center)
 				.ContentPadding(FMargin(7.f, 0.f))
@@ -1691,11 +1935,11 @@ TSharedRef<SWidget> SPTMenu::MakeChoiceRow(const TArray<int32>& Values, TFunctio
 			.OnClicked_Lambda([this, Setter, Value]() { Setter(Value); RefreshStateVisuals(); return FReply::Handled(); })
 			[
 				SAssignNew(Outer, SBorder)
-				.BorderImage(White())
+				.BorderImage(ControlFrame())
 				.Padding(1.f)
 				[
 					SAssignNew(Inner, SBorder)
-					.BorderImage(White())
+					.BorderImage(ControlFrame())
 					.Padding(FMargin(6.f, 5.f))
 					.HAlign(HAlign_Center)
 					[
@@ -1742,8 +1986,18 @@ void SPTMenu::AddCard(FName Id, EPTCardPlace Place, TSharedRef<SWidget> Card, in
 	New.Widget = Card;
 }
 
+TSharedRef<SWidget> SPTMenu::MakePageScroll(TSharedRef<SWidget> Content, TSharedPtr<SScrollBox>* OutScroll)
+{
+	if (Layout == EPTMenuLayout::Ring) return Content; // its two columns scroll on their own
+	TSharedRef<SScrollBox> Scroll = SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f)) + SScrollBox::Slot()[Content];
+	if (OutScroll) *OutScroll = Scroll;
+	return Scroll;
+}
+
 TSharedRef<SWidget> SPTMenu::ArrangePage(int32 Page)
 {
+	if (Layout == EPTMenuLayout::Ring) return ArrangeRingPage(Page);
+	if (Layout == EPTMenuLayout::Edge) return ArrangeEdgePage(Page);
 	TSharedRef<SVerticalBox> Bands = SNew(SVerticalBox);
 	int32 LastBand = 0;
 	for (const FPTMenuCard& Card : PageCards)
@@ -1939,47 +2193,57 @@ void SPTMenu::CloseSidePanels()
 void SPTMenu::AddSidePanels()
 {
 	// language panel
-	AddSidePanel(TEXT("Language"), [this]() { return bLanguagePanelOpen; }, MakeLanguagePanel());
+	AddSidePanel(TEXT("Language"), [this]() { return bLanguagePanelOpen; }, [this]() { return MakeLanguagePanel(); });
 	// menu color picker (Settings page)
-	AddSidePanel(TEXT("Color"), [this]() { return bColorPanelOpen && ActiveTab == 6; }, MakeColorPanel());
+	AddSidePanel(TEXT("Color"), [this]() { return bColorPanelOpen && ActiveTab == 6; }, [this]() { return MakeColorPanel(); });
 	// resource filter panel
-	AddSidePanel(TEXT("ResourceFilter"), [this]() { return bResourceFilterOpen && IsPanelPage(8); }, MakeResourceFilterPanel());
+	AddSidePanel(TEXT("ResourceFilter"), [this]() { return bResourceFilterOpen && IsPanelPage(8); }, [this]() { return MakeResourceFilterPanel(); });
 	// creature filters (health bars)
-	AddSidePanel(TEXT("EnemyFilter"), [this]() { return bCreatureFilterOpen[0] && IsPanelPage(0); }, MakeCreatureFilterPanel(false));
-	AddSidePanel(TEXT("PassiveFilter"), [this]() { return bCreatureFilterOpen[1] && IsPanelPage(0); }, MakeCreatureFilterPanel(true));
+	AddSidePanel(TEXT("EnemyFilter"), [this]() { return bCreatureFilterOpen[0] && IsPanelPage(0); }, [this]() { return MakeCreatureFilterPanel(false); });
+	AddSidePanel(TEXT("PassiveFilter"), [this]() { return bCreatureFilterOpen[1] && IsPanelPage(0); }, [this]() { return MakeCreatureFilterPanel(true); });
 	// fly speeds
-	AddSidePanel(TEXT("FlySpeeds"), [this]() { return bFlySpeedPanelOpen && ActiveTab == 0; }, MakeFlySpeedPanel());
+	AddSidePanel(TEXT("FlySpeeds"), [this]() { return bFlySpeedPanelOpen && ActiveTab == 0; }, [this]() { return MakeFlySpeedPanel(); });
 	// fly keys
-	AddSidePanel(TEXT("FlyKeys"), [this]() { return bFlyKeysPanelOpen && IsPanelPage(0); }, MakeFlyKeysPanel());
+	AddSidePanel(TEXT("FlyKeys"), [this]() { return bFlyKeysPanelOpen && IsPanelPage(0); }, [this]() { return MakeFlyKeysPanel(); });
 	// hoverpack values
-	AddSidePanel(TEXT("Hoverpack"), [this]() { return bHoverpackPanelOpen && IsPanelPage(0); }, MakeHoverpackPanel());
+	AddSidePanel(TEXT("Hoverpack"), [this]() { return bHoverpackPanelOpen && IsPanelPage(0); }, [this]() { return MakeHoverpackPanel(); });
 	// unresearch disclaimer ("Risk")
-	AddSidePanel(TEXT("Risk"), [this]() { return bUnresearchRiskOpen && ActiveTab == 2; }, MakeRiskPanel(), false);
+	AddSidePanel(TEXT("Risk"), [this]() { return bUnresearchRiskOpen && ActiveTab == 2; }, [this]() { return MakeRiskPanel(); }, false);
 	// item favorites (Items page): drag to sort the favorites bar
-	AddSidePanel(TEXT("ItemFavorites"), [this]() { return bFavoritesPanelOpen && ActiveTab == 3; }, MakeFavoritesPanel());
+	AddSidePanel(TEXT("ItemFavorites"), [this]() { return bFavoritesPanelOpen && ActiveTab == 3; }, [this]() { return MakeFavoritesPanel(); });
 	// other players (Teleport page, multiplayer): go to / bring them, block requests, answer keys
-	AddSidePanel(TEXT("Players"), [this]() { return bPlayersPanelOpen && ActiveTab == 7; }, MakePlayersPanel());
+	AddSidePanel(TEXT("Players"), [this]() { return bPlayersPanelOpen && ActiveTab == 7; }, [this]() { return MakePlayersPanel(); });
 	// unlimited length kinds (Factory page)
-	AddSidePanel(TEXT("Length"), [this]() { return bLengthPanelOpen && IsPanelPage(1); }, MakeLengthPanel());
+	AddSidePanel(TEXT("Length"), [this]() { return bLengthPanelOpen && IsPanelPage(1); }, [this]() { return MakeLengthPanel(); });
 	// fill / trash list (Factory page)
-	AddSidePanel(TEXT("FillTrashList"), [this]() { return bInfListPanelOpen && IsPanelPage(1); }, MakeInfListPanel());
+	AddSidePanel(TEXT("FillTrashList"), [this]() { return bInfListPanelOpen && IsPanelPage(1); }, [this]() { return MakeInfListPanel(); });
 	// vehicles / trains for full speed in curves and uphill (Factory page)
-	AddSidePanel(TEXT("VehicleCurves"), [this]() { return bVehSpeedPanelOpen[0] && IsPanelPage(1); }, MakeVehSpeedPanel(0));
-	AddSidePanel(TEXT("VehicleSlopes"), [this]() { return bVehSpeedPanelOpen[1] && IsPanelPage(1); }, MakeVehSpeedPanel(1));
+	AddSidePanel(TEXT("VehicleCurves"), [this]() { return bVehSpeedPanelOpen[0] && IsPanelPage(1); }, [this]() { return MakeVehSpeedPanel(0); });
+	AddSidePanel(TEXT("VehicleSlopes"), [this]() { return bVehSpeedPanelOpen[1] && IsPanelPage(1); }, [this]() { return MakeVehSpeedPanel(1); });
 	// purity of "All nodes" (Factory page)
-	AddSidePanel(TEXT("NodePurity"), [this]() { return bNodePurityPanelOpen && IsPanelPage(1); }, MakeNodePurityPanel());
+	AddSidePanel(TEXT("NodePurity"), [this]() { return bNodePurityPanelOpen && IsPanelPage(1); }, [this]() { return MakeNodePurityPanel(); });
 	// belt tier of the depot upload (Factory page)
-	AddSidePanel(TEXT("DepotUpload"), [this]() { return bDepotUploadPanelOpen && IsPanelPage(1); }, MakeDepotUploadPanel());
+	AddSidePanel(TEXT("DepotUpload"), [this]() { return bDepotUploadPanelOpen && IsPanelPage(1); }, [this]() { return MakeDepotUploadPanel(); });
 	// time bar values (Display page)
-	AddSidePanel(TEXT("TimeBar"), [this]() { return bTimeBarPanelOpen && IsPanelPage(8); }, MakeTimeBarPanel());
+	AddSidePanel(TEXT("TimeBar"), [this]() { return bTimeBarPanelOpen && IsPanelPage(8); }, [this]() { return MakeTimeBarPanel(); });
 	// machine inspect (Display page)
-	AddSidePanel(TEXT("Inspect"), [this]() { return IsInspectPanelOpen(); }, MakeInspectPanel());
+	AddSidePanel(TEXT("Inspect"), [this]() { return IsInspectPanelOpen(); }, [this]() { return MakeInspectPanel(); });
 	// collectibles filter panel
-	AddSidePanel(TEXT("CollectibleFilter"), [this]() { return bCollectibleFilterOpen && IsPanelPage(8); }, MakeCollectibleFilterPanel());
+	AddSidePanel(TEXT("CollectibleFilter"), [this]() { return bCollectibleFilterOpen && IsPanelPage(8); }, [this]() { return MakeCollectibleFilterPanel(); });
 }
 
-void SPTMenu::AddSidePanel(FName Id, TFunction<bool()> IsOpen, TSharedRef<SWidget> Panel, bool bFullHeight)
+void SPTMenu::AddSidePanel(FName Id, TFunction<bool()> IsOpen, TFunction<TSharedRef<SWidget>()> MakePanel, bool bFullHeight)
 {
+	bMakingPagePanel = IsPanelInPage(Id);
+	TSharedRef<SWidget> Panel = MakePanel();
+	if (bMakingPagePanel)
+	{
+		// other players: only in multiplayer, like the button that opens the panel in the other layouts
+		if (Id == TEXT("Players")) Panel->SetVisibility(TAttribute<EVisibility>::CreateLambda([this]() { return IsMultiplayer() ? EVisibility::Visible : EVisibility::Collapsed; }));
+		PagePanels.Add(Id, Panel); // ArrangeRingPage puts it into its page
+		bMakingPagePanel = false;
+		return;
+	}
 	FPTMenuPanel& New = SidePanels.AddDefaulted_GetRef();
 	New.Id = Id;
 	New.IsOpen = MoveTemp(IsOpen);
@@ -1989,13 +2253,27 @@ void SPTMenu::AddSidePanel(FName Id, TFunction<bool()> IsOpen, TSharedRef<SWidge
 
 TSharedRef<SWidget> SPTMenu::MakeSidePanelLayer()
 {
-	TSharedRef<SOverlay> Layer = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible); // fills the screen, only the panels take clicks
+	TSharedRef<SOverlay> Layer = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible); // only the panels take clicks
 	for (const FPTMenuPanel& Panel : SidePanels)
 	{
-		Layer->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot(Panel.IsOpen, Panel.Widget.ToSharedRef(), Panel.bFullHeight)
-		];
+		if (Layout == EPTMenuLayout::Window)
+		{
+			Layer->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)[MakeSidePanelSlot(Panel.IsOpen, Panel.Widget.ToSharedRef(), Panel.bFullHeight)];
+			continue;
+		}
+		// edge bar: at the free side of the bar; ring: in the middle, in place of the ring. As tall as the content, at most the screen
+		const TFunction<bool()> IsOpen = Panel.IsOpen;
+		const bool bRing = Layout == EPTMenuLayout::Ring;
+		TSharedRef<SWidget> Box = SNew(SBox)
+			.WidthOverride_Lambda([this, bRing]() { return FOptionalSize(bRing ? FMath::Min(600.f, GetRingGap() - 24.f) : EdgePanelWidth); })
+			.MaxDesiredHeight_Lambda([this, bRing]() { return FOptionalSize(GetScreenSize().Y - (bRing ? 180.f : 96.f)); })
+			.Visibility_Lambda([IsOpen]() { return IsOpen() ? EVisibility::Visible : EVisibility::Collapsed; })
+			[
+				Panel.Widget.ToSharedRef()
+			];
+		if (bRing) Layer->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Box];
+		else Layer->AddSlot().HAlign(bEdgeRight ? HAlign_Right : HAlign_Left).VAlign(VAlign_Top)
+			.Padding(bEdgeRight ? FMargin(0.f, 48.f, EdgeWidth + 8.f, 0.f) : FMargin(EdgeWidth + 8.f, 48.f, 0.f, 0.f))[Box];
 	}
 	return Layer;
 }
@@ -2031,7 +2309,7 @@ TSharedRef<SWidget> SPTMenu::MakeDevWindow()
 		.Visibility_Lambda([this]() { return bDevWindowOpen && PTDev::IsDeveloper() ? EVisibility::Visible : EVisibility::Collapsed; })
 		.RenderTransform_Lambda([this]()
 		{
-			if (!bDevPlaced) { bDevPlaced = true; DevOffset = WindowOffset + FVector2D((WindowWidth + SidePanelWidth) * 0.5f + SidePanelGap, 0.f); }
+			if (!bDevPlaced) { bDevPlaced = true; DevOffset = Layout == EPTMenuLayout::Window ? WindowOffset + FVector2D((WindowWidth + SidePanelWidth) * 0.5f + SidePanelGap, 0.f) : FVector2D::ZeroVector; }
 			return TOptional<FSlateRenderTransform>(FSlateRenderTransform(DevOffset));
 		})
 		[
@@ -2043,9 +2321,18 @@ TSharedRef<SWidget> SPTMenu::MakeDevWindow()
 TSharedRef<SWidget> SPTMenu::MakeSidePanel(const FText& Title, const FText& Info, TFunction<void()> OnClose, TSharedRef<SWidget> Body,
 	const FLinearColor& TitleColor)
 {
-	return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(1.f)
+	if (bMakingPagePanel)
+	{
+		// ring: a card of its page, always there, so nothing to close
+		PendingSwitches.Reset(); // its switches are no part of a page (Active page), like in the panel
+		if (!Info.IsEmpty()) MakeInfo(Info);
+		return MakeGroup(Title, SNew(SBox).MaxDesiredHeight(460.f)[Body]);
+	}
+	// next to the window the outline is black; on its own (ring, edge bar) it is in the menu color
+	const bool bAccentOutline = Layout != EPTMenuLayout::Window;
+	return SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor_Lambda([this, bAccentOutline]() { return FSlateColor(bAccentOutline ? GetAccent() : WindowOutline); }).Padding(1.f)
 	[
-		SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
+		SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(14.f, 10.f))
 		[
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)

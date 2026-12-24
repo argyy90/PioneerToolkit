@@ -115,7 +115,7 @@ void APTSubsystem::CloseAdminPanel()
 {
 	const bool bWasOpen = AdminPanel.IsValid() && AdminPanel->IsOpen();
 	if (AdminPanel.IsValid()) AdminPanel->Close();
-	if (MenuContainer.IsValid()) MenuContainer->SetVisibility(EVisibility::Visible);
+	if (MenuContainer.IsValid()) MenuContainer->SetVisibility(EVisibility::SelfHitTestInvisible);
 	if (bWasOpen) CloseMenu();
 }
 

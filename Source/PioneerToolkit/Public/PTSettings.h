@@ -320,6 +320,11 @@ struct FPTSettings
 	bool bChristmasOff = false;
 	/** where she stands in the game: X = feet as a fraction of the screen width, Y = feet above the bottom edge (Slate units) */
 	FVector2D IrisPos = FVector2D(0.03, -1.0); // Y < 0: default place, top left
+	/** Menu layout (EPTMenuLayout): 0 = window, 1 = ring, 2 = bar at the edge of the screen. Added in 2.0.2: older files
+	    do not have it, the menu stays a window. The same in every profile, like the language */
+	int32 MenuLayout = 0;
+	bool bMenuEdgeRight = false;     // edge bar: at the right side of the screen instead of the left
+	bool bMenuEdgeCollapsed = false; // edge bar: only the icons are shown
 	FVector2D WindowOffset = FVector2D::ZeroVector; // session only, menu opens centered after a restart
 
 	/** Multiplayer, joined client: the fields of FPTWorldSettings hold the server's values while playing there;

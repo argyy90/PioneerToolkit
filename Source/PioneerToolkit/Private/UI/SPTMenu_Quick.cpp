@@ -77,11 +77,11 @@ TSharedRef<SWidget> SPTMenu::MakeQuickPage()
 			})
 			[
 				SAssignNew(Outer, SBorder)
-				.BorderImage(White())
+				.BorderImage(ControlFrame())
 				.Padding(1.f)
 				[
 					SAssignNew(Inner, SBorder)
-					.BorderImage(White())
+					.BorderImage(ControlFrame())
 					.Padding(FMargin(6.f, 5.f))
 					.HAlign(HAlign_Center)
 					[
@@ -131,11 +131,7 @@ TSharedRef<SWidget> SPTMenu::MakeQuickPage()
 	AddCard(TEXT("Favorites"), EPTCardPlace::Left, Favorites);
 	AddCard(TEXT("MostUsed"), EPTCardPlace::Right, MostUsed);
 	AddCard(TEXT("QuickBar"), EPTCardPlace::Right, Bar);
-	return SAssignNew(QuickScroll, SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
-		+ SScrollBox::Slot()
-		[
-			ArrangePage(BuildingPage)
-		];
+	return MakePageScroll(ArrangePage(BuildingPage), &QuickScroll);
 }
 
 TSharedRef<SWidget> SPTMenu::MakeQuickRow(const FString& Key, bool bFavorite)

@@ -17,6 +17,8 @@
 #include "Resources/FGResourceNodeBase.h"
 #include "Resources/FGResourceDescriptor.h"
 #include "FGWeatherReaction.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Layout/SBorder.h"
 #include "Widgets/SWeakWidget.h"
 #include "Widgets/SViewport.h"
 
@@ -265,6 +267,7 @@ void APTSubsystem::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	FInternationalization::Get().OnCultureChanged().Remove(CultureChangedHandle);
 	Menu.Reset(); // the kept menu belongs to this world
 	MenuContainer.Reset();
+	MenuBackdrop.Reset();
 	CloseChat();
 	SaveChatLog();
 	SaveInf();
@@ -520,6 +523,7 @@ void APTSubsystem::Tick(float DeltaSeconds)
 	ProcessChat();
 	SyncChatLines();
 	UpdateChatPreviewLayer();
+	UpdateBarLayers();
 	ChatLogTimer -= RealDelta;
 	if (ChatLogTimer <= 0.f)
 	{
@@ -683,15 +687,61 @@ void APTSubsystem::OpenMenu()
 		UE_LOG(LogPioneerToolkit, Display, TEXT("Menu: item / research list changed since it was built, building it again"));
 		Menu.Reset();
 		MenuContainer.Reset();
+		MenuBackdrop.Reset();
 	}
 	if (!Menu.IsValid()) PrewarmMenu();
 	if (!Menu.IsValid() || !MenuContainer.IsValid()) return;
-	MenuContainer->SetVisibility(EVisibility::Visible); // hidden while the admin panel was open
-	Viewport->AddViewportWidgetContent(MenuContainer.ToSharedRef(), 1000);
+	MenuContainer->SetVisibility(EVisibility::SelfHitTestInvisible); // hidden while the admin panel was open
+	PutMenuOnScreen(Viewport, true);
 	Menu->OnMenuShown();
 
 	ApplyMenuInputMode(PC);
 	bMenuOpen = true;
+}
+
+void APTSubsystem::PutMenuOnScreen(UGameViewportClient* Viewport, bool bShow)
+{
+	if (!Viewport || !MenuContainer.IsValid()) return;
+	if (bShow)
+	{
+		// from bottom to top: backdrop, bars (UpdateBarLayers), menu
+		if (MenuBackdrop.IsValid()) Viewport->AddViewportWidgetContent(MenuBackdrop.ToSharedRef(), 980);
+		Viewport->AddViewportWidgetContent(MenuContainer.ToSharedRef(), 1000);
+	}
+	else
+	{
+		if (MenuBackdrop.IsValid()) Viewport->RemoveViewportWidgetContent(MenuBackdrop.ToSharedRef());
+		Viewport->RemoveViewportWidgetContent(MenuContainer.ToSharedRef());
+	}
+}
+
+void APTSubsystem::UpdateBarLayers()
+{
+	const bool bBelowMenu = Settings.MenuLayout != 0;
+	const bool bPlacingIris = IrisBuddy.IsValid() && IrisBuddy->IsPlacing(); // "Place on screen": she can be dragged everywhere
+	const struct { const TSharedPtr<SWidget>& Container; int32 ZOrder; bool bBelow; } Bars[] = {
+		{ IrisBuddyContainer, 1005, bBelowMenu && !bPlacingIris },
+		{ FavBarContainer, 1010, bBelowMenu },
+		{ FlyBarContainer, 1011, bBelowMenu },
+		{ TpBarContainer, 1012, bBelowMenu },
+		{ StopwatchBarContainer, 1013, bBelowMenu },
+		{ PerfBarContainer, 1014, bBelowMenu },
+		{ ToggleBarContainer, 1015, bBelowMenu } };
+	for (const auto& Bar : Bars)
+	{
+		if (!Bar.Container.IsValid()) continue;
+		int32* ZOrder = OverlayZOrder.Find(Bar.Container);
+		const int32 Wanted = Bar.ZOrder - (Bar.bBelow ? 20 : 0); // 985 - 995: between the backdrop and the menu
+		if (!ZOrder || *ZOrder == Wanted) continue;
+		*ZOrder = Wanted;
+		if (bBehindPauseMenu) continue; // gets the new layer when the pause menu closes
+		UWorld* World = GetWorld();
+		UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+		if (!Viewport) continue;
+		// not AddOverlay: hidden for a screenshot, the bar keeps the visibility it had before
+		Viewport->RemoveViewportWidgetContent(Bar.Container.ToSharedRef());
+		Viewport->AddViewportWidgetContent(Bar.Container.ToSharedRef(), Wanted);
+	}
 }
 
 // Two stacks of screen layers: the viewport overlay (our widgets, always drawn above) and the player
@@ -766,6 +816,23 @@ void APTSubsystem::SetLanguage(const FString& Setting)
 	bMenuRebuildPending = true;
 }
 
+void APTSubsystem::SetMenuLayout(int32 Layout)
+{
+	Layout = FMath::Clamp(Layout, 0, 2);
+	if (Layout == Settings.MenuLayout) return;
+	Settings.MenuLayout = Layout;
+	Settings.Save();
+	bMenuRebuildPending = true; // not inside the click that asked for it
+}
+
+void APTSubsystem::SetMenuEdgeRight(bool bRight)
+{
+	if (bRight == Settings.bMenuEdgeRight) return;
+	Settings.bMenuEdgeRight = bRight;
+	Settings.Save();
+	bMenuRebuildPending = true;
+}
+
 void APTSubsystem::RebuildMenuNow()
 {
 	bMenuRebuildPending = false;
@@ -773,13 +840,14 @@ void APTSubsystem::RebuildMenuNow()
 	UWorld* World = GetWorld();
 	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
 	const bool bWasOpen = bMenuOpen;
-	if (bWasOpen && Viewport && MenuContainer.IsValid()) Viewport->RemoveViewportWidgetContent(MenuContainer.ToSharedRef());
+	if (bWasOpen) PutMenuOnScreen(Viewport, false);
 	Menu.Reset();
 	MenuContainer.Reset();
+	MenuBackdrop.Reset();
 	PrewarmMenu();
 	if (bWasOpen && Viewport && MenuContainer.IsValid())
 	{
-		Viewport->AddViewportWidgetContent(MenuContainer.ToSharedRef(), 1000);
+		PutMenuOnScreen(Viewport, true);
 		Menu->OnMenuShown();
 		ApplyMenuInputMode(GetLocalPC());
 	}
@@ -791,6 +859,25 @@ void APTSubsystem::PrewarmMenu()
 	const double Start = FPlatformTime::Seconds();
 	SAssignNew(Menu, SPTMenu).Subsystem(this);
 	MenuContainer = SNew(SWeakWidget).PossiblyNullContent(Menu.ToSharedRef());
+	if (Settings.MenuLayout != 0)
+	{
+		TWeakPtr<SPTMenu> WeakMenu = Menu;
+		TWeakPtr<SWidget> WeakContainer = MenuContainer;
+		MenuBackdrop = SNew(SBorder)
+			.BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))
+			// away together with the menu (admin panel, statistics)
+			.Visibility_Lambda([WeakContainer]()
+			{
+				const TSharedPtr<SWidget> Container = WeakContainer.Pin();
+				return Container.IsValid() && Container->GetVisibility() != EVisibility::Collapsed ? EVisibility::Visible : EVisibility::Collapsed;
+			})
+			.OnMouseButtonDown_Lambda([WeakMenu](const FGeometry&, const FPointerEvent& Event)
+			{
+				const TSharedPtr<SPTMenu> M = WeakMenu.Pin();
+				return M.IsValid() ? M->OnBackdropClicked(Event) : FReply::Handled();
+			})
+			.OnMouseButtonUp_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); });
+	}
 	UE_LOG(LogPioneerToolkit, Display, TEXT("Menu built in %.1f ms (%s)"), (FPlatformTime::Seconds() - Start) * 1000.0, bMenuOpen ? TEXT("open") : TEXT("ahead, while loading"));
 }
 
@@ -822,7 +909,7 @@ void APTSubsystem::CloseMenu(bool bForPopup)
 	UWorld* World = GetWorld();
 	if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
 	{
-		if (MenuContainer.IsValid()) Viewport->RemoveViewportWidgetContent(MenuContainer.ToSharedRef());
+		PutMenuOnScreen(Viewport, false);
 	}
 	// kept for the next open (only taken off the screen)
 	if (Menu.IsValid()) Menu->OnMenuHidden();
@@ -932,7 +1019,7 @@ void APTSubsystem::CreateHud()
 
 	SAssignNew(FavBar, SPTFavBar).Subsystem(this);
 	FavBarContainer = SNew(SWeakWidget).PossiblyNullContent(FavBar.ToSharedRef());
-	AddOverlay(Viewport, FavBarContainer.ToSharedRef(), 1010); // above the menu, so it can be used while the menu is open
+	AddOverlay(Viewport, FavBarContainer.ToSharedRef(), 1010); // above the menu, so it can be used while the menu is open (ring / edge bar: UpdateBarLayers)
 
 	SAssignNew(FlyBar, SPTFlyBar).Subsystem(this);
 	FlyBarContainer = SNew(SWeakWidget).PossiblyNullContent(FlyBar.ToSharedRef());

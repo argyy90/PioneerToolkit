@@ -63,16 +63,62 @@ namespace PTStyle
 		return Style;
 	}
 
+	namespace
+	{
+		bool bRoundLook = false; // see FRoundScope
+		constexpr float RoundControl = 9.f;
+		constexpr float RoundCard = 9.f;
+
+		FButtonStyle MakeDarkButton(float Radius)
+		{
+			return FButtonStyle()
+				.SetNormal(FSlateRoundedBoxBrush(Hex(30, 30, 30), Radius, Hex(48, 48, 48), 1.f))
+				.SetHovered(FSlateRoundedBoxBrush(Hex(40, 40, 40), Radius, Hex(64, 64, 64), 1.f))
+				.SetPressed(FSlateRoundedBoxBrush(Hex(22, 22, 22), Radius, Hex(48, 48, 48), 1.f))
+				.SetDisabled(FSlateRoundedBoxBrush(Hex(24, 24, 24), Radius, Hex(36, 36, 36), 1.f))
+				.SetNormalPadding(FMargin(10, 5))
+				.SetPressedPadding(FMargin(10, 6, 10, 4));
+		}
+
+		FButtonStyle MakeTight(const FButtonStyle& Style)
+		{
+			return FButtonStyle(Style).SetNormalPadding(FMargin(0.f)).SetPressedPadding(FMargin(0.f, 1.f, 0.f, 0.f));
+		}
+	}
+
+	FRoundScope::FRoundScope(bool bRound) : bBefore(bRoundLook) { bRoundLook = bRound; }
+	FRoundScope::~FRoundScope() { bRoundLook = bBefore; }
+
 	const FButtonStyle& DarkButton()
 	{
-		static FButtonStyle Style = FButtonStyle()
-			.SetNormal(FSlateRoundedBoxBrush(Hex(30, 30, 30), 1.f, Hex(48, 48, 48), 1.f))
-			.SetHovered(FSlateRoundedBoxBrush(Hex(40, 40, 40), 1.f, Hex(64, 64, 64), 1.f))
-			.SetPressed(FSlateRoundedBoxBrush(Hex(22, 22, 22), 1.f, Hex(48, 48, 48), 1.f))
-			.SetDisabled(FSlateRoundedBoxBrush(Hex(24, 24, 24), 1.f, Hex(36, 36, 36), 1.f))
-			.SetNormalPadding(FMargin(10, 5))
-			.SetPressedPadding(FMargin(10, 6, 10, 4));
-		return Style;
+		static const FButtonStyle Square = MakeDarkButton(1.f);
+		static const FButtonStyle Round = MakeDarkButton(RoundControl);
+		return bRoundLook ? Round : Square;
+	}
+
+	const FButtonStyle& TightButton()
+	{
+		static const FButtonStyle Square = MakeTight(MakeDarkButton(1.f));
+		static const FButtonStyle Round = MakeTight(MakeDarkButton(RoundControl));
+		return bRoundLook ? Round : Square;
+	}
+
+	const FSlateBrush* ControlFrame()
+	{
+		static const FSlateRoundedBoxBrush Round(FLinearColor::White, RoundControl);
+		return bRoundLook ? &Round : White();
+	}
+
+	const FSlateBrush* SwitchBox()
+	{
+		static const FSlateRoundedBoxBrush Round(FLinearColor::White, 4.5f);
+		return bRoundLook ? &Round : White();
+	}
+
+	const FSlateBrush* CardBox()
+	{
+		static const FSlateRoundedBoxBrush Round(FLinearColor::White, RoundCard);
+		return bRoundLook ? &Round : White();
 	}
 
 	const FSliderStyle& InvisibleSlider()

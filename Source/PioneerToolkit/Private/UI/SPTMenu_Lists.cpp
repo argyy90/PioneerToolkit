@@ -196,9 +196,10 @@ void SPTMenu::StopFavoriteDrag(bool bSave)
 
 void SPTMenu::TickFavoriteDrag(float DeltaTime)
 {
-	if (!Sub() || !FSlateApplication::IsInitialized() || !FavoriteRows.Contains(FavoriteDragKey) || !bFavoritesPanelOpen)
+	const bool bListShown = bFavoritesPanelOpen || IsPanelInPage(TEXT("ItemFavorites"));
+	if (!Sub() || !FSlateApplication::IsInitialized() || !FavoriteRows.Contains(FavoriteDragKey) || !bListShown)
 	{
-		StopFavoriteDrag(bFavoritesPanelOpen);
+		StopFavoriteDrag(bListShown);
 		return;
 	}
 	float CursorY = 0.f;
@@ -257,6 +258,7 @@ void SPTMenu::MakeTeleportRow(const FPTTeleport& T)
 	if (!S) return;
 	const int32 Id = T.Id;
 	const bool bFavorite = S->IsFavoriteTeleport(Id);
+	const bool bNarrow = Layout == EPTMenuLayout::Edge;
 	const FText Coords = FText::FromString(FString::Printf(TEXT("X %.0f   Y %.0f   Z %.0f"), T.Location.X / 100.0, T.Location.Y / 100.0, T.Location.Z / 100.0));
 	TSharedPtr<SImage> Star;
 	TSharedPtr<SButton> StarButton;
@@ -291,21 +293,30 @@ void SPTMenu::MakeTeleportRow(const FPTTeleport& T)
 			// name (click to rename, Enter or click elsewhere saves)
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
 			[
-				SAssignNew(NameBox, SEditableTextBox)
-				.Text(FText::FromString(T.Name))
-				.Font(Font(FontSize::Body, true))
-				.BackgroundColor(FSlateColor(ControlBg))
-				.ForegroundColor(FSlateColor(TextTitle))
-				.ToolTipText(LOCTEXT("TpRename", "Click to rename"))
-				.OnTextCommitted_Lambda([this, Id](const FText& Text, ETextCommit::Type)
-				{
-					if (APTSubsystem* Sx = Sub()) Sx->RenameTeleport(Id, Text.ToString());
-				})
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SAssignNew(NameBox, SEditableTextBox)
+					.Text(FText::FromString(T.Name))
+					.Font(Font(FontSize::Body, true))
+					.BackgroundColor(FSlateColor(ControlBg))
+					.ForegroundColor(FSlateColor(TextTitle))
+					.ToolTipText(LOCTEXT("TpRename", "Click to rename"))
+					.OnTextCommitted_Lambda([this, Id](const FText& Text, ETextCommit::Type)
+					{
+						if (APTSubsystem* Sx = Sub()) Sx->RenameTeleport(Id, Text.ToString());
+					})
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 2.f, 0.f, 0.f)
+				[
+					SNew(STextBlock).Text(Coords).Font(Font(FontSize::Tiny)).ColorAndOpacity(FSlateColor(TextDim))
+					.Visibility(bNarrow ? EVisibility::Visible : EVisibility::Collapsed)
+				]
 			]
-			// coordinates right-aligned: the grip sits in the middle between them and Go
+			// coordinates right-aligned: the grip sits in the middle between them and Go (edge bar: below the name)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).WidthOverride(200.f).HAlign(HAlign_Right)
+				SNew(SBox).WidthOverride(200.f).HAlign(HAlign_Right).Visibility(bNarrow ? EVisibility::Collapsed : EVisibility::Visible)
 				[
 					SNew(STextBlock).Text(Coords).Font(Font(FontSize::Small)).ColorAndOpacity(FSlateColor(TextDim))
 				]
@@ -317,14 +328,14 @@ void SPTMenu::MakeTeleportRow(const FPTTeleport& T)
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 6.f, 0.f)
 			[
-				SNew(SBox).WidthOverride(64.f).HeightOverride(28.f)
+				SNew(SBox).WidthOverride(bNarrow ? 44.f : 64.f).HeightOverride(28.f)
 				[
 					MakeButton(LOCTEXT("TpGo", "Go"), [this, Id]() { if (APTSubsystem* Sx = Sub()) TeleportStatus = Sx->TeleportToLocation(Id); })
 				]
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				SNew(SBox).WidthOverride(bNarrow ? 66.f : 80.f).HeightOverride(28.f)
 				[
 					SNew(SButton)
 					.ButtonStyle(&DarkButton())
@@ -607,7 +618,7 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 
 	// multiplayer: "Players" in the title line opens the players panel (go to / bring a player)
 	TSharedRef<SWidget> PlayersButton = SNew(SBox)
-		.Visibility_Lambda([this]() { return IsMultiplayer() ? EVisibility::Visible : EVisibility::Collapsed; })
+		.Visibility_Lambda([this]() { return IsMultiplayer() && !IsPanelInPage(TEXT("Players")) ? EVisibility::Visible : EVisibility::Collapsed; })
 		[
 			MakeHeaderButton(LOCTEXT("TpPlayersBtn", "Players"), GetAccent(),
 				[this]() { return bPlayersPanelOpen; },
@@ -631,7 +642,7 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 			]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
-				SNew(SBox).WidthOverride(210.f).HeightOverride(28.f)
+				SNew(SBox).WidthOverride(Layout == EPTMenuLayout::Edge ? 140.f : 210.f).HeightOverride(28.f)
 				[
 					MakeButton(LOCTEXT("TpSave", "Save current location"), SaveNow)
 				]
@@ -650,7 +661,7 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(4.f, 6.f, 0.f, 0.f)
 		[
-			TrackAccent(SNew(STextBlock).Font(Font(FontSize::Body, true))
+			TrackAccent(SNew(STextBlock).Font(Font(FontSize::Body, true)).AutoWrapText(Layout == EPTMenuLayout::Edge)
 			.Text_Lambda([this]() { return TeleportStatus.IsEmpty() ? LOCTEXT("TpHelpDrag", "Star = show on the teleport bar. Click a name to rename it. Drag the dots to change the order.") : TeleportStatus; }))
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("TeleportsInfo", "Save: stores where you stand, with an optional name (Enter works too).\nStar: shows the location on the teleport bar. Starred ones stay at the top, in bar order.\nName: click it to rename.\nDots: drag them to change the order.\nGo: teleports you there."))], PlayersButton);

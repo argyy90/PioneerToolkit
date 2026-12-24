@@ -45,7 +45,7 @@ TSharedRef<SWidget> SPTMenu::MakeChatPage()
 			SNew(SBox).HeightOverride(28.f)
 			[
 				SAssignNew(PosBox, SBorder)
-				.BorderImage(White())
+				.BorderImage(ControlFrame())
 				.Padding(1.f)
 				[
 					SNew(SButton)
@@ -79,7 +79,7 @@ TSharedRef<SWidget> SPTMenu::MakeChatPage()
 		SNew(SBox).HeightOverride(28.f)
 		[
 			SAssignNew(PreviewBox, SBorder)
-			.BorderImage(White())
+			.BorderImage(ControlFrame())
 			.Padding(1.f)
 			[
 				SNew(SButton)

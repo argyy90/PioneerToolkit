@@ -70,6 +70,24 @@ namespace PTStyle
 	const FButtonStyle& DarkButton();
 	/** Invisible slider (we draw the bar ourselves) */
 	const FSliderStyle& InvisibleSlider();
+	/** DarkButton without padding, for the small buttons in title lines */
+	const FButtonStyle& TightButton();
+
+	/** Round look of the menu layout "Ring": what is built while a scope with true is alive gets round buttons, switches
+	    and cards from the functions here (DarkButton, TightButton, ControlFrame, SwitchBox, CardBox) */
+	struct FRoundScope
+	{
+		explicit FRoundScope(bool bRound);
+		~FRoundScope();
+	private:
+		bool bBefore;
+	};
+	/** outline / fill of a button or choice button; tint it like White() */
+	const FSlateBrush* ControlFrame();
+	/** outline / fill of an on/off switch; tint it like White() */
+	const FSlateBrush* SwitchBox();
+	/** outline / fill of a card; tint it like White() */
+	const FSlateBrush* CardBox();
 
 	FSlateFontInfo Font(int32 Size, bool bBold = false);
 	FSlateFontInfo FontOutlined(int32 Size, bool bBold = true);

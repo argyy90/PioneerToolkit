@@ -26,10 +26,10 @@ TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f).Visibility(IsPanelInPage(TEXT("TimeBar")) ? EVisibility::Collapsed : EVisibility::Visible)
 				[
 					SAssignNew(TimeBarPartsBox, SBorder)
-					.BorderImage(White())
+					.BorderImage(ControlFrame())
 					.Padding(1.f)
 					[
 						SNew(SButton)
@@ -75,10 +75,10 @@ TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f).Visibility(IsPanelInPage(TEXT("ResourceFilter")) ? EVisibility::Collapsed : EVisibility::Visible)
 				[
 					SAssignNew(ResFilterBox, SBorder)
-					.BorderImage(White())
+					.BorderImage(ControlFrame())
 					.Padding(1.f)
 					[
 						SNew(SButton)
@@ -111,7 +111,7 @@ TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
 				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
 				[
 					SAssignNew(ColFilterBox, SBorder)
-					.BorderImage(White())
+					.BorderImage(ControlFrame())
 					.Padding(1.f)
 					[
 						SNew(SButton)

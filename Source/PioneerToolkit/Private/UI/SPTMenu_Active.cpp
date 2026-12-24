@@ -94,12 +94,11 @@ void SPTMenu::UpdateActiveCount()
 
 TSharedRef<SWidget> SPTMenu::MakeActiveButton()
 {
-	static const FButtonStyle TightStyle = FButtonStyle(DarkButton()).SetNormalPadding(FMargin(0.f)).SetPressedPadding(FMargin(0.f, 1.f, 0.f, 0.f));
 	TSharedPtr<SImage> Dot;
 	TSharedRef<SWidget> Button = SNew(SBox).HeightOverride(20.f)
 		[
 			SNew(SButton)
-			.ButtonStyle(&TightStyle)
+			.ButtonStyle(&TightButton())
 			.HAlign(HAlign_Center)
 			.VAlign(VAlign_Center)
 			.ContentPadding(FMargin(8.f, 0.f))
@@ -134,18 +133,25 @@ TSharedRef<SWidget> SPTMenu::MakeActivePage()
 {
 	SAssignNew(ActiveColumns[0], SVerticalBox);
 	SAssignNew(ActiveColumns[1], SVerticalBox);
-	return SAssignNew(ActiveScroll, SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
-		+ SScrollBox::Slot()
+	TSharedRef<SWidget> EmptyNote = SAssignNew(ActiveEmptyNote, SBox).Visibility(EVisibility::Collapsed)
 		[
-			SAssignNew(ActiveEmptyNote, SBox).Visibility(EVisibility::Collapsed)
-			[
-				MakeNote(LOCTEXT("ActiveEmpty", "Nothing is switched on right now."))
-			]
-		]
-		+ SScrollBox::Slot()
-		[
-			MakeTwoColumns(ActiveColumns[0].ToSharedRef(), ActiveColumns[1].ToSharedRef())
+			MakeNote(LOCTEXT("ActiveEmpty", "Nothing is switched on right now."))
 		];
+	if (Layout == EPTMenuLayout::Ring)
+	{
+		return MakeRingColumns(
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()[EmptyNote]
+			+ SVerticalBox::Slot().AutoHeight()[ActiveColumns[0].ToSharedRef()], ActiveColumns[1].ToSharedRef());
+	}
+	// edge bar: SyncActivePage only fills the first column
+	return MakePageScroll(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[EmptyNote]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			Layout == EPTMenuLayout::Edge ? StaticCastSharedRef<SWidget>(ActiveColumns[0].ToSharedRef()) : MakeTwoColumns(ActiveColumns[0].ToSharedRef(), ActiveColumns[1].ToSharedRef())
+		], &ActiveScroll);
 }
 
 TSharedPtr<SWidget> SPTMenu::MakeActiveExtra(const FString& Key)
@@ -295,9 +301,12 @@ void SPTMenu::SyncActivePage()
 					Card.Rows->AddSlot().AutoHeight()[Switch.Row.ToSharedRef()];
 				}
 				// the shorter column gets the next card (about: title line and frame 60 px, a row 28 px)
-				const int32 Column = Height[1] < Height[0] ? 1 : 0;
+				const int32 Column = Height[1] < Height[0] && Layout != EPTMenuLayout::Edge ? 1 : 0;
 				Height[Column] += 60.f + 28.f * Shown.Num();
-				ActiveColumns[Column]->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Card.Widget.ToSharedRef()];
+				ActiveColumns[Column]->AddSlot().AutoHeight().Padding(0.f, 0.f, Layout == EPTMenuLayout::Edge ? 8.f : 0.f, Spacing::Card)
+				[
+					Layout == EPTMenuLayout::Ring ? MakeRingCard(Card.Widget.ToSharedRef(), Column == 0) : Card.Widget.ToSharedRef()
+				];
 			}
 			First = End;
 		}

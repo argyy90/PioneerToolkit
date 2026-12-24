@@ -377,6 +377,7 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 		});
 	}
 	// "+": opens the color picker panel (outline in the menu color while it is open)
+	if (!IsPanelInPage(TEXT("Color")))
 	{
 		TSharedPtr<SBorder> PlusOutline;
 		TSharedPtr<STextBlock> PlusText;
@@ -496,6 +497,7 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 	AddCard(TEXT("Menu"), EPTCardPlace::Left, MenuGroup);
 	AddCard(TEXT("Profiles"), EPTCardPlace::Right, MakeProfilesGroup());
 	AddCard(TEXT("Performance"), EPTCardPlace::Right, Perf);
+	AddCard(TEXT("Layout"), EPTCardPlace::Right, MakeLayoutGroup());
 	return ArrangePage(BuildingPage);
 }
 
@@ -661,6 +663,26 @@ TSharedRef<SWidget> SPTMenu::MakeProfilesGroup()
 			"New: a new profile with the settings in use (type a name first). Rename: gives the active profile the typed name. Delete: removes the active profile (click twice) and switches to the first one.\n"
 			"Not part of a profile: language, key bindings, saved colors, flying right now, Iris found.\n"
 			"Multiplayer: as a joined player, the world settings of a profile are kept for your own games; the server's stay in use."))]);
+}
+
+TSharedRef<SWidget> SPTMenu::MakeLayoutGroup()
+{
+	// three shapes of the same menu; a click builds it again before the next frame
+	TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+	auto Add = [this, &Row](EPTMenuLayout Value, const FText& Label, const FText& Tip)
+	{
+		Row->AddSlot().FillWidth(1.f).Padding(3.f, 0.f)
+		[
+			MakeIrisChoiceButton(Label, Tip, [this, Value]() { return Layout == Value; }, [this, Value]() { if (APTSubsystem* S = Sub()) S->SetMenuLayout((int32)Value); })
+		];
+	};
+	Add(EPTMenuLayout::Window, LOCTEXT("LayoutWindow", "Window"), LOCTEXT("LayoutWindowTip", "A window in the middle of the screen, can be moved"));
+	Add(EPTMenuLayout::Ring, LOCTEXT("LayoutRing", "Ring"), LOCTEXT("LayoutRingTip", "The pages on a ring, their options left and right of it"));
+	Add(EPTMenuLayout::Edge, LOCTEXT("LayoutEdge", "Side bar"), LOCTEXT("LayoutEdgeTip", "A bar at the left or right edge of the screen, the game stays visible"));
+	return MakeGroup(LOCTEXT("GrpLayout", "Menu layout"),
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[Row]
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("LayoutInfo", "Window: the menu in the middle of the screen, drag it anywhere.\nRing: pages on a ring, their options left and right of it.\nSide bar: at the left or right edge of the screen, \"Switch side\" changes the side, \"Collapse\" leaves only the icons.\nAll layouts have the same options. The layout is the same in every profile."))]);
 }
 
 TSharedRef<SWidget> SPTMenu::MakeLanguageButton()

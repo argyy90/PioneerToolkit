@@ -198,10 +198,10 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 	{
 		TSharedPtr<SBorder> Box;
 		TSharedPtr<STextBlock> Text;
-		TSharedRef<SWidget> Result = SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+		TSharedRef<SWidget> Result = SNew(SBox).WidthOverride(80.f).HeightOverride(28.f).Visibility(IsPanelInPage(TEXT("FlySpeeds")) ? EVisibility::Collapsed : EVisibility::Visible)
 		[
 			SAssignNew(Box, SBorder)
-			.BorderImage(White())
+			.BorderImage(ControlFrame())
 			.Padding(1.f)
 			[
 				SNew(SButton)
@@ -352,7 +352,7 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
 				[
 					SAssignNew(FilterBox, SBorder)
-					.BorderImage(White())
+					.BorderImage(ControlFrame())
 					.Padding(1.f)
 					[
 						SNew(SButton)

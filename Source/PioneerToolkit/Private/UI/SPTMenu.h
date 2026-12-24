@@ -37,6 +37,9 @@ public:
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 
+	/** ring / edge bar: a click next to the menu (APTSubsystem::MenuBackdrop) */
+	FReply OnBackdropClicked(const FPointerEvent& MouseEvent);
+
 	/** The menu is built once and kept: called when it is put on screen / taken off */
 	void OnMenuShown();
 	void OnMenuHidden();
@@ -66,7 +69,60 @@ private:
 	/** easter egg: row at the bottom of the window once the rose was found (card see-through, Iris on/off + size, rose look on/off) */
 	TSharedRef<SWidget> MakeRoseSettings();
 
+	/** which shape the menu has (setting menuLayout); fixed while it is built, a change builds it again */
+	EPTMenuLayout Layout = EPTMenuLayout::Window;
+	// parts every layout has, and the frame of each layout around them
+	TSharedRef<SWidget> MakeLogo();
+	TSharedRef<SWidget> MakeIrisButton();
+	TSharedRef<SWidget> MakePlayerName();
+	TSharedRef<SWidget> MakeWelcome();
+	TSharedRef<SWidget> MakePlayersButton();
+	TSharedRef<SWidget> MakeWindowCloseButton();
+	/** behind the cards: rose (easter egg) and snow; in front of the menu: rose bloom and doggo (easter eggs). Clicks go through */
+	TSharedRef<SWidget> MakeBackLayer(float RoseSize);
+	TSharedRef<SWidget> MakeFrontLayer();
+	TSharedRef<SWidget> MakeWindowFrame();
+	/** size of the whole menu area (the screen) in Slate units */
+	FVector2D GetScreenSize() const;
+	/** Iris (easter egg) next to the menu */
+	float GetIrisHeight() const;
+	FVector2D GetIrisOffset() const;
+	/** the page is on screen now (page changed, menu opened) */
+	void OnPageShown();
+	/** a side panel is open; asked once per frame (OnSlatePreTick) */
+	bool bPanelOpen = false;
+
+	// edge bar (SPTMenu_Edge.cpp)
+	TSharedRef<SWidget> MakeEdgeFrame();
+	TSharedRef<SWidget> MakeEdgeRail();
+	TSharedRef<SWidget> ArrangeEdgePage(int32 Page);
+	TSharedRef<SWidget> MakeEdgeTextButton(TAttribute<FText> Label, const FText& Tooltip, TFunction<bool()> IsOn, TFunction<void()> OnClick);
+	void SetEdgeCollapsed(bool bCollapsed);
+	float GetEdgeWidth() const;
+	bool bEdgeRight = false;
+	bool bEdgeCollapsed = false;
+
+	// ring (SPTMenu_Ring.cpp)
+	TSharedRef<SWidget> MakeRingFrame();
+	TSharedRef<SWidget> ArrangeRingPage(int32 Page);
+	TSharedRef<SWidget> MakeRingColumns(TSharedRef<SWidget> Left, TSharedRef<SWidget> Right);
+	/** card with a line in the menu color at the side of the ring */
+	TSharedRef<SWidget> MakeRingCard(TSharedRef<SWidget> Card, bool bLeft);
+	/** width of a column of cards, and of the room between the two columns */
+	float GetRingCardWidth() const;
+	float GetRingGap() const;
+	/** ring: these side panels are cards of their page (always there, no button to open them) */
+	bool IsPanelInPage(FName PanelId) const;
+	bool IsPanelInPage(const bool* OpenFlag) const;
+	TMap<FName, TSharedPtr<SWidget>> PagePanels;
+	bool bMakingPagePanel = false;
+
+	/** "Layout" card on the Settings page */
+	TSharedRef<SWidget> MakeLayoutGroup();
+
 	// building blocks
+	static const TArray<FPTMenuTab>& GetTabs();
+	static FText ShortPageName(int32 Page);
 	TSharedRef<SWidget> MakeSidebar();
 	TSharedRef<SWidget> MakeTabButton(int32 Index, const FString& IconName, const FText& Tooltip);
 	TSharedRef<SWidget> MakeGroup(const FText& Title, TSharedRef<SWidget> Content, TSharedPtr<SWidget> HeaderExtra = nullptr);
@@ -138,6 +194,8 @@ private:
 	/** text block whose color is the accent color (set again only when the menu color changes) */
 	TSharedRef<class STextBlock> TrackAccent(TSharedRef<class STextBlock> Text);
 	TSharedRef<SWidget> MakeButton(const FText& Label, TFunction<void()> OnClick);
+	/** flat button (20 px) for a title line: the text keeps its size, MakeButton would shrink it to fit its padding */
+	TSharedRef<SWidget> MakeTitleButton(const FText& Label, const FText& Tooltip, TFunction<void()> OnClick);
 	TSharedRef<SWidget> MakeLabeledButton(const FText& Label, const FText& ButtonText, TFunction<void()> OnClick);
 	/** "Button width" / "Button height" sliders of an on-screen bar (50 - 200 %) */
 	TSharedRef<SWidget> MakeBarSizeSliders(float FPTSettings::* Width, float FPTSettings::* Height);
@@ -156,8 +214,10 @@ private:
 	/** puts the cards of a page into their places */
 	TSharedRef<SWidget> ArrangePage(int32 Page);
 	TArray<FPTMenuCard> PageCards;
+	/** a page that is taller than its place scrolls (ring: as it is, its columns scroll on their own) */
+	TSharedRef<SWidget> MakePageScroll(TSharedRef<SWidget> Content, TSharedPtr<class SScrollBox>* OutScroll = nullptr);
 	/** hands in a side panel, MakeSidePanelLayer puts all of them on screen */
-	void AddSidePanel(FName Id, TFunction<bool()> IsOpen, TSharedRef<SWidget> Panel, bool bFullHeight = true);
+	void AddSidePanel(FName Id, TFunction<bool()> IsOpen, TFunction<TSharedRef<SWidget>()> MakePanel, bool bFullHeight = true);
 	void AddSidePanels();
 	TSharedRef<SWidget> MakeSidePanelLayer();
 	TArray<FPTMenuPanel> SidePanels;
@@ -493,6 +553,8 @@ private:
 		TWeakPtr<SButton> Button;
 		TWeakPtr<SBorder> Box;
 		TWeakPtr<SImage> Image;
+		TWeakPtr<class STextBlock> Name; // edge bar only
+		TWeakPtr<SImage> Strip;          // edge bar only
 		float Hover = 0.f;    // 0 = not hovered, 1 = hovered
 		float Selected = 0.f; // 0 = other tab, 1 = this tab is open
 	};

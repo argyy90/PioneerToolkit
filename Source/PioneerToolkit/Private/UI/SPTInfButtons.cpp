@@ -39,13 +39,6 @@ namespace
 	const FLinearColor FillOn = FLinearColor(0.05f, 0.45f, 0.08f);
 	const FLinearColor TrashOn = FLinearColor(0.38f, 0.04f, 0.04f);
 
-	/** DarkButton without its inner padding (it would squeeze the small icons away) */
-	const FButtonStyle& TightButton()
-	{
-		static FButtonStyle Style = FButtonStyle(DarkButton()).SetNormalPadding(FMargin(0.f)).SetPressedPadding(FMargin(0.f, 1.f, 0.f, 0.f));
-		return Style;
-	}
-
 	bool ContainsAny(const FString& Name, std::initializer_list<const TCHAR*> Parts)
 	{
 		for (const TCHAR* Part : Parts) if (Name.Contains(Part)) return true;

@@ -62,12 +62,13 @@ TSharedRef<SWidget> SPTMenu::MakeInfListPanel()
 
 TSharedRef<SWidget> SPTMenu::MakePanelButton(const FText& Label, const FText& Tooltip, bool* OpenFlag, TFunction<void()> OnOpen)
 {
+	if (IsPanelInPage(OpenFlag)) return SNullWidget::NullWidget; // ring: the panel is a card of the page
 	TSharedPtr<SBorder> Box;
 	TSharedPtr<STextBlock> Text;
 	TSharedRef<SWidget> Result = SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
 		[
 			SAssignNew(Box, SBorder)
-			.BorderImage(White())
+			.BorderImage(ControlFrame())
 			.Padding(1.f)
 			[
 				SNew(SButton)
@@ -398,10 +399,10 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
+				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f).Visibility(IsPanelInPage(TEXT("Length")) ? EVisibility::Collapsed : EVisibility::Visible)
 				[
 					SAssignNew(LengthTypesBox, SBorder)
-					.BorderImage(White())
+					.BorderImage(ControlFrame())
 					.Padding(1.f)
 					[
 						SNew(SButton)
@@ -626,7 +627,7 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 				SNew(SBox).WidthOverride(80.f).HeightOverride(28.f)
 				[
 					SAssignNew(InfListBox, SBorder)
-					.BorderImage(White())
+					.BorderImage(ControlFrame())
 					.Padding(1.f)
 					[
 						SNew(SButton)

@@ -49,6 +49,11 @@
 
 namespace PTMenuUtil
 {
+	/** edge bar: width of the icon rail and of the whole bar, and of a side panel next to it */
+	constexpr float EdgeRailWidth = 72.f;
+	constexpr float EdgeWidth = 462.f;
+	constexpr float EdgePanelWidth = 330.f;
+
 	/** shrinks a label when a translation is wider than its slot (never enlarges) */
 	inline TSharedRef<SWidget> FitText(TSharedRef<SWidget> Content, EHorizontalAlignment HAlign = HAlign_Center)
 	{

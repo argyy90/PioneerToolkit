@@ -42,6 +42,9 @@ namespace PTProfiles
 			TEXT("language"),          // menu language
 			TEXT("customColors"),      // saved colors of the color picker (the menu color itself is part of a profile)
 			TEXT("lastTab"),           // the page the menu opens with
+			TEXT("menuLayout"),        // window, ring or edge bar: switching a profile must not turn the menu into another one
+			TEXT("menuEdgeRight"),
+			TEXT("menuEdgeCollapsed"),
 			TEXT("flyEnabled"),        // flying right now: a state, switching must not drop the player out of the sky
 			TEXT("irisUnlocked"),      // found the rose: once found, always found
 			TEXT("roseOnStart"),

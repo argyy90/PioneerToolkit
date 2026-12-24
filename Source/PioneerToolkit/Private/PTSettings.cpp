@@ -182,6 +182,9 @@ void FPTSettings::SetDefaults()
 	bFlyEnabled = false;
 	bNoClip = false;
 	LastTab = 0;
+	MenuLayout = 0;
+	bMenuEdgeRight = false;
+	bMenuEdgeCollapsed = false;
 	Language = TEXT("auto");
 	bNoResearchTime = false;
 	HardDriveTime = -1.f;
@@ -461,6 +464,11 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	Root->TryGetBoolField(TEXT("blueprintTabButton"), bBlueprintTabButton);
 	Root->TryGetBoolField(TEXT("flyEnabled"), bFlyEnabled);
 	Root->TryGetNumberField(TEXT("lastTab"), LastTab);
+	// added in 2.0.2: older files do not have them, the menu stays a window
+	Root->TryGetNumberField(TEXT("menuLayout"), MenuLayout);
+	MenuLayout = FMath::Clamp(MenuLayout, 0, 2);
+	Root->TryGetBoolField(TEXT("menuEdgeRight"), bMenuEdgeRight);
+	Root->TryGetBoolField(TEXT("menuEdgeCollapsed"), bMenuEdgeCollapsed);
 	Root->TryGetStringField(TEXT("language"), Language);
 	Root->TryGetBoolField(TEXT("noResearchTime"), bNoResearchTime);
 	double Hdd = HardDriveTime;
@@ -888,6 +896,9 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	Root->SetBoolField(TEXT("blueprintTabButton"), bBlueprintTabButton);
 	Root->SetBoolField(TEXT("flyEnabled"), bFlyEnabled);
 	Root->SetNumberField(TEXT("lastTab"), LastTab);
+	Root->SetNumberField(TEXT("menuLayout"), MenuLayout);
+	Root->SetBoolField(TEXT("menuEdgeRight"), bMenuEdgeRight);
+	Root->SetBoolField(TEXT("menuEdgeCollapsed"), bMenuEdgeCollapsed);
 	Root->SetStringField(TEXT("language"), Language);
 	Root->SetBoolField(TEXT("noResearchTime"), bNoResearchTime);
 	Root->SetNumberField(TEXT("hardDriveTime"), HardDriveTime);

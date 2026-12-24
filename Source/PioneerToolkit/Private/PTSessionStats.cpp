@@ -667,7 +667,7 @@ void APTSubsystem::CloseSessionStats()
 {
 	const bool bWasOpen = SessionStats.IsValid() && SessionStats->IsOpen();
 	if (SessionStats.IsValid()) SessionStats->Close();
-	if (MenuContainer.IsValid()) MenuContainer->SetVisibility(EVisibility::Visible);
+	if (MenuContainer.IsValid()) MenuContainer->SetVisibility(EVisibility::SelfHitTestInvisible);
 	if (!bWasOpen) return;
 	if (bStatsClosesMenu) CloseMenu();
 	else if (bMenuOpen) ApplyMenuInputMode(GetLocalPC()); // keyboard back to the menu

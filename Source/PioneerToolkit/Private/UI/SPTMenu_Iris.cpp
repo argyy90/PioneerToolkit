@@ -16,7 +16,7 @@ TSharedRef<SWidget> SPTMenu::MakeIrisChoiceButton(const FText& Label, const FTex
 	TSharedRef<SWidget> Result = SNew(SBox).HeightOverride(34.f)
 	[
 		SAssignNew(Box, SBorder)
-		.BorderImage(White())
+		.BorderImage(ControlFrame())
 		.Padding(1.f)
 		[
 			SNew(SButton)
@@ -312,11 +312,7 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 	AddCard(TEXT("Wings"), EPTCardPlace::Right, WingsCard);
 	AddCard(TEXT("Equipment"), EPTCardPlace::Right, EquipCard);
 	// more than fits the window: the page scrolls
-	return SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
-		+ SScrollBox::Slot()
-		[
-			ArrangePage(BuildingPage)
-		];
+	return MakePageScroll(ArrangePage(BuildingPage));
 }
 
 #undef LOCTEXT_NAMESPACE

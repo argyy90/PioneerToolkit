@@ -166,10 +166,16 @@ public:
 	/** menu language ("auto" or a code); changing it rebuilds the menu next frame */
 	const FString& GetLanguageSetting() const { return Settings.Language; }
 	void SetLanguage(const FString& Setting);
+	/** menu layout (EPTMenuLayout) and side of the edge bar: saved, the menu is built again before the next frame */
+	void SetMenuLayout(int32 Layout);
+	void SetMenuEdgeRight(bool bRight);
 	/** the new menu opens its language panel (after a language change) */
 	bool bOpenLanguagePanelOnBuild = false;
 	/** game pause menu (Esc) opened / closed (UPTPauseMenuWatcher): our on-screen widgets move under the game UI while it is open */
 	void SetPauseMenuOpen(bool bOpen);
+	/** ring / edge bar: the bars and Iris lie below the menu (it would be covered by them), with the window above it.
+	    Called every tick, does nothing while the layers are right */
+	void UpdateBarLayers();
 	/** puts a toolkit widget on screen on its layer (behind the pause menu while that is open) */
 	void AddOverlay(class UGameViewportClient* Viewport, const TSharedRef<SWidget>& Container, int32 ZOrder);
 	/** builds the menu once without showing it (after loading), so opening it is only showing it */
@@ -938,6 +944,11 @@ private:
 
 	TSharedPtr<SPTMenu> Menu;
 	TSharedPtr<SWidget> MenuContainer;
+	/** ring / edge bar only: invisible, over the whole screen, below the bars. Takes the clicks next to the menu, so they do
+	    not reach the game (the window layout does that itself) */
+	TSharedPtr<SWidget> MenuBackdrop;
+	/** menu (and its backdrop) onto / off the screen */
+	void PutMenuOnScreen(class UGameViewportClient* Viewport, bool bShow);
 	TSharedPtr<SPTHud> Hud;
 	TSharedPtr<SWidget> HudContainer;
 	/** layer (z-order) of every on-screen widget of the toolkit, so they can go behind the pause menu and back */

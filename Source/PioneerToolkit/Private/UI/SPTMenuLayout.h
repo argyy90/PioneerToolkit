@@ -5,6 +5,14 @@
 #include "CoreMinimal.h"
 #include "Widgets/SWidget.h"
 
+/** the whole menu in another shape (setting menuLayout, saved as a number: do not change the order) */
+enum class EPTMenuLayout : uint8
+{
+	Window, // the window in the middle of the screen
+	Ring,   // pages on a ring, their cards left and right of it (SPTMenu_Ring.cpp)
+	Edge    // a bar along the left or right edge of the screen (SPTMenu_Edge.cpp)
+};
+
 /** where a card stands within its band of a page */
 enum class EPTCardPlace : uint8 { Left, Right, Wide };
 
@@ -27,4 +35,11 @@ struct FPTMenuPanel
 	TSharedPtr<SWidget> Widget;
 	/** as tall as the window, otherwise only as tall as its content */
 	bool bFullHeight = true;
+};
+
+/** one page button (sidebar, ring, edge bar) */
+struct FPTMenuTab
+{
+	int32 Page = 0;
+	FString Icon;
 };
