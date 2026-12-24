@@ -2497,7 +2497,14 @@ TSharedRef<SWidget> SPTMenu::MakeDevWindow()
 		.Visibility_Lambda([this]() { return bDevWindowOpen && PTDev::IsDeveloper() ? EVisibility::Visible : EVisibility::Collapsed; })
 		.RenderTransform_Lambda([this]()
 		{
-			if (!bDevPlaced) { bDevPlaced = true; DevOffset = Layout == EPTMenuLayout::Window ? WindowOffset + FVector2D((WindowWidth + DevWindowWidth) * 0.5f + SidePanelGap, 0.f) : FVector2D::ZeroVector; }
+			if (!bDevPlaced)
+			{
+				bDevPlaced = true;
+				DevOffset = Layout == EPTMenuLayout::Window ? WindowOffset + FVector2D((WindowWidth + DevWindowWidth) * 0.5f + SidePanelGap, 0.f) : FVector2D::ZeroVector;
+				// small game window (multiplayer test): over the menu instead of cut off at the edge
+				const double Room = (GetCachedGeometry().GetLocalSize().X - DevWindowWidth) * 0.5 - SidePanelGap;
+				if (Room > 0.0) DevOffset.X = FMath::Min<double>(DevOffset.X, Room);
+			}
 			return TOptional<FSlateRenderTransform>(FSlateRenderTransform(DevOffset));
 		})
 		[

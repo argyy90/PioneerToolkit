@@ -80,7 +80,7 @@ TSharedRef<SWidget> FPTMenuDev::Tools(SPTMenu& Menu)
 			]
 			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(6.f, 0.f, 0.f, 0.f)
 			[
-				Column({ ErrorReportButtons(Menu), CompatButtons(Menu) })
+				Column({ CompatButtons(Menu), ErrorReportButtons(Menu) }) // the crash button last: in the ring the window opens right under the mouse
 			]
 		]
 		+ SScrollBox::Slot()
