@@ -447,7 +447,11 @@ void APTSubsystem::Tick(float DeltaSeconds)
 			FSlateApplication& App = FSlateApplication::Get();
 			const TSharedPtr<SWidget> Focused = App.GetUserFocusedWidget(0);
 			const bool bGameTookIt = !Focused.IsValid() || Focused->GetType() == FName(TEXT("SViewport"));
-			if (bGameTookIt || Menu->HasAnyUserFocusOrFocusedDescendants())
+			// one of our windows above the menu was just closed (its X): the focus is still on its button. Not a game window:
+			// closing the menu for it would leave the cursor on the screen
+			auto HasFocus = [](const TSharedPtr<SWidget>& Widget) { return Widget.IsValid() && Widget->HasAnyUserFocusOrFocusedDescendants(); };
+			const bool bOwnWindow = HasFocus(AltRecipes) || HasFocus(AdminPanel) || HasFocus(SessionStats) || HasFocus(PlayerList) || HasFocus(ActivityLog) || HasFocus(ErrorReport);
+			if (bGameTookIt || bOwnWindow || Menu->HasAnyUserFocusOrFocusedDescendants())
 			{
 				// game input mode: take the menu input back
 				ApplyMenuInputMode(PC);

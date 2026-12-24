@@ -13,6 +13,10 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 - Menu layouts: choose between Default, Ring and Side bar (Settings > Menu layout). All have the same options
 
+**Bug fixes**
+
+- Closing the activity log, the player list or the alternate recipes with the X could close the whole menu and leave the cursor on the screen
+
 ---
 
 ## 2.0.1 – packed (2026-12-24), not uploaded yet
