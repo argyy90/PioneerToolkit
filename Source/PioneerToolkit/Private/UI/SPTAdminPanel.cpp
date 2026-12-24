@@ -249,6 +249,8 @@ TSharedRef<SWidget> SPTAdminPanel::MakePageButton(int32 Page)
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 					[
 						SNew(SImage).Image(Icon(PTPerm::PageIcon(Page))).DesiredSizeOverride(FVector2D(20.f, 20.f))
+						// the icons are white: text color, so a light theme shows them too. Iris is a colored picture
+						.ColorAndOpacity_Lambda([this, Page]() { return FSlateColor(PTPerm::PageIcon(Page) == TEXT("iris") ? FLinearColor::White : ActivePage == Page ? Accent() : TextNormal); })
 					]
 					+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 					[
