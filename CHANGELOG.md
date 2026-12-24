@@ -11,7 +11,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 
 **New features**
 
-- Menu layouts: choose between Window, Ring and Side bar (Settings > Menu layout). All have the same options
+- Menu layouts: choose between Default, Ring and Side bar (Settings > Menu layout). All have the same options
 
 ---
 

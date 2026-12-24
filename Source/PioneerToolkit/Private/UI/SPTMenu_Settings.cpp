@@ -676,13 +676,13 @@ TSharedRef<SWidget> SPTMenu::MakeLayoutGroup()
 			MakeIrisChoiceButton(Label, Tip, [this, Value]() { return Layout == Value; }, [this, Value]() { if (APTSubsystem* S = Sub()) S->SetMenuLayout((int32)Value); })
 		];
 	};
-	Add(EPTMenuLayout::Window, LOCTEXT("LayoutWindow", "Window"), LOCTEXT("LayoutWindowTip", "A window in the middle of the screen, can be moved"));
+	Add(EPTMenuLayout::Window, LOCTEXT("LayoutWindow", "Default"), LOCTEXT("LayoutWindowTip", "A window in the middle of the screen, can be moved"));
 	Add(EPTMenuLayout::Ring, LOCTEXT("LayoutRing", "Ring"), LOCTEXT("LayoutRingTip", "The pages on a ring, their options left and right of it"));
 	Add(EPTMenuLayout::Edge, LOCTEXT("LayoutEdge", "Side bar"), LOCTEXT("LayoutEdgeTip", "A bar at the left or right edge of the screen, the game stays visible"));
 	return MakeGroup(LOCTEXT("GrpLayout", "Menu layout"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[Row]
-		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("LayoutInfo", "Window: the menu in the middle of the screen, drag it anywhere.\nRing: pages on a ring, their options left and right of it.\nSide bar: at the left or right edge of the screen, \"Switch side\" changes the side, \"Collapse\" leaves only the icons.\nAll layouts have the same options. The layout is the same in every profile."))]);
+		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("LayoutInfo", "Default: the menu in the middle of the screen, drag it anywhere.\nRing: pages on a ring, their options left and right of it.\nSide bar: at the left or right edge of the screen, \"Switch side\" changes the side, \"Collapse\" leaves only the icons.\nAll layouts have the same options. The layout is the same in every profile."))]);
 }
 
 TSharedRef<SWidget> SPTMenu::MakeLanguageButton()

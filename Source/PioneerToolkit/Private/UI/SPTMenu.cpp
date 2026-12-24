@@ -679,6 +679,7 @@ TSharedRef<SWidget> SPTMenu::MakeKeyRow(int32 Index, const FText& Label)
 FReply SPTMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
 	FReply Reply = FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse);
+	const bool bInfoWasOpen = InfoOpenId != INDEX_NONE;
 	CloseInfoPopup(); // a click next to the controls closes the help popup
 	// the time bar lies under the menu: a click on it (outside the window) opens the playtime popup
 	// (ring / edge bar: only clicks on the menu itself come here, see OnBackdropClicked)
@@ -698,6 +699,7 @@ FReply SPTMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEve
 		Reply.CaptureMouse(SharedThis(this));
 		return Reply;
 	}
+	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton) ClosePanelOnOutsideClick(MouseEvent.GetScreenSpacePosition(), bInfoWasOpen);
 	// clicks that no control used land here: drag the window if they are on it (the other layouts stay where they are)
 	if (Layout == EPTMenuLayout::Window && MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && Window.IsValid()
 		&& Window->GetPaintSpaceGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition()))
@@ -708,13 +710,28 @@ FReply SPTMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEve
 	return Reply;
 }
 
+void SPTMenu::ClosePanelOnOutsideClick(const FVector2D& ScreenPosition, bool bInfoWasOpen)
+{
+	if (Layout != EPTMenuLayout::Ring || bInfoWasOpen) return; // the click has closed the help popup, the panel stays
+	for (const FPTMenuPanel& Panel : SidePanels)
+	{
+		if (!Panel.IsOpen()) continue;
+		if (Panel.Widget.IsValid() && Panel.Widget->GetPaintSpaceGeometry().IsUnderLocation(ScreenPosition)) return;
+		CloseSidePanels();
+		RefreshStateVisuals();
+		return;
+	}
+}
+
 FReply SPTMenu::OnBackdropClicked(const FPointerEvent& MouseEvent)
 {
+	const bool bInfoWasOpen = InfoOpenId != INDEX_NONE;
 	CloseInfoPopup();
 	// the time bar lies below the backdrop
 	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
 	{
 		if (APTSubsystem* S = Sub()) S->HandleTimeBarClick(MouseEvent.GetScreenSpacePosition());
+		ClosePanelOnOutsideClick(MouseEvent.GetScreenSpacePosition(), bInfoWasOpen);
 	}
 	return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse); // the menu keeps the keyboard (Esc)
 }
@@ -2050,7 +2067,7 @@ namespace
 
 
 TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& Desc, TFunction<bool()> IsOn, TFunction<bool()> IsLast, TFunction<void()> Toggle,
-	const TArray<FString>& IconClasses)
+	const TArray<FString>& IconClasses, TFunction<bool()> IsUsed)
 {
 	// game icon (like the resource and collectible filters). The menu is built while loading, before the game may have
 	// loaded the building: the icon is looked up when the row is drawn, once a second until it is found, then kept.
@@ -2132,7 +2149,8 @@ TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& 
 	TWeakPtr<STextBlock> WeakName = NameText;
 	TWeakPtr<STextBlock> WeakLocked = LockedText;
 	TWeakPtr<SImage> WeakIcon = IconImage;
-	AddStateVisual(MoveTemp(IsOn),
+	const TFunction<bool()> IsLit = IsUsed ? TFunction<bool()>([IsOn, IsUsed]() { return IsUsed() && IsOn(); }) : IsOn;
+	AddStateVisual(IsLit,
 		[WeakBox, WeakName, WeakIcon](bool bOn, const FLinearColor& Accent)
 		{
 			if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
@@ -2140,6 +2158,16 @@ TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& 
 			// unchecked: icon faded like in the other filter lists
 			if (TSharedPtr<SImage> I = WeakIcon.Pin()) I->SetColorAndOpacity(FSlateColor(FLinearColor(1.f, 1.f, 1.f, bOn ? 1.f : 0.35f)));
 		});
+	if (IsUsed)
+	{
+		// the switch of the list is off: what is checked keeps a gray check mark. After the visual above, which paints the box too
+		AddStateVisual([IsOn, IsUsed]() { return !IsUsed() && IsOn(); },
+			[WeakBox, IsLit](bool bGray, const FLinearColor&)
+			{
+				TSharedPtr<SBorder> B = WeakBox.Pin();
+				if (B.IsValid() && (bGray || !IsLit())) B->SetBorderBackgroundColor(FSlateColor(bGray ? TextDim : ControlBg));
+			});
+	}
 	// "last one": this is the only value left, it can not be unchecked (Hidden keeps the row layout as it is)
 	AddStateVisual(MoveTemp(IsLast),
 		[WeakLocked](bool bOn, const FLinearColor&)

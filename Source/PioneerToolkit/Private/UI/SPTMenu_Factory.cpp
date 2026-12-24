@@ -721,7 +721,7 @@ TSharedRef<SWidget> SPTMenu::MakeLengthTypeRow(int32 Type, const FText& Name, co
 		[this, Type]() { const APTSubsystem* Sx = Sub(); return !Sx || Sx->IsLengthTypeShown(Type); },
 		[this, Type]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->IsLengthTypeShown(Type) && Sx->GetLengthTypeCount() <= 1; },
 		[this, Type]() { if (APTSubsystem* Sx = Sub()) Sx->SetLengthTypeShown(Type, !Sx->IsLengthTypeShown(Type)); },
-		IconClasses);
+		IconClasses, [this]() { const APTSubsystem* Sx = Sub(); return Sx && Sx->GetBeltLengthUnlimited(); });
 }
 
 TSharedRef<SWidget> SPTMenu::MakeLengthPanel()

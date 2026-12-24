@@ -37,6 +37,8 @@ public:
 	virtual FReply OnMouseButtonUp(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 
+	/** ring: a click next to the panel in the middle closes it (not a click on a control, that one does its job) */
+	void ClosePanelOnOutsideClick(const FVector2D& ScreenPosition, bool bInfoWasOpen);
 	/** ring / edge bar: a click next to the menu (APTSubsystem::MenuBackdrop) */
 	FReply OnBackdropClicked(const FPointerEvent& MouseEvent);
 
@@ -313,9 +315,10 @@ private:
 	TSharedRef<SWidget> MakeTimeBarPanel();
 	TSharedRef<SWidget> MakeTimeBarPartRow(int32 Part, const FText& Name, const FText& Desc);
 	/** check box row of the side panels where the last checked one can not be unchecked (time bar, unlimited length) */
+	/** IsUsed: is the switch on that the list belongs to? If not, the row is gray (a checked one keeps a gray check mark) */
 	/** IconClasses: item descriptor class names (first one the game has loaded wins), the game's icon is shown before the name */
 	TSharedRef<SWidget> MakeLockedCheckRow(const FText& Name, const FText& Desc, TFunction<bool()> IsOn, TFunction<bool()> IsLast, TFunction<void()> Toggle,
-		const TArray<FString>& IconClasses = TArray<FString>());
+		const TArray<FString>& IconClasses = TArray<FString>(), TFunction<bool()> IsUsed = nullptr);
 	/** unlimited length (Factory page): belts, pipes, lifts, power wires, vehicle paths one by one, at least one stays on */
 	TSharedRef<SWidget> MakeLengthPanel();
 	TSharedRef<SWidget> MakeLengthTypeRow(int32 Type, const FText& Name, const FText& Desc, const TArray<FString>& IconClasses);
