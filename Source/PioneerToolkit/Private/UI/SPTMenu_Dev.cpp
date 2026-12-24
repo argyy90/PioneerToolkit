@@ -7,6 +7,7 @@
 #include "Dev/PTDev.h"
 #include "PTActivity.h"
 #include "PTCompat.h"
+#include "PTSkins.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -21,6 +22,7 @@ struct FPTMenuDev
 	static TSharedRef<SWidget> ActivityButtons(SPTMenu& Menu);
 	static TSharedRef<SWidget> CompatButtons(SPTMenu& Menu);
 	static TSharedRef<SWidget> GreetingButtons(SPTMenu& Menu);
+	static TSharedRef<SWidget> SkinsPreview(SPTMenu& Menu);
 };
 
 namespace
@@ -35,6 +37,10 @@ TSharedRef<SWidget> FPTMenuDev::Tools(SPTMenu& Menu)
 {
 	// one section per topic, scrolls when it gets long
 	return SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
+		+ SScrollBox::Slot()
+		[
+			SkinsPreview(Menu)
+		]
 		+ SScrollBox::Slot()
 		[
 			IrisButtons(Menu)
@@ -55,6 +61,37 @@ TSharedRef<SWidget> FPTMenuDev::Tools(SPTMenu& Menu)
 		[
 			GreetingButtons(Menu)
 		];
+}
+
+TSharedRef<SWidget> FPTMenuDev::SkinsPreview(SPTMenu& Menu)
+{
+	SPTMenu* M = &Menu;
+	// Skins page without a skin mod: shows its sidebar button and a few example tiles until the game is closed. The
+	// examples change nothing on the character; with a real skin installed the page shows that one instead.
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+	[
+		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(INVTEXT("Skins page"))
+	];
+	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
+	[
+		M->MakeToggleButton(INVTEXT("Preview Skins page"), []() { return !SPTMenu::PreviewSkins.IsEmpty(); }, [M](bool bOn)
+		{
+			if (!PTDev::IsDeveloper()) return;
+			SPTMenu::PreviewSkins.Reset();
+			SPTMenu::PreviewSkinChosen.Reset();
+			for (int32 i = 1; bOn && i <= 5; ++i)
+			{
+				FPTSkin& Skin = SPTMenu::PreviewSkins.AddDefaulted_GetRef();
+				Skin.Id = FString::Printf(TEXT("preview.%d"), i);
+				Skin.Name = FText::FromString(i == 3 ? FString(TEXT("Example with a long name")) : FString::Printf(TEXT("Example %d"), i));
+				Skin.Description = INVTEXT("Only an example, changes nothing on your character");
+				if (i <= 2) Skin.Picture = [i]() { return IconTexture(i == 1 ? TEXT("logo") : TEXT("rose_logo")); }; // two with a picture, the others without
+			}
+			M->RefreshSkinsPage();
+		}, INVTEXT("Shows the Skins button in the menu with example skins, until the game is closed"), nullptr)
+	];
+	return List;
 }
 
 TSharedRef<SWidget> FPTMenuDev::GreetingButtons(SPTMenu& Menu)

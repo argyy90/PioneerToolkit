@@ -121,7 +121,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	if (FSlateApplication::IsInitialized()) PreTickHandle = FSlateApplication::Get().OnPreTick().AddSP(this, &SPTMenu::OnSlatePreTick);
 	if (APTSubsystem* S = Sub())
 	{
-		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, ActivePage);
+		ActiveTab = FMath::Clamp(S->GetSettings().LastTab, 0, SkinsPage);
 		if (S->bOpenLanguagePanelOnBuild) { bLanguagePanelOpen = true; S->bOpenLanguagePanelOnBuild = false; }
 		WindowOffset = S->GetSettings().WindowOffset;
 		Layout = (EPTMenuLayout)FMath::Clamp(S->GetSettings().MenuLayout, 0, 2);
@@ -191,6 +191,10 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	BuildingPage = -1;
 	Pages->AddSlot()[MakeActivePage()]; // index 11, no sidebar button: the "N active" button at the top opens it; filled when shown
 	Took(TEXT("active"));
+	PendingSwitches.Reset();
+	Pages->AddSlot()[MakeSkinsPage()]; // index 12, only reachable while a skin is installed
+	if (ActiveTab == SkinsPage && !bHasSkins) ActiveTab = 0; // the skin mod was removed since the last time
+	Took(TEXT("skins"));
 	if (APTSubsystem* S = Sub())
 	{
 		BuiltItemCount = S->GetItemList().Num();
@@ -204,6 +208,10 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		+ SOverlay::Slot()
 		[
 			Layout == EPTMenuLayout::Edge ? MakeThemeEdgeStrip() : SNullWidget::NullWidget
+		]
+		+ SOverlay::Slot()
+		[
+			Layout == EPTMenuLayout::Window ? MakeBelowWindow() : SNullWidget::NullWidget
 		]
 		// side panels: right next to the window or the bar, only one is open at a time (CloseSidePanels); the ring has them in its middle
 		+ SOverlay::Slot()
@@ -312,6 +320,14 @@ TSharedRef<SWidget> SPTMenu::MakeIrisButton()
 	];
 }
 
+TSharedRef<SWidget> SPTMenu::MakeSkinsButton()
+{
+	return SNew(SBox).Visibility_Lambda([this]() { return bHasSkins ? EVisibility::Visible : EVisibility::Collapsed; })
+	[
+		MakeTitleButton(LOCTEXT("TabSkins", "Skins"), FText::GetEmpty(), [this]() { CloseSidePanels(); SetActiveTab(SkinsPage); RefreshStateVisuals(); })
+	];
+}
+
 TSharedRef<SWidget> SPTMenu::MakePlayerName()
 {
 	// developer: a double click on the name opens / closes the dev tools window (nothing to see or click for
@@ -410,6 +426,42 @@ TSharedRef<SWidget> SPTMenu::MakeFrontLayer()
 		];
 }
 
+TSharedRef<SWidget> SPTMenu::MakeBelowWindow()
+{
+	// multiplayer: what the purple options mean; game update protection: what the red ones mean. Below the window, so the
+	// pages keep their whole height. The box is as tall as the window and hangs under it, the lines are at its top
+	return SNew(SBox)
+	.Visibility(EVisibility::SelfHitTestInvisible)
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center)
+	[
+		SNew(SBox)
+		.Visibility(EVisibility::SelfHitTestInvisible)
+		.WidthOverride(WindowWidth)
+		.HeightOverride(WindowHeight)
+		.VAlign(VAlign_Top)
+		.RenderTransform_Lambda([this]() { return TOptional<FSlateRenderTransform>(FSlateRenderTransform(WindowOffset + FVector2D(0.f, WindowHeight))); })
+		[
+			SAssignNew(BelowWindow, SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowOutline)).Padding(FMargin(1.f, 0.f, 1.f, 1.f))
+			.Visibility_Lambda([this]() { return IsMultiplayer() || PTCompat::AnyOff() ? EVisibility::Visible : EVisibility::Collapsed; })
+			[
+				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(0.f)
+				[
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight()[MakeHostOnlyBar()]
+					+ SVerticalBox::Slot().AutoHeight()[MakeCompatBar()]
+				]
+			]
+		]
+	];
+}
+
+bool SPTMenu::IsOnWindow(const FVector2D& ScreenPosition) const
+{
+	if (Window.IsValid() && Window->GetPaintSpaceGeometry().IsUnderLocation(ScreenPosition)) return true;
+	return BelowWindow.IsValid() && BelowWindow->GetVisibility().IsVisible() && BelowWindow->GetPaintSpaceGeometry().IsUnderLocation(ScreenPosition);
+}
+
 TSharedRef<SWidget> SPTMenu::MakeWindowFrame()
 {
 	TSharedRef<SWidget> TopLine = MakeThemeTopLine(); // thin multicolor line on top of the window
@@ -461,19 +513,9 @@ TSharedRef<SWidget> SPTMenu::MakeWindowFrame()
 									+ SOverlay::Slot()
 									[
 										SNew(SVerticalBox)
-										+ SVerticalBox::Slot().FillHeight(1.f).Padding(TAttribute<FMargin>::CreateLambda([this]() { return FMargin(24.f, 30.f, 24.f, IsMultiplayer() || PTCompat::AnyOff() ? 6.f : 20.f); }))
+										+ SVerticalBox::Slot().FillHeight(1.f).Padding(24.f, 30.f, 24.f, 20.f)
 										[
 											Pages.ToSharedRef()
-										]
-										// multiplayer: what the purple options mean
-										+ SVerticalBox::Slot().AutoHeight()
-										[
-											MakeHostOnlyBar()
-										]
-										// game update protection: what the red options mean (below the host line)
-										+ SVerticalBox::Slot().AutoHeight()
-										[
-											MakeCompatBar()
 										]
 									]
 								]
@@ -693,7 +735,7 @@ FReply SPTMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEve
 	// the time bar lies under the menu: a click on it (outside the window) opens the playtime popup
 	// (ring / edge bar: only clicks on the menu itself come here, see OnBackdropClicked)
 	if (Layout == EPTMenuLayout::Window && MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton
-		&& !(Window.IsValid() && Window->GetPaintSpaceGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition())))
+		&& !IsOnWindow(MouseEvent.GetScreenSpacePosition()))
 	{
 		if (APTSubsystem* S = Sub())
 		{
@@ -710,8 +752,7 @@ FReply SPTMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEve
 	}
 	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton) ClosePanelOnOutsideClick(MouseEvent.GetScreenSpacePosition(), bInfoWasOpen);
 	// clicks that no control used land here: drag the window if they are on it (the other layouts stay where they are)
-	if (Layout == EPTMenuLayout::Window && MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && Window.IsValid()
-		&& Window->GetPaintSpaceGeometry().IsUnderLocation(MouseEvent.GetScreenSpacePosition()))
+	if (Layout == EPTMenuLayout::Window && MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton && IsOnWindow(MouseEvent.GetScreenSpacePosition()))
 	{
 		bDragging = true;
 		Reply.CaptureMouse(SharedThis(this));
@@ -834,7 +875,7 @@ const TArray<FPTMenuTab>& SPTMenu::GetTabs()
 	// order on screen; Page = index of the page in the switcher (saved as lastTab, never changes)
 	static const TArray<FPTMenuTab> Tabs = {
 		{ QuickTab, TEXT("star") }, { 0, TEXT("movement") }, { 7, TEXT("teleport") }, { 1, TEXT("factory") }, { 2, TEXT("research") },
-		{ 3, TEXT("items") }, { 4, TEXT("world") }, { 8, TEXT("display") }, { 5, TEXT("chat") }, { 6, TEXT("settings") } };
+		{ 3, TEXT("items") }, { 4, TEXT("world") }, { 8, TEXT("display") }, { 5, TEXT("chat") }, { SkinsPage, TEXT("skins") }, { 6, TEXT("settings") } };
 	return Tabs;
 }
 
@@ -899,6 +940,7 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 	}
 	TSharedRef<SWidget> Result = SAssignNew(Button, SButton)
 		.ButtonStyle(&FlatButton())
+		.Visibility_Lambda([this, Index]() { return Index != SkinsPage || bHasSkins ? EVisibility::Visible : EVisibility::Collapsed; })
 		.ToolTipText(Tooltip.IsEmpty() ? TAttribute<FText>() : TAttribute<FText>(Tooltip))
 		.OnClicked_Lambda([this, Index]()
 		{
@@ -926,7 +968,7 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 				+ SOverlay::Slot()
 				[
 					SNew(SBox)
-					.HeightOverride(bTabArt ? 68.f : bNamed ? 64.f : 62.f) // 10 tabs (2.0.1: Quick) in the 660 px window
+					.HeightOverride_Lambda([this, bTabArt, bNamed]() { return FOptionalSize(bTabArt ? 68.f : bNamed ? 64.f : bHasSkins ? 55.f : 62.f); }) // + 4 px button padding: 10 tabs in the 660 px window, 11 with Skins
 					.HAlign(bNamed ? HAlign_Fill : HAlign_Center)
 					.VAlign(VAlign_Center)
 					[
@@ -1553,7 +1595,7 @@ TSharedRef<SWidget> SPTMenu::MakeHostOnlyBar()
 				bOneLine ? Buttons : SNullWidget::NullWidget
 			]
 		]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, bOneLine ? 0.f : 2.f, 0.f, bOneLine ? 0.f : 12.f)
 		[
 			bOneLine ? SNullWidget::NullWidget : Buttons
 		];

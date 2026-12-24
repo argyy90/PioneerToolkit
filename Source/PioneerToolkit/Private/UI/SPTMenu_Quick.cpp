@@ -28,6 +28,7 @@ FText SPTMenu::PageName(int32 Page)
 	case 7: return LOCTEXT("TabTeleport", "Teleport");
 	case 8: return LOCTEXT("TabDisplay", "Display & Map");
 	case 9: return LOCTEXT("QuickPageIris", "Iris");
+	case SkinsPage: return LOCTEXT("TabSkins", "Skins");
 	default: return FText::GetEmpty();
 	}
 }

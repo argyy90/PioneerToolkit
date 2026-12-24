@@ -128,6 +128,7 @@ TSharedRef<SWidget> SPTMenu::MakeRingFrame()
 	TArray<SPTMenuRing::FEntry> Entries;
 	for (const FPTMenuTab& Tab : GetTabs())
 	{
+		if (Tab.Page == SkinsPage) continue; // below the ring, see MakeSkinsButton
 		SPTMenuRing::FEntry& Entry = Entries.AddDefaulted_GetRef();
 		Entry.Page = Tab.Page;
 		Entry.Icon = Icon(Tab.Icon);
@@ -173,6 +174,7 @@ TSharedRef<SWidget> SPTMenu::MakeRingFrame()
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[MakeIrisButton()]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(TAttribute<FMargin>::CreateLambda([this]() { return FMargin(bHasSkins ? 8.f : 0.f, 0.f, 0.f, 0.f); }))[MakeSkinsButton()]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f, 0.f, 0.f)[MakePlayersButton()]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f, 0.f, 0.f)[MakeChristmasButton()]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f, 0.f, 0.f)[MakeLanguageButton()]

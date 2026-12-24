@@ -15,6 +15,7 @@ class SBorder;
 class SButton;
 class SImage;
 struct FPTTeleport;
+struct FPTSkin;
 struct FPTSavedSorting;
 
 /** The main toolkit window: icon sidebar on the left, pages on the right. */
@@ -440,6 +441,20 @@ private:
 	TSharedPtr<SWidget> ActiveEmptyNote;
 	/** side panels of a page also open next to the Active page */
 	bool IsPanelPage(int32 Page) const { return ActiveTab == Page || ActiveTab == ActivePage; }
+	/** Skins page (index 12, SPTMenu_Skins.cpp): skins of other mods; page and button are only there while one is installed */
+	static constexpr int32 SkinsPage = 12;
+	TSharedRef<SWidget> MakeSkinsPage();
+	void FillSkinsPage();
+	/** the list of skins changed: tiles and button follow */
+	void RefreshSkinsPage();
+	TSharedRef<SWidget> MakeSkinTile(const FPTSkin& Skin, bool bPreview);
+	/** ring: its pictures have ten sectors, so Skins stands next to Iris below it */
+	TSharedRef<SWidget> MakeSkinsButton();
+	TSharedPtr<class SBox> SkinsBox;
+	bool bHasSkins = false;
+	/** example skins to look at the page without a skin mod: only filled by the dev tools (SPTMenu_Dev.cpp) */
+	static TArray<FPTSkin> PreviewSkins;
+	static FString PreviewSkinChosen;
 	/** Iris page (index 9, SPTMenu_Iris.cpp): Iris in the game, player model, equipment, wings */
 	TSharedRef<SWidget> MakeIrisPage();
 	/** button of a choice row on the Iris page (player model, wings, place): text wraps instead of shrinking */
@@ -572,6 +587,10 @@ private:
 
 	TSharedPtr<SWidgetSwitcher> Pages;
 	TSharedPtr<SWidget> Window;
+	/** window layout: the purple and the red line, in their own box right below the window */
+	TSharedPtr<SWidget> BelowWindow;
+	TSharedRef<SWidget> MakeBelowWindow();
+	bool IsOnWindow(const FVector2D& ScreenPosition) const;
 	int32 ActiveTab = 0;
 	/** page to go back to when the Iris button is clicked again on the Iris page (9) */
 	int32 IrisReturnTab = 0;
