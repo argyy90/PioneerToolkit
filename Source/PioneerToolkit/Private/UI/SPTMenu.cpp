@@ -29,6 +29,7 @@ namespace
 	constexpr float WindowHeight = 660.f;
 	constexpr float SidePanelWidth = 270.f;
 	constexpr float SidePanelGap = 8.f;
+	constexpr float DevWindowWidth = 490.f; // still fits next to the window on a 1920 wide screen
 
 	/** the easter egg rose was found: logo and faint rose stay until the game is closed (not saved) */
 	bool GRoseFound = false;
@@ -2491,12 +2492,12 @@ TSharedRef<SWidget> SPTMenu::MakeDevWindow()
 	// panels open (on top of them), then stays where it was dragged until the game is closed
 	if (!DevTools) return SNullWidget::NullWidget;
 	return SAssignNew(DevWindow, SBox)
-		.WidthOverride(SidePanelWidth)
+		.WidthOverride(DevWindowWidth)
 		.MaxDesiredHeight(WindowHeight)
 		.Visibility_Lambda([this]() { return bDevWindowOpen && PTDev::IsDeveloper() ? EVisibility::Visible : EVisibility::Collapsed; })
 		.RenderTransform_Lambda([this]()
 		{
-			if (!bDevPlaced) { bDevPlaced = true; DevOffset = Layout == EPTMenuLayout::Window ? WindowOffset + FVector2D((WindowWidth + SidePanelWidth) * 0.5f + SidePanelGap, 0.f) : FVector2D::ZeroVector; }
+			if (!bDevPlaced) { bDevPlaced = true; DevOffset = Layout == EPTMenuLayout::Window ? WindowOffset + FVector2D((WindowWidth + DevWindowWidth) * 0.5f + SidePanelGap, 0.f) : FVector2D::ZeroVector; }
 			return TOptional<FSlateRenderTransform>(FSlateRenderTransform(DevOffset));
 		})
 		[

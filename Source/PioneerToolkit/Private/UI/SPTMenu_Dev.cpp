@@ -8,6 +8,7 @@
 #include "PTActivity.h"
 #include "PTCompat.h"
 #include "PTSkins.h"
+#include "Widgets/Layout/SUniformGridPanel.h"
 
 #define LOCTEXT_NAMESPACE "PioneerToolkit"
 
@@ -23,6 +24,11 @@ struct FPTMenuDev
 	static TSharedRef<SWidget> CompatButtons(SPTMenu& Menu);
 	static TSharedRef<SWidget> GreetingButtons(SPTMenu& Menu);
 	static TSharedRef<SWidget> SkinsPreview(SPTMenu& Menu);
+
+	/** card of one topic: title and content (no MakeGroup: that one also collects switches and help texts of the pages) */
+	static TSharedRef<SWidget> Card(SPTMenu& Menu, const FText& Title, TSharedRef<SWidget> Body);
+	/** test button, does nothing for anybody but the developer */
+	static TSharedRef<SWidget> Button(SPTMenu& Menu, const FText& Label, const FText& Tooltip, TFunction<void()> Run);
 };
 
 namespace
@@ -33,33 +39,53 @@ namespace
 	} GRegisterDevTools;
 }
 
+TSharedRef<SWidget> FPTMenuDev::Card(SPTMenu& Menu, const FText& Title, TSharedRef<SWidget> Body)
+{
+	return Menu.MakeCardFrame(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		[
+			SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextTitle)).Text(Title)
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			Body
+		]);
+}
+
+TSharedRef<SWidget> FPTMenuDev::Button(SPTMenu& Menu, const FText& Label, const FText& Tooltip, TFunction<void()> Run)
+{
+	return SNew(SBox).HeightOverride(28.f).ToolTipText(Tooltip)
+		[
+			Menu.MakeButton(Label, [Run]() { if (PTDev::IsDeveloper()) Run(); })
+		];
+}
+
 TSharedRef<SWidget> FPTMenuDev::Tools(SPTMenu& Menu)
 {
-	// one section per topic, scrolls when it gets long
+	// one card per topic: the short ones in two columns, Iris with her many buttons below. Scrolls when it gets long
+	auto Column = [](std::initializer_list<TSharedRef<SWidget>> Cards)
+	{
+		TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
+		for (const TSharedRef<SWidget>& C : Cards) Box->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[C];
+		return Box;
+	};
 	return SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
 		+ SScrollBox::Slot()
 		[
-			SkinsPreview(Menu)
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 6.f, 0.f)
+			[
+				Column({ SkinsPreview(Menu), ActivityButtons(Menu), GreetingButtons(Menu) })
+			]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(6.f, 0.f, 0.f, 0.f)
+			[
+				Column({ ErrorReportButtons(Menu), CompatButtons(Menu) })
+			]
 		]
 		+ SScrollBox::Slot()
 		[
 			IrisButtons(Menu)
-		]
-		+ SScrollBox::Slot()
-		[
-			ErrorReportButtons(Menu)
-		]
-		+ SScrollBox::Slot()
-		[
-			ActivityButtons(Menu)
-		]
-		+ SScrollBox::Slot()
-		[
-			CompatButtons(Menu)
-		]
-		+ SScrollBox::Slot()
-		[
-			GreetingButtons(Menu)
 		];
 }
 
@@ -68,13 +94,7 @@ TSharedRef<SWidget> FPTMenuDev::SkinsPreview(SPTMenu& Menu)
 	SPTMenu* M = &Menu;
 	// Skins page without a skin mod: shows its sidebar button and a few example tiles until the game is closed. The
 	// examples change nothing on the character; with a real skin installed the page shows that one instead.
-	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
-	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
-	[
-		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(INVTEXT("Skins page"))
-	];
-	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
-	[
+	return Card(Menu, INVTEXT("Skins page"),
 		M->MakeToggleButton(INVTEXT("Preview Skins page"), []() { return !SPTMenu::PreviewSkins.IsEmpty(); }, [M](bool bOn)
 		{
 			if (!PTDev::IsDeveloper()) return;
@@ -89,97 +109,48 @@ TSharedRef<SWidget> FPTMenuDev::SkinsPreview(SPTMenu& Menu)
 				if (i <= 2) Skin.Picture = [i]() { return IconTexture(i == 1 ? TEXT("logo") : TEXT("rose_logo")); }; // two with a picture, the others without
 			}
 			M->RefreshSkinsPage();
-		}, INVTEXT("Shows the Skins button in the menu with example skins, until the game is closed"), nullptr)
-	];
-	return List;
+		}, INVTEXT("Shows the Skins button in the menu with example skins, until the game is closed"), nullptr));
 }
 
 TSharedRef<SWidget> FPTMenuDev::GreetingButtons(SPTMenu& Menu)
 {
 	SPTMenu* M = &Menu;
 	// Lunar New Year greeting (PTGreetings.cpp): shows it now, the real one still comes on its days
-	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
-	List->AddSlot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, Spacing::Block)
-	[
-		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("DevGreetTitle", "Greetings"))
-	];
-	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
-	[
-		SNew(SBox).HeightOverride(28.f)
-		[
-			M->MakeButton(LOCTEXT("DevGreetLunar", "Test Lunar New Year message"), [M]()
-			{
-				if (!PTDev::IsDeveloper()) return;
-				if (APTSubsystem* S = M->Sub()) S->ShowGreetingNow();
-			})
-		]
-	];
-	return List;
+	return Card(Menu, LOCTEXT("DevGreetTitle", "Greetings"),
+		Button(Menu, INVTEXT("Lunar New Year"), INVTEXT("Shows the Lunar New Year message now"), [M]()
+		{
+			if (APTSubsystem* S = M->Sub()) S->ShowGreetingNow();
+		}));
 }
 
 TSharedRef<SWidget> FPTMenuDev::CompatButtons(SPTMenu& Menu)
 {
-	SPTMenu* M = &Menu;
 	// game update protection (PTCompat.*): acts as if the game had been updated and two features had changed
 	// (Depot upload and Sink everything turn red and locked, the red line shows at the bottom of the menu).
 	// Only for this game session: after a restart everything is back.
-	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
-	List->AddSlot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, Spacing::Block)
-	[
-		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("DevCompatTitle", "Game update protection"))
-	];
-	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
-	[
-		SNew(SBox).HeightOverride(28.f)
-		[
-			M->MakeButton(LOCTEXT("DevCompatSimulate", "Simulate game update (until restart)"), []() { if (PTDev::IsDeveloper()) PTCompat::DevSimulateUpdate(); })
-		]
-	];
-	return List;
+	return Card(Menu, LOCTEXT("DevCompatTitle", "Game update protection"),
+		Button(Menu, INVTEXT("Simulate game update"), INVTEXT("Locks Depot upload and Sink everything until the game is restarted"), []() { PTCompat::DevSimulateUpdate(); }));
 }
 
 TSharedRef<SWidget> FPTMenuDev::ActivityButtons(SPTMenu& Menu)
 {
-	SPTMenu* M = &Menu;
 	// activity log (PTActivity.*): made-up lines to look at the window (host only, not written to the file)
-	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
-	List->AddSlot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, Spacing::Block)
-	[
-		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("DevActTitle", "Activity log"))
-	];
-	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
-	[
-		SNew(SBox).HeightOverride(28.f)
-		[
-			M->MakeButton(LOCTEXT("DevActFill", "Add 500 test lines"), []() { if (PTDev::IsDeveloper()) PTActivity::AddTestEntries(500); })
-		]
-	];
-	return List;
+	return Card(Menu, LOCTEXT("DevActTitle", "Activity log"),
+		Button(Menu, LOCTEXT("DevActFill", "Add 500 test lines"), INVTEXT("Host only, not written to the file"), []() { PTActivity::AddTestEntries(500); }));
 }
 
 TSharedRef<SWidget> FPTMenuDev::ErrorReportButtons(SPTMenu& Menu)
 {
-	SPTMenu* M = &Menu;
 	// error report popup (PTErrorReport.*): a fake error, the crash popup with a fake crash, and a real crash
 	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
-	List->AddSlot().AutoHeight().Padding(0.f, Spacing::Block, 0.f, Spacing::Block)
-	[
-		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("DevErrTitle", "Error report"))
-	];
-	auto Add = [M, &List](const FText& Label, TFunction<void()> Run)
+	auto Add = [&Menu, &List](const FText& Label, const FText& Tooltip, TFunction<void()> Run)
 	{
-		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
-		[
-			SNew(SBox).HeightOverride(28.f)
-			[
-				M->MakeButton(Label, [Run]() { if (PTDev::IsDeveloper()) Run(); })
-			]
-		];
+		List->AddSlot().AutoHeight().Padding(0.f, List->NumSlots() > 0 ? 6.f : 0.f, 0.f, 0.f)[Button(Menu, Label, Tooltip, Run)];
 	};
-	Add(LOCTEXT("DevErrTest", "Test error popup"), []() { PTDev::RaiseTestError(); });
-	Add(LOCTEXT("DevErrCrashPopup", "Test crash popup (fake crash)"), []() { PTDev::RaiseTestCrash(); });
+	Add(LOCTEXT("DevErrTest", "Test error popup"), INVTEXT("Shows the error report popup with a made-up error"), []() { PTDev::RaiseTestError(); });
+	Add(INVTEXT("Test crash popup"), INVTEXT("Shows the crash popup with a made-up crash, the game keeps running"), []() { PTDev::RaiseTestCrash(); });
 	// a real crash inside the toolkit DLL: the popup should come at the next start (reads the crash from the old log)
-	Add(LOCTEXT("DevErrCrashReal", "Crash the game now (click twice)"), []()
+	Add(INVTEXT("Crash the game"), INVTEXT("A real crash: click twice within 3 seconds. The popup should come at the next start"), []()
 	{
 		static double ArmedAt = -100.0;
 		const double Now = FPlatformTime::Seconds();
@@ -187,33 +158,28 @@ TSharedRef<SWidget> FPTMenuDev::ErrorReportButtons(SPTMenu& Menu)
 		// Fatal log = the engine's crash path (critical error block with the toolkit DLL in the callstack)
 		UE_LOG(LogPioneerToolkit, Fatal, TEXT("Developer: crashing the game on purpose (error report test)"));
 	});
-	return List;
+	return Card(Menu, LOCTEXT("DevErrTitle", "Error report"), List);
 }
 
 TSharedRef<SWidget> FPTMenuDev::IrisButtons(SPTMenu& Menu)
 {
 	SPTMenu* M = &Menu;
 	// plays Iris' animations right away (to try them out); in the game she picks her moments herself
-	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
-	List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
-	[
-		SNew(STextBlock).Font(Font(FontSize::Body, true)).ColorAndOpacity(FSlateColor(TextMuted)).Text(LOCTEXT("IrisTestTitle", "Iris"))
-	];
-	auto Add = [M, &List](const FText& Label, TFunction<void(APTSubsystem*, SPTIrisBuddy*)> Play)
+	// three per row
+	TSharedRef<SUniformGridPanel> Grid = SNew(SUniformGridPanel).SlotPadding(FMargin(3.f));
+	int32 NumButtons = 0;
+	auto Add = [M, &Menu, &Grid, &NumButtons](const FText& Label, TFunction<void(APTSubsystem*, SPTIrisBuddy*)> Play)
 	{
-		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Block)
+		Grid->AddSlot(NumButtons % 3, NumButtons / 3)
 		[
-			SNew(SBox).HeightOverride(28.f)
-			[
-				M->MakeButton(Label, [M, Play]()
-				{
-					if (!PTDev::IsDeveloper()) return;
-					APTSubsystem* S = M->Sub();
-					SPTIrisBuddy* B = S ? S->GetIrisBuddy() : nullptr;
-					if (S && B) Play(S, B);
-				})
-			]
+			Button(Menu, Label, FText::GetEmpty(), [M, Play]()
+			{
+				APTSubsystem* S = M->Sub();
+				SPTIrisBuddy* B = S ? S->GetIrisBuddy() : nullptr;
+				if (S && B) Play(S, B);
+			})
 		];
+		++NumButtons;
 	};
 	Add(LOCTEXT("IrisTestWave", "Wave"), [M](APTSubsystem*, SPTIrisBuddy* B)
 	{
@@ -239,10 +205,10 @@ TSharedRef<SWidget> FPTMenuDev::IrisButtons(SPTMenu& Menu)
 		const FText Text = APTSubsystem::IrisDeathText(Count, bAgain, bFall);
 		if (bFall) B->PlayTrip(Text); else B->PlayTalk(Text);
 	});
-	Add(LOCTEXT("IrisTestStartle", "Fright (power out)"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStartle(APTSubsystem::IrisPowerText()); });
-	Add(LOCTEXT("IrisTestClap", "Celebrate (game completed)"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayCelebrate(APTSubsystem::IrisDoneText()); });
+	Add(INVTEXT("Fright"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayStartle(APTSubsystem::IrisPowerText()); });
+	Add(INVTEXT("Celebrate"), [](APTSubsystem*, SPTIrisBuddy* B) { B->PlayCelebrate(APTSubsystem::IrisDoneText()); });
 	Add(LOCTEXT("IrisTestStop", "Stop"), [](APTSubsystem*, SPTIrisBuddy* B) { B->Stop(); });
-	return List;
+	return Card(Menu, LOCTEXT("IrisTestTitle", "Iris"), Grid);
 }
 
 #undef LOCTEXT_NAMESPACE
