@@ -492,13 +492,11 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 			"Log: while the graph is on, every spike (with what happened in that frame) and a summary every 10 s go to Saved/Logs/PioneerToolkit_Perf.log.\n"
 			"Move: drag it by the colored strip on its left."))]);
 
-	return MakeTwoColumns(
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)[Keys]
-		+ SVerticalBox::Slot().AutoHeight()[MenuGroup],
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)[MakeProfilesGroup()]
-		+ SVerticalBox::Slot().AutoHeight()[Perf]);
+	AddCard(TEXT("Keys"), EPTCardPlace::Left, Keys);
+	AddCard(TEXT("Menu"), EPTCardPlace::Left, MenuGroup);
+	AddCard(TEXT("Profiles"), EPTCardPlace::Right, MakeProfilesGroup());
+	AddCard(TEXT("Performance"), EPTCardPlace::Right, Perf);
+	return ArrangePage(BuildingPage);
 }
 
 // ---------------------------------------------------------------- Settings profiles (PTProfiles)

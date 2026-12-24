@@ -277,9 +277,10 @@ TSharedRef<SWidget> SPTMenu::MakeItemsPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::FavBarWidth, &FPTSettings::FavBarHeight)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("FavBarInfo", "Click: gives you the set amount.\nMove: drag it by the colored strip."))]);
 
-	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Items]
-		+ SVerticalBox::Slot().AutoHeight()[MakeTwoColumns(FavBar, Slots)];
+	AddCard(TEXT("Items"), EPTCardPlace::Wide, Items);
+	AddCard(TEXT("FavBar"), EPTCardPlace::Left, FavBar, 1);
+	AddCard(TEXT("Inventory"), EPTCardPlace::Right, Slots, 1);
+	return ArrangePage(BuildingPage);
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -387,14 +387,11 @@ TSharedRef<SWidget> SPTMenu::MakeMovementPage()
 		+ SVerticalBox::Slot().AutoHeight()[CreatureRow(true, MakeToggle(LOCTEXT("ShowFriendlyHealth", "Show passive creature health"), PT_SUB_CALL(S->GetShowFriendlyHealth(), false), PT_SUB_SET(SetShowFriendlyHealth), LOCTEXT("TipSetShowFriendlyHealth", "Pink health bar above passive creatures")))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("EnemyHealthInfo", "No ammo: rifle, rebar gun and nobelisk never run out.\nHealth bars: creatures within 120 m, pink = passive.\nFilter: which creatures, name and numbers."))]);
 
-
-	return MakeTwoColumns(
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Fly]
-		+ SVerticalBox::Slot().AutoHeight()[FlyBar],
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Player]
-		+ SVerticalBox::Slot().AutoHeight()[Combat]);
+	AddCard(TEXT("Fly"), EPTCardPlace::Left, Fly);
+	AddCard(TEXT("FlyBar"), EPTCardPlace::Left, FlyBar);
+	AddCard(TEXT("Player"), EPTCardPlace::Right, Player);
+	AddCard(TEXT("Combat"), EPTCardPlace::Right, Combat);
+	return ArrangePage(BuildingPage);
 }
 
 TSharedRef<SWidget> SPTMenu::MakeCreatureOptionButton(int32 Kind, bool bNames, const FText& Label)

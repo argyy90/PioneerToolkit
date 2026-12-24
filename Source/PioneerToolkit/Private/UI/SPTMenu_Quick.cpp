@@ -128,13 +128,13 @@ TSharedRef<SWidget> SPTMenu::MakeQuickPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::ToggleBarWidth, &FPTSettings::ToggleBarHeight)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("QuickBarInfo", "Quick bar: your switches on screen, lit while on. Click: on / off.\nFavorites: in the order of the list. Most used: the ones you click most. Both: favorites first, the rest filled with the most used.\nMove: drag it by the colored strip."))]);
 
+	AddCard(TEXT("Favorites"), EPTCardPlace::Left, Favorites);
+	AddCard(TEXT("MostUsed"), EPTCardPlace::Right, MostUsed);
+	AddCard(TEXT("QuickBar"), EPTCardPlace::Right, Bar);
 	return SAssignNew(QuickScroll, SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
 		+ SScrollBox::Slot()
 		[
-			MakeTwoColumns(Favorites,
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[MostUsed]
-				+ SVerticalBox::Slot().AutoHeight()[Bar])
+			ArrangePage(BuildingPage)
 		];
 }
 

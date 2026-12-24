@@ -170,11 +170,10 @@ TSharedRef<SWidget> SPTMenu::MakeChatPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("CmdTime", "!day,  !night,  !time <hh> or <hh:mm>"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeNote(LOCTEXT("CmdSml", "/help  -  commands of SML and other mods"))]);
 
-	return MakeTwoColumns(
-		SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[ChatWindowCard],
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Behaviour]
-		+ SVerticalBox::Slot().AutoHeight()[Commands]);
+	AddCard(TEXT("ChatWindow"), EPTCardPlace::Left, ChatWindowCard);
+	AddCard(TEXT("Chat"), EPTCardPlace::Right, Behaviour);
+	AddCard(TEXT("Commands"), EPTCardPlace::Right, Commands);
+	return ArrangePage(BuildingPage);
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -181,6 +181,8 @@ void SPTMenu::Construct(const FArguments& InArgs)
 		BuiltSchematicCount = S->GetSchematicList().Num();
 	}
 
+	AddSidePanels();
+
 	// thin multicolor line on top of the window
 	TSharedRef<SWidget> TopLine = MakeTopLine();
 
@@ -188,103 +190,9 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	[
 		SNew(SOverlay)
 		// side panels: right next to the window, only one is open at a time (CloseSidePanels)
-		// language panel
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		+ SOverlay::Slot()
 		[
-			MakeSidePanelSlot([this]() { return bLanguagePanelOpen; }, MakeLanguagePanel())
-		]
-		// menu color picker (Settings page), same place as the other side panels
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bColorPanelOpen && ActiveTab == 6; }, MakeColorPanel())
-		]
-		// resource filter panel, right next to the window (moves with it)
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bResourceFilterOpen && IsPanelPage(8); }, MakeResourceFilterPanel())
-		]
-		// creature filters (health bars), same place as the resource filter
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bCreatureFilterOpen[0] && IsPanelPage(0); }, MakeCreatureFilterPanel(false))
-		]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bCreatureFilterOpen[1] && IsPanelPage(0); }, MakeCreatureFilterPanel(true))
-		]
-		// fly speeds, same place as the filter panels
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bFlySpeedPanelOpen && ActiveTab == 0; }, MakeFlySpeedPanel())
-		]
-		// fly keys, same place
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bFlyKeysPanelOpen && IsPanelPage(0); }, MakeFlyKeysPanel())
-		]
-		// hoverpack values, same place
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bHoverpackPanelOpen && IsPanelPage(0); }, MakeHoverpackPanel())
-		]
-		// unresearch disclaimer ("Risk"), same place as the filter panels
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bUnresearchRiskOpen && ActiveTab == 2; }, MakeRiskPanel(), false)
-		]
-		// item favorites (Items page), same place: drag to sort the favorites bar
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bFavoritesPanelOpen && ActiveTab == 3; }, MakeFavoritesPanel())
-		]
-		// other players (Teleport page, multiplayer), same place: go to / bring them, block requests, answer keys
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bPlayersPanelOpen && ActiveTab == 7; }, MakePlayersPanel())
-		]
-		// unlimited length kinds (Factory page), same place
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bLengthPanelOpen && IsPanelPage(1); }, MakeLengthPanel())
-		]
-		// fill / trash list (Factory page), same place
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bInfListPanelOpen && IsPanelPage(1); }, MakeInfListPanel())
-		]
-		// vehicles / trains for full speed in curves and uphill (Factory page), same place
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bVehSpeedPanelOpen[0] && IsPanelPage(1); }, MakeVehSpeedPanel(0))
-		]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bVehSpeedPanelOpen[1] && IsPanelPage(1); }, MakeVehSpeedPanel(1))
-		]
-		// purity of "All nodes" (Factory page), same place
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bNodePurityPanelOpen && IsPanelPage(1); }, MakeNodePurityPanel())
-		]
-		// belt tier of the depot upload (Factory page), same place
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bDepotUploadPanelOpen && IsPanelPage(1); }, MakeDepotUploadPanel())
-		]
-		// time bar values (Display page), same place
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bTimeBarPanelOpen && IsPanelPage(8); }, MakeTimeBarPanel())
-		]
-		// machine inspect (Display page), same place
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return IsInspectPanelOpen(); }, MakeInspectPanel())
-		]
-		// collectibles filter panel, same place
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
-		[
-			MakeSidePanelSlot([this]() { return bCollectibleFilterOpen && IsPanelPage(8); }, MakeCollectibleFilterPanel())
+			MakeSidePanelLayer()
 		]
 		// easter egg: Iris stands left of the window once the rose was found (feet on the window's bottom line, clicks go through)
 		+ SOverlay::Slot()
@@ -1824,6 +1732,53 @@ TSharedRef<SWidget> SPTMenu::MakeTwoColumns(TSharedRef<SWidget> Left, TSharedRef
 		];
 }
 
+void SPTMenu::AddCard(FName Id, EPTCardPlace Place, TSharedRef<SWidget> Card, int32 Band)
+{
+	FPTMenuCard& New = PageCards.AddDefaulted_GetRef();
+	New.Page = BuildingPage;
+	New.Id = Id;
+	New.Place = Place;
+	New.Band = Band;
+	New.Widget = Card;
+}
+
+TSharedRef<SWidget> SPTMenu::ArrangePage(int32 Page)
+{
+	TSharedRef<SVerticalBox> Bands = SNew(SVerticalBox);
+	int32 LastBand = 0;
+	for (const FPTMenuCard& Card : PageCards)
+	{
+		if (Card.Page == Page) LastBand = FMath::Max(LastBand, Card.Band);
+	}
+	for (int32 Band = 0; Band <= LastBand; ++Band)
+	{
+		// one column per place; the gap belongs to the lower card, so a collapsed card takes its gap with it
+		TSharedPtr<SVerticalBox> Columns[3];
+		for (const FPTMenuCard& Card : PageCards)
+		{
+			if (Card.Page != Page || Card.Band != Band) continue;
+			TSharedPtr<SVerticalBox>& Column = Columns[(int32)Card.Place];
+			const bool bFirst = !Column.IsValid();
+			if (bFirst) Column = SNew(SVerticalBox);
+			Column->AddSlot().AutoHeight().Padding(0.f, bFirst ? 0.f : Spacing::Card, 0.f, 0.f)[Card.Widget.ToSharedRef()];
+		}
+		auto AddRow = [&Bands](TSharedRef<SWidget> Row)
+		{
+			const float BandGap = Bands->NumSlots() == 0 ? 0.f : Spacing::Card;
+			Bands->AddSlot().AutoHeight().Padding(0.f, BandGap, 0.f, 0.f)[Row];
+		};
+		const TSharedPtr<SVerticalBox>& Left = Columns[(int32)EPTCardPlace::Left];
+		const TSharedPtr<SVerticalBox>& Right = Columns[(int32)EPTCardPlace::Right];
+		const TSharedPtr<SVerticalBox>& Wide = Columns[(int32)EPTCardPlace::Wide];
+		if (Wide.IsValid()) AddRow(Wide.ToSharedRef());
+		if (Left.IsValid() || Right.IsValid())
+		{
+			AddRow(MakeTwoColumns(Left.IsValid() ? Left.ToSharedRef() : SNew(SVerticalBox), Right.IsValid() ? Right.ToSharedRef() : SNew(SVerticalBox)));
+		}
+	}
+	return Bands;
+}
+
 namespace
 {
 	// small game icon of the first of these item descriptor classes that is loaded (nullptr while none is)
@@ -1979,6 +1934,70 @@ void SPTMenu::CloseSidePanels()
 	bVehSpeedPanelOpen[0] = bVehSpeedPanelOpen[1] = false;
 	bNodePurityPanelOpen = false;
 	bDepotUploadPanelOpen = false;
+}
+
+void SPTMenu::AddSidePanels()
+{
+	// language panel
+	AddSidePanel(TEXT("Language"), [this]() { return bLanguagePanelOpen; }, MakeLanguagePanel());
+	// menu color picker (Settings page)
+	AddSidePanel(TEXT("Color"), [this]() { return bColorPanelOpen && ActiveTab == 6; }, MakeColorPanel());
+	// resource filter panel
+	AddSidePanel(TEXT("ResourceFilter"), [this]() { return bResourceFilterOpen && IsPanelPage(8); }, MakeResourceFilterPanel());
+	// creature filters (health bars)
+	AddSidePanel(TEXT("EnemyFilter"), [this]() { return bCreatureFilterOpen[0] && IsPanelPage(0); }, MakeCreatureFilterPanel(false));
+	AddSidePanel(TEXT("PassiveFilter"), [this]() { return bCreatureFilterOpen[1] && IsPanelPage(0); }, MakeCreatureFilterPanel(true));
+	// fly speeds
+	AddSidePanel(TEXT("FlySpeeds"), [this]() { return bFlySpeedPanelOpen && ActiveTab == 0; }, MakeFlySpeedPanel());
+	// fly keys
+	AddSidePanel(TEXT("FlyKeys"), [this]() { return bFlyKeysPanelOpen && IsPanelPage(0); }, MakeFlyKeysPanel());
+	// hoverpack values
+	AddSidePanel(TEXT("Hoverpack"), [this]() { return bHoverpackPanelOpen && IsPanelPage(0); }, MakeHoverpackPanel());
+	// unresearch disclaimer ("Risk")
+	AddSidePanel(TEXT("Risk"), [this]() { return bUnresearchRiskOpen && ActiveTab == 2; }, MakeRiskPanel(), false);
+	// item favorites (Items page): drag to sort the favorites bar
+	AddSidePanel(TEXT("ItemFavorites"), [this]() { return bFavoritesPanelOpen && ActiveTab == 3; }, MakeFavoritesPanel());
+	// other players (Teleport page, multiplayer): go to / bring them, block requests, answer keys
+	AddSidePanel(TEXT("Players"), [this]() { return bPlayersPanelOpen && ActiveTab == 7; }, MakePlayersPanel());
+	// unlimited length kinds (Factory page)
+	AddSidePanel(TEXT("Length"), [this]() { return bLengthPanelOpen && IsPanelPage(1); }, MakeLengthPanel());
+	// fill / trash list (Factory page)
+	AddSidePanel(TEXT("FillTrashList"), [this]() { return bInfListPanelOpen && IsPanelPage(1); }, MakeInfListPanel());
+	// vehicles / trains for full speed in curves and uphill (Factory page)
+	AddSidePanel(TEXT("VehicleCurves"), [this]() { return bVehSpeedPanelOpen[0] && IsPanelPage(1); }, MakeVehSpeedPanel(0));
+	AddSidePanel(TEXT("VehicleSlopes"), [this]() { return bVehSpeedPanelOpen[1] && IsPanelPage(1); }, MakeVehSpeedPanel(1));
+	// purity of "All nodes" (Factory page)
+	AddSidePanel(TEXT("NodePurity"), [this]() { return bNodePurityPanelOpen && IsPanelPage(1); }, MakeNodePurityPanel());
+	// belt tier of the depot upload (Factory page)
+	AddSidePanel(TEXT("DepotUpload"), [this]() { return bDepotUploadPanelOpen && IsPanelPage(1); }, MakeDepotUploadPanel());
+	// time bar values (Display page)
+	AddSidePanel(TEXT("TimeBar"), [this]() { return bTimeBarPanelOpen && IsPanelPage(8); }, MakeTimeBarPanel());
+	// machine inspect (Display page)
+	AddSidePanel(TEXT("Inspect"), [this]() { return IsInspectPanelOpen(); }, MakeInspectPanel());
+	// collectibles filter panel
+	AddSidePanel(TEXT("CollectibleFilter"), [this]() { return bCollectibleFilterOpen && IsPanelPage(8); }, MakeCollectibleFilterPanel());
+}
+
+void SPTMenu::AddSidePanel(FName Id, TFunction<bool()> IsOpen, TSharedRef<SWidget> Panel, bool bFullHeight)
+{
+	FPTMenuPanel& New = SidePanels.AddDefaulted_GetRef();
+	New.Id = Id;
+	New.IsOpen = MoveTemp(IsOpen);
+	New.Widget = Panel;
+	New.bFullHeight = bFullHeight;
+}
+
+TSharedRef<SWidget> SPTMenu::MakeSidePanelLayer()
+{
+	TSharedRef<SOverlay> Layer = SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible); // fills the screen, only the panels take clicks
+	for (const FPTMenuPanel& Panel : SidePanels)
+	{
+		Layer->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+		[
+			MakeSidePanelSlot(Panel.IsOpen, Panel.Widget.ToSharedRef(), Panel.bFullHeight)
+		];
+	}
+	return Layer;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeSidePanelSlot(TFunction<bool()> IsOpen, TSharedRef<SWidget> Panel, bool bFullHeight)

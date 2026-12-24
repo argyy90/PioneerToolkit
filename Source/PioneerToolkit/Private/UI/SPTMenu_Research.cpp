@@ -86,15 +86,11 @@ TSharedRef<SWidget> SPTMenu::MakeResearchPage()
 		]);
 
 	// top: settings and unlock buttons, below: both lists side by side at the same height
-	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 14.f)
-		[
-			MakeTwoColumns(Times, Unlock)
-		]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			MakeTwoColumns(MakeResearchBrowser(false), MakeResearchBrowser(true))
-		];
+	AddCard(TEXT("ResearchTime"), EPTCardPlace::Left, Times);
+	AddCard(TEXT("Unlock"), EPTCardPlace::Right, Unlock);
+	AddCard(TEXT("Browser"), EPTCardPlace::Left, MakeResearchBrowser(false), 1);
+	AddCard(TEXT("Researched"), EPTCardPlace::Right, MakeResearchBrowser(true), 1);
+	return ArrangePage(BuildingPage);
 }
 
 void SPTMenu::UpdateSchematicRows()

@@ -226,13 +226,11 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeToggle(LOCTEXT("Arachnophobia", "Arachnophobia mode"), PT_SUB_CALL(S->GetArachnophobiaMode(), false), PT_SUB_SET(SetArachnophobiaMode), LOCTEXT("TipArachnophobia", "Stingers become cats, also their sounds"))]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("CreaturesInfo2", "These are the game's own options (Options > Gameplay): this menu changes them in the game, and changes made there show here.\nHostility: Default, creatures behave as normal. Passive: creatures ignore you. Retaliate: they only fight back.\nArachnophobia mode: Stingers are shown as cats and meow."))]);
 
-	return MakeTwoColumns(
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Time]
-		+ SVerticalBox::Slot().AutoHeight()[Weather],
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Game]
-		+ SVerticalBox::Slot().AutoHeight()[Creatures]);
+	AddCard(TEXT("Time"), EPTCardPlace::Left, Time);
+	AddCard(TEXT("Weather"), EPTCardPlace::Left, Weather);
+	AddCard(TEXT("Game"), EPTCardPlace::Right, Game);
+	AddCard(TEXT("Creatures"), EPTCardPlace::Right, Creatures);
+	return ArrangePage(BuildingPage);
 }
 
 #undef LOCTEXT_NAMESPACE

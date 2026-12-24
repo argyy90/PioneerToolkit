@@ -692,9 +692,10 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 		+ SVerticalBox::Slot().AutoHeight()[MakeBarSizeSliders(&FPTSettings::TpBarWidth, &FPTSettings::TpBarHeight)]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("TpBarInfo", "Teleport bar: starred locations and Back on screen.\nMove: drag it by the colored strip."))]);
 
-	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Locations]
-		+ SVerticalBox::Slot().AutoHeight()[MakeTwoColumns(Position, Bar)];
+	AddCard(TEXT("Locations"), EPTCardPlace::Wide, Locations);
+	AddCard(TEXT("Position"), EPTCardPlace::Left, Position, 1);
+	AddCard(TEXT("TeleportBar"), EPTCardPlace::Right, Bar, 1);
+	return ArrangePage(BuildingPage);
 }
 
 #undef LOCTEXT_NAMESPACE

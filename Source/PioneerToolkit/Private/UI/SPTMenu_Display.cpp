@@ -216,14 +216,12 @@ TSharedRef<SWidget> SPTMenu::MakeDisplayPage()
 		]
 		+ SVerticalBox::Slot().AutoHeight()[MakeInfo(LOCTEXT("InspectInfo", "Look at a machine (production machine, miner, extractor or generator) and the window shows its efficiency, clock speed, power, input and output per minute and what it is doing.\nInput and output: at the machine's clock speed, not reduced by the efficiency.\nEdit: choose the lines and drag the window to its place.\nMultiplayer: the numbers need the toolkit on the server."))]);
 
-	return MakeTwoColumns(
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Screen]
-		+ SVerticalBox::Slot().AutoHeight()[Stopwatch],
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Map]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[InspectCard]
-		+ SVerticalBox::Slot().AutoHeight()[Screenshots]);
+	AddCard(TEXT("Screen"), EPTCardPlace::Left, Screen);
+	AddCard(TEXT("Stopwatch"), EPTCardPlace::Left, Stopwatch);
+	AddCard(TEXT("Map"), EPTCardPlace::Right, Map);
+	AddCard(TEXT("Inspect"), EPTCardPlace::Right, InspectCard);
+	AddCard(TEXT("Screenshots"), EPTCardPlace::Right, Screenshots);
+	return ArrangePage(BuildingPage);
 }
 
 void SPTMenu::RebuildResourceFilter()

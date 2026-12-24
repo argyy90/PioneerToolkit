@@ -704,16 +704,14 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 			"Driving yourself: vehicles drive like normal, trains get the same values.\n"
 			"Train stations keep running: belts and pipes of freight platforms no longer stop while a train is loaded or unloaded. Stations for trucks and tractors never stop in the game, they need no switch."))]);
 
-	return MakeTwoColumns(
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Building]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Vehicles]
-		+ SVerticalBox::Slot().AutoHeight()[BlueprintsCard],
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[FillTrash]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Nodes]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[Production]
-		+ SVerticalBox::Slot().AutoHeight()[MassUpgrade]);
+	AddCard(TEXT("Building"), EPTCardPlace::Left, Building);
+	AddCard(TEXT("Vehicles"), EPTCardPlace::Left, Vehicles);
+	AddCard(TEXT("Blueprints"), EPTCardPlace::Left, BlueprintsCard);
+	AddCard(TEXT("FillTrash"), EPTCardPlace::Right, FillTrash);
+	AddCard(TEXT("Nodes"), EPTCardPlace::Right, Nodes);
+	AddCard(TEXT("Production"), EPTCardPlace::Right, Production);
+	AddCard(TEXT("MassUpgrade"), EPTCardPlace::Right, MassUpgrade);
+	return ArrangePage(BuildingPage);
 }
 
 TSharedRef<SWidget> SPTMenu::MakeLengthTypeRow(int32 Type, const FText& Name, const FText& Desc, const TArray<FString>& IconClasses)

@@ -304,21 +304,18 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 	// easter egg reward (transparency, Iris next to the window, rose look ...): only once the rose was found
 	TSharedRef<SWidget> RoseCard = MakeRoseSettings();
 
-
+	AddCard(TEXT("Iris"), EPTCardPlace::Left, MomentsCard);
+	// collapsed (with its gap) until the rose was found
+	AddCard(TEXT("Rose"), EPTCardPlace::Left, RoseCard);
+	AddCard(TEXT("Place"), EPTCardPlace::Right, PlaceCard);
+	AddCard(TEXT("PlayerModel"), EPTCardPlace::Right, ModelCard);
+	AddCard(TEXT("Wings"), EPTCardPlace::Right, WingsCard);
+	AddCard(TEXT("Equipment"), EPTCardPlace::Right, EquipCard);
 	// more than fits the window: the page scrolls
 	return SNew(SScrollBox).ScrollBarThickness(FVector2D(4.f, 4.f))
 		+ SScrollBox::Slot()
 		[
-			MakeTwoColumns(
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[MomentsCard]
-				// collapsed (with its gap) until the rose was found
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, Spacing::Card, 0.f, 0.f)[RoseCard],
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[PlaceCard]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[ModelCard]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Card)[WingsCard]
-				+ SVerticalBox::Slot().AutoHeight()[EquipCard])
+			ArrangePage(BuildingPage)
 		];
 }
 

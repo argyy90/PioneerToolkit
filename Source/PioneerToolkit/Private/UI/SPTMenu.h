@@ -7,6 +7,7 @@
 #include "Widgets/SCompoundWidget.h"
 #include "PTSettings.h"
 #include "UI/PTStyle.h"
+#include "UI/SPTMenuLayout.h"
 
 class APTSubsystem;
 class SWidgetSwitcher;
@@ -150,6 +151,16 @@ private:
 	/** Items page: own "Give me" amount next to the fixed ones */
 	TSharedRef<SWidget> MakeCustomGiveBox();
 	TSharedRef<SWidget> MakeTwoColumns(TSharedRef<SWidget> Left, TSharedRef<SWidget> Right);
+	/** hands in a card of the page being built (BuildingPage); cards of a column stand in the order they were added */
+	void AddCard(FName Id, EPTCardPlace Place, TSharedRef<SWidget> Card, int32 Band = 0);
+	/** puts the cards of a page into their places */
+	TSharedRef<SWidget> ArrangePage(int32 Page);
+	TArray<FPTMenuCard> PageCards;
+	/** hands in a side panel, MakeSidePanelLayer puts all of them on screen */
+	void AddSidePanel(FName Id, TFunction<bool()> IsOpen, TSharedRef<SWidget> Panel, bool bFullHeight = true);
+	void AddSidePanels();
+	TSharedRef<SWidget> MakeSidePanelLayer();
+	TArray<FPTMenuPanel> SidePanels;
 
 	// pages
 	TSharedRef<SWidget> MakeMovementPage();
