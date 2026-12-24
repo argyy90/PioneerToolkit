@@ -1,4 +1,5 @@
 #include "UI/SPTErrorReport.h"
+#include "UI/PTTheme.h"
 
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Application/SlateUser.h"
@@ -27,9 +28,9 @@ void SPTErrorReport::Construct(const FArguments& InArgs)
 	OnClosed = InArgs._OnClosed;
 	SetVisibility(EVisibility::Collapsed);
 
-	auto AccentColor = [this]() { return FSlateColor(Accent.IsSet() ? Accent.Get() : DefaultAccent); };
+	auto AccentColor = [this]() { return FSlateColor(PTTheme::Readable(Accent.IsSet() ? Accent.Get() : DefaultAccent)); };
 
-	SAssignNew(ReportBox, SMultiLineEditableTextBox)
+	SAssignNew(ReportBox, SMultiLineEditableTextBox).Style(&TextBoxStyle())
 		.IsReadOnly(true)
 		.AutoWrapText(false)
 		.Font(FCoreStyle::GetDefaultFontStyle("Mono", FontSize::Small))

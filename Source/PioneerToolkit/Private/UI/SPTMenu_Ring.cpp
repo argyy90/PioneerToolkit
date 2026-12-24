@@ -28,7 +28,7 @@ namespace
 			{ 3, { { "Items" }, { "FavBar", "Inventory", "ItemFavorites" } } },
 			{ 4, { { "Time", "Weather", "Creatures" }, { "Game" } } },
 			{ 5, { { "ChatWindow", "Chat" }, { "Commands" } } },
-			{ 6, { { "Keys", "Profiles" }, { "Menu", "Layout", "Color", "Performance" } } },
+			{ 6, { { "Keys", "Profiles" }, { "Menu", "Layout", "Theme", "Color", "Performance" } } },
 			{ 7, { { "Locations" }, { "Position", "TeleportBar", "Players" } } },
 			{ 8, { { "Screen", "TimeBar", "Stopwatch", "Screenshots" }, { "Map", "Inspect", "ResourceFilter" } } },
 			{ 9, { { "Iris", "Rose" }, { "Place", "PlayerModel", "Wings", "Equipment" } } },
@@ -141,6 +141,9 @@ TSharedRef<SWidget> SPTMenu::MakeRingFrame()
 			.Entries(Entries)
 			.ActivePage_Lambda([this]() { return ActiveTab; })
 			.Accent_Lambda([this]() { return GetAccent(); })
+			.Gauge_Lambda([this]() { return (float)FMath::Max(0, ActiveCount); })
+			.ArtWidth_Lambda([this]() { return GetRingGap(); })
+			.Caption(PTTheme::Current() == PTTheme::EId::DayShift ? LOCTEXT("ThemeDayShift", "Day shift").ToUpper() : FText::GetEmpty())
 			.OnPick([this](int32 Page) { SetActiveTab(Page); RefreshStateVisuals(); })
 		]
 		// the middle: who plays, which page is open, how much is switched on
@@ -154,7 +157,7 @@ TSharedRef<SWidget> SPTMenu::MakeRingFrame()
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[FitText(MakeWelcome())]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 10.f)
 				[
-					FitText(SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(20, true)).ColorAndOpacity(FSlateColor(FLinearColor::White))
+					FitText(SNew(STextBlock).Visibility(EVisibility::HitTestInvisible).Font(Font(20, true)).ColorAndOpacity(FSlateColor(PTTheme::Active() ? TextTitle : FLinearColor::White))
 						.Text_Lambda([this]() { return ShortPageName(ActiveTab); }))
 				]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[MakeActiveButton()]
@@ -166,9 +169,7 @@ TSharedRef<SWidget> SPTMenu::MakeRingFrame()
 		];
 
 	// a bit larger than in the window's title line: it stands alone below the ring
-	TSharedRef<SWidget> Bar = SNew(SScaleBox).Stretch(EStretch::UserSpecified).UserSpecifiedScale(1.3f)
-	[
-		SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor(FSlateColor(GroupBg)).Padding(FMargin(12.f, 6.f))
+	TSharedRef<SWidget> BarButtons = SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor(FSlateColor(GroupBg)).Padding(FMargin(12.f, 6.f))
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[MakeIrisButton()]
@@ -176,8 +177,18 @@ TSharedRef<SWidget> SPTMenu::MakeRingFrame()
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f, 0.f, 0.f)[MakeChristmasButton()]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f, 0.f, 0.f)[MakeLanguageButton()]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(8.f, 0.f, 0.f, 0.f)[MakeWindowCloseButton()]
-		]
-	];
+		];
+	if (PTTheme::Active())
+	{
+		// a line in the menu color on top and an outline
+		BarButtons = SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor_Lambda([this]() { return FSlateColor(GetAccent()); }).Padding(FMargin(0.f, 3.f, 0.f, 0.f))
+			[
+				SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor(FSlateColor(ControlOutline)).Padding(1.f)[BarButtons]
+			];
+	}
+	TSharedRef<SWidget> Bar = SNew(SScaleBox).Stretch(EStretch::UserSpecified).UserSpecifiedScale(1.3f)[BarButtons];
+	// a theme has drawings around the ring
+	const float BarTop = SPTMenuRing::Diameter + (PTTheme::Active() ? 46.f : 14.f);
 
 	auto WhilePanel = [this](bool bOpen) { return [this, bOpen]() { return bPanelOpen == bOpen ? EVisibility::SelfHitTestInvisible : EVisibility::Collapsed; }; };
 	TSharedRef<SWidget> Middle = SNew(SVerticalBox)
@@ -186,10 +197,15 @@ TSharedRef<SWidget> SPTMenu::MakeRingFrame()
 		[
 			SNew(SBox).Visibility_Lambda(WhilePanel(false))
 			[
+				// one on top of the other: the bar is drawn over the drawings around the ring
+				SNew(SOverlay)
+				.Visibility(EVisibility::SelfHitTestInvisible)
+				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top)[Ring]
+				+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, BarTop, 0.f, 0.f)
+				[
 				SNew(SVerticalBox)
 				.Visibility(EVisibility::SelfHitTestInvisible)
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Ring]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 14.f, 0.f, 0.f)[Bar]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Bar]
 				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 10.f, 0.f, 0.f)
 				[
 					SNew(SBox).WidthOverride(480.f)
@@ -201,6 +217,7 @@ TSharedRef<SWidget> SPTMenu::MakeRingFrame()
 							+ SVerticalBox::Slot().AutoHeight()[MakeCompatBar()]
 						]
 					]
+				]
 				]
 			]
 		]
@@ -226,7 +243,7 @@ TSharedRef<SWidget> SPTMenu::MakeRingFrame()
 		// the game stays visible, a bit darker
 		+ SOverlay::Slot()
 		[
-			SNew(SBorder).Visibility(EVisibility::HitTestInvisible).BorderImage(White()).BorderBackgroundColor(FSlateColor(FLinearColor(0.f, 0.f, 0.f, 0.35f)))
+			SNew(SBorder).Visibility(EVisibility::HitTestInvisible).BorderImage(White()).BorderBackgroundColor(FSlateColor(FLinearColor(0.f, 0.f, 0.f, PTTheme::Active() ? 0.45f : 0.35f)))
 		]
 		+ SOverlay::Slot()[MakeBackLayer(0.9f)]
 		+ SOverlay::Slot().Padding(0.f, 44.f)[Pages.ToSharedRef()]

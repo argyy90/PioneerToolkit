@@ -11,6 +11,8 @@
 #include "FGInventoryComponent.h"
 #include "FGSchematic.h"
 #include "UI/PTStyle.h"
+#include "UI/PTTheme.h"
+#include "UI/SPTThemeWidgets.h"
 #include "UI/SPTFavBar.h"
 #include "UI/SPTColorBar.h"
 #include "UI/SPTDoggo.h"
@@ -135,6 +137,9 @@ namespace PTMenuUtil
 	}
 
 	/** rows without hover / selection look: the row draws itself (item grid, research lists) */
+	/** check boxes of the lists: size inside of their line */
+	constexpr float CheckBoxInner = 14.f;
+
 	inline const FTableRowStyle& PlainRowStyle()
 	{
 		static FTableRowStyle PlainRow = []()

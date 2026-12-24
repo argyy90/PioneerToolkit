@@ -214,7 +214,7 @@ TSharedRef<SWidget> SPTInfButtons::MakePair(int32 Index)
 {
 	auto ButtonFrame = [this, Index](int32 Mode)
 	{
-		return FSlateColor(GetMode(Index) == Mode ? (Mode == 1 ? FLinearColor(0.2f, 0.85f, 0.25f) : FLinearColor(0.9f, 0.2f, 0.2f)) : WindowOutline);
+		return FSlateColor(GetMode(Index) == Mode ? (Mode == 1 ? FLinearColor(0.2f, 0.85f, 0.25f) : FLinearColor(0.9f, 0.2f, 0.2f)) : Fixed::WindowOutline);
 	};
 
 	return SNew(SBox)
@@ -235,7 +235,7 @@ TSharedRef<SWidget> SPTInfButtons::MakePair(int32 Index)
 						.BorderBackgroundColor_Lambda([ButtonFrame]() { return ButtonFrame(1); })
 						[
 							SNew(SButton)
-							.ButtonStyle(&TightButton())
+							.ButtonStyle(&Fixed::TightButton())
 							.ButtonColorAndOpacity_Lambda([this, Index]() { return GetMode(Index) == 1 ? FillOn : FLinearColor::White; })
 							.HAlign(HAlign_Center)
 							.VAlign(VAlign_Center)
@@ -248,7 +248,7 @@ TSharedRef<SWidget> SPTInfButtons::MakePair(int32 Index)
 									SNew(SBox).WidthOverride(19.f).HeightOverride(19.f)
 									[
 										SNew(SImage).Image(Icon(TEXT("inf")))
-										.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(GetMode(Index) == 1 ? FLinearColor(0.55f, 1.f, 0.55f) : TextNormal); })
+										.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(GetMode(Index) == 1 ? FLinearColor(0.55f, 1.f, 0.55f) : Fixed::TextNormal); })
 									]
 								]
 								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
@@ -276,11 +276,11 @@ TSharedRef<SWidget> SPTInfButtons::MakePair(int32 Index)
 						{
 							const APTSubsystem* S = Subsystem.Get();
 							const bool bChosen = S && S->GetInfChosen(Targets[Index].Inventory.Get(), Targets[Index].Slot);
-							return FSlateColor(PickerIndex == Index || bChosen ? FLinearColor(0.95f, 0.55f, 0.15f) : WindowOutline);
+							return FSlateColor(PickerIndex == Index || bChosen ? FLinearColor(0.95f, 0.55f, 0.15f) : Fixed::WindowOutline);
 						})
 						[
 							SNew(SButton)
-							.ButtonStyle(&TightButton())
+							.ButtonStyle(&Fixed::TightButton())
 							.HAlign(HAlign_Center)
 							.VAlign(VAlign_Center)
 							.ContentPadding(0.f)
@@ -307,7 +307,7 @@ TSharedRef<SWidget> SPTInfButtons::MakePair(int32 Index)
 					.BorderBackgroundColor_Lambda([ButtonFrame]() { return ButtonFrame(2); })
 					[
 						SNew(SButton)
-						.ButtonStyle(&TightButton())
+						.ButtonStyle(&Fixed::TightButton())
 						.ButtonColorAndOpacity_Lambda([this, Index]() { return GetMode(Index) == 2 ? TrashOn : FLinearColor::White; })
 						.HAlign(HAlign_Center)
 						.VAlign(VAlign_Center)
@@ -317,7 +317,7 @@ TSharedRef<SWidget> SPTInfButtons::MakePair(int32 Index)
 							SNew(SBox).WidthOverride(11.f).HeightOverride(11.f)
 							[
 								SNew(SImage).Image(Icon(TEXT("trash")))
-								.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(GetMode(Index) == 2 ? FLinearColor(1.f, 0.6f, 0.6f) : TextNormal); })
+								.ColorAndOpacity_Lambda([this, Index]() { return FSlateColor(GetMode(Index) == 2 ? FLinearColor(1.f, 0.6f, 0.6f) : Fixed::TextNormal); })
 							]
 						]
 					]
@@ -331,14 +331,14 @@ TSharedRef<SWidget> SPTInfButtons::MakePicker()
 	return SNew(SBox)
 		.Visibility_Lambda([this]() { return PickerIndex != INDEX_NONE && PickerIndex < NumTargets && Targets[PickerIndex].bVisible ? EVisibility::Visible : EVisibility::Collapsed; })
 		[
-			SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(WindowOutline))
+			SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(Fixed::WindowOutline))
 			[
-				SNew(SBorder).BorderImage(White()).Padding(FMargin(6.f, 4.f)).BorderBackgroundColor(FSlateColor(WindowBg.CopyWithNewOpacity(0.97f)))
+				SNew(SBorder).BorderImage(White()).Padding(FMargin(6.f, 4.f)).BorderBackgroundColor(FSlateColor(Fixed::WindowBg.CopyWithNewOpacity(0.97f)))
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight().Padding(2.f, 0.f, 0.f, 4.f)
 					[
-						SNew(STextBlock).Text(NSLOCTEXT("PioneerToolkit", "T_Fill_with", "Fill with")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+						SNew(STextBlock).Text(NSLOCTEXT("PioneerToolkit", "T_Fill_with", "Fill with")).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Fixed::TextTitle))
 					]
 					+ SVerticalBox::Slot().FillHeight(1.f)
 					[
@@ -419,7 +419,7 @@ void SPTInfButtons::RebuildPicker()
 						{
 							const APTSubsystem* Sx = Subsystem.Get();
 							const UClass* Chosen = Sx ? Sx->GetInfChosen(PickerInventory.Get(), PickerSlot).Get() : nullptr;
-							return FSlateColor(Chosen == WeakItem.Get() ? FLinearColor(0.95f, 0.55f, 0.15f) : TextNormal);
+							return FSlateColor(Chosen == WeakItem.Get() ? FLinearColor(0.95f, 0.55f, 0.15f) : Fixed::TextNormal);
 						})
 					]
 				]

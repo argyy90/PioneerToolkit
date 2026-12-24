@@ -45,6 +45,7 @@ namespace PTProfiles
 			TEXT("menuLayout"),        // window, ring or edge bar: switching a profile must not turn the menu into another one
 			TEXT("menuEdgeRight"),
 			TEXT("menuEdgeCollapsed"),
+			TEXT("menuTheme"),
 			TEXT("flyEnabled"),        // flying right now: a state, switching must not drop the player out of the sky
 			TEXT("irisUnlocked"),      // found the rose: once found, always found
 			TEXT("roseOnStart"),

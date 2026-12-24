@@ -39,14 +39,14 @@ namespace
 
 	TSharedRef<SWidget> MwCard(const FText& Title, TSharedRef<SWidget> Content)
 	{
-		return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupOutline)).Padding(1.f)
+		return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::GroupOutline)).Padding(1.f)
 		[
-			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupBg)).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
+			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::GroupBg)).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 				[
-					SNew(STextBlock).Text(Title).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+					SNew(STextBlock).Text(Title).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Fixed::TextTitle))
 				]
 				+ SVerticalBox::Slot().AutoHeight()[Content]
 			]
@@ -55,7 +55,7 @@ namespace
 
 	const FButtonStyle& MwButtonStyle()
 	{
-		static const FButtonStyle Style = FButtonStyle(DarkButton()).SetNormalPadding(FMargin(12.f, 5.f)).SetPressedPadding(FMargin(12.f, 6.f, 12.f, 4.f));
+		static const FButtonStyle Style = FButtonStyle(Fixed::DarkButton()).SetNormalPadding(FMargin(12.f, 5.f)).SetPressedPadding(FMargin(12.f, 6.f, 12.f, 4.f));
 		return Style;
 	}
 
@@ -63,13 +63,13 @@ namespace
 	TSharedRef<SWidget> MwChoice(const FText& Label, TFunction<bool()> IsOn, TFunction<FLinearColor()> AccentColor, TFunction<void()> OnClick)
 	{
 		return SNew(SBorder).BorderImage(White()).Padding(1.f)
-			.BorderBackgroundColor_Lambda([IsOn, AccentColor]() { return FSlateColor(IsOn() ? AccentColor() : ControlOutline); })
+			.BorderBackgroundColor_Lambda([IsOn, AccentColor]() { return FSlateColor(IsOn() ? AccentColor() : Fixed::ControlOutline); })
 			[
 				SNew(SButton).ButtonStyle(&MwButtonStyle())
 				.OnClicked_Lambda([OnClick]() { OnClick(); return FReply::Handled(); })
 				[
 					SNew(STextBlock).Text(Label).Font(Font(9, true))
-					.ColorAndOpacity_Lambda([IsOn, AccentColor]() { return FSlateColor(IsOn() ? AccentColor() : TextNormal); })
+					.ColorAndOpacity_Lambda([IsOn, AccentColor]() { return FSlateColor(IsOn() ? AccentColor() : Fixed::TextNormal); })
 				]
 			];
 	}
@@ -227,10 +227,10 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::MakeCheck(const FText& Label, TFunctio
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 			[
-				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlOutline)).Padding(1.f)
+				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::ControlOutline)).Padding(1.f)
 				[
 					SNew(SBorder).BorderImage(White()).Padding(0.f)
-					.BorderBackgroundColor_Lambda([Self, Get]() { return FSlateColor(Get() && Self.IsValid() ? Self->Accent() : ControlBg); })
+					.BorderBackgroundColor_Lambda([Self, Get]() { return FSlateColor(Get() && Self.IsValid() ? Self->Accent() : Fixed::ControlBg); })
 					[
 						SNew(SBox).WidthOverride(12.f).HeightOverride(12.f)
 					]
@@ -238,7 +238,7 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::MakeCheck(const FText& Label, TFunctio
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(STextBlock).Text(Label).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+				SNew(STextBlock).Text(Label).Font(Font(10)).ColorAndOpacity(FSlateColor(Fixed::TextNormal))
 			]
 		];
 }
@@ -290,11 +290,11 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::MakeGroupCard(int32 Index)
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 		[
-			SNew(STextBlock).Text(FText::FromString(FString::Join(Parts, TEXT(",  ")))).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+			SNew(STextBlock).Text(FText::FromString(FString::Join(Parts, TEXT(",  ")))).Font(Font(9)).ColorAndOpacity(FSlateColor(Fixed::TextDim)).AutoWrapText(true)
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 		[
-			SNew(STextBlock).Text(LOCTEXT("ChangeTo", "Change to")).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal))
+			SNew(STextBlock).Text(LOCTEXT("ChangeTo", "Change to")).Font(Font(10)).ColorAndOpacity(FSlateColor(Fixed::TextNormal))
 		]
 		+ SVerticalBox::Slot().AutoHeight()[Choices]);
 }
@@ -307,7 +307,7 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::MakeCostCard()
 	{
 		List->AddSlot().AutoHeight()
 		[
-			SNew(STextBlock).Text(LOCTEXT("PickTier", "Pick a new tier above to see what it costs.")).Font(Font(10)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+			SNew(STextBlock).Text(LOCTEXT("PickTier", "Pick a new tier above to see what it costs.")).Font(Font(10)).ColorAndOpacity(FSlateColor(Fixed::TextDim)).AutoWrapText(true)
 		];
 	}
 	else if (Cost.bFree)
@@ -323,7 +323,7 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::MakeCostCard()
 		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)
 		[
 			SNew(STextBlock).Text(FText::Format(LOCTEXT("Changes", "{0} parts change. Items are taken from your inventory and the dimensional depot."), FText::AsNumber(Cost.NumChanges)))
-			.Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+			.Font(Font(9)).ColorAndOpacity(FSlateColor(Fixed::TextDim)).AutoWrapText(true)
 		];
 		TArray<TPair<TSubclassOf<UFGItemDescriptor>, int32>> Lines;
 		for (const TPair<TSubclassOf<UFGItemDescriptor>, int32>& P : Cost.Net) Lines.Add(P);
@@ -341,9 +341,9 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::MakeCostCard()
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
 				[
-					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(bMissing ? MwBad * 0.6f : ControlOutline)).Padding(1.f)
+					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(bMissing ? MwBad * 0.6f : Fixed::ControlOutline)).Padding(1.f)
 					[
-						SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(2.f)
+						SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::ControlBg)).Padding(2.f)
 						[
 							SNew(SImage).Image(ItemBrush(P.Key)).DesiredSizeOverride(FVector2D(32.f, 32.f))
 						]
@@ -351,11 +351,11 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::MakeCostCard()
 				]
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
-					SNew(STextBlock).Text(UFGItemDescriptor::GetItemName(P.Key)).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+					SNew(STextBlock).Text(UFGItemDescriptor::GetItemName(P.Key)).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Fixed::TextTitle))
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					SNew(STextBlock).Text(Amount).Font(Font(10, true)).ColorAndOpacity(FSlateColor(bPay ? (bMissing ? MwBad : TextNormal) : MwGood))
+					SNew(STextBlock).Text(Amount).Font(Font(10, true)).ColorAndOpacity(FSlateColor(bPay ? (bMissing ? MwBad : Fixed::TextNormal) : MwGood))
 				]
 			];
 		}
@@ -377,7 +377,7 @@ void UPTMassUpgradeWindow::Refresh()
 		: Scan.Network == 1 ? LOCTEXT("NetPipes", "pipes, pumps and valves") : LOCTEXT("NetPower", "power poles");
 	Body->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 	[
-		SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(TextNormal)).AutoWrapText(true)
+		SNew(STextBlock).Font(Font(10)).ColorAndOpacity(FSlateColor(Fixed::TextNormal)).AutoWrapText(true)
 		.Text(FText::Format(Scan.bLimitReached ? LOCTEXT("SummaryLimit", "{0} connected parts ({1}). Stopped at the limit, click again further along for the rest.") : LOCTEXT("Summary", "{0} connected parts ({1})."),
 			FText::AsNumber(Scan.NumParts), What))
 	];
@@ -395,7 +395,7 @@ void UPTMassUpgradeWindow::Refresh()
 	{
 		Body->AddSlot().AutoHeight()
 		[
-			SNew(STextBlock).Text(LOCTEXT("NoGroups", "Nothing here that can change tier.")).Font(Font(10)).ColorAndOpacity(FSlateColor(TextDim))
+			SNew(STextBlock).Text(LOCTEXT("NoGroups", "Nothing here that can change tier.")).Font(Font(10)).ColorAndOpacity(FSlateColor(Fixed::TextDim))
 		];
 	}
 	for (int32 i = 0; i < Scan.Groups.Num(); ++i)
@@ -462,7 +462,7 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::BuildWindow()
 		]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 8.f, 0.f)
 		[
-			Button(LOCTEXT("ToDo", "Add to to-do list"), []() { return TextNormal; }, [Self]()
+			Button(LOCTEXT("ToDo", "Add to to-do list"), []() { return Fixed::TextNormal; }, [Self]()
 			{
 				if (!Self.IsValid()) return;
 				PTMassUpgrade::AddToShoppingList(Self->Scan, Self->Character.Get());
@@ -473,7 +473,7 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::BuildWindow()
 		+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(SBox)]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
-			Button(LOCTEXT("Close", "Close"), []() { return TextNormal; }, [Self]() { if (Self.IsValid()) Self->Close(); }, true)
+			Button(LOCTEXT("Close", "Close"), []() { return Fixed::TextNormal; }, [Self]() { if (Self.IsValid()) Self->Close(); }, true)
 		];
 
 	return SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)
@@ -483,7 +483,7 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::BuildWindow()
 		[
 			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(FLinearColor::Black)).Padding(1.f)
 			[
-				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowBg)).Padding(0.f)
+				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::WindowBg)).Padding(0.f)
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()[TopLine]
@@ -504,20 +504,20 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::BuildWindow()
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 						[
-							SNew(STextBlock).Text(LOCTEXT("Title", "Mass upgrade")).Font(Font(12, true)).ColorAndOpacity(FSlateColor(TextTitle))
+							SNew(STextBlock).Text(LOCTEXT("Title", "Mass upgrade")).Font(Font(12, true)).ColorAndOpacity(FSlateColor(Fixed::TextTitle))
 						]
 						+ SHorizontalBox::Slot().AutoWidth()
 						[
 							SNew(SBox).MinDesiredWidth(22.f).HeightOverride(22.f).VAlign(VAlign_Center)
 							[
-								MakeCloseButton([Self]() { if (Self.IsValid()) Self->Close(); }, NSLOCTEXT("PioneerToolkit", "ResFilterClose", "Close"), FontSize::Title)
+								Fixed::MakeCloseButton([Self]() { if (Self.IsValid()) Self->Close(); }, NSLOCTEXT("PioneerToolkit", "ResFilterClose", "Close"), FontSize::Title)
 							]
 						]
 						]
 					]
 					+ SVerticalBox::Slot().FillHeight(1.f)
 					[
-						SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(18.f, 14.f, 18.f, 16.f))
+						SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::ContentBg)).Padding(FMargin(18.f, 14.f, 18.f, 16.f))
 						[
 							SNew(SVerticalBox)
 							+ SVerticalBox::Slot().FillHeight(1.f)

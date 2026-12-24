@@ -254,7 +254,7 @@ void SPTMenu::RebuildResourceFilter()
 			.OnClicked_Lambda([this, ClassName, IsShown]() { if (APTSubsystem* Sx = Sub()) Sx->SetResourceTypeShown(ClassName, !IsShown()); return FReply::Handled(); })
 			[
 				SNew(SBorder)
-				.BorderImage(White())
+				.BorderImage(RowBox())
 				.BorderBackgroundColor(FSlateColor(ControlBg))
 				.Padding(FMargin(8.f, 3.f))
 				[
@@ -262,18 +262,7 @@ void SPTMenu::RebuildResourceFilter()
 					// check box like the toggles
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 					[
-						SNew(SBorder)
-						.BorderImage(White())
-						.Padding(1.f)
-						.BorderBackgroundColor(FSlateColor(ControlOutline))
-						[
-							SNew(SBorder)
-							.BorderImage(White())
-							.BorderBackgroundColor_Lambda([this, IsShown]() { return FSlateColor(IsShown() ? GetAccent() : ControlBg); })
-							[
-								SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
-							]
-						]
+						SNew(SPTSwitchBox).Inner(CheckBoxInner).Color_Lambda([this, IsShown]() { return IsShown() ? GetAccent() : ControlBg; })
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 					[
@@ -318,7 +307,7 @@ TSharedRef<SWidget> SPTMenu::MakePurityButton(int32 Purity, const FText& Label, 
 	return SNew(SBox).HeightOverride(28.f)
 	[
 		SNew(SBorder)
-		.BorderImage(White())
+		.BorderImage(OutlineBox())
 		.Padding(1.f)
 		.BorderBackgroundColor_Lambda([IsShown, Color]() { return FSlateColor(IsShown() ? Color : ControlOutline); })
 		[
@@ -358,9 +347,9 @@ TSharedRef<SWidget> SPTMenu::MakeResourceFilterPanel()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[MakePurityButton(0, LOCTEXT("PurImpure", "Impure"), FLinearColor(0.85f, 0.25f, 0.2f))]
-			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)[MakePurityButton(1, LOCTEXT("PurNormal", "Normal"), FLinearColor(0.95f, 0.65f, 0.15f))]
-			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[MakePurityButton(2, LOCTEXT("PurPure", "Pure"), FLinearColor(0.3f, 0.85f, 0.35f))]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(0.f, 0.f, 3.f, 0.f)[MakePurityButton(0, LOCTEXT("PurImpure", "Impure"), PTTheme::Readable(FLinearColor(0.85f, 0.25f, 0.2f)))]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 3.f, 0.f)[MakePurityButton(1, LOCTEXT("PurNormal", "Normal"), PTTheme::Readable(FLinearColor(0.95f, 0.65f, 0.15f)))]
+			+ SHorizontalBox::Slot().FillWidth(1.f).Padding(3.f, 0.f, 0.f, 0.f)[MakePurityButton(2, LOCTEXT("PurPure", "Pure"), PTTheme::Readable(FLinearColor(0.3f, 0.85f, 0.35f)))]
 		]
 		+ SVerticalBox::Slot().FillHeight(1.f)
 		[
@@ -397,7 +386,7 @@ void SPTMenu::RebuildCollectibleFilter()
 			.OnClicked_Lambda([this, Type, IsShown]() { if (APTSubsystem* Sx = Sub()) Sx->SetCollectibleShown(Type, !IsShown()); return FReply::Handled(); })
 			[
 				SNew(SBorder)
-				.BorderImage(White())
+				.BorderImage(RowBox())
 				.BorderBackgroundColor(FSlateColor(ControlBg))
 				.Padding(FMargin(8.f, 3.f))
 				[
@@ -405,18 +394,7 @@ void SPTMenu::RebuildCollectibleFilter()
 					// check box like the toggles
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 					[
-						SNew(SBorder)
-						.BorderImage(White())
-						.Padding(1.f)
-						.BorderBackgroundColor(FSlateColor(ControlOutline))
-						[
-							SNew(SBorder)
-							.BorderImage(White())
-							.BorderBackgroundColor_Lambda([this, IsShown]() { return FSlateColor(IsShown() ? GetAccent() : ControlBg); })
-							[
-								SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
-							]
-						]
+						SNew(SPTSwitchBox).Inner(CheckBoxInner).Color_Lambda([this, IsShown]() { return IsShown() ? GetAccent() : ControlBg; })
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 					[

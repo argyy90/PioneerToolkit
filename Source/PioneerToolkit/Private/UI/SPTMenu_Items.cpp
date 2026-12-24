@@ -78,7 +78,7 @@ TSharedRef<SWidget> SPTMenu::MakeItemTile(int32 Index)
 		})
 		[
 			SNew(SBorder)
-			.BorderImage(White())
+			.BorderImage(RowBox())
 			.BorderBackgroundColor(FSlateColor(ControlBg))
 			.Padding(4.f)
 			[
@@ -110,7 +110,7 @@ TSharedRef<SWidget> SPTMenu::MakeItemTile(int32 Index)
 			SNew(SImage)
 			.Image_Lambda([IsFavorite]() { return Icon(IsFavorite() ? TEXT("star") : TEXT("star_outline")); })
 			.DesiredSizeOverride(FVector2D(15.f, 15.f))
-			.ColorAndOpacity_Lambda([IsFavorite]() { return FSlateColor(IsFavorite() ? FavoriteGold : FLinearColor(1.f, 1.f, 1.f, 0.85f)); })
+			.ColorAndOpacity_Lambda([IsFavorite]() { return FSlateColor(IsFavorite() ? FavoriteGold : IconBright.CopyWithNewOpacity(0.85f)); })
 		]
 	];
 	*TileRef = Tile;
@@ -123,7 +123,7 @@ TSharedRef<SWidget> SPTMenu::MakeCustomGiveBox()
 	auto IsPreset = [](int32 V) { return V == 1 || V == 10 || V == 100 || V == 1000; };
 	auto Current = [this]() { const APTSubsystem* S = Sub(); return S ? const_cast<APTSubsystem*>(S)->GetSettings().GiveAmount : 100; };
 	const int32 Start = Current();
-	TSharedRef<SEditableTextBox> Box = SNew(SEditableTextBox)
+	TSharedRef<SEditableTextBox> Box = SNew(SEditableTextBox).Style(&TextBoxStyle())
 		.HintText(LOCTEXT("GiveCustomHint", "Custom"))
 		.ToolTipText(LOCTEXT("GiveCustomTip", "Type any amount (1 to 100000) and press Enter"))
 		.Text(IsPreset(Start) ? FText::GetEmpty() : FText::AsNumber(Start, &FNumberFormattingOptions::DefaultNoGrouping()))

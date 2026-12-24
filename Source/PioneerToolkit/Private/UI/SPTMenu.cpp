@@ -200,6 +200,11 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	ChildSlot
 	[
 		SNew(SOverlay)
+		// menu theme: strip along the bar, the side panels open on top of it
+		+ SOverlay::Slot()
+		[
+			Layout == EPTMenuLayout::Edge ? MakeThemeEdgeStrip() : SNullWidget::NullWidget
+		]
 		// side panels: right next to the window or the bar, only one is open at a time (CloseSidePanels); the ring has them in its middle
 		+ SOverlay::Slot()
 		[
@@ -407,7 +412,7 @@ TSharedRef<SWidget> SPTMenu::MakeFrontLayer()
 
 TSharedRef<SWidget> SPTMenu::MakeWindowFrame()
 {
-	TSharedRef<SWidget> TopLine = MakeTopLine(); // thin multicolor line on top of the window
+	TSharedRef<SWidget> TopLine = MakeThemeTopLine(); // thin multicolor line on top of the window
 	return SNew(SBox)
 	.Visibility(EVisibility::SelfHitTestInvisible) // full-screen wrapper must not cover the filter panel
 	.HAlign(HAlign_Center)
@@ -445,6 +450,10 @@ TSharedRef<SWidget> SPTMenu::MakeWindowFrame()
 								SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(0.f)
 								[
 									SNew(SOverlay)
+									+ SOverlay::Slot()
+									[
+										MakeThemePattern(false)
+									]
 									+ SOverlay::Slot()
 									[
 										MakeBackLayer(1.45f)
@@ -809,6 +818,11 @@ void SPTMenu::SetActiveTab(int32 Index)
 
 FLinearColor SPTMenu::GetAccent() const
 {
+	return PTTheme::Readable(GetPickedAccent());
+}
+
+FLinearColor SPTMenu::GetPickedAccent() const
+{
 	const APTSubsystem* S = Subsystem.Get();
 	return S ? const_cast<APTSubsystem*>(S)->GetSettings().Accent : DefaultAccent;
 }
@@ -866,6 +880,9 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 	TSharedPtr<SButton> Button;
 	TSharedPtr<STextBlock> Name;
 	TSharedPtr<SImage> Strip;
+	// menu theme, edge bar: a picture for a closed and one for the open tab; without them the strip shows the open one
+	const bool bTabArt = bNamed && PTTheme::Art(TEXT("tabon"));
+	TSharedRef<SWidget> OnArt = bTabArt ? MakeThemeArt(TEXT("tabon"), true, bEdgeRight) : SNullWidget::NullWidget;
 	TSharedRef<SVerticalBox> Face = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 		[
@@ -900,8 +917,16 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 				SNew(SOverlay)
 				+ SOverlay::Slot()
 				[
+					bTabArt && PTTheme::Art(TEXT("taboff")) ? MakeThemeArt(TEXT("taboff"), true, bEdgeRight) : SNullWidget::NullWidget
+				]
+				+ SOverlay::Slot()
+				[
+					OnArt
+				]
+				+ SOverlay::Slot()
+				[
 					SNew(SBox)
-					.HeightOverride(bNamed ? 64.f : 62.f) // 10 tabs (2.0.1: Quick) in the 660 px window
+					.HeightOverride(bTabArt ? 68.f : bNamed ? 64.f : 62.f) // 10 tabs (2.0.1: Quick) in the 660 px window
 					.HAlign(bNamed ? HAlign_Fill : HAlign_Center)
 					.VAlign(VAlign_Center)
 					[
@@ -911,7 +936,7 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 				+ SOverlay::Slot().HAlign(bEdgeRight ? HAlign_Right : HAlign_Left)
 				[
 					SAssignNew(Strip, SImage).Image(White()).DesiredSizeOverride(FVector2D(3.f, 1.f))
-					.Visibility(bNamed ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
+					.Visibility((bNamed && !bTabArt) || (!bNamed && PTTheme::Active()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
 				]
 			]
 		];
@@ -924,9 +949,16 @@ TSharedRef<SWidget> SPTMenu::MakeTabButton(int32 Index, const FString& IconName,
 	Tab.Image = Image;
 	Tab.Name = Name;
 	Tab.Strip = Strip;
+	if (bTabArt) Tab.OnArt = OnArt;
 	Tab.Selected = ActiveTab == Index ? 1.f : 0.f;
 	ApplyTabVisual(Tab);
-	if (bNamed)
+	if (PTTheme::Active())
+	{
+		// icon and name follow the menu color too
+		const int32 Slot = TabAnims.Num() - 1;
+		AddStateVisual([]() { return false; }, [this, Slot](bool, const FLinearColor&) { if (TabAnims.IsValidIndex(Slot)) ApplyTabVisual(TabAnims[Slot]); });
+	}
+	if (bNamed || PTTheme::Active())
 	{
 		// the strip follows the menu color
 		TWeakPtr<SImage> WeakStrip = Strip;
@@ -960,6 +992,31 @@ void SPTMenu::ApplyTabVisual(const FTabAnim& Tab) const
 {
 	const float Sel = EaseOut(Tab.Selected);
 	const float Hov = EaseOut(Tab.Hover);
+	if (PTTheme::Active())
+	{
+		const bool bOnAccent = IsRailInAccent();
+		const FLinearColor Accent = GetAccent();
+		const float LightT = FMath::Max(Sel, Hov * 0.65f);
+		const FLinearColor Lit = FMath::Lerp(PTTheme::RailText(Accent, false, bOnAccent), PTTheme::RailText(Accent, true, bOnAccent), LightT);
+		const FLinearColor Face = FMath::Lerp(Lit, PTTheme::RailSelected(Accent), Sel);
+		const TSharedPtr<SWidget> On = Tab.OnArt.Pin();
+		if (On.IsValid()) On->SetRenderOpacity(Sel);
+		if (TSharedPtr<SBorder> B = Tab.Box.Pin())
+		{
+			// the picture of the open tab brings its own background
+			const FLinearColor Back = SidebarSelected.CopyWithNewOpacity(On.IsValid() ? Hov * 0.15f : FMath::Max(Sel, Hov * 0.15f));
+			B->SetBorderBackgroundColor(FSlateColor(Back));
+		}
+		if (TSharedPtr<SImage> I = Tab.Image.Pin())
+		{
+			I->SetColorAndOpacity(FSlateColor(Face));
+			if (Hov > 0.f) I->SetRenderTransform(FSlateRenderTransform(1.f + 0.08f * Hov));
+			else I->SetRenderTransform(TOptional<FSlateRenderTransform>());
+		}
+		if (TSharedPtr<STextBlock> T = Tab.Name.Pin()) T->SetColorAndOpacity(FSlateColor(Face));
+		if (TSharedPtr<SImage> S = Tab.Strip.Pin()) S->SetRenderOpacity(Sel);
+		return;
+	}
 	// background: selected tab a bit lighter, hovered tab halfway there
 	const float BackT = FMath::Max(Sel, Hov * 0.5f);
 	if (TSharedPtr<SBorder> B = Tab.Box.Pin())
@@ -1058,6 +1115,10 @@ TSharedRef<SWidget> SPTMenu::MakeGroup(const FText& Title, TSharedRef<SWidget> C
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Section)
 			[
 				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					MakeThemeGlyph()
+				]
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
 					TitleText
@@ -1092,6 +1153,19 @@ TSharedRef<SWidget> SPTMenu::MakeCardFrame(TSharedRef<SWidget> Body)
 				]
 			];
 	}
+	if (PTTheme::Active())
+	{
+		return SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupOutline); }).Padding(1.f)
+		[
+			SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupBg); }).Padding(0.f)
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot()[MakeThemePattern(true)]
+				+ SOverlay::Slot().Padding(-1.f)[MakeThemeCardDeco()]
+				+ SOverlay::Slot().Padding(FMargin(14.f, 8.f, 14.f, 12.f))[Body]
+			]
+		];
+	}
 	return SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupOutline); }).Padding(1.f)
 	[
 		SNew(SBorder).BorderImage(CardBox()).BorderBackgroundColor_Lambda([]() { return CardColor(GroupBg); }).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
@@ -1099,6 +1173,11 @@ TSharedRef<SWidget> SPTMenu::MakeCardFrame(TSharedRef<SWidget> Body)
 			Body
 		]
 	];
+}
+
+float SPTMenu::GetCardOpacity()
+{
+	return 1.f - GCardSeeThrough;
 }
 
 TSharedRef<SWidget> SPTMenu::MakeRingCard(TSharedRef<SWidget> Card, bool bLeft)
@@ -1197,7 +1276,7 @@ TSharedRef<SWidget> SPTMenu::MakeToggle(const FText& Label, TFunction<bool()> Ge
 TSharedRef<SWidget> SPTMenu::MakeToggleButton(const FText& Label, TFunction<bool()> Getter, TFunction<void(bool)> Setter, const FText& Tooltip, TSharedPtr<STextBlock>* OutLabel)
 {
 	// no per-frame bindings: the colors are set by RefreshStateVisuals (click, menu shown, 4x per second while open)
-	TSharedPtr<SBorder> Box;
+	TSharedPtr<SPTSwitchBox> Box;
 	TSharedPtr<STextBlock> Text;
 	const TOptional<FString> UsageKey = FTextInspector::GetKey(Label);
 	uint8 CompatFeature = 0;
@@ -1230,17 +1309,9 @@ TSharedRef<SWidget> SPTMenu::MakeToggleButton(const FText& Label, TFunction<bool
 			.Padding(FMargin(0.f, 4.f))
 			[
 				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, SPTSwitchBox::Gap(10.f), 0.f)
 				[
-					SNew(SBorder).BorderImage(SwitchBox()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
-					[
-						SAssignNew(Box, SBorder)
-						.BorderImage(SwitchBox())
-						.Padding(0.f)
-						[
-							SNew(SBox).WidthOverride(9.f).HeightOverride(9.f)
-						]
-					]
+					SAssignNew(Box, SPTSwitchBox).Inner(9.f).Brush(SwitchBox())
 				]
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
@@ -1251,14 +1322,14 @@ TSharedRef<SWidget> SPTMenu::MakeToggleButton(const FText& Label, TFunction<bool
 			]
 		];
 	if (OutLabel) *OutLabel = Text;
-	TWeakPtr<SBorder> WeakBox = Box;
+	TWeakPtr<SPTSwitchBox> WeakBox = Box;
 	TWeakPtr<STextBlock> WeakText = Text;
 	uint8 Perm = 0;
 	const bool bPerm = FindPerm(Label, Perm);
 	AddStateVisual(Getter, [this, WeakBox, WeakText, bPerm, Perm, bCompat, CompatFeature](bool bOn, const FLinearColor& Accent)
 	{
 		const bool bRed = bCompat && PTCompat::IsOff((EPTCompat)CompatFeature);
-		if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bRed ? Danger : bOn ? Accent : ControlBg));
+		if (TSharedPtr<SPTSwitchBox> B = WeakBox.Pin()) B->SetColor(bRed ? Danger : bOn ? Accent : ControlBg);
 		const bool bPurple = (bPerm && IsPermDeniedHere(Perm));
 		if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(bRed ? Danger : HostOnlyLabels.Contains(T.Get()) || bPurple ? HostOnly : bOn ? TextTitle : TextNormal));
 	});
@@ -1268,7 +1339,7 @@ TSharedRef<SWidget> SPTMenu::MakeToggleButton(const FText& Label, TFunction<bool
 		AddStateVisual([CompatFeature]() { return PTCompat::IsOff((EPTCompat)CompatFeature); }, [WeakBox, WeakText](bool bOff, const FLinearColor&)
 		{
 			if (!bOff) return;
-			if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(Danger));
+			if (TSharedPtr<SPTSwitchBox> B = WeakBox.Pin()) B->SetColor(Danger);
 			if (TSharedPtr<STextBlock> T = WeakText.Pin()) T->SetColorAndOpacity(FSlateColor(Danger));
 		});
 	}
@@ -1605,6 +1676,44 @@ TSharedRef<SWidget> SPTMenu::MakeSlider(const FText& Label, float Min, float Max
 	const float Range = FMath::Max(Max - Min, KINDA_SMALL_NUMBER);
 	TFunction<float()> Frac = [Getter, Min, Range]() { return FMath::Clamp((Getter() - Min) / Range, 0.f, 1.f); };
 
+	if (PTTheme::Active())
+	{
+		// bar and handle of the theme; the row is as high as in the default look
+		return SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 4.f, 0.f, 2.f)
+			[
+				PermTint(SNew(STextBlock).Text(Label).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)), Label, TextNormal)
+			]
+			+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 0.f, 0.f, 0.f)
+			[
+				SNew(SBox)
+				.HeightOverride(13.f)
+				[
+					SNew(SOverlay)
+					+ SOverlay::Slot()
+					[
+						SNew(SPTSliderBar).Value_Lambda([Frac]() { return Frac(); }).Accent_Lambda([this]() { return GetAccent(); })
+					]
+					+ SOverlay::Slot()
+					[
+						SNew(SSlider)
+						.Style(&InvisibleSlider())
+						.MinValue(Min)
+						.MaxValue(Max)
+						.Value_Lambda([Getter]() { return Getter(); })
+						.OnValueChanged_Lambda([Setter](float V) { Setter(V); })
+					]
+				]
+			]
+			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 0.f, 0.f, 4.f)
+			[
+				SNew(STextBlock)
+				.Text_Lambda([Getter, Format]() { return Format(Getter()); })
+				.Font(Font(FontSize::Small, true))
+				.ColorAndOpacity(FSlateColor(TextTitle))
+			];
+	}
+
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(21.f, 4.f, 0.f, 4.f)
 		[
@@ -1618,7 +1727,7 @@ TSharedRef<SWidget> SPTMenu::MakeSlider(const FText& Label, float Min, float Max
 				SNew(SOverlay)
 				+ SOverlay::Slot()
 				[
-					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+					SNew(SBorder).BorderImage(OutlineBox()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
 					[
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(TAttribute<float>::CreateLambda([Frac]() { return FMath::Max(0.0001f, Frac()); }))
@@ -1628,7 +1737,7 @@ TSharedRef<SWidget> SPTMenu::MakeSlider(const FText& Label, float Min, float Max
 						]
 						+ SHorizontalBox::Slot().FillWidth(TAttribute<float>::CreateLambda([Frac]() { return FMath::Max(0.0001f, 1.f - Frac()); }))
 						[
-							SNew(SBorder).BorderImage(White()).Padding(0.f).BorderBackgroundColor(FSlateColor(ControlBg))
+							SNew(SBorder).BorderImage(RowBox()).Padding(0.f).BorderBackgroundColor(FSlateColor(ControlBg))
 						]
 					]
 				]
@@ -1661,7 +1770,7 @@ TSharedRef<SWidget> SPTMenu::MakeSearchBox(const FText& Hint, TFunction<void(con
 	TSharedPtr<SEditableTextBox> Box;
 	TSharedRef<SBox> ClearSlot = SNew(SBox).Visibility(EVisibility::Collapsed);
 	TWeakPtr<SBox> WeakClear = ClearSlot;
-	SAssignNew(Box, SEditableTextBox)
+	SAssignNew(Box, SEditableTextBox).Style(&TextBoxStyle())
 		.HintText(Hint)
 		.Font(Font(FontSize::Body))
 		.Padding(TextPadding)
@@ -2095,7 +2204,7 @@ TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& 
 
 	// check box row like the collectible filter; colors only change through RefreshStateVisuals.
 	// IsLast: the only one still checked, it can not be unchecked (Toggle refuses it) and shows "last one"
-	TSharedPtr<SBorder> Box;
+	TSharedPtr<SPTSwitchBox> Box;
 	TSharedPtr<STextBlock> NameText, LockedText;
 	TSharedRef<SWidget> Row = SNew(SButton)
 		.ButtonStyle(&FlatButton())
@@ -2109,21 +2218,14 @@ TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& 
 		})
 		[
 			SNew(SBorder)
-			.BorderImage(White())
+			.BorderImage(RowBox())
 			.BorderBackgroundColor(FSlateColor(ControlBg))
 			.Padding(FMargin(8.f, 5.f))
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
 				[
-					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
-					[
-						SAssignNew(Box, SBorder)
-						.BorderImage(White())
-						[
-							SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
-						]
-					]
+					SAssignNew(Box, SPTSwitchBox).Inner(CheckBoxInner)
 				]
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, IconImage.IsValid() ? 8.f : 0.f, 0.f)
 				[
@@ -2145,7 +2247,7 @@ TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& 
 			]
 		];
 
-	TWeakPtr<SBorder> WeakBox = Box;
+	TWeakPtr<SPTSwitchBox> WeakBox = Box;
 	TWeakPtr<STextBlock> WeakName = NameText;
 	TWeakPtr<STextBlock> WeakLocked = LockedText;
 	TWeakPtr<SImage> WeakIcon = IconImage;
@@ -2153,7 +2255,7 @@ TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& 
 	AddStateVisual(IsLit,
 		[WeakBox, WeakName, WeakIcon](bool bOn, const FLinearColor& Accent)
 		{
-			if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlBg));
+			if (TSharedPtr<SPTSwitchBox> B = WeakBox.Pin()) B->SetColor(bOn ? Accent : ControlBg);
 			if (TSharedPtr<STextBlock> T = WeakName.Pin()) T->SetColorAndOpacity(FSlateColor(bOn ? TextTitle : TextDim));
 			// unchecked: icon faded like in the other filter lists
 			if (TSharedPtr<SImage> I = WeakIcon.Pin()) I->SetColorAndOpacity(FSlateColor(FLinearColor(1.f, 1.f, 1.f, bOn ? 1.f : 0.35f)));
@@ -2164,8 +2266,8 @@ TSharedRef<SWidget> SPTMenu::MakeLockedCheckRow(const FText& Name, const FText& 
 		AddStateVisual([IsOn, IsUsed]() { return !IsUsed() && IsOn(); },
 			[WeakBox, IsLit](bool bGray, const FLinearColor&)
 			{
-				TSharedPtr<SBorder> B = WeakBox.Pin();
-				if (B.IsValid() && (bGray || !IsLit())) B->SetBorderBackgroundColor(FSlateColor(bGray ? TextDim : ControlBg));
+				TSharedPtr<SPTSwitchBox> B = WeakBox.Pin();
+				if (B.IsValid() && (bGray || !IsLit())) B->SetColor(bGray ? TextDim : ControlBg);
 			});
 	}
 	// "last one": this is the only value left, it can not be unchecked (Hidden keeps the row layout as it is)
@@ -2300,8 +2402,13 @@ TSharedRef<SWidget> SPTMenu::MakeSidePanelLayer()
 				Panel.Widget.ToSharedRef()
 			];
 		if (bRing) Layer->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)[Box];
-		else Layer->AddSlot().HAlign(bEdgeRight ? HAlign_Right : HAlign_Left).VAlign(VAlign_Top)
-			.Padding(bEdgeRight ? FMargin(0.f, 48.f, EdgeWidth + 8.f, 0.f) : FMargin(EdgeWidth + 8.f, 48.f, 0.f, 0.f))[Box];
+		else
+		{
+			// a theme has a strip along the bar
+			const float Beside = EdgeWidth + (PTTheme::Active() ? 38.f : 8.f);
+			Layer->AddSlot().HAlign(bEdgeRight ? HAlign_Right : HAlign_Left).VAlign(VAlign_Top)
+				.Padding(bEdgeRight ? FMargin(0.f, 48.f, Beside, 0.f) : FMargin(Beside, 48.f, 0.f, 0.f))[Box];
+		}
 	}
 	return Layer;
 }

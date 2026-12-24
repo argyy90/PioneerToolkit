@@ -1,4 +1,5 @@
 #include "UI/SPTPlayerList.h"
+#include "UI/PTTheme.h"
 
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Application/SlateUser.h"
@@ -164,7 +165,7 @@ void SPTPlayerList::Construct(const FArguments& InArgs)
 FLinearColor SPTPlayerList::Accent() const
 {
 	const APTSubsystem* S = Subsystem.Get();
-	return S ? S->GetSettings().Accent : DefaultAccent;
+	return PTTheme::Readable(S ? S->GetSettings().Accent : DefaultAccent);
 }
 
 TSharedRef<SWidget> SPTPlayerList::MakeHeaderLine()
@@ -226,7 +227,7 @@ TSharedRef<SWidget> SPTPlayerList::MakeRow(int32 i)
 	return SNew(SBox).HeightOverride(PlayerRowHeight)
 		.Visibility_Lambda([this, i]() { return Rows.IsValidIndex(i) ? EVisibility::Visible : EVisibility::Collapsed; })
 		[
-			SNew(SBorder).BorderImage(White()).Padding(FMargin(8.f, 0.f))
+			SNew(SBorder).BorderImage(RowBox()).Padding(FMargin(8.f, 0.f))
 			.BorderBackgroundColor(FSlateColor(i % 2 == 0 ? ControlBg : FLinearColor::Transparent))
 			[
 				SNew(SHorizontalBox)

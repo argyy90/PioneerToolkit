@@ -110,7 +110,7 @@ void SPTChat::Construct(const FArguments& InArgs)
 			[
 			SNew(SBorder)
 			.BorderImage(White())
-			.BorderBackgroundColor_Lambda([this]() { return FSlateColor(bOpen ? WindowOutline : FLinearColor::Transparent); })
+			.BorderBackgroundColor_Lambda([this]() { return FSlateColor(bOpen ? Fixed::WindowOutline : FLinearColor::Transparent); })
 			.Padding(1.f)
 			.Cursor_Lambda([this]() -> TOptional<EMouseCursor::Type> { return IsPreview() && CanDrag() ? EMouseCursor::GrabHand : EMouseCursor::Default; })
 			.OnMouseButtonDown_Lambda([this](const FGeometry&, const FPointerEvent& MouseEvent)
@@ -123,9 +123,9 @@ void SPTChat::Construct(const FArguments& InArgs)
 				.BorderImage(White())
 				.BorderBackgroundColor_Lambda([this]()
 				{
-					if (bOpen) return FSlateColor(WindowBg.CopyWithNewOpacity(0.94f));
+					if (bOpen) return FSlateColor(Fixed::WindowBg.CopyWithNewOpacity(0.94f));
 					const FPTSettings* Set = GetSet();
-					return FSlateColor((bAnyLineVisible || IsPreview()) && Set && Set->ChatBgOpacity > 0.f ? WindowBg.CopyWithNewOpacity(Set->ChatBgOpacity) : FLinearColor::Transparent);
+					return FSlateColor((bAnyLineVisible || IsPreview()) && Set && Set->ChatBgOpacity > 0.f ? Fixed::WindowBg.CopyWithNewOpacity(Set->ChatBgOpacity) : FLinearColor::Transparent);
 				})
 				.Padding(0.f)
 				[
@@ -152,7 +152,7 @@ void SPTChat::Construct(const FArguments& InArgs)
 								SNew(SHorizontalBox)
 								+ SHorizontalBox::Slot().FillWidth(1.f)
 								[
-									SNew(STextBlock).Font(Font(11, true)).ColorAndOpacity(FSlateColor(TextTitle))
+									SNew(STextBlock).Font(Font(11, true)).ColorAndOpacity(FSlateColor(Fixed::TextTitle))
 									.Text_Lambda([this]()
 									{
 										const FPTSettings* Set = GetSet();
@@ -163,7 +163,7 @@ void SPTChat::Construct(const FArguments& InArgs)
 								[
 									SNew(STextBlock)
 									.Text(NSLOCTEXT("PioneerToolkit", "T_Enter_send_last_inputs_Esc_close", "Enter send   ·   ↑ ↓ last inputs   ·   Esc close"))
-									.Font(Font(8)).ColorAndOpacity(FSlateColor(TextDim))
+									.Font(Font(8)).ColorAndOpacity(FSlateColor(Fixed::TextDim))
 								]
 							]
 							]
@@ -195,8 +195,8 @@ void SPTChat::Construct(const FArguments& InArgs)
 								SAssignNew(Input, SEditableTextBox)
 								.Font_Lambda([this]() { const FPTSettings* Set = GetSet(); return Font(Set ? Set->ChatFontSize : 11); })
 								.HintText(NSLOCTEXT("PioneerToolkit", "T_Message_or_command_e_g_fly_m", "Message or command (e.g. !fly m)"))
-								.BackgroundColor(FSlateColor(ControlBg))
-								.ForegroundColor(FSlateColor(TextTitle))
+								.BackgroundColor(FSlateColor(Fixed::ControlBg))
+								.ForegroundColor(FSlateColor(Fixed::TextTitle))
 								.ClearKeyboardFocusOnCommit(false)
 								.SelectAllTextWhenFocused(false)
 								.RevertTextOnEscape(false)
@@ -256,7 +256,7 @@ void SPTChat::Rebuild()
 		FTextBlockStyle& Style = i == 0 ? NormalTextStyle : SystemTextStyle;
 		Style = FTextBlockStyle()
 			.SetFont(Font(Set->ChatFontSize))
-			.SetColorAndOpacity(FSlateColor(i == 0 ? TextTitle : FLinearColor(0.78f, 0.82f, 0.86f)))
+			.SetColorAndOpacity(FSlateColor(i == 0 ? Fixed::TextTitle : FLinearColor(0.78f, 0.82f, 0.86f)))
 			.SetShadowOffset(FVector2D(1.f, 1.f))
 			.SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.9f))
 			.SetSelectedBackgroundColor(FSlateColor(GetAccent().CopyWithNewOpacity(0.45f)))
@@ -321,7 +321,7 @@ void SPTChat::AddLineRow(const FPTChatLine& Line, int32 Size, bool bTimestamps)
 				.Visibility(bTimestamps && !Line.TimeText.IsEmpty() ? EVisibility::Visible : EVisibility::Collapsed)
 				.Text(FText::FromString(Line.TimeText))
 				.Font(Font(FMath::Max(7, Size - 2)))
-				.ColorAndOpacity_Lambda([Opacity]() { return FSlateColor(TextDim.CopyWithNewOpacity(Opacity())); })
+				.ColorAndOpacity_Lambda([Opacity]() { return FSlateColor(Fixed::TextDim.CopyWithNewOpacity(Opacity())); })
 				.ShadowOffset(FVector2D(1.f, 1.f))
 				.ShadowColorAndOpacity_Lambda([Opacity]() { return FLinearColor(0.f, 0.f, 0.f, 0.9f * Opacity()); })
 			]

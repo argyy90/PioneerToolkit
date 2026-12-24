@@ -196,7 +196,7 @@ TSharedRef<SWidget> SPTMenu::MakeQuickRow(const FString& Key, bool bFavorite)
 	}
 	TSharedRef<SWidget> Row =
 		SAssignNew(RowBorder, SBorder)
-		.BorderImage(White())
+		.BorderImage(RowBox())
 		.BorderBackgroundColor(FSlateColor(ControlBg))
 		.Padding(FMargin(4.f, 0.f))
 		[

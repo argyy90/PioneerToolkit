@@ -185,6 +185,7 @@ void FPTSettings::SetDefaults()
 	MenuLayout = 0;
 	bMenuEdgeRight = false;
 	bMenuEdgeCollapsed = false;
+	MenuTheme = 0;
 	Language = TEXT("auto");
 	bNoResearchTime = false;
 	HardDriveTime = -1.f;
@@ -469,6 +470,8 @@ void FPTSettings::FromJson(const TSharedPtr<FJsonObject>& Root)
 	MenuLayout = FMath::Clamp(MenuLayout, 0, 2);
 	Root->TryGetBoolField(TEXT("menuEdgeRight"), bMenuEdgeRight);
 	Root->TryGetBoolField(TEXT("menuEdgeCollapsed"), bMenuEdgeCollapsed);
+	Root->TryGetNumberField(TEXT("menuTheme"), MenuTheme);
+	MenuTheme = FMath::Clamp(MenuTheme, 0, 5);
 	Root->TryGetStringField(TEXT("language"), Language);
 	Root->TryGetBoolField(TEXT("noResearchTime"), bNoResearchTime);
 	double Hdd = HardDriveTime;
@@ -899,6 +902,7 @@ TSharedRef<FJsonObject> FPTSettings::ToJson() const
 	Root->SetNumberField(TEXT("menuLayout"), MenuLayout);
 	Root->SetBoolField(TEXT("menuEdgeRight"), bMenuEdgeRight);
 	Root->SetBoolField(TEXT("menuEdgeCollapsed"), bMenuEdgeCollapsed);
+	Root->SetNumberField(TEXT("menuTheme"), MenuTheme);
 	Root->SetStringField(TEXT("language"), Language);
 	Root->SetBoolField(TEXT("noResearchTime"), bNoResearchTime);
 	Root->SetNumberField(TEXT("hardDriveTime"), HardDriveTime);

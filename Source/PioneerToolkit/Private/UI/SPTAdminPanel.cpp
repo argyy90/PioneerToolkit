@@ -1,4 +1,5 @@
 #include "UI/SPTAdminPanel.h"
+#include "UI/PTTheme.h"
 
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Application/SlateUser.h"
@@ -193,7 +194,7 @@ FReply SPTAdminPanel::StartDrag(const FPointerEvent& MouseEvent)
 FLinearColor SPTAdminPanel::Accent() const
 {
 	const APTSubsystem* S = Subsystem.Get();
-	return S ? S->GetSettings().Accent : DefaultAccent;
+	return PTTheme::Readable(S ? S->GetSettings().Accent : DefaultAccent);
 }
 
 bool SPTAdminPanel::IsAllowed(uint8 Perm) const
@@ -240,7 +241,7 @@ TSharedRef<SWidget> SPTAdminPanel::MakePageButton(int32 Page)
 				return FReply::Handled();
 			})
 			[
-				SNew(SBorder).BorderImage(White()).Padding(FMargin(8.f, 0.f))
+				SNew(SBorder).BorderImage(RowBox()).Padding(FMargin(8.f, 0.f))
 				.BorderBackgroundColor_Lambda([this, Page]() { return FSlateColor(ActivePage == Page ? SidebarSelected : ControlBg); })
 				.VAlign(VAlign_Center)
 				[
@@ -283,7 +284,7 @@ TSharedRef<SWidget> SPTAdminPanel::MakeScopeButton(uint8 Perm, bool bPlayers, co
 			.ToolTipText(Tooltip)
 			.OnClicked_Lambda([this, Perm, bPlayers]() { SetAllowed(Perm, bPlayers); return FReply::Handled(); })
 			[
-				SNew(SBorder).BorderImage(White()).Padding(0.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+				SNew(SBorder).BorderImage(RowBox()).Padding(0.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
 				.BorderBackgroundColor_Lambda([this, Chosen, bPlayers]()
 				{
 					return FSlateColor(Chosen() ? (bPlayers ? Accent() : HostOnly) : ControlBg);
@@ -291,7 +292,7 @@ TSharedRef<SWidget> SPTAdminPanel::MakeScopeButton(uint8 Perm, bool bPlayers, co
 				[
 					SNew(STextBlock).Font(Font(FontSize::Small, true))
 					.Text(bPlayers ? LOCTEXT("AdminScopeAll", "All") : LOCTEXT("AdminScopeMe", "Only me"))
-					.ColorAndOpacity_Lambda([Chosen]() { return FSlateColor(Chosen() ? FLinearColor::White : TextMuted); })
+					.ColorAndOpacity_Lambda([this, Chosen, bPlayers]() { return FSlateColor(Chosen() ? PTTheme::OnAccent(bPlayers ? Accent() : HostOnly) : TextMuted); })
 				]
 			]
 		];
@@ -321,7 +322,7 @@ TSharedRef<SWidget> SPTAdminPanel::MakeRow(uint8 Perm, const FText& Label, bool 
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+				SNew(SBorder).BorderImage(OutlineBox()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth()[MakeScopeButton(Perm, false, MeTip)]

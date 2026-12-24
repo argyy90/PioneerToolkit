@@ -325,6 +325,8 @@ struct FPTSettings
 	int32 MenuLayout = 0;
 	bool bMenuEdgeRight = false;     // edge bar: at the right side of the screen instead of the left
 	bool bMenuEdgeCollapsed = false; // edge bar: only the icons are shown
+	/** Look of the menu (PTTheme::EId): 0 = default. Added in 2.0.2: older files do not have it. The same in every profile */
+	int32 MenuTheme = 0;
 	FVector2D WindowOffset = FVector2D::ZeroVector; // session only, menu opens centered after a restart
 
 	/** Multiplayer, joined client: the fields of FPTWorldSettings hold the server's values while playing there;

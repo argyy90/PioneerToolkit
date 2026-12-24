@@ -24,7 +24,7 @@ TSharedRef<SWidget> SPTMenu::MakeFlyPresetRow()
 			.OnClicked_Lambda([this, i]() { if (APTSubsystem* Sx = Sub()) Sx->SetFlyPresetIndex(i); return FReply::Handled(); })
 			[
 				SNew(SBorder)
-				.BorderImage(White())
+				.BorderImage(OutlineBox())
 				.Padding(1.f)
 				.BorderBackgroundColor_Lambda([this, i]()
 				{
@@ -32,12 +32,12 @@ TSharedRef<SWidget> SPTMenu::MakeFlyPresetRow()
 					return FSlateColor(Sx && Sx->GetFlyPresetIndex() == i ? GetAccent() : ControlOutline);
 				})
 				[
-					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(10.f, 4.f))
+					SNew(SBorder).BorderImage(RowBox()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(10.f, 4.f))
 					[
 						SNew(STextBlock)
 						.Text(P.GetDisplayLabel())
 						.Font(Font(FontSize::Body, true))
-						.ColorAndOpacity(FSlateColor(P.Color))
+						.ColorAndOpacity(FSlateColor(PTTheme::Readable(P.Color)))
 					]
 				]
 			]
@@ -400,7 +400,7 @@ TSharedRef<SWidget> SPTMenu::MakeCreatureOptionButton(int32 Kind, bool bNames, c
 	return SNew(SBox).HeightOverride(28.f)
 	[
 		SNew(SBorder)
-		.BorderImage(White())
+		.BorderImage(OutlineBox())
 		.Padding(1.f)
 		.BorderBackgroundColor_Lambda([this, IsOn]() { return FSlateColor(IsOn() ? GetAccent() : ControlOutline); })
 		[
@@ -458,25 +458,14 @@ void SPTMenu::RebuildCreatureFilter(bool bPassive)
 			.OnClicked_Lambda([this, ClassName, IsShown]() { if (APTSubsystem* Sx = Sub()) Sx->SetCreatureTypeShown(ClassName, !IsShown()); return FReply::Handled(); })
 			[
 				SNew(SBorder)
-				.BorderImage(White())
+				.BorderImage(RowBox())
 				.BorderBackgroundColor(FSlateColor(ControlBg))
 				.Padding(FMargin(8.f, 3.f))
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 					[
-						SNew(SBorder)
-						.BorderImage(White())
-						.Padding(1.f)
-						.BorderBackgroundColor(FSlateColor(ControlOutline))
-						[
-							SNew(SBorder)
-							.BorderImage(White())
-							.BorderBackgroundColor_Lambda([this, IsShown]() { return FSlateColor(IsShown() ? GetAccent() : ControlBg); })
-							[
-								SNew(SBox).WidthOverride(10.f).HeightOverride(10.f)
-							]
-						]
+						SNew(SPTSwitchBox).Inner(CheckBoxInner).Color_Lambda([this, IsShown]() { return IsShown() ? GetAccent() : ControlBg; })
 					]
 					+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 					[

@@ -1,4 +1,5 @@
 #include "UI/SPTAltRecipes.h"
+#include "UI/PTTheme.h"
 
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Application/SlateUser.h"
@@ -66,12 +67,12 @@ void SPTAltRecipes::Construct(const FArguments& InArgs)
 	SetVisibility(EVisibility::Collapsed);
 	if (FSlateApplication::IsInitialized()) PreTickHandle = FSlateApplication::Get().OnPreTick().AddSP(this, &SPTAltRecipes::OnPreTick);
 
-	auto Accent = [this]() { const APTSubsystem* S = Subsystem.Get(); return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent); };
+	auto Accent = [this]() { const APTSubsystem* S = Subsystem.Get(); return FSlateColor(PTTheme::Readable(S ? S->GetSettings().Accent : DefaultAccent)); };
 
 	// search box (same look as the menu's: room for the X on the left)
 	FMargin SearchPadding = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox").Padding;
 	SearchPadding.Left += 18.f;
-	SAssignNew(SearchBox, SEditableTextBox)
+	SAssignNew(SearchBox, SEditableTextBox).Style(&TextBoxStyle())
 		.HintText(LOCTEXT("SearchAlt", "Search recipe, product or ingredient"))
 		.Font(Font(11))
 		.Padding(SearchPadding)
@@ -434,7 +435,7 @@ void SPTAltRecipes::BuildCategoryList()
 {
 	if (!CategoryBox.IsValid()) return;
 	CategoryBox->ClearChildren();
-	auto Accent = [this]() { const APTSubsystem* S = Subsystem.Get(); return S ? S->GetSettings().Accent : DefaultAccent; };
+	auto Accent = [this]() { const APTSubsystem* S = Subsystem.Get(); return PTTheme::Readable(S ? S->GetSettings().Accent : DefaultAccent); };
 	for (int32 i = 0; i < Categories.Num(); ++i)
 	{
 		CategoryBox->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
@@ -446,7 +447,7 @@ void SPTAltRecipes::BuildCategoryList()
 			.OnClicked_Lambda([this, i]() { SelectedCategory = i; bCardsDirty = true; bScrollTop = true; return FReply::Handled(); })
 			[
 				SNew(SBorder)
-				.BorderImage(White())
+				.BorderImage(RowBox())
 				.BorderBackgroundColor_Lambda([this, i]() { return FSlateColor(SelectedCategory == i ? SidebarSelected : ControlBg); })
 				.Padding(FMargin(10.f, 7.f))
 				[
@@ -537,7 +538,7 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 			Hero->AddSlot().AutoHeight().HAlign(HAlign_Center)
 			[
 				SNew(STextBlock).Font(Font(10, true))
-				.ColorAndOpacity_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent); })
+				.ColorAndOpacity_Lambda([this]() { const APTSubsystem* S = Subsystem.Get(); return FSlateColor(PTTheme::Readable(S ? S->GetSettings().Accent : DefaultAccent)); })
 				.Text(FText::Format(LOCTEXT("AltPerMin", "{0} per minute"), Offer.HeroRate))
 			];
 		}
@@ -557,7 +558,7 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 		}
 		Body->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 		[
-			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(8.f, 10.f))
+			SNew(SBorder).BorderImage(RowBox()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(8.f, 10.f))
 			[
 				SNew(SBox).HeightOverride(170.f).VAlign(VAlign_Center)[Hero]
 			]
@@ -601,7 +602,7 @@ TSharedRef<SWidget> SPTAltRecipes::MakeCard(int32 Index)
 				{
 					if (bLearnedTab) return FSlateColor(Danger);
 					const APTSubsystem* S = Subsystem.Get();
-					return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent);
+					return FSlateColor(PTTheme::Readable(S ? S->GetSettings().Accent : DefaultAccent));
 				})
 			]
 		]
@@ -651,7 +652,7 @@ TSharedRef<SWidget> SPTAltRecipes::MakeTabButton(bool bLearned)
 			})
 			[
 				SNew(SBorder)
-				.BorderImage(White())
+				.BorderImage(RowBox())
 				.BorderBackgroundColor_Lambda([this, bLearned]() { return FSlateColor(bLearnedTab == bLearned ? SidebarSelected : ControlBg); })
 				.HAlign(HAlign_Center)
 				.VAlign(VAlign_Center)
@@ -667,7 +668,7 @@ TSharedRef<SWidget> SPTAltRecipes::MakeTabButton(bool bLearned)
 					{
 						if (bLearnedTab != bLearned) return FSlateColor(TextNormal);
 						const APTSubsystem* S = Subsystem.Get();
-						return FSlateColor(S ? S->GetSettings().Accent : DefaultAccent);
+						return FSlateColor(PTTheme::Readable(S ? S->GetSettings().Accent : DefaultAccent));
 					})
 				]
 			]

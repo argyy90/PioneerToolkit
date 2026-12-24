@@ -127,15 +127,15 @@ namespace
 			};
 
 			// frame like the menu cards
-			Box(0.f, 0.f, PanelW, PanelH, WindowOutline, LayerId);
-			Box(1.f, 1.f, PanelW - 2.f, PanelH - 2.f, GroupBg, LayerId + 1);
+			Box(0.f, 0.f, PanelW, PanelH, Fixed::WindowOutline, LayerId);
+			Box(1.f, 1.f, PanelW - 2.f, PanelH - 2.f, Fixed::GroupBg, LayerId + 1);
 			Box(1.f, 1.f, PanelW - 2.f, 2.f, AccentColor, LayerId + 2);
 
-			Text(GraphX, 8.f, TEXT("Performance"), Font(10, true), TextTitle, LayerId + 2);
+			Text(GraphX, 8.f, TEXT("Performance"), Font(10, true), Fixed::TextTitle, LayerId + 2);
 			Text(PanelW - 82.f, 6.f, Data->FpsText, Font(12, true), AccentColor, LayerId + 2);
 
 			// graph
-			Box(GraphX, GraphY, GraphW, GraphH, ControlBg, LayerId + 2);
+			Box(GraphX, GraphY, GraphW, GraphH, Fixed::ControlBg, LayerId + 2);
 			const float Max = FMath::Max(Data->GraphMax, 1.f);
 			const int32 N = FMath::Min(Data->FrameMs.Num(), GraphSamples);
 			const int32 First = Data->FrameMs.Num() - N;
@@ -192,7 +192,7 @@ void SPTPerfBar::Construct(const FArguments& InArgs)
 	B.Locked = &FPTSettings::bPerfBarLocked;
 	// no Vertical: the performance panel has one layout
 	ConstructBar(InArgs._Subsystem, B);
-	for (FLinearColor& C : Data->LineColors) C = TextNormal;
+	for (FLinearColor& C : Data->LineColors) C = Fixed::TextNormal;
 	PTPerf::InstallEngineWatch();
 }
 
@@ -617,7 +617,7 @@ void SPTPerfBar::UpdateTexts()
 
 	Data->FpsText = FString::Printf(TEXT("%.0f FPS"), Frame > 0.0 ? 1000.0 / Frame : 0.0);
 	Data->Lines[0] = FString::Printf(TEXT("Frame %.1f ms   1%% low %.0f fps   worst %.0f ms"), Frame, Ms99 > 0.f ? 1000.f / Ms99 : 0.f, Worst);
-	Data->LineColors[0] = TextNormal;
+	Data->LineColors[0] = Fixed::TextNormal;
 
 	// which part holds the frame back
 	const TCHAR* Bound = TEXT("");
@@ -629,7 +629,7 @@ void SPTPerfBar::UpdateTexts()
 	Data->Lines[1] = Gpu > 0.0
 		? FString::Printf(TEXT("Game %.1f   Draw %.1f   GPU %.1f ms%s"), Game, Draw, Gpu, Bound)
 		: FString::Printf(TEXT("Game %.1f   Draw %.1f ms   GPU n/a%s"), Game, Draw, Bound);
-	Data->LineColors[1] = TextNormal;
+	Data->LineColors[1] = Fixed::TextNormal;
 
 	const double Pct = Frame > 0.0 ? ModTotal / Frame * 100.0 : 0.0;
 	Data->Lines[2] = FString::Printf(TEXT("Toolkit %.2f ms (%.1f%%)   tick %.2f  ui %.2f  hooks %.2f"), ModTotal, Pct, TickMs, UiMs, HooksMs);
@@ -654,7 +654,7 @@ void SPTPerfBar::UpdateTexts()
 	const double UsedGb = Mem.UsedPhysical / (1024.0 * 1024.0 * 1024.0);
 	const double TotalGb = Mem.TotalPhysical / (1024.0 * 1024.0 * 1024.0);
 	Data->Lines[4] = FString::Printf(TEXT("RAM %.1f GB (game)   %.0f GB in the PC"), UsedGb, TotalGb);
-	Data->LineColors[4] = TextDim;
+	Data->LineColors[4] = Fixed::TextDim;
 
 	SumFrame = SumGame = SumDraw = SumGpu = 0.0;
 	SumMod[0] = SumMod[1] = SumMod[2] = 0.0;

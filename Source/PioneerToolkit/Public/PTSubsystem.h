@@ -169,6 +169,8 @@ public:
 	/** menu layout (EPTMenuLayout) and side of the edge bar: saved, the menu is built again before the next frame */
 	void SetMenuLayout(int32 Layout);
 	void SetMenuEdgeRight(bool bRight);
+	/** look of the menu (PTTheme::EId): saved, menu and toolkit windows are built again before the next frame */
+	void SetMenuTheme(int32 Theme);
 	/** the new menu opens its language panel (after a language change) */
 	bool bOpenLanguagePanelOnBuild = false;
 	/** game pause menu (Esc) opened / closed (UPTPauseMenuWatcher): our on-screen widgets move under the game UI while it is open */
@@ -939,6 +941,9 @@ private:
 	float ChatLogTimer = 0.f;
 	void TickChatFocus();
 	void RemoveHud();
+	/** the toolkit windows above the menu (alternate recipes, permissions, statistics, players, activity log, error report) */
+	void CreateToolWindows();
+	void RemoveToolWindows();
 
 	FPTSettings Settings;
 

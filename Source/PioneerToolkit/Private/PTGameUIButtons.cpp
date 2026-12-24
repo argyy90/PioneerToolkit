@@ -118,10 +118,10 @@ void APTSubsystem::InjectMamButton(UUserWidget* NodeInfo)
 			return S && S->GetUnlockButtons() && !S->IsPermDenied(EPTPerm::Unlock) ? EVisibility::Visible : EVisibility::Collapsed;
 		})
 		[
-			SNew(SBorder).BorderImage(PTStyle::White()).Padding(1.f).BorderBackgroundColor(FSlateColor(PTStyle::WindowOutline))
+			SNew(SBorder).BorderImage(PTStyle::White()).Padding(1.f).BorderBackgroundColor(FSlateColor(PTStyle::Fixed::WindowOutline))
 			[
 				SNew(SButton)
-				.ButtonStyle(&PTStyle::DarkButton())
+				.ButtonStyle(&PTStyle::Fixed::DarkButton())
 				.HAlign(HAlign_Center)
 				.VAlign(VAlign_Center)
 				.OnClicked_Lambda([WeakSelf, GetSchematic, IsUnlocked, Result, ResultTime]()

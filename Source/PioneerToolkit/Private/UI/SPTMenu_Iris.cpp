@@ -278,7 +278,7 @@ TSharedRef<SWidget> SPTMenu::MakeIrisPage()
 	TSharedRef<SWidget> ResetButton = SNew(SBox).WidthOverride(110.f).HeightOverride(28.f)
 		[
 			SNew(SBorder)
-			.BorderImage(White())
+			.BorderImage(OutlineBox())
 			.BorderBackgroundColor(FSlateColor(ControlOutline))
 			.Padding(1.f)
 			[

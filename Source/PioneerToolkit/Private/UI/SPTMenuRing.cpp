@@ -5,6 +5,8 @@
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "UI/PTStyle.h"
+#include "UI/PTTheme.h"
+#include "UI/SPTThemeWidgets.h"
 
 using namespace PTStyle;
 
@@ -12,6 +14,23 @@ namespace
 {
 	constexpr float LightUpTime = 0.10f; // seconds until a sector is lit
 	constexpr float RingIconSize = 32.f;
+
+	/** name of a page; long translations get a smaller font */
+	struct FPTRingLabel
+	{
+		FSlateFontInfo Font;
+		FVector2f Size;
+		explicit FPTRingLabel(const FText& Name) : Font(PTStyle::Font(FontSize::Body, true))
+		{
+			const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+			Size = FVector2f(Measure->Measure(Name, Font));
+			while (Size.X > 92.f && Font.Size > 7.f)
+			{
+				Font.Size -= 1.f;
+				Size = FVector2f(Measure->Measure(Name, Font));
+			}
+		}
+	};
 
 	/** a part of a ring, drawn as triangles with a soft edge of one pixel at the inside and the outside */
 	void DrawArc(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2f& Middle, float Inner, float Outer,
@@ -56,6 +75,9 @@ void SPTMenuRing::Construct(const FArguments& InArgs)
 	ActivePage = InArgs._ActivePage;
 	Accent = InArgs._Accent;
 	OnPick = InArgs._OnPick;
+	Gauge = InArgs._Gauge;
+	ArtWidth = InArgs._ArtWidth;
+	Caption = InArgs._Caption;
 	Hover.Init(0.f, Entries.Num());
 	Selected.Init(0.f, Entries.Num());
 	for (int32 i = 0; i < Entries.Num(); ++i) Selected[i] = Entries[i].Page == ActivePage.Get() ? 1.f : 0.f;
@@ -83,6 +105,12 @@ void SPTMenuRing::Tick(const FGeometry& AllottedGeometry, const double InCurrent
 		Hover[i] = FMath::FInterpConstantTo(Hover[i], i == HoveredEntry ? 1.f : 0.f, Step, 1.f / LightUpTime);
 		Selected[i] = FMath::FInterpConstantTo(Selected[i], Entries[i].Page == Page ? 1.f : 0.f, Step, 1.f / LightUpTime);
 		bChanged |= Before != Hover[i] + Selected[i];
+	}
+	if (PTTheme::Current() == PTTheme::EId::Uranium)
+	{
+		const float Before = GaugeShown;
+		GaugeShown = FMath::FInterpTo(GaugeShown, FMath::Clamp(Gauge.Get(0.f), 0.f, 60.f), Step, 6.f);
+		bChanged |= Before != GaugeShown;
 	}
 	if (bChanged) Invalidate(EInvalidateWidgetReason::Paint);
 }
@@ -117,6 +145,7 @@ int32 SPTMenuRing::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeom
 	FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
 {
 	if (Entries.Num() == 0) return LayerId;
+	if (PTTheme::Active()) return PaintThemed(AllottedGeometry, OutDrawElements, LayerId, InWidgetStyle.GetColorAndOpacityTint().A);
 	const FVector2f Middle = FVector2f(AllottedGeometry.GetLocalSize()) * 0.5f;
 	const float Outer = Diameter * 0.5f;
 	const float Opacity = InWidgetStyle.GetColorAndOpacityTint().A;
@@ -133,7 +162,6 @@ int32 SPTMenuRing::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeom
 	DrawArc(OutDrawElements, LayerId, AllottedGeometry, Middle, 0.f, HoleRadius - 6.f, 0.f, UE_TWO_PI, Fade(Hex(10, 12, 14, 235)));
 	DrawArc(OutDrawElements, LayerId, AllottedGeometry, Middle, HoleRadius - 7.f, HoleRadius - 3.f, 0.f, UE_TWO_PI, Fade(AccentColor.CopyWithNewOpacity(0.45f)));
 
-	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
 	for (int32 i = 0; i < Entries.Num(); ++i)
 	{
 		const float Angle = -UE_HALF_PI + i * Width;
@@ -141,26 +169,104 @@ int32 SPTMenuRing::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeom
 		DrawArc(OutDrawElements, LayerId, AllottedGeometry, Middle, HoleRadius, Outer, Angle - Width * 0.5f + Seam, Angle + Width * 0.5f - Seam,
 			Fade(FMath::Lerp(Lit, AccentColor, Selected[i])));
 
-		const FVector2f Spot = Middle + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * ((HoleRadius + Outer) * 0.5f + 2.f);
-		const FLinearColor Ink = Fade(FMath::Lerp(FMath::Lerp(TextNormal, FLinearColor::White, Hover[i]), OnAccent, Selected[i]));
-		// icon above, name below, together in the middle of the sector
-		if (Entries[i].Icon)
-		{
-			FSlateDrawElement::MakeBox(OutDrawElements, LayerId + 1,
-				AllottedGeometry.ToPaintGeometry(FVector2f(RingIconSize, RingIconSize), FSlateLayoutTransform(Spot + FVector2f(-RingIconSize * 0.5f, -RingIconSize * 0.5f - 9.f))),
-				Entries[i].Icon, ESlateDrawEffect::None, Ink);
-		}
-		// long translations get a smaller font
-		FSlateFontInfo NameFont = Font(FontSize::Body, true);
-		FVector2f NameSize = FVector2f(Measure->Measure(Entries[i].Name, NameFont));
-		while (NameSize.X > 92.f && NameFont.Size > 7.f)
-		{
-			NameFont.Size -= 1.f;
-			NameSize = FVector2f(Measure->Measure(Entries[i].Name, NameFont));
-		}
-		FSlateDrawElement::MakeText(OutDrawElements, LayerId + 1,
-			AllottedGeometry.ToPaintGeometry(NameSize, FSlateLayoutTransform(Spot + FVector2f(-NameSize.X * 0.5f, RingIconSize * 0.5f - 7.f))),
-			Entries[i].Name, NameFont, ESlateDrawEffect::None, Ink);
+		PaintEntry(AllottedGeometry, OutDrawElements, LayerId + 1, i, Fade(FMath::Lerp(FMath::Lerp(TextNormal, FLinearColor::White, Hover[i]), OnAccent, Selected[i])));
 	}
 	return LayerId + 1;
+}
+
+void SPTMenuRing::PaintEntry(const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer, int32 Index, const FLinearColor& Color) const
+{
+	const FPTRingLabel Label(Entries[Index].Name);
+	const FVector2f Middle = FVector2f(Geometry.GetLocalSize()) * 0.5f;
+	const float Angle = -UE_HALF_PI + Index * UE_TWO_PI / Entries.Num();
+	const FVector2f Spot = Middle + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * ((HoleRadius + Diameter * 0.5f) * 0.5f + 2.f);
+	// icon above, name below, together in the middle of the sector
+	if (Entries[Index].Icon)
+	{
+		FSlateDrawElement::MakeBox(Out, Layer,
+			Geometry.ToPaintGeometry(FVector2f(RingIconSize, RingIconSize), FSlateLayoutTransform(Spot + FVector2f(-RingIconSize * 0.5f, -RingIconSize * 0.5f - 9.f))),
+			Entries[Index].Icon, ESlateDrawEffect::None, Color);
+	}
+	FSlateDrawElement::MakeText(Out, Layer,
+		Geometry.ToPaintGeometry(Label.Size, FSlateLayoutTransform(Spot + FVector2f(-Label.Size.X * 0.5f, RingIconSize * 0.5f - 7.f))),
+		Entries[Index].Name, Label.Font, ESlateDrawEffect::None, Color);
+}
+
+int32 SPTMenuRing::PaintThemed(const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer, float Opacity) const
+{
+	const PTTheme::EId Theme = PTTheme::Current();
+	const FVector2f Middle = FVector2f(Geometry.GetLocalSize()) * 0.5f;
+	const float Outer = Diameter * 0.5f;
+	const float Width = UE_TWO_PI / Entries.Num();
+	const FLinearColor AccentColor = Accent.Get(DefaultAccent);
+	const FLinearColor Ink = PTTheme::Ink(AccentColor);
+	auto Fade = [Opacity](FLinearColor Color) { Color.A *= Opacity; return Color; };
+
+	// the drawings go beyond the ring: never over the cards next to it
+	const float Room = FMath::Max(Diameter, ArtWidth.Get(Diameter));
+	const FVector2f ClipSize(Room, 1600.f);
+	Out.PushClip(FSlateClippingZone(Geometry.ToPaintGeometry(ClipSize, FSlateLayoutTransform(Middle - ClipSize * 0.5f))));
+
+	// both pictures were drawn on a canvas with the middle of the ring at this point
+	const FVector2f CanvasMiddle(326.f, 520.f);
+	auto DrawArt = [&](const TCHAR* Name)
+	{
+		if (const PTTheme::FArt* Art = PTTheme::Art(Name))
+		{
+			Layer = SPTThemeArt::Paint(*Art, Out, Layer, Geometry, Middle + Art->Offset - CanvasMiddle, Art->Size, AccentColor, Opacity) + 1;
+		}
+	};
+	DrawArt(TEXT("ringback"));
+	const PTTheme::FArt* Petal = PTTheme::Art(TEXT("petal"));
+	if (!Petal)
+	{
+		DrawArc(Out, Layer++, Geometry, Middle, 0.f, Outer, 0.f, UE_TWO_PI, Fade(GroupBg));
+		for (int32 i = 0; i < Entries.Num(); ++i)
+		{
+			if (Hover[i] + Selected[i] <= 0.f) continue;
+			const float Angle = -UE_HALF_PI + i * Width;
+			DrawArc(Out, Layer, Geometry, Middle, HoleRadius, Outer, Angle - Width * 0.5f, Angle + Width * 0.5f,
+				Fade(FMath::Lerp(AccentColor.CopyWithNewOpacity(0.18f * Hover[i]), AccentColor, Selected[i])));
+		}
+		++Layer;
+	}
+	DrawArt(TEXT("ringfront"));
+	if (Petal)
+	{
+		// blue rose: petals instead of sectors
+		for (int32 i = 0; i < Entries.Num(); ++i)
+		{
+			const float Lit = FMath::Max(Selected[i], Hover[i] * 0.3f);
+			if (Lit <= 0.f) continue;
+			const FVector2f Pivot(70.f, 236.f);
+			SPTThemeArt::Paint(*Petal, Out, Layer, Geometry, Middle - Pivot, Petal->Size, AccentColor, Opacity * Lit, i * Width, Pivot);
+		}
+		Layer += 3;
+	}
+	if (const PTTheme::FArt* Needle = PTTheme::Art(TEXT("needle")))
+	{
+		const FVector2f Pivot(20.f, 296.f);
+		const float Angle = FMath::DegreesToRadians(-65.f + GaugeShown / 60.f * 130.f);
+		Layer = SPTThemeArt::Paint(*Needle, Out, Layer, Geometry, Middle - Pivot, Needle->Size, AccentColor, Opacity, Angle, Pivot) + 1;
+	}
+	Out.PopClip();
+
+	auto SmallText = [&](const FString& Text, const FVector2f& At, const FLinearColor& Color)
+	{
+		const FSlateFontInfo SmallFont = Font(FontSize::Tiny, true);
+		const FVector2f Size = FVector2f(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, SmallFont));
+		FSlateDrawElement::MakeText(Out, Layer, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(At - Size * 0.5f)), Text, SmallFont, ESlateDrawEffect::None, Fade(Color));
+	};
+	for (int32 i = 0; i < Entries.Num(); ++i)
+	{
+		PaintEntry(Geometry, Out, Layer, i, Fade(FMath::Lerp(FMath::Lerp(TextNormal, TextTitle, Hover[i]), Ink, Selected[i])));
+		if (Theme == PTTheme::EId::Blueprint)
+		{
+			// numbered like the parts of a drawing
+			const float Angle = -UE_HALF_PI + i * Width;
+			SmallText(FString::Printf(TEXT("%02d"), i + 1), Middle + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * (HoleRadius + 13.f), FMath::Lerp(TextDim, Ink, Selected[i]));
+		}
+	}
+	if (!Caption.IsEmpty()) SmallText(Caption.ToString(), Middle + FVector2f(0.f, 90.f), TextDim);
+	return Layer + 1;
 }

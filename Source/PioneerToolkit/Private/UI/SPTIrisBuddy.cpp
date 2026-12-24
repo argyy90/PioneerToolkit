@@ -170,7 +170,7 @@ void SPTIrisBuddy::Construct(const FArguments& InArgs)
 				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SAssignNew(BubbleText, STextBlock).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal)).WrapTextAt(250.f)
+					SAssignNew(BubbleText, STextBlock).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(Fixed::TextNormal)).WrapTextAt(250.f)
 				]
 			]
 		]

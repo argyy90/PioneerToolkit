@@ -94,6 +94,27 @@ private:
 	/** a side panel is open; asked once per frame (OnSlatePreTick) */
 	bool bPanelOpen = false;
 
+	// artwork of the menu theme (SPTMenu_Theme.cpp, UI/PTTheme); all of it is nothing in the default look
+	/** a picture of the theme in the menu color. bMirrored: flipped left / right */
+	TSharedRef<SWidget> MakeThemeArt(const TCHAR* Name, bool bFill = false, bool bMirrored = false) const;
+	/** screws, corner marks, petals ... of a card, behind its content */
+	TSharedRef<SWidget> MakeThemeCardDeco() const;
+	/** small mark in front of a card title */
+	TSharedRef<SWidget> MakeThemeGlyph() const;
+	/** 0..1, the slider of the easter egg */
+	static float GetCardOpacity();
+	/** small pattern of a page or card; bCard: fades with the see-through cards */
+	TSharedRef<SWidget> MakeThemePattern(bool bCard) const;
+	/** line on top of the window or bar */
+	TSharedRef<SWidget> MakeThemeTopLine() const;
+	/** drawing in the free space at the bottom of a page of the edge bar */
+	TSharedRef<SWidget> MakeThemePageArt();
+	/** strip along the free side of the edge bar */
+	TSharedRef<SWidget> MakeThemeEdgeStrip();
+	/** the rail of the edge bar is painted in the menu color */
+	bool IsRailInAccent() const;
+	TSharedRef<SWidget> MakeThemeGroup();
+
 	// edge bar (SPTMenu_Edge.cpp)
 	TSharedRef<SWidget> MakeEdgeFrame();
 	TSharedRef<SWidget> MakeEdgeRail();
@@ -535,7 +556,10 @@ private:
 	/** Key binding row (Index = PTBind): click, then press the new key (Esc cancels) */
 	TSharedRef<SWidget> MakeKeyRow(int32 Index, const FText& Label);
 
+	/** the menu color as it is shown: in a menu theme made a bit lighter or darker until it can be read */
 	FLinearColor GetAccent() const;
+	/** the menu color the player picked (settings) */
+	FLinearColor GetPickedAccent() const;
 	APTSubsystem* Sub() const { return Subsystem.Get(); }
 
 	TWeakObjectPtr<APTSubsystem> Subsystem;
@@ -558,6 +582,7 @@ private:
 		TWeakPtr<SImage> Image;
 		TWeakPtr<class STextBlock> Name; // edge bar only
 		TWeakPtr<SImage> Strip;          // edge bar only
+		TWeakPtr<SWidget> OnArt;         // edge bar with a menu theme: picture of the open tab
 		float Hover = 0.f;    // 0 = not hovered, 1 = hovered
 		float Selected = 0.f; // 0 = other tab, 1 = this tab is open
 	};

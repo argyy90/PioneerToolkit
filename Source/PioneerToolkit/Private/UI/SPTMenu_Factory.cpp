@@ -13,7 +13,7 @@ TSharedRef<SWidget> SPTMenu::MakeInfListPanel()
 	SAssignNew(InfFilterBox, SVerticalBox)
 	+ SVerticalBox::Slot().AutoHeight()
 	[
-		SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+		SNew(SBorder).BorderImage(OutlineBox()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
 		[
 			SAssignNew(InfTypeCombo, SComboBox<TSharedPtr<FPTInfTypeOption>>)
 			.OptionsSource(&InfTypeOptions)
@@ -25,7 +25,7 @@ TSharedRef<SWidget> SPTMenu::MakeInfListPanel()
 			{
 				return SNew(SBox).Padding(FMargin(6.f, 3.f))
 				[
-					SNew(STextBlock).Text(Option.IsValid() ? Option->Label : FText::GetEmpty()).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+					SNew(STextBlock).Text(Option.IsValid() ? Option->Label : FText::GetEmpty()).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(Fixed::TextNormal)) // the open list is always dark
 				];
 			})
 			.OnSelectionChanged_Lambda([this](TSharedPtr<FPTInfTypeOption> Option, ESelectInfo::Type Info)
@@ -301,7 +301,7 @@ void SPTMenu::RebuildInfList()
 			InfList->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::ListRow)
 			[
 				SNew(SBorder)
-				.BorderImage(White())
+				.BorderImage(RowBox())
 				.BorderBackgroundColor(FSlateColor(ControlBg))
 				.Padding(FMargin(4.f, 2.f))
 				.ToolTipText(FText::Format(LOCTEXT("InfListRowTip", "{0}: {1}"), Building, ItemName))
@@ -442,7 +442,7 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 			[
 				SNew(SBox).HeightOverride(30.f)
 				[
-					SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+					SNew(SBorder).BorderImage(OutlineBox()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
 					[
 						SAssignNew(SortingCombo, SComboBox<TSharedPtr<FPTSavedSorting>>)
 						.OptionsSource(&SortingOptions)
@@ -455,7 +455,7 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 						{
 							return SNew(SBox).Padding(FMargin(6.f, 3.f))
 							[
-								SNew(STextBlock).Text(SortingLabel(Option)).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+								SNew(STextBlock).Text(SortingLabel(Option)).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(Fixed::TextNormal))
 							];
 						})
 						.OnSelectionChanged_Lambda([this](TSharedPtr<FPTSavedSorting> Option, ESelectInfo::Type) { SortingChoice = Option; })
@@ -572,7 +572,7 @@ TSharedRef<SWidget> SPTMenu::MakeFactoryPage()
 			]
 		];
 	const FText PurityNames[3] = { LOCTEXT("PurityImpure", "Impure"), LOCTEXT("PurityNormal", "Normal"), LOCTEXT("PurityPure", "Pure") };
-	const FLinearColor PurityColors[3] = { Danger, Hex(245, 190, 65), Good };
+	const FLinearColor PurityColors[3] = { Danger, PTTheme::Readable(Hex(245, 190, 65)), Good };
 	for (int32 Purity = 0; Purity < 3; ++Purity)
 	{
 		TWeakPtr<STextBlock> WeakWord = PurityWord;

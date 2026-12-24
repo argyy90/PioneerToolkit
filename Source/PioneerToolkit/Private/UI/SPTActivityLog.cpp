@@ -1,4 +1,5 @@
 #include "UI/SPTActivityLog.h"
+#include "UI/PTTheme.h"
 
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Application/SlateUser.h"
@@ -93,7 +94,7 @@ void SPTActivityLog::Construct(const FArguments& InArgs)
 		.OnGenerateRow(this, &SPTActivityLog::MakeRow);
 
 	FMargin SearchPadding = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox").Padding;
-	SAssignNew(SearchBox, SEditableTextBox)
+	SAssignNew(SearchBox, SEditableTextBox).Style(&TextBoxStyle())
 		.HintText(LOCTEXT("ActSearch", "Search player or text"))
 		.Font(Font(FontSize::Body))
 		.Padding(SearchPadding)
@@ -224,7 +225,7 @@ void SPTActivityLog::Construct(const FArguments& InArgs)
 FLinearColor SPTActivityLog::Accent() const
 {
 	const APTSubsystem* S = Subsystem.Get();
-	return S ? S->GetSettings().Accent : DefaultAccent;
+	return PTTheme::Readable(S ? S->GetSettings().Accent : DefaultAccent);
 }
 
 FText SPTActivityLog::StatusText() const
@@ -305,7 +306,7 @@ TSharedRef<ITableRow> SPTActivityLog::MakeRow(FItem Item, const TSharedRef<STabl
 		.ShowSelection(false)
 		.Padding(FMargin(0.f, 0.f, 0.f, 1.f))
 		[
-			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(0.f, 4.f, 8.f, 4.f))
+			SNew(SBorder).BorderImage(RowBox()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(FMargin(0.f, 4.f, 8.f, 4.f))
 			[
 				SNew(SHorizontalBox)
 				// kind of the line

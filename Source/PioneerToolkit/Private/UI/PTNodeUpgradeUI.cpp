@@ -44,7 +44,7 @@ namespace
 
 	FLinearColor NuPurityColor(EResourcePurity P)
 	{
-		return P == RP_Inpure ? NuBadColor : P == RP_Normal ? NuMidColor : P == RP_Pure ? NuGoodColor : TextNormal;
+		return P == RP_Inpure ? NuBadColor : P == RP_Normal ? NuMidColor : P == RP_Pure ? NuGoodColor : Fixed::TextNormal;
 	}
 
 	float NuMultiplier(EResourcePurity P)
@@ -60,14 +60,14 @@ namespace
 	/** card like the toolkit menu: outline, dark inside, title */
 	TSharedRef<SWidget> NuCard(const FText& Title, TSharedRef<SWidget> Content)
 	{
-		return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupOutline)).Padding(1.f)
+		return SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::GroupOutline)).Padding(1.f)
 		[
-			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(GroupBg)).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
+			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::GroupBg)).Padding(FMargin(14.f, 8.f, 14.f, 12.f))
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 				[
-					SNew(STextBlock).Text(Title).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+					SNew(STextBlock).Text(Title).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Fixed::TextTitle))
 				]
 				+ SVerticalBox::Slot().AutoHeight()[Content]
 			]
@@ -76,7 +76,7 @@ namespace
 
 	const FButtonStyle& NuWindowButton()
 	{
-		static const FButtonStyle Style = FButtonStyle(DarkButton()).SetNormalPadding(FMargin(14.f, 6.f)).SetPressedPadding(FMargin(14.f, 7.f, 14.f, 5.f));
+		static const FButtonStyle Style = FButtonStyle(Fixed::DarkButton()).SetNormalPadding(FMargin(14.f, 6.f)).SetPressedPadding(FMargin(14.f, 7.f, 14.f, 5.f));
 		return Style;
 	}
 }
@@ -322,7 +322,7 @@ void UPTNodeUpgradeWindow::ApplyPreview()
 				CostList->AddSlot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)
 				[
 					SNew(STextBlock).Text(FText::Format(LOCTEXT("NoCostReason", "Reason: {0}"), FText::FromString(FString::Printf(TEXT("%s [v%s]"), *Preview.NoCostReason, *Version))))
-					.Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+					.Font(Font(9)).ColorAndOpacity(FSlateColor(Fixed::TextDim)).AutoWrapText(true)
 				];
 			}
 		}
@@ -335,7 +335,7 @@ void UPTNodeUpgradeWindow::ApplyPreview()
 			RefundList->AddSlot().AutoHeight()
 			[
 				SNew(STextBlock).Text(LOCTEXT("NoRefund", "Nothing back: this step was not paid for (the node goes below its own purity or was free)"))
-				.Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+				.Font(Font(9)).ColorAndOpacity(FSlateColor(Fixed::TextDim)).AutoWrapText(true)
 			];
 		}
 	}
@@ -347,7 +347,7 @@ void UPTNodeUpgradeWindow::AddCostLine(TSubclassOf<UFGItemDescriptor> Item, int3
 	TSharedRef<SVerticalBox> Texts = SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()
 		[
-			SNew(STextBlock).Text(UFGItemDescriptor::GetItemName(Item)).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+			SNew(STextBlock).Text(UFGItemDescriptor::GetItemName(Item)).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Fixed::TextTitle))
 		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
@@ -366,9 +366,9 @@ void UPTNodeUpgradeWindow::AddCostLine(TSubclassOf<UFGItemDescriptor> Item, int3
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 12.f, 0.f)
 		[
-			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(bMissing ? NuBadColor * 0.6f : ControlOutline)).Padding(1.f)
+			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(bMissing ? NuBadColor * 0.6f : Fixed::ControlOutline)).Padding(1.f)
 			[
-				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(3.f)
+				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::ControlBg)).Padding(3.f)
 				[
 					SNew(SImage).Image(ItemBrush(Item, false)).DesiredSizeOverride(FVector2D(40.f, 40.f))
 				]
@@ -389,7 +389,7 @@ void UPTNodeUpgradeWindow::AddRefundLine(TSubclassOf<UFGItemDescriptor> Item, in
 		]
 		+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 		[
-			SNew(STextBlock).Text(UFGItemDescriptor::GetItemName(Item)).Font(Font(10, true)).ColorAndOpacity(FSlateColor(TextTitle))
+			SNew(STextBlock).Text(UFGItemDescriptor::GetItemName(Item)).Font(Font(10, true)).ColorAndOpacity(FSlateColor(Fixed::TextTitle))
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
@@ -429,7 +429,7 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 			]
 			+ SHorizontalBox::Slot().AutoWidth().Padding(12.f, 0.f)
 			[
-				SNew(STextBlock).Text(FText::FromString(TEXT("->"))).Font(Font(FontSize::Display, true)).ColorAndOpacity(FSlateColor(TextDim)).Visibility(VisibleIf(CanUp))
+				SNew(STextBlock).Text(FText::FromString(TEXT("->"))).Font(Font(FontSize::Display, true)).ColorAndOpacity(FSlateColor(Fixed::TextDim)).Visibility(VisibleIf(CanUp))
 			]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
@@ -440,7 +440,7 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 		]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)
 		[
-			SNew(STextBlock).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim)).AutoWrapText(true)
+			SNew(STextBlock).Font(Font(9)).ColorAndOpacity(FSlateColor(Fixed::TextDim)).AutoWrapText(true)
 			.Text_Lambda([Self, Valid, CanUp]()
 			{
 				if (!Valid() || Self->Preview.bLocked) return FText::GetEmpty();
@@ -461,7 +461,7 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)
 			[
-				SNew(STextBlock).Font(Font(9)).ColorAndOpacity(FSlateColor(TextDim))
+				SNew(STextBlock).Font(Font(9)).ColorAndOpacity(FSlateColor(Fixed::TextDim))
 				.Text_Lambda([Self]() { return Self.IsValid() ? FText::Format(LOCTEXT("RefundIf", "Refund if downgraded to {0}"), APTNodeUpgradeSubsystem::PurityName(Self->Preview.DownPurity)) : FText::GetEmpty(); })
 			]
 			+ SVerticalBox::Slot().AutoHeight()[RefundList.ToSharedRef()])
@@ -484,12 +484,12 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 		]
 		+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 8.f, 0.f)
 		[
-			Button(LOCTEXT("Downgrade", "Downgrade"), []() { return TextNormal; }, [Self]() { if (Self.IsValid()) Self->Change(false); }, VisibleIf(CanDown), true)
+			Button(LOCTEXT("Downgrade", "Downgrade"), []() { return Fixed::TextNormal; }, [Self]() { if (Self.IsValid()) Self->Change(false); }, VisibleIf(CanDown), true)
 		]
 		+ SHorizontalBox::Slot().FillWidth(1.f)[SNew(SBox)]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
-			Button(LOCTEXT("Close", "Close"), []() { return TextNormal; }, [Self]() { if (Self.IsValid()) Self->Close(); }, EVisibility::Visible, true)
+			Button(LOCTEXT("Close", "Close"), []() { return Fixed::TextNormal; }, [Self]() { if (Self.IsValid()) Self->Close(); }, EVisibility::Visible, true)
 		];
 
 	return SNew(SBox).HAlign(HAlign_Center).VAlign(VAlign_Center)
@@ -498,7 +498,7 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 		[
 			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(FLinearColor::Black)).Padding(1.f)
 			[
-				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(WindowBg)).Padding(0.f)
+				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::WindowBg)).Padding(0.f)
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()[TopLine]
@@ -508,19 +508,19 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 						SNew(SHorizontalBox)
 						+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 						[
-							SNew(STextBlock).Text(LOCTEXT("Title", "Resource node upgrade")).Font(Font(12, true)).ColorAndOpacity(FSlateColor(TextTitle))
+							SNew(STextBlock).Text(LOCTEXT("Title", "Resource node upgrade")).Font(Font(12, true)).ColorAndOpacity(FSlateColor(Fixed::TextTitle))
 						]
 						+ SHorizontalBox::Slot().AutoWidth()
 						[
 							SNew(SBox).MinDesiredWidth(22.f).HeightOverride(22.f).VAlign(VAlign_Center)
 							[
-								MakeCloseButton([Self]() { if (Self.IsValid()) Self->Close(); }, NSLOCTEXT("PioneerToolkit", "ResFilterClose", "Close"), FontSize::Title)
+								Fixed::MakeCloseButton([Self]() { if (Self.IsValid()) Self->Close(); }, NSLOCTEXT("PioneerToolkit", "ResFilterClose", "Close"), FontSize::Title)
 							]
 						]
 					]
 					+ SVerticalBox::Slot().AutoHeight()
 					[
-						SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ContentBg)).Padding(FMargin(18.f, 14.f, 18.f, 16.f))
+						SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::ContentBg)).Padding(FMargin(18.f, 14.f, 18.f, 16.f))
 						[
 							SNew(SVerticalBox)
 							// resource
@@ -529,14 +529,14 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::BuildWindow()
 								SNew(SHorizontalBox)
 								+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 12.f, 0.f)
 								[
-									SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(4.f)
+									SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(Fixed::ControlBg)).Padding(4.f)
 									[
 										SNew(SImage).Image(ResourceBrush.Get()).DesiredSizeOverride(FVector2D(56.f, 56.f))
 									]
 								]
 								+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 								[
-									SNew(STextBlock).Font(Font(FontSize::Display, true)).ColorAndOpacity(FSlateColor(TextTitle))
+									SNew(STextBlock).Font(Font(FontSize::Display, true)).ColorAndOpacity(FSlateColor(Fixed::TextTitle))
 									.Text_Lambda([Self]() { const AFGResourceNode* N = Self.IsValid() ? Self->Node.Get() : nullptr; return N ? N->GetResourceName() : FText::GetEmpty(); })
 								]
 							]

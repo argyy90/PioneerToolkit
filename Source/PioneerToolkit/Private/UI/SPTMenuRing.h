@@ -22,6 +22,12 @@ public:
 		SLATE_ARGUMENT(TArray<FEntry>, Entries)
 		SLATE_ATTRIBUTE(int32, ActivePage)
 		SLATE_ATTRIBUTE(FLinearColor, Accent)
+		/** menu theme "Uranium": value of the gauge above the ring (0..60) */
+		SLATE_ATTRIBUTE(float, Gauge)
+		/** room for the drawings of a menu theme, centered on the ring; what is wider is cut off */
+		SLATE_ATTRIBUTE(float, ArtWidth)
+		/** small text at the bottom of the middle */
+		SLATE_ARGUMENT(FText, Caption)
 		SLATE_ARGUMENT(TFunction<void(int32)>, OnPick)
 	SLATE_END_ARGS()
 
@@ -45,7 +51,16 @@ private:
 	TArray<float> Hover;
 	TArray<float> Selected;
 	TAttribute<int32> ActivePage;
+	/** the ring in the look of a menu theme (UI/PTTheme) */
+	int32 PaintThemed(const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer, float Opacity) const;
+	/** icon and name of an entry */
+	void PaintEntry(const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer, int32 Index, const FLinearColor& Color) const;
+
 	TAttribute<FLinearColor> Accent;
+	TAttribute<float> Gauge;
+	TAttribute<float> ArtWidth;
+	FText Caption;
+	float GaugeShown = 0.f; // the hand moves there slowly
 	TFunction<void(int32)> OnPick;
 	int32 HoveredEntry = INDEX_NONE;
 };

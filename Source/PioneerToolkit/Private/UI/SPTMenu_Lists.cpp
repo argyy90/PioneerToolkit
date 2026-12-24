@@ -80,7 +80,7 @@ void SPTMenu::MakeFavoriteRow(const FString& ClassName)
 	TSharedPtr<SBorder> RowBorder;
 	TSharedRef<SWidget> Row =
 		SAssignNew(RowBorder, SBorder)
-		.BorderImage(White())
+		.BorderImage(RowBox())
 		.BorderBackgroundColor(FSlateColor(ControlBg))
 		.Padding(FMargin(4.f, 2.f))
 		.ToolTipText(Name)
@@ -270,7 +270,7 @@ void SPTMenu::MakeTeleportRow(const FPTTeleport& T)
 
 	TSharedRef<SWidget> Row =
 		SAssignNew(RowBorder, SBorder)
-		.BorderImage(White())
+		.BorderImage(RowBox())
 		.BorderBackgroundColor(FSlateColor(ControlBg))
 		.Padding(FMargin(6.f, 4.f))
 		[
@@ -287,7 +287,7 @@ void SPTMenu::MakeTeleportRow(const FPTTeleport& T)
 					SAssignNew(Star, SImage)
 					.Image(Icon(bFavorite ? TEXT("star") : TEXT("star_outline")))
 					.DesiredSizeOverride(FVector2D(18.f, 18.f))
-					.ColorAndOpacity(FSlateColor(bFavorite ? FavoriteGold : FLinearColor(1.f, 1.f, 1.f, 0.6f)))
+					.ColorAndOpacity(FSlateColor(bFavorite ? FavoriteGold : IconBright.CopyWithNewOpacity(0.6f)))
 				]
 			]
 			// name (click to rename, Enter or click elsewhere saves)
@@ -296,7 +296,7 @@ void SPTMenu::MakeTeleportRow(const FPTTeleport& T)
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SAssignNew(NameBox, SEditableTextBox)
+					SAssignNew(NameBox, SEditableTextBox).Style(&TextBoxStyle())
 					.Text(FText::FromString(T.Name))
 					.Font(Font(FontSize::Body, true))
 					.BackgroundColor(FSlateColor(ControlBg))
@@ -448,7 +448,7 @@ void SPTMenu::SyncTeleportList(bool bAllowRebuild)
 			if (TSharedPtr<SImage> Image = Star->Pin())
 			{
 				Image->SetImage(Icon(bFavorite ? TEXT("star") : TEXT("star_outline")));
-				Image->SetColorAndOpacity(FSlateColor(bFavorite ? FavoriteGold : FLinearColor(1.f, 1.f, 1.f, 0.6f)));
+				Image->SetColorAndOpacity(FSlateColor(bFavorite ? FavoriteGold : IconBright.CopyWithNewOpacity(0.6f)));
 			}
 		}
 		if (const TWeakPtr<SButton>* Button = TeleportStarButtons.Find(T.Id))
@@ -563,7 +563,7 @@ void SPTMenu::SyncPlayerList()
 		PlayerList->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::ListRow)
 		[
 			SNew(SBorder)
-			.BorderImage(White())
+			.BorderImage(RowBox())
 			.BorderBackgroundColor(FSlateColor(ControlBg))
 			.Padding(FMargin(6.f, 4.f))
 			[
@@ -632,7 +632,7 @@ TSharedRef<SWidget> SPTMenu::MakeTeleportPage()
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 			[
-				SAssignNew(NewTeleportBox, SEditableTextBox)
+				SAssignNew(NewTeleportBox, SEditableTextBox).Style(&TextBoxStyle())
 				.HintText(LOCTEXT("TpNameHint", "Name for the current location (optional)"))
 				.Font(Font(FontSize::Body))
 				.BackgroundColor(FSlateColor(ControlBg))

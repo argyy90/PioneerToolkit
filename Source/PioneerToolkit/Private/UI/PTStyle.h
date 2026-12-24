@@ -9,34 +9,49 @@ class UTexture2D;
 /** Shared look of the toolkit (skeet-like dark theme). */
 namespace PTStyle
 {
-	// colors (sRGB values converted to linear)
+	// colors (sRGB values converted to linear). The values are the default look; a menu theme (UI/PTTheme) changes them for
+	// the menu and the toolkit windows. Anything on the HUD or inside the game's windows uses PTStyle::Fixed instead.
 	FLinearColor Hex(uint8 R, uint8 G, uint8 B, uint8 A = 255);
-	extern const FLinearColor WindowOutline;
-	extern const FLinearColor WindowBg;
-	extern const FLinearColor SidebarBg;
-	extern const FLinearColor SidebarSelected;
-	extern const FLinearColor ContentBg;
-	extern const FLinearColor GroupOutline;
-	extern const FLinearColor GroupBg;
-	extern const FLinearColor ControlBg;
-	extern const FLinearColor ControlOutline;
-	extern const FLinearColor TextNormal;
-	extern const FLinearColor TextDim;
-	extern const FLinearColor TextTitle;
+	extern FLinearColor WindowOutline;
+	extern FLinearColor WindowBg;
+	extern FLinearColor SidebarBg;
+	extern FLinearColor SidebarSelected;
+	extern FLinearColor ContentBg;
+	extern FLinearColor GroupOutline;
+	extern FLinearColor GroupBg;
+	extern FLinearColor ControlBg;
+	extern FLinearColor ControlOutline;
+	extern FLinearColor TextNormal;
+	extern FLinearColor TextDim;
+	extern FLinearColor TextTitle;
 	/** between TextDim and TextNormal: window titles, close buttons, small labels */
-	extern const FLinearColor TextMuted;
+	extern FLinearColor TextMuted;
 	/** labels on the HUD bars over the game world (a bit brighter than TextMuted, outlined font) */
 	extern const FLinearColor HudLabel;
 
 	// meaning colors, the same in every window
-	extern const FLinearColor Danger;      // risk, delete, trash, invalid input
-	extern const FLinearColor DangerDark;  // outline of rows that undo something (unresearch list)
-	extern const FLinearColor Good;        // done, fill, better
-	extern const FLinearColor Warning;     // "Sure?" buttons, key already used
-	extern const FLinearColor FavoriteGold; // favorite stars
-	extern const FLinearColor FicsitOrange;
-	extern const FLinearColor HostOnly;     // multiplayer: options that only work for the host (purple)
+	extern FLinearColor Danger;      // risk, delete, trash, invalid input
+	extern FLinearColor DangerDark;  // outline of rows that undo something (unresearch list)
+	extern FLinearColor Good;        // done, fill, better
+	extern FLinearColor Warning;     // "Sure?" buttons, key already used
+	extern FLinearColor FavoriteGold; // favorite stars
+	extern FLinearColor FicsitOrange;
+	extern FLinearColor HostOnly;     // multiplayer: options that only work for the host (purple)
 	extern const FLinearColor DefaultAccent; // menu color before the player picks one
+
+	/** white icons, stars that are not lit, outline of the chosen color; IconSoft: a bit weaker */
+	extern FLinearColor IconBright;
+	extern FLinearColor IconSoft;
+
+	/** the colors a menu theme sets, in the order of the list above */
+	struct FPalette
+	{
+		FLinearColor WindowOutline, WindowBg, SidebarBg, SidebarSelected, ContentBg, GroupOutline, GroupBg, ControlBg, ControlOutline;
+		FLinearColor TextNormal, TextDim, TextTitle, TextMuted;
+	};
+	/** bLight: bright background, the meaning colors get darker so they can be read. Only PTTheme calls these */
+	void SetPalette(const FPalette& Palette, bool bLight);
+	void SetDefaultPalette();
 
 	/** spacing steps in px, used for the gaps between the parts of the menu */
 	namespace Spacing
@@ -88,6 +103,39 @@ namespace PTStyle
 	const FSlateBrush* SwitchBox();
 	/** outline / fill of a card; tint it like White() */
 	const FSlateBrush* CardBox();
+	/** outline around a button or a dropdown, and background of a list row: square, only a menu theme rounds them */
+	const FSlateBrush* OutlineBox();
+	const FSlateBrush* RowBox();
+	/** style of the text boxes */
+	const FEditableTextBoxStyle& TextBoxStyle();
+
+	/** the default look, whatever theme the menu has: for the bars on the HUD and our parts in the game's windows */
+	namespace Fixed
+	{
+		extern const FLinearColor WindowOutline;
+		extern const FLinearColor WindowBg;
+		extern const FLinearColor SidebarBg;
+		extern const FLinearColor SidebarSelected;
+		extern const FLinearColor ContentBg;
+		extern const FLinearColor GroupOutline;
+		extern const FLinearColor GroupBg;
+		extern const FLinearColor ControlBg;
+		extern const FLinearColor ControlOutline;
+		extern const FLinearColor TextNormal;
+		extern const FLinearColor TextDim;
+		extern const FLinearColor TextTitle;
+		extern const FLinearColor TextMuted;
+		extern const FLinearColor Danger;
+		extern const FLinearColor DangerDark;
+		extern const FLinearColor Good;
+		extern const FLinearColor Warning;
+		extern const FLinearColor FavoriteGold;
+		extern const FLinearColor FicsitOrange;
+		extern const FLinearColor HostOnly;
+		const FButtonStyle& DarkButton();
+		const FButtonStyle& TightButton();
+		TSharedRef<class SWidget> MakeCloseButton(TFunction<void()> OnClick, const FText& Tooltip, int32 Size = FontSize::Large);
+	}
 
 	FSlateFontInfo Font(int32 Size, bool bBold = false);
 	FSlateFontInfo FontOutlined(int32 Size, bool bBold = true);

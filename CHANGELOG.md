@@ -12,6 +12,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 **New features**
 
 - Menu layouts: choose between Default, Ring and Side bar (Settings > Menu layout). All have the same options
+- Menu themes: Workshop, Blueprint, Uranium, Day shift and Blue rose, for every layout (Settings > Menu theme). Your menu color stays yours
 
 **Bug fixes**
 

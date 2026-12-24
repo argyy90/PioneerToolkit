@@ -213,14 +213,14 @@ namespace
 	{
 		switch (Status)
 		{
-		case EPTInspectStatus::Running: View.Status = LOCTEXT("InspectRunning", "Running"); View.StatusColor = PTStyle::Good; break;
-		case EPTInspectStatus::Standby: View.Status = LOCTEXT("InspectStandby", "Standby"); View.StatusColor = PTStyle::Warning; break;
-		case EPTInspectStatus::NoPower: View.Status = LOCTEXT("InspectNoPower", "No power"); View.StatusColor = PTStyle::Danger; break;
-		case EPTInspectStatus::NoRecipe: View.Status = LOCTEXT("InspectNoRecipe", "No recipe"); View.StatusColor = PTStyle::Warning; break;
-		case EPTInspectStatus::MissingInput: View.Status = LOCTEXT("InspectMissingInput", "Waiting for input"); View.StatusColor = PTStyle::Warning; break;
-		case EPTInspectStatus::OutputFull: View.Status = LOCTEXT("InspectOutputFull", "Output full"); View.StatusColor = PTStyle::Warning; break;
-		case EPTInspectStatus::NoFuel: View.Status = LOCTEXT("InspectNoFuel", "No fuel"); View.StatusColor = PTStyle::Danger; break;
-		case EPTInspectStatus::NoSupplement: View.Status = LOCTEXT("InspectNoSupplement", "No water"); View.StatusColor = PTStyle::Danger; break;
+		case EPTInspectStatus::Running: View.Status = LOCTEXT("InspectRunning", "Running"); View.StatusColor = PTStyle::Fixed::Good; break;
+		case EPTInspectStatus::Standby: View.Status = LOCTEXT("InspectStandby", "Standby"); View.StatusColor = PTStyle::Fixed::Warning; break;
+		case EPTInspectStatus::NoPower: View.Status = LOCTEXT("InspectNoPower", "No power"); View.StatusColor = PTStyle::Fixed::Danger; break;
+		case EPTInspectStatus::NoRecipe: View.Status = LOCTEXT("InspectNoRecipe", "No recipe"); View.StatusColor = PTStyle::Fixed::Warning; break;
+		case EPTInspectStatus::MissingInput: View.Status = LOCTEXT("InspectMissingInput", "Waiting for input"); View.StatusColor = PTStyle::Fixed::Warning; break;
+		case EPTInspectStatus::OutputFull: View.Status = LOCTEXT("InspectOutputFull", "Output full"); View.StatusColor = PTStyle::Fixed::Warning; break;
+		case EPTInspectStatus::NoFuel: View.Status = LOCTEXT("InspectNoFuel", "No fuel"); View.StatusColor = PTStyle::Fixed::Danger; break;
+		case EPTInspectStatus::NoSupplement: View.Status = LOCTEXT("InspectNoSupplement", "No water"); View.StatusColor = PTStyle::Fixed::Danger; break;
 		default: View.Status = LOCTEXT("InspectIdle", "Idle"); View.StatusColor = PTStyle::HudLabel; break;
 		}
 	}

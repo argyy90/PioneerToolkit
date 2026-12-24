@@ -46,6 +46,7 @@
 #include "PTLog.h"
 #include "PTLocalization.h"
 #include "Internationalization/Internationalization.h"
+#include "UI/PTTheme.h"
 #include "UI/FGGameUI.h"
 #include "Blueprint/GameViewportSubsystem.h"
 #include "Slate/SGameLayerManager.h"
@@ -837,9 +838,27 @@ void APTSubsystem::SetMenuEdgeRight(bool bRight)
 	bMenuRebuildPending = true;
 }
 
+void APTSubsystem::SetMenuTheme(int32 Theme)
+{
+	Theme = FMath::Clamp(Theme, 0, (int32)PTTheme::EId::Num - 1);
+	if (Theme == Settings.MenuTheme) return;
+	// every theme starts with its own menu color; a color the player picked stays
+	if (Settings.Accent.Equals(PTTheme::StartAccent(Settings.MenuTheme), 0.01f)) Settings.Accent = PTTheme::StartAccent(Theme);
+	Settings.MenuTheme = Theme;
+	Settings.Save();
+	bMenuRebuildPending = true; // not inside the click that asked for it
+}
+
 void APTSubsystem::RebuildMenuNow()
 {
 	bMenuRebuildPending = false;
+	if ((int32)PTTheme::Current() != Settings.MenuTheme)
+	{
+		// the toolkit windows are made once and keep the colors they were made with
+		RemoveToolWindows();
+		PTTheme::Apply(Settings.MenuTheme);
+		CreateToolWindows();
+	}
 	if (!Menu.IsValid()) return;
 	UWorld* World = GetWorld();
 	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
@@ -861,6 +880,7 @@ void APTSubsystem::PrewarmMenu()
 {
 	if (Menu.IsValid()) return;
 	const double Start = FPlatformTime::Seconds();
+	PTTheme::Apply(Settings.MenuTheme);
 	SAssignNew(Menu, SPTMenu).Subsystem(this);
 	MenuContainer = SNew(SWeakWidget).PossiblyNullContent(Menu.ToSharedRef());
 	if (Settings.MenuLayout != 0)
@@ -1001,6 +1021,7 @@ void APTSubsystem::CreateHud()
 	UWorld* World = GetWorld();
 	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
 	if (!Viewport) return;
+	PTTheme::Apply(Settings.MenuTheme);
 
 	SAssignNew(Hud, SPTHud).Subsystem(this);
 	HudContainer = SNew(SWeakWidget).PossiblyNullContent(Hud.ToSharedRef());
@@ -1069,6 +1090,15 @@ void APTSubsystem::CreateHud()
 	InspectContainer = SNew(SWeakWidget).PossiblyNullContent(Inspect.ToSharedRef());
 	AddOverlay(Viewport, InspectContainer.ToSharedRef(), 1004);
 
+	CreateToolWindows();
+}
+
+void APTSubsystem::CreateToolWindows()
+{
+	UWorld* World = GetWorld();
+	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+	if (!Viewport) return;
+
 	// "Alternate recipes" window above the menu (collapsed until opened from the Research browser)
 	SAssignNew(AltRecipes, SPTAltRecipes).Subsystem(this);
 	AltRecipesContainer = SNew(SWeakWidget).PossiblyNullContent(AltRecipes.ToSharedRef());
@@ -1101,20 +1131,45 @@ void APTSubsystem::CreateHud()
 	AddOverlay(Viewport, ErrorReportContainer.ToSharedRef(), 1020);
 }
 
+void APTSubsystem::RemoveToolWindows()
+{
+	UWorld* World = GetWorld();
+	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+	auto Remove = [this, Viewport](TSharedPtr<SWidget> Container)
+	{
+		if (!Container.IsValid()) return;
+		if (Viewport) Viewport->RemoveViewportWidgetContent(Container.ToSharedRef());
+		OverlayZOrder.Remove(Container);
+	};
+	Remove(AltRecipesContainer);
+	Remove(AdminPanelContainer);
+	Remove(SessionStatsContainer);
+	Remove(PlayerListContainer);
+	Remove(ActivityLogContainer);
+	Remove(ErrorReportContainer);
+	AltRecipesContainer.Reset();
+	AltRecipes.Reset();
+	AdminPanelContainer.Reset();
+	AdminPanel.Reset();
+	SessionStatsContainer.Reset();
+	SessionStats.Reset();
+	PlayerListContainer.Reset();
+	PlayerList.Reset();
+	ActivityLogContainer.Reset();
+	ActivityLog.Reset();
+	ErrorReportContainer.Reset();
+	ErrorReport.Reset();
+}
+
 void APTSubsystem::RemoveHud()
 {
 	SetPauseMenuOpen(false); // widgets moved under the pause menu go back first (removed from the viewport below)
+	RemoveToolWindows();
 	UWorld* World = GetWorld();
 	if (UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr)
 	{
 		if (HudContainer.IsValid()) Viewport->RemoveViewportWidgetContent(HudContainer.ToSharedRef());
 		if (GameButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(GameButtonsContainer.ToSharedRef());
-		if (AltRecipesContainer.IsValid()) Viewport->RemoveViewportWidgetContent(AltRecipesContainer.ToSharedRef());
-		if (AdminPanelContainer.IsValid()) Viewport->RemoveViewportWidgetContent(AdminPanelContainer.ToSharedRef());
-		if (SessionStatsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(SessionStatsContainer.ToSharedRef());
-		if (PlayerListContainer.IsValid()) Viewport->RemoveViewportWidgetContent(PlayerListContainer.ToSharedRef());
-		if (ActivityLogContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ActivityLogContainer.ToSharedRef());
-		if (ErrorReportContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ErrorReportContainer.ToSharedRef());
 		if (InfButtonsContainer.IsValid()) Viewport->RemoveViewportWidgetContent(InfButtonsContainer.ToSharedRef());
 		if (EnemyHealthContainer.IsValid()) Viewport->RemoveViewportWidgetContent(EnemyHealthContainer.ToSharedRef());
 		if (ChatContainer.IsValid()) Viewport->RemoveViewportWidgetContent(ChatContainer.ToSharedRef());
@@ -1154,18 +1209,6 @@ void APTSubsystem::RemoveHud()
 	PTPerf::GEnabled = false;
 	GameButtonsContainer.Reset();
 	GameButtons.Reset();
-	AltRecipesContainer.Reset();
-	AltRecipes.Reset();
-	AdminPanelContainer.Reset();
-	AdminPanel.Reset();
-	SessionStatsContainer.Reset();
-	SessionStats.Reset();
-	PlayerListContainer.Reset();
-	PlayerList.Reset();
-	ActivityLogContainer.Reset();
-	ActivityLog.Reset();
-	ErrorReportContainer.Reset();
-	ErrorReport.Reset();
 	InfButtonsContainer.Reset();
 	InfButtons.Reset();
 	EnemyHealthContainer.Reset();

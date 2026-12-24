@@ -62,9 +62,9 @@ TSharedRef<SWidget> SPTMenu::MakeCustomSwatch(int32 Index)
 	Entry.Fill = Fill;
 	// white outline while it is the menu color
 	TWeakPtr<SBorder> WeakOutline = Outline;
-	AddStateVisual([this, SavedColor]() { FLinearColor C; return SavedColor(C) && GetAccent().Equals(C, 0.01f); }, [WeakOutline](bool bOn, const FLinearColor&)
+	AddStateVisual([this, SavedColor]() { FLinearColor C; return SavedColor(C) && GetPickedAccent().Equals(C, 0.01f); }, [WeakOutline](bool bOn, const FLinearColor&)
 	{
-		if (TSharedPtr<SBorder> B = WeakOutline.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? FLinearColor::White : ControlOutline));
+		if (TSharedPtr<SBorder> B = WeakOutline.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? IconBright : ControlOutline));
 	});
 	return Swatch;
 }
@@ -153,7 +153,7 @@ void SPTMenu::RemoveCurrentColor()
 
 TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 {
-	PickerHsv = MakeShared<FVector3f>(PTColor::ToHsv(GetAccent()));
+	PickerHsv = MakeShared<FVector3f>(PTColor::ToHsv(GetPickedAccent()));
 	PickerBars.Reset();
 
 	// one row per bar, same look as the rows of the other side panels: name left, value right, bar below
@@ -161,7 +161,7 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 	{
 		TSharedPtr<SPTColorBar> Bar;
 		TSharedRef<SWidget> Row = SNew(SBorder)
-			.BorderImage(White())
+			.BorderImage(RowBox())
 			.BorderBackgroundColor(FSlateColor(ControlBg))
 			.Padding(FMargin(8.f, 5.f, 8.f, 7.f))
 			.ToolTipText(Range)
@@ -243,14 +243,14 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 		+ SVerticalBox::Slot().AutoHeight()
 		[
 			SNew(SBorder)
-			.BorderImage(White())
+			.BorderImage(RowBox())
 			.BorderBackgroundColor(FSlateColor(ControlBg))
 			.Padding(FMargin(8.f, 5.f))
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 8.f, 0.f)
 				[
-					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlOutline)).Padding(1.f)
+					SNew(SBorder).BorderImage(OutlineBox()).BorderBackgroundColor(FSlateColor(ControlOutline)).Padding(1.f)
 					[
 						SAssignNew(PickerPreview, SBorder).BorderImage(White()).Padding(0.f)
 						[
@@ -260,7 +260,7 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 				]
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
-					SAssignNew(PickerHexBox, SEditableTextBox)
+					SAssignNew(PickerHexBox, SEditableTextBox).Style(&TextBoxStyle())
 					.Font(Font(FontSize::Body))
 					.BackgroundColor(FSlateColor(ContentBg))
 					.ForegroundColor(FSlateColor(TextTitle))
@@ -305,7 +305,7 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, Spacing::Row)
 		[
 			SNew(SBorder)
-			.BorderImage(White())
+			.BorderImage(RowBox())
 			.BorderBackgroundColor(FSlateColor(ControlBg))
 			.Padding(FMargin(8.f, 7.f))
 			[
@@ -346,9 +346,10 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 	AddStateVisual(CanSave, [WeakSave](bool bOn, const FLinearColor&) { if (TSharedPtr<SWidget> W = WeakSave.Pin()) W->SetEnabled(bOn); });
 	AddStateVisual(IsSaved, [WeakRemove](bool bOn, const FLinearColor&) { if (TSharedPtr<SWidget> W = WeakRemove.Pin()) W->SetEnabled(bOn); });
 	// menu color changed elsewhere (color square, saved color): the picker follows; its own changes are left alone
-	AddStateVisual([]() { return false; }, [this](bool, const FLinearColor& Accent)
+	AddStateVisual([]() { return false; }, [this](bool, const FLinearColor&)
 	{
 		if (!PickerHsv.IsValid()) return;
+		const FLinearColor Accent = GetPickedAccent();
 		if (PTColor::ToHex(PTColor::FromHsv(*PickerHsv)) != PTColor::ToHex(Accent)) *PickerHsv = PTColor::ToHsv(Accent);
 		SyncPickerWidgets();
 	});
@@ -358,7 +359,8 @@ TSharedRef<SWidget> SPTMenu::MakeColorPanel()
 TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 {
 	TSharedRef<SWrapBox> Swatches = SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6.f, 6.f));
-	const FLinearColor Colors[] = { DefaultAccent, Hex(149, 184, 6), Hex(255, 140, 26), Hex(230, 60, 70), Hex(166, 77, 255), Hex(240, 240, 240) };
+	// the first one is the color the menu theme starts with
+	const FLinearColor Colors[] = { PTTheme::StartAccent((int32)PTTheme::Current()), Hex(149, 184, 6), Hex(255, 140, 26), Hex(230, 60, 70), Hex(166, 77, 255), Hex(240, 240, 240) };
 	for (const FLinearColor& C : Colors)
 	{
 		TSharedPtr<SBorder> SwatchBox;
@@ -371,9 +373,9 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 			}, FText::GetEmpty(), &SwatchBox)
 		];
 		TWeakPtr<SBorder> WeakSwatch = SwatchBox;
-		AddStateVisual([this, C]() { return GetAccent().Equals(C, 0.01f); }, [WeakSwatch](bool bOn, const FLinearColor&)
+		AddStateVisual([this, C]() { return GetPickedAccent().Equals(C, 0.01f); }, [WeakSwatch](bool bOn, const FLinearColor&)
 		{
-			if (TSharedPtr<SBorder> B = WeakSwatch.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? FLinearColor::White : ControlOutline));
+			if (TSharedPtr<SBorder> B = WeakSwatch.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? IconBright : ControlOutline));
 		});
 	}
 	// "+": opens the color picker panel (outline in the menu color while it is open)
@@ -397,10 +399,10 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 			})
 			[
 				SAssignNew(PlusOutline, SBorder)
-				.BorderImage(White())
+				.BorderImage(OutlineBox())
 				.Padding(1.f)
 				[
-					SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(0.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
+					SNew(SBorder).BorderImage(RowBox()).BorderBackgroundColor(FSlateColor(ControlBg)).Padding(0.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
 					[
 						SNew(SBox).WidthOverride(24.f).HeightOverride(16.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
 						[
@@ -498,6 +500,7 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 	AddCard(TEXT("Profiles"), EPTCardPlace::Right, MakeProfilesGroup());
 	AddCard(TEXT("Performance"), EPTCardPlace::Right, Perf);
 	AddCard(TEXT("Layout"), EPTCardPlace::Right, MakeLayoutGroup());
+	AddCard(TEXT("Theme"), EPTCardPlace::Right, MakeThemeGroup());
 	return ArrangePage(BuildingPage);
 }
 
@@ -544,7 +547,7 @@ TSharedRef<SWidget> SPTMenu::MakeProfilesGroup()
 		[
 			SNew(SBox).WidthOverride(180.f).HeightOverride(30.f)
 			[
-				SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+				SNew(SBorder).BorderImage(OutlineBox()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
 				[
 					SAssignNew(ProfileCombo, SComboBox<TSharedPtr<int32>>)
 					.OptionsSource(&ProfileOptions)
@@ -555,7 +558,7 @@ TSharedRef<SWidget> SPTMenu::MakeProfilesGroup()
 					{
 						return SNew(SBox).Padding(FMargin(6.f, 3.f))
 						[
-							SNew(STextBlock).Text(ProfileName(Option.IsValid() ? *Option : -1)).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+							SNew(STextBlock).Text(ProfileName(Option.IsValid() ? *Option : -1)).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(Fixed::TextNormal))
 						];
 					})
 					.OnSelectionChanged_Lambda([this](TSharedPtr<int32> Option, ESelectInfo::Type Info)
@@ -590,7 +593,7 @@ TSharedRef<SWidget> SPTMenu::MakeProfilesGroup()
 		[
 			SNew(SBox).HeightOverride(28.f)
 			[
-				SAssignNew(ProfileNameBox, SEditableTextBox)
+				SAssignNew(ProfileNameBox, SEditableTextBox).Style(&TextBoxStyle())
 				.Font(Font(FontSize::Body))
 				.BackgroundColor(FSlateColor(ContentBg))
 				.ForegroundColor(FSlateColor(TextTitle))
@@ -729,7 +732,7 @@ TSharedRef<SWidget> SPTMenu::MakeLanguageRow(const FString& Setting, const FStri
 	return SNew(SBox).HeightOverride(34.f)
 	[
 		SNew(SBorder)
-		.BorderImage(White())
+		.BorderImage(OutlineBox())
 		.Padding(1.f)
 		.BorderBackgroundColor_Lambda([this, IsChosen]() { return FSlateColor(IsChosen() ? GetAccent() : ControlOutline); })
 		[

@@ -162,7 +162,7 @@ TSharedRef<ITableRow> SPTMenu::MakeSchematicRow(int32 Index, bool bUnlockedList,
 		.Padding(FMargin(0.f, 0.f, 0.f, 4.f))
 		[
 			SNew(SBorder)
-			.BorderImage(White())
+			.BorderImage(RowBox())
 			.BorderBackgroundColor(FSlateColor(ControlBg))
 			.Padding(FMargin(4.f, 3.f))
 			[
@@ -175,7 +175,7 @@ TSharedRef<ITableRow> SPTMenu::MakeSchematicRow(int32 Index, bool bUnlockedList,
 					.OnClicked_Lambda(OnClick)
 					[
 						SNew(SBorder)
-						.BorderImage(White())
+						.BorderImage(OutlineBox())
 						.Padding(1.f)
 						.BorderBackgroundColor(FSlateColor(OutlineColor))
 						[

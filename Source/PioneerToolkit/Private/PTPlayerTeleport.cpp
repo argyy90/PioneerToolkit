@@ -191,8 +191,8 @@ void APTSubsystem::ShowBringToast()
 	if (Settings.AcceptTeleportKey.IsValid() || Settings.DeclineTeleportKey.IsValid())
 	{
 		// one line: accept in green, decline in red, seconds left
-		Notice.Parts.Add({ FText::Format(LOCTEXT("PTpAccept", "Accept: {0}"), KeyName(Settings.AcceptTeleportKey)), PTStyle::Good });
-		Notice.Parts.Add({ FText::Format(LOCTEXT("PTpDecline", "Decline: {0}"), KeyName(Settings.DeclineTeleportKey)), PTStyle::Danger });
+		Notice.Parts.Add({ FText::Format(LOCTEXT("PTpAccept", "Accept: {0}"), KeyName(Settings.AcceptTeleportKey)), PTStyle::Fixed::Good });
+		Notice.Parts.Add({ FText::Format(LOCTEXT("PTpDecline", "Decline: {0}"), KeyName(Settings.DeclineTeleportKey)), PTStyle::Fixed::Danger });
 		Notice.Parts.Add({ FText::Format(LOCTEXT("PTpSecondsLeft", "({0} s)"), FText::AsNumber(Left)), PTStyle::HudLabel });
 	}
 	else

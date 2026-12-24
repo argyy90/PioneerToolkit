@@ -43,11 +43,11 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 				})
 				[
 					SNew(SBorder)
-					.BorderImage(White())
+					.BorderImage(RowBox())
 					.BorderBackgroundColor(FSlateColor(ControlBg))
 					.Padding(5.f)
 					[
-						SNew(SImage).Image(Icon(P.Icon)).DesiredSizeOverride(FVector2D(28.f, 28.f)).ColorAndOpacity(FSlateColor(FLinearColor(0.85f, 0.85f, 0.85f)))
+						SNew(SImage).Image(Icon(P.Icon)).DesiredSizeOverride(FVector2D(28.f, 28.f)).ColorAndOpacity(FSlateColor(IconSoft))
 					]
 				]
 			]
@@ -123,11 +123,11 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 			.OnClicked_Lambda([this, i]() { if (APTSubsystem* S = Sub()) S->SetForcedWeather(i); RefreshStateVisuals(); return FReply::Handled(); })
 			[
 				SAssignNew(WeatherBox, SBorder)
-				.BorderImage(White())
+				.BorderImage(OutlineBox())
 				.Padding(1.f)
 				[
 					SNew(SBorder)
-					.BorderImage(White())
+					.BorderImage(RowBox())
 					.BorderBackgroundColor(FSlateColor(ControlBg))
 					.Padding(6.f)
 					[
@@ -144,7 +144,7 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 			[WeakBox, WeakImage](bool bOn, const FLinearColor& Accent)
 			{
 				if (TSharedPtr<SBorder> B = WeakBox.Pin()) B->SetBorderBackgroundColor(FSlateColor(bOn ? Accent : ControlOutline));
-				if (TSharedPtr<SImage> I = WeakImage.Pin()) I->SetColorAndOpacity(FSlateColor(bOn ? Accent : FLinearColor(0.85f, 0.85f, 0.85f)));
+				if (TSharedPtr<SImage> I = WeakImage.Pin()) I->SetColorAndOpacity(FSlateColor(bOn ? Accent : IconSoft));
 			});
 	}
 
@@ -191,7 +191,7 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 		[
 			SNew(SBox).WidthOverride(150.f).HeightOverride(30.f)
 			[
-				SNew(SBorder).BorderImage(White()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
+				SNew(SBorder).BorderImage(OutlineBox()).Padding(1.f).BorderBackgroundColor(FSlateColor(ControlOutline))
 				[
 					SNew(SComboBox<TSharedPtr<int32>>)
 					.OptionsSource(&HostilityOptions)
@@ -203,7 +203,7 @@ TSharedRef<SWidget> SPTMenu::MakeWorldPage()
 						const int32 Mode = Option.IsValid() ? *Option : 0;
 						return SNew(SBox).Padding(FMargin(6.f, 3.f)).ToolTipText(HostilityTip(Mode))
 						[
-							SNew(STextBlock).Text(HostilityLabel(Mode)).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(TextNormal))
+							SNew(STextBlock).Text(HostilityLabel(Mode)).Font(Font(FontSize::Body)).ColorAndOpacity(FSlateColor(Fixed::TextNormal))
 						];
 					})
 					.OnSelectionChanged_Lambda([this](TSharedPtr<int32> Option, ESelectInfo::Type Info)

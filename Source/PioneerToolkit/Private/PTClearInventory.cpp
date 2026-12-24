@@ -229,10 +229,10 @@ void APTSubsystem::InjectClearInventoryButton(UUserWidget* Addon)
 			.MinDesiredHeight(36.f)
 			.ToolTipText(LOCTEXT("ClearInvTip", "Removes all items from your inventory (asks first). Equipment stays."))
 			[
-				SNew(SBorder).BorderImage(PTStyle::White()).Padding(1.f).BorderBackgroundColor(FSlateColor(PTStyle::DangerDark))
+				SNew(SBorder).BorderImage(PTStyle::White()).Padding(1.f).BorderBackgroundColor(FSlateColor(PTStyle::Fixed::DangerDark))
 				[
 					SNew(SButton)
-					.ButtonStyle(&PTStyle::DarkButton())
+					.ButtonStyle(&PTStyle::Fixed::DarkButton())
 					.HAlign(HAlign_Center)
 					.VAlign(VAlign_Center)
 					.IsEnabled_Lambda([WeakSelf]() { const APTSubsystem* S = WeakSelf.Get(); return S && S->CountInventoryStacks() > 0; })
@@ -248,14 +248,14 @@ void APTSubsystem::InjectClearInventoryButton(UUserWidget* Addon)
 							SNew(SBox).WidthOverride(16.f).HeightOverride(16.f)
 							.Visibility_Lambda([HasResult]() { return HasResult() ? EVisibility::Collapsed : EVisibility::Visible; })
 							[
-								SNew(SImage).Image(PTStyle::Icon(TEXT("trash"))).ColorAndOpacity(FSlateColor(PTStyle::Danger))
+								SNew(SImage).Image(PTStyle::Icon(TEXT("trash"))).ColorAndOpacity(FSlateColor(PTStyle::Fixed::Danger))
 							]
 						]
 						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 						[
 							SNew(STextBlock)
 							.Font(PTStyle::Font(11, true))
-							.ColorAndOpacity(FSlateColor(PTStyle::Danger))
+							.ColorAndOpacity(FSlateColor(PTStyle::Fixed::Danger))
 							.Text_Lambda([HasResult]() { return HasResult() ? GClearResult : LOCTEXT("ClearInvButton", "Clear"); })
 						]
 					]

@@ -44,7 +44,13 @@ TSharedRef<SWidget> SPTMenu::MakeEdgeTextButton(TAttribute<FText> Label, const F
 			.ColorAndOpacity_Lambda([this, WeakButton, IsOn]()
 			{
 				const TSharedPtr<SButton> B = WeakButton.Pin();
-				return FSlateColor(IsOn && IsOn() ? GetAccent() : B.IsValid() && B->IsHovered() ? TextTitle : TextMuted);
+				const bool bLit = B.IsValid() && B->IsHovered();
+				if (PTTheme::Active())
+				{
+					const bool bOnAccent = IsRailInAccent();
+					return FSlateColor(IsOn && IsOn() && !bOnAccent ? PTTheme::RailSelected(GetAccent()) : PTTheme::RailText(GetAccent(), bLit || (IsOn && IsOn()), bOnAccent));
+				}
+				return FSlateColor(IsOn && IsOn() ? GetAccent() : bLit ? TextTitle : TextMuted);
 			}))
 		]);
 	return Button.ToSharedRef();
@@ -94,7 +100,7 @@ TSharedRef<SWidget> SPTMenu::MakeEdgeRail()
 	];
 	return SNew(SBox).WidthOverride(EdgeRailWidth)
 		[
-			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FSlateColor(SidebarBg)).Padding(0.f)
+			SNew(SBorder).BorderImage(White()).BorderBackgroundColor_Lambda([this]() { return FSlateColor(IsRailInAccent() ? GetAccent() : SidebarBg); }).Padding(0.f)
 			[
 				Box
 			]
@@ -147,6 +153,8 @@ TSharedRef<SWidget> SPTMenu::MakeEdgeFrame()
 
 	TSharedRef<SWidget> Content = SNew(SOverlay)
 		.Visibility_Lambda([this]() { return bEdgeCollapsed ? EVisibility::Collapsed : EVisibility::SelfHitTestInvisible; })
+		+ SOverlay::Slot()[MakeThemePattern(false)]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom)[MakeThemePageArt()]
 		+ SOverlay::Slot()[MakeBackLayer(1.45f)]
 		+ SOverlay::Slot()
 		[
@@ -193,7 +201,7 @@ TSharedRef<SWidget> SPTMenu::MakeEdgeFrame()
 					+ SOverlay::Slot()
 					[
 						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight()[MakeTopLine()]
+						+ SVerticalBox::Slot().AutoHeight()[MakeThemeTopLine()]
 						+ SVerticalBox::Slot().FillHeight(1.f)[Body]
 						+ SVerticalBox::Slot().AutoHeight()[Footer]
 					]

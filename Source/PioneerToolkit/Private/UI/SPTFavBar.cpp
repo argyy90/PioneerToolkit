@@ -281,12 +281,12 @@ void SPTFavBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add)
 			[
 				SNew(SBorder)
 				.BorderImage(White())
-				.BorderBackgroundColor(FSlateColor(WindowOutline))
+				.BorderBackgroundColor(FSlateColor(Fixed::WindowOutline))
 				.Padding(1.f)
 				[
 					SNew(SBorder)
 					.BorderImage(White())
-					.BorderBackgroundColor(FSlateColor(ControlBg.CopyWithNewOpacity(0.88f)))
+					.BorderBackgroundColor(FSlateColor(Fixed::ControlBg.CopyWithNewOpacity(0.88f)))
 					.Padding(3.f)
 					[
 						// size read live from the settings: the size sliders only resize, nothing is built
@@ -360,11 +360,11 @@ void SPTFlyBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)> Add)
 				SNew(SBorder)
 				.BorderImage(White())
 				.Padding(1.f)
-				.BorderBackgroundColor_Lambda([this, IsActive]() { return FSlateColor(IsActive() ? GetAccent() : WindowOutline); })
+				.BorderBackgroundColor_Lambda([this, IsActive]() { return FSlateColor(IsActive() ? GetAccent() : Fixed::WindowOutline); })
 				[
 					SNew(SBorder)
 					.BorderImage(White())
-					.BorderBackgroundColor(FSlateColor(ControlBg.CopyWithNewOpacity(0.88f)))
+					.BorderBackgroundColor(FSlateColor(Fixed::ControlBg.CopyWithNewOpacity(0.88f)))
 					.Padding(0.f)
 					.HAlign(HAlign_Center)
 					.VAlign(VAlign_Center)
@@ -460,11 +460,11 @@ void SPTTeleportBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)>
 				SNew(SBorder)
 				.BorderImage(White())
 				.Padding(1.f)
-				.BorderBackgroundColor(FSlateColor(WindowOutline))
+				.BorderBackgroundColor(FSlateColor(Fixed::WindowOutline))
 				[
 					SNew(SBorder)
 					.BorderImage(White())
-					.BorderBackgroundColor(FSlateColor(ControlBg.CopyWithNewOpacity(0.88f)))
+					.BorderBackgroundColor(FSlateColor(Fixed::ControlBg.CopyWithNewOpacity(0.88f)))
 					.Padding(FMargin(10.f, 0.f))
 					.VAlign(VAlign_Center)
 					[
@@ -488,7 +488,7 @@ void SPTTeleportBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)>
 	// back to the spot before the last teleport
 	Add(MakeTextButton(
 		[]() { return NSLOCTEXT("PioneerToolkit", "T_Back", "Back"); },
-		[this]() { const APTSubsystem* Sx = Subsystem.Get(); return Sx && Sx->CanTeleportBack() ? GetAccent() : TextDim; },
+		[this]() { const APTSubsystem* Sx = Subsystem.Get(); return Sx && Sx->CanTeleportBack() ? GetAccent() : Fixed::TextDim; },
 		[this]() { if (APTSubsystem* Sx = Subsystem.Get()) ShowResult(Sx->TeleportBack()); }));
 
 	for (const int32 Id : S->GetFavoriteTeleports())
@@ -498,7 +498,7 @@ void SPTTeleportBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)>
 		const FString Name = T->Name;
 		Add(MakeTextButton(
 			[Name]() { return FText::FromString(Name); },
-			[]() { return TextTitle; },
+			[]() { return Fixed::TextTitle; },
 			[this, Id]() { if (APTSubsystem* Sx = Subsystem.Get()) ShowResult(Sx->TeleportToLocation(Id)); }));
 	}
 }
@@ -607,11 +607,11 @@ TSharedRef<SWidget> SPTToggleBar::MakeEntry(const FString& Key)
 			SNew(SBorder)
 			.BorderImage(White())
 			.Padding(1.f)
-			.BorderBackgroundColor_Lambda([this, IsOn]() { return FSlateColor(IsOn() ? GetAccent() : WindowOutline); })
+			.BorderBackgroundColor_Lambda([this, IsOn]() { return FSlateColor(IsOn() ? GetAccent() : Fixed::WindowOutline); })
 			[
 				SNew(SBorder)
 				.BorderImage(White())
-				.BorderBackgroundColor(FSlateColor(ControlBg.CopyWithNewOpacity(0.88f)))
+				.BorderBackgroundColor(FSlateColor(Fixed::ControlBg.CopyWithNewOpacity(0.88f)))
 				.Padding(FMargin(10.f, 0.f))
 				.VAlign(VAlign_Center)
 				[
@@ -625,7 +625,7 @@ TSharedRef<SWidget> SPTToggleBar::MakeEntry(const FString& Key)
 						SNew(STextBlock)
 						.Font(Font(10, true))
 						.Text(Label)
-						.ColorAndOpacity_Lambda([IsOn, IsLocked]() { return FSlateColor(IsLocked() ? Danger : IsOn() ? TextTitle : TextDim); })
+						.ColorAndOpacity_Lambda([IsOn, IsLocked]() { return FSlateColor(IsLocked() ? Fixed::Danger : IsOn() ? Fixed::TextTitle : Fixed::TextDim); })
 					]
 				]
 			]
@@ -690,14 +690,14 @@ void SPTStopwatchBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)
 		.BorderBackgroundColor_Lambda([this]()
 		{
 			const APTSubsystem* S = Subsystem.Get();
-			return FSlateColor(S && S->IsStopwatchRunning() ? GetAccent() : WindowOutline);
+			return FSlateColor(S && S->IsStopwatchRunning() ? GetAccent() : Fixed::WindowOutline);
 		})
 		.Padding(1.f)
 		[
 			SNew(SBorder)
 			.BorderImage(White())
 			// opaque, otherwise the accent outline shines through and tints the inside while running
-			.BorderBackgroundColor(FSlateColor(ControlBg))
+			.BorderBackgroundColor(FSlateColor(Fixed::ControlBg))
 			.Padding(FMargin(14.f, 0.f))
 			.VAlign(VAlign_Center)
 			[
@@ -713,7 +713,7 @@ void SPTStopwatchBar::BuildEntries(TFunctionRef<void(const TSharedRef<SWidget>&)
 					.ColorAndOpacity_Lambda([this]()
 					{
 						const APTSubsystem* S = Subsystem.Get();
-						return FSlateColor(S && S->IsStopwatchRunning() ? GetAccent() : TextTitle);
+						return FSlateColor(S && S->IsStopwatchRunning() ? GetAccent() : Fixed::TextTitle);
 					})
 				]
 			]

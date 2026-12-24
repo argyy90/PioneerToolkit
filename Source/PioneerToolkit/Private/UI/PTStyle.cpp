@@ -7,6 +7,7 @@
 #include "ImageUtils.h"
 #include "TextureResource.h"
 #include "UI/PTIconData.h"
+#include "UI/PTTheme.h"
 #include "Misc/Paths.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Images/SImage.h"
@@ -21,29 +22,94 @@ namespace PTStyle
 		return FLinearColor::FromSRGBColor(FColor(R, G, B, A));
 	}
 
-	const FLinearColor WindowOutline   = Hex(0, 0, 0);
-	const FLinearColor WindowBg        = Hex(12, 12, 12);
-	const FLinearColor SidebarBg       = Hex(10, 10, 10);
-	const FLinearColor SidebarSelected = Hex(22, 22, 22);
-	const FLinearColor ContentBg       = Hex(20, 20, 20);
-	const FLinearColor GroupOutline    = Hex(40, 40, 40);
-	const FLinearColor GroupBg         = Hex(23, 23, 23);
-	const FLinearColor ControlBg       = Hex(32, 32, 32);
-	const FLinearColor ControlOutline  = Hex(52, 52, 52);
-	const FLinearColor TextNormal      = Hex(205, 205, 205);
-	const FLinearColor TextDim         = Hex(120, 120, 120);
-	const FLinearColor TextTitle       = Hex(235, 235, 235);
-	const FLinearColor TextMuted       = Hex(150, 150, 150);
-	const FLinearColor HostOnly        = Hex(176, 132, 255);
-	const FLinearColor HudLabel        = Hex(170, 170, 170);
+	namespace Fixed
+	{
+		const FLinearColor WindowOutline   = Hex(0, 0, 0);
+		const FLinearColor WindowBg        = Hex(12, 12, 12);
+		const FLinearColor SidebarBg       = Hex(10, 10, 10);
+		const FLinearColor SidebarSelected = Hex(22, 22, 22);
+		const FLinearColor ContentBg       = Hex(20, 20, 20);
+		const FLinearColor GroupOutline    = Hex(40, 40, 40);
+		const FLinearColor GroupBg         = Hex(23, 23, 23);
+		const FLinearColor ControlBg       = Hex(32, 32, 32);
+		const FLinearColor ControlOutline  = Hex(52, 52, 52);
+		const FLinearColor TextNormal      = Hex(205, 205, 205);
+		const FLinearColor TextDim         = Hex(120, 120, 120);
+		const FLinearColor TextTitle       = Hex(235, 235, 235);
+		const FLinearColor TextMuted       = Hex(150, 150, 150);
+		const FLinearColor HostOnly        = Hex(176, 132, 255);
+		const FLinearColor Danger          = Hex(237, 91, 76);
+		const FLinearColor DangerDark      = FLinearColor(0.75f, 0.12f, 0.1f);
+		const FLinearColor Good            = Hex(116, 214, 118);
+		const FLinearColor Warning         = Hex(255, 170, 60);
+		const FLinearColor FavoriteGold    = FLinearColor(1.f, 0.78f, 0.15f);
+		const FLinearColor FicsitOrange    = Hex(250, 149, 73);
+	}
 
-	const FLinearColor Danger          = Hex(237, 91, 76);
-	const FLinearColor DangerDark      = FLinearColor(0.75f, 0.12f, 0.1f);
-	const FLinearColor Good            = Hex(116, 214, 118);
-	const FLinearColor Warning         = Hex(255, 170, 60);
-	const FLinearColor FavoriteGold    = FLinearColor(1.f, 0.78f, 0.15f);
-	const FLinearColor FicsitOrange    = Hex(250, 149, 73);
+	FLinearColor WindowOutline   = Fixed::WindowOutline;
+	FLinearColor WindowBg        = Fixed::WindowBg;
+	FLinearColor SidebarBg       = Fixed::SidebarBg;
+	FLinearColor SidebarSelected = Fixed::SidebarSelected;
+	FLinearColor ContentBg       = Fixed::ContentBg;
+	FLinearColor GroupOutline    = Fixed::GroupOutline;
+	FLinearColor GroupBg         = Fixed::GroupBg;
+	FLinearColor ControlBg       = Fixed::ControlBg;
+	FLinearColor ControlOutline  = Fixed::ControlOutline;
+	FLinearColor TextNormal      = Fixed::TextNormal;
+	FLinearColor TextDim         = Fixed::TextDim;
+	FLinearColor TextTitle       = Fixed::TextTitle;
+	FLinearColor TextMuted       = Fixed::TextMuted;
+	FLinearColor Danger          = Fixed::Danger;
+	FLinearColor DangerDark      = Fixed::DangerDark;
+	FLinearColor Good            = Fixed::Good;
+	FLinearColor Warning         = Fixed::Warning;
+	FLinearColor FavoriteGold    = Fixed::FavoriteGold;
+	FLinearColor FicsitOrange    = Fixed::FicsitOrange;
+	FLinearColor HostOnly        = Fixed::HostOnly;
+	FLinearColor IconBright      = FLinearColor::White;
+	FLinearColor IconSoft        = FLinearColor(0.85f, 0.85f, 0.85f);
+
+	const FLinearColor HudLabel        = Hex(170, 170, 170);
 	const FLinearColor DefaultAccent   = Hex(0, 210, 225);
+
+	namespace
+	{
+		void SetMeaningColors(bool bLight)
+		{
+			HostOnly = bLight ? Hex(110, 60, 200) : Fixed::HostOnly;
+			Danger = bLight ? Hex(192, 48, 34) : Fixed::Danger;
+			DangerDark = bLight ? Hex(192, 48, 34) : Fixed::DangerDark;
+			Good = bLight ? Hex(30, 125, 50) : Fixed::Good;
+			Warning = bLight ? Hex(168, 92, 0) : Fixed::Warning;
+			FavoriteGold = bLight ? Hex(190, 130, 0) : Fixed::FavoriteGold;
+			FicsitOrange = bLight ? Hex(190, 90, 20) : Fixed::FicsitOrange;
+			IconBright = bLight ? Hex(52, 59, 65) : FLinearColor::White;
+			IconSoft = bLight ? Hex(76, 86, 94) : FLinearColor(0.85f, 0.85f, 0.85f);
+		}
+	}
+
+	void SetPalette(const FPalette& Palette, bool bLight)
+	{
+		WindowOutline = Palette.WindowOutline;
+		WindowBg = Palette.WindowBg;
+		SidebarBg = Palette.SidebarBg;
+		SidebarSelected = Palette.SidebarSelected;
+		ContentBg = Palette.ContentBg;
+		GroupOutline = Palette.GroupOutline;
+		GroupBg = Palette.GroupBg;
+		ControlBg = Palette.ControlBg;
+		ControlOutline = Palette.ControlOutline;
+		TextNormal = Palette.TextNormal;
+		TextDim = Palette.TextDim;
+		TextTitle = Palette.TextTitle;
+		TextMuted = Palette.TextMuted;
+		SetMeaningColors(bLight);
+	}
+
+	void SetDefaultPalette()
+	{
+		SetPalette({ Fixed::WindowOutline, Fixed::WindowBg, Fixed::SidebarBg, Fixed::SidebarSelected, Fixed::ContentBg, Fixed::GroupOutline, Fixed::GroupBg, Fixed::ControlBg, Fixed::ControlOutline, Fixed::TextNormal, Fixed::TextDim, Fixed::TextTitle, Fixed::TextMuted }, false);
+	}
 
 	const FSlateBrush* White()
 	{
@@ -89,8 +155,21 @@ namespace PTStyle
 	FRoundScope::FRoundScope(bool bRound) : bBefore(bRoundLook) { bRoundLook = bRound; }
 	FRoundScope::~FRoundScope() { bRoundLook = bBefore; }
 
+	const FButtonStyle& Fixed::DarkButton()
+	{
+		static const FButtonStyle Square = MakeDarkButton(1.f);
+		return Square;
+	}
+
+	const FButtonStyle& Fixed::TightButton()
+	{
+		static const FButtonStyle Square = MakeTight(MakeDarkButton(1.f));
+		return Square;
+	}
+
 	const FButtonStyle& DarkButton()
 	{
+		if (PTTheme::Active()) return PTTheme::Button(false);
 		static const FButtonStyle Square = MakeDarkButton(1.f);
 		static const FButtonStyle Round = MakeDarkButton(RoundControl);
 		return bRoundLook ? Round : Square;
@@ -98,6 +177,7 @@ namespace PTStyle
 
 	const FButtonStyle& TightButton()
 	{
+		if (PTTheme::Active()) return PTTheme::Button(true);
 		static const FButtonStyle Square = MakeTight(MakeDarkButton(1.f));
 		static const FButtonStyle Round = MakeTight(MakeDarkButton(RoundControl));
 		return bRoundLook ? Round : Square;
@@ -105,6 +185,7 @@ namespace PTStyle
 
 	const FSlateBrush* ControlFrame()
 	{
+		if (PTTheme::Active()) return PTTheme::ControlFrame();
 		static const FSlateRoundedBoxBrush Round(FLinearColor::White, RoundControl);
 		return bRoundLook ? &Round : White();
 	}
@@ -117,8 +198,36 @@ namespace PTStyle
 
 	const FSlateBrush* CardBox()
 	{
+		if (PTTheme::Active()) return PTTheme::CardBox();
 		static const FSlateRoundedBoxBrush Round(FLinearColor::White, RoundCard);
 		return bRoundLook ? &Round : White();
+	}
+
+	const FSlateBrush* OutlineBox()
+	{
+		return PTTheme::Active() ? PTTheme::ControlFrame() : White();
+	}
+
+	const FSlateBrush* RowBox()
+	{
+		return PTTheme::Active() ? PTTheme::RowBox() : White();
+	}
+
+	const FEditableTextBoxStyle& TextBoxStyle()
+	{
+		const FEditableTextBoxStyle& Core = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
+		if (!PTTheme::Active()) return Core;
+		// the game's own style is made for dark boxes only. Kept per theme: the boxes hold a pointer to their style
+		static TMap<uint8, TUniquePtr<FEditableTextBoxStyle>> Styles;
+		TUniquePtr<FEditableTextBoxStyle>& Style = Styles.FindOrAdd((uint8)PTTheme::Current());
+		if (!Style)
+		{
+			Style = MakeUnique<FEditableTextBoxStyle>(Core);
+			const FSlateBrush& Box = *PTTheme::RowBox(); // tinted by the box itself
+			Style->SetBackgroundImageNormal(Box).SetBackgroundImageHovered(Box).SetBackgroundImageFocused(Box).SetBackgroundImageReadOnly(Box);
+			Style->SetForegroundColor(FSlateColor(TextTitle)).SetFocusedForegroundColor(FSlateColor(TextTitle)).SetReadOnlyForegroundColor(FSlateColor(TextNormal));
+		}
+		return *Style;
 	}
 
 	const FSliderStyle& InvisibleSlider()
@@ -147,7 +256,9 @@ namespace PTStyle
 		return F;
 	}
 
-	TSharedRef<SWidget> MakeCloseButton(TFunction<void()> OnClick, const FText& Tooltip, int32 Size)
+	namespace
+	{
+	TSharedRef<SWidget> MakeCloseX(TFunction<void()> OnClick, const FText& Tooltip, int32 Size, const FLinearColor& Normal, const FLinearColor& Hovered)
 	{
 		TSharedPtr<SButton> Button;
 		SAssignNew(Button, SButton)
@@ -160,12 +271,23 @@ namespace PTStyle
 			SNew(STextBlock)
 			.Text(FText::AsCultureInvariant(TEXT("X")))
 			.Font(Font(Size, true))
-			.ColorAndOpacity_Lambda([WeakButton]()
+			.ColorAndOpacity_Lambda([WeakButton, Normal, Hovered]()
 			{
 				const TSharedPtr<SButton> B = WeakButton.Pin();
-				return FSlateColor(B.IsValid() && B->IsHovered() ? TextTitle : TextMuted);
+				return FSlateColor(B.IsValid() && B->IsHovered() ? Hovered : Normal);
 			}));
 		return Button.ToSharedRef();
+	}
+	}
+
+	TSharedRef<SWidget> MakeCloseButton(TFunction<void()> OnClick, const FText& Tooltip, int32 Size)
+	{
+		return MakeCloseX(MoveTemp(OnClick), Tooltip, Size, TextMuted, TextTitle);
+	}
+
+	TSharedRef<SWidget> Fixed::MakeCloseButton(TFunction<void()> OnClick, const FText& Tooltip, int32 Size)
+	{
+		return MakeCloseX(MoveTemp(OnClick), Tooltip, Size, Fixed::TextMuted, Fixed::TextTitle);
 	}
 
 	UTexture2D* IconTexture(const FString& Name)

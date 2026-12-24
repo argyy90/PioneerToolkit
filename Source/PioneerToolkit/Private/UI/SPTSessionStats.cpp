@@ -1,4 +1,5 @@
 #include "UI/SPTSessionStats.h"
+#include "UI/PTTheme.h"
 
 #include "Framework/Application/SlateApplication.h"
 #include "Framework/Application/SlateUser.h"
@@ -241,7 +242,7 @@ void SPTSessionStats::Construct(const FArguments& InArgs)
 FLinearColor SPTSessionStats::Accent() const
 {
 	const APTSubsystem* S = Subsystem.Get();
-	return S ? S->GetSettings().Accent : DefaultAccent;
+	return PTTheme::Readable(S ? S->GetSettings().Accent : DefaultAccent);
 }
 
 TSharedRef<SWidget> SPTSessionStats::MakeTile(const FText& Label, TFunction<FText()> Value, TFunction<FText()> Sub)
@@ -281,7 +282,7 @@ TSharedRef<SWidget> SPTSessionStats::MakeListCard(const FText& Title, EList List
 			SNew(SBox).HeightOverride(StatsRowHeight)
 			.Visibility_Lambda([this, List, i]() { return Lists[List].IsValidIndex(i) ? EVisibility::Visible : EVisibility::Collapsed; })
 			[
-				SNew(SBorder).BorderImage(White()).Padding(FMargin(6.f, 0.f))
+				SNew(SBorder).BorderImage(RowBox()).Padding(FMargin(6.f, 0.f))
 				.BorderBackgroundColor(FSlateColor(i % 2 == 0 ? ControlBg : FLinearColor::Transparent))
 				[
 					SNew(SHorizontalBox)
@@ -426,7 +427,7 @@ TSharedRef<SWidget> SPTSessionStats::MakeTabButton(int32 Tab, const FText& Label
 				return FReply::Handled();
 			})
 			[
-				SNew(SBorder).BorderImage(White()).Padding(FMargin(14.f, 0.f)).HAlign(HAlign_Center).VAlign(VAlign_Center)
+				SNew(SBorder).BorderImage(RowBox()).Padding(FMargin(14.f, 0.f)).HAlign(HAlign_Center).VAlign(VAlign_Center)
 				.BorderBackgroundColor_Lambda([this, Tab]() { return FSlateColor(ActiveTab == Tab ? SidebarSelected : ControlBg); })
 				[
 					SNew(STextBlock).Font(Font(FontSize::Body, true)).Text(Label)
@@ -456,11 +457,11 @@ TSharedRef<SWidget> SPTSessionStats::MakeScopeButton(bool bSave, const FText& La
 				return FReply::Handled();
 			})
 			[
-				SNew(SBorder).BorderImage(White()).Padding(FMargin(12.f, 0.f)).HAlign(HAlign_Center).VAlign(VAlign_Center)
+				SNew(SBorder).BorderImage(RowBox()).Padding(FMargin(12.f, 0.f)).HAlign(HAlign_Center).VAlign(VAlign_Center)
 				.BorderBackgroundColor_Lambda([this, Chosen]() { return FSlateColor(Chosen() ? Accent() : ControlBg); })
 				[
 					SNew(STextBlock).Font(Font(FontSize::Small, true)).Text(Label)
-					.ColorAndOpacity_Lambda([Chosen]() { return FSlateColor(Chosen() ? FLinearColor::White : TextMuted); })
+					.ColorAndOpacity_Lambda([this, Chosen]() { return FSlateColor(Chosen() ? PTTheme::OnAccent(Accent()) : TextMuted); })
 				]
 			]
 		];
