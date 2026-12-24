@@ -3,6 +3,7 @@
   Short description: copy the line under "Short description".
   Full description: copy everything under "Full description" into the description field (Markdown).
   AI Usage Transparency: copy the text under "AI Usage Transparency" into that field on ficsit.app.
+  Network Activity Transparency: see the note under "Network Activity Transparency" at the end.
   Logo: Logo.png (512 x 512) in this folder.
 -->
 
@@ -101,6 +102,7 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 - Game speed (with key), time of day and pause, forced weather, no fog
 - Creatures: hostility (default, passive, retaliate) and Arachnophobia mode, the game's own options right in the menu
 - Resources and collectibles (slugs, somersloops, mercer spheres, hard drives) on the map, with filters
+- Machine inspect: a window with efficiency, power, input and output of the machine you look at (choose what it shows and where it stands)
 - Resource overview per type: nodes in use / all nodes, and mined now / world maximum per minute (filter by resource and purity)
 - Session statistics: playtime, buildings built, items produced, sink points, deaths and distance, for this session or the whole save
 - Time bar (session, in-game and local time), FPS, stopwatch, performance graph with spike log
@@ -134,7 +136,8 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 - Activity log for the host and server admins: who joined, built, dismantled, unlocked or used which toolkit option
 
 **Keys**
-- Menu, Node Upgrade, chat, game speed, stopwatch, heal, fly, hide HUD, session statistics and the Admin Panel can be bound
+- Menu, Node Upgrade, chat, game speed, stopwatch, heal, fly, hide HUD, session statistics and the Admin Panel can be bound, also each fly speed
+- Combinations with Ctrl, Shift and Alt, mouse buttons and the mouse wheel
 
 **Languages**
 - English, Deutsch, Français, Español, Português (Brasil), Русский, Polski, Italiano, Українська, Türkçe, 日本語, 한국어, 简体中文, 繁體中文
@@ -241,3 +244,14 @@ Generative AI (Claude by Anthropic) was used for the following parts of this mod
 - **Text:** the mod page description, the README and the patch notes were written with AI assistance and reviewed by me.
   The in-game menu texts and tooltips were also written by AI.
 - **Translations:** the menu texts in all 13 languages besides English were translated by AI.
+
+# Network Activity Transparency
+
+<!--
+  On ficsit.app choose the option for "no network usage": the mod makes no connection to any external server
+  (multiplayer between the game and its host / server does not count). That option has no text field.
+  If a text is wanted, use the lines below.
+-->
+
+This mod does not connect to any external server and sends no data anywhere. In multiplayer it only talks to the game's host or server.
+The error report window has a button "Open GitHub issues" that opens https://github.com/argyy90/PioneerToolkit/issues/new in your browser, only when you click it. The report itself is never sent; you copy it yourself.

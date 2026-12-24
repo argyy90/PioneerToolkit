@@ -96,6 +96,7 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 - Game speed (with key), time of day and pause, forced weather, no fog
 - Creatures: hostility (default, passive, retaliate) and Arachnophobia mode, the game's own options right in the menu
 - Resources and collectibles (slugs, somersloops, mercer spheres, hard drives) on the map, with filters
+- Machine inspect: a window with efficiency, power, input and output of the machine you look at (choose what it shows and where it stands)
 - Resource overview per type: nodes in use / all nodes, and mined now / world maximum per minute (filter by resource and purity)
 - Session statistics: playtime, buildings built, items produced, sink points, deaths and distance, for this session or the whole save
 - Time bar (session, in-game and local time), FPS, stopwatch, performance graph with spike log
@@ -128,7 +129,8 @@ Play as Iris: pick a skin and wings in the Iris page of the menu or right in the
 - Activity log for the host and server admins: who joined, built, dismantled, unlocked or used which toolkit option
 
 **Keys**
-- Menu, Node Upgrade, chat, game speed, stopwatch, heal, fly, hide HUD, session statistics and the Admin Panel can be bound
+- Menu, Node Upgrade, chat, game speed, stopwatch, heal, fly, hide HUD, session statistics and the Admin Panel can be bound, also each fly speed
+- Combinations with Ctrl, Shift and Alt, mouse buttons and the mouse wheel
 
 **Languages**
 - English, Deutsch, Français, Español, Português (Brasil), Русский, Polski, Italiano, Українська, Türkçe, 日本語, 한국어, 简体中文, 繁體中文

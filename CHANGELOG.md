@@ -1,13 +1,13 @@
 # Pioneer Toolkit – Changelog
 
-One entry per version. Status: **in preparation** → **live (date)**.
+One entry per version. Status: **in preparation** → **packed (date), not uploaded yet** (only while ficsit.app is not available) → **live (date)**.
 When a version goes live, mark it live and start a new entry for the next version right away.
 Changes are grouped, in this order (leave out empty groups): New features, Improvements, Performance,
 Crash prevention, Bug fixes, Localization. The block of a version can be copied 1:1 into the ficsit.app changelog.
 
 ---
 
-## 2.0.1 – in preparation
+## 2.0.1 – packed (2026-12-24), not uploaded yet
 
 **New features**
 
