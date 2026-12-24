@@ -32,6 +32,8 @@ namespace PTTheme
 	/** a color (the menu color, a purity), made lighter (day shift: darker) until it can be read on every surface of the
 	    theme. Default: unchanged */
 	FLinearColor Readable(const FLinearColor& Raw);
+	/** the menu color on the dark HUD boxes: the dark orange of the bright theme gets lighter there, all others stay */
+	FLinearColor OnDark(const FLinearColor& Raw);
 	/** text on a surface in the menu color: white or nearly black, whatever reads better */
 	FLinearColor Ink(const FLinearColor& Accent);
 	/** the same for the places that are always white in the default look */
@@ -45,6 +47,8 @@ namespace PTTheme
 	const FSlateBrush* ControlFrame();
 	const FSlateBrush* CardBox();
 	const FSlateBrush* RowBox();
+	/** text box: like a row, with an outline */
+	const FSlateBrush* FieldBox();
 
 	/** a picture of the theme in up to three layers: fixed colors, menu color, ink on the menu color */
 	struct FArt

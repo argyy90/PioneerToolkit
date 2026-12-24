@@ -1,4 +1,5 @@
 #include "UI/SPTHud.h"
+#include "UI/PTTheme.h"
 
 #include "PTSubsystem.h"
 #include "PTSessionStatsData.h"
@@ -64,7 +65,7 @@ namespace
 			const FVector2f Min = Center - Half;
 			const FVector2f Max = Center + Half;
 			const float Len = 14.f;
-			const FLinearColor Color = S->GetSettings().Accent;
+			const FLinearColor Color = PTTheme::OnDark(S->GetSettings().Accent);
 			auto Corner = [&](FVector2f P, float Dx, float Dy)
 			{
 				TArray<FVector2f> Points = { P + FVector2f(Dx * Len, 0.f), P, P + FVector2f(0.f, Dy * Len) };
@@ -262,7 +263,7 @@ TSharedRef<SWidget> SPTHud::MakeGreetingToast()
 	const auto AccentColor = [this]()
 	{
 		const APTSubsystem* S = Subsystem.Get();
-		return FSlateColor(S ? S->GetSettings().Accent : PTStyle::DefaultAccent);
+		return FSlateColor(S ? PTTheme::OnDark(S->GetSettings().Accent) : PTStyle::DefaultAccent);
 	};
 	return SAssignNew(Greeting, SBorder)
 		.Visibility(EVisibility::Collapsed)
@@ -588,7 +589,7 @@ void SPTHud::Construct(const FArguments& InArgs)
 			.ColorAndOpacity_Lambda([this]()
 			{
 				const APTSubsystem* S = Subsystem.Get();
-				return FSlateColor(S ? S->GetSettings().Accent : FLinearColor::White);
+				return FSlateColor(S ? PTTheme::OnDark(S->GetSettings().Accent) : FLinearColor::White);
 			})
 			.Visibility_Lambda([this]()
 			{

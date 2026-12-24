@@ -1,4 +1,5 @@
 #include "PTMassUpgradeUI.h"
+#include "UI/PTTheme.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Buildables/FGBuildable.h"
@@ -171,7 +172,7 @@ TSharedRef<SWidget> UPTMassUpgradeWindow::RebuildWidget()
 FLinearColor UPTMassUpgradeWindow::Accent() const
 {
 	const APTSubsystem* S = APTSubsystem::Get(this);
-	return S ? S->GetSettings().Accent : DefaultAccent;
+	return PTTheme::OnDark(S ? S->GetSettings().Accent : DefaultAccent);
 }
 
 const FSlateBrush* UPTMassUpgradeWindow::ItemBrush(TSubclassOf<UFGItemDescriptor> Item)

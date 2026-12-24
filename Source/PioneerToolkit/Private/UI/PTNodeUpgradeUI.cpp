@@ -1,4 +1,5 @@
 #include "PTNodeUpgradeUI.h"
+#include "UI/PTTheme.h"
 
 #include "Blueprint/WidgetBlueprintGeneratedClass.h"
 #include "Blueprint/WidgetTree.h"
@@ -200,7 +201,7 @@ TSharedRef<SWidget> UPTNodeUpgradeWindow::RebuildWidget()
 FLinearColor UPTNodeUpgradeWindow::Accent() const
 {
 	const APTSubsystem* S = APTSubsystem::Get(this);
-	return S ? S->GetSettings().Accent : DefaultAccent;
+	return PTTheme::OnDark(S ? S->GetSettings().Accent : DefaultAccent);
 }
 
 const FSlateBrush* UPTNodeUpgradeWindow::ItemBrush(TSubclassOf<UFGItemDescriptor> Item, bool bBig)

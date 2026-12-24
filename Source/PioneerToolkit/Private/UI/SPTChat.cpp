@@ -1,4 +1,5 @@
 #include "UI/SPTChat.h"
+#include "UI/PTTheme.h"
 
 #include "Framework/Application/SlateApplication.h"
 
@@ -69,7 +70,7 @@ FReply SPTChat::StartDrag(const FPointerEvent& MouseEvent)
 FLinearColor SPTChat::GetAccent() const
 {
 	const APTSubsystem* S = Subsystem.Get();
-	return S ? const_cast<APTSubsystem*>(S)->GetSettings().Accent : DefaultAccent;
+	return PTTheme::OnDark(S ? const_cast<APTSubsystem*>(S)->GetSettings().Accent : DefaultAccent);
 }
 
 void SPTChat::Construct(const FArguments& InArgs)

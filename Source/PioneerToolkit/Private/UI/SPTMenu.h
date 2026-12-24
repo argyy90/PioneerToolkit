@@ -44,6 +44,10 @@ public:
 
 	/** The menu is built once and kept: called when it is put on screen / taken off */
 	void OnMenuShown();
+
+	/** side bar: where the Settings page stands, kept when a theme or a language builds the menu again */
+	float GetSettingsScroll() const;
+	void SetSettingsScroll(float Offset);
 	void OnMenuHidden();
 	/** true when the item or research list changed size since the menu was built (e.g. built before the game was ready) */
 	bool IsStale() const;
@@ -377,6 +381,7 @@ private:
 	TSharedPtr<class SVerticalBox> QuickFavList;
 	TSharedPtr<class SVerticalBox> QuickUsedList;
 	TSharedPtr<class SScrollBox> QuickScroll;
+	TSharedPtr<class SScrollBox> SettingsScroll;
 	TMap<FString, TSharedPtr<SWidget>> QuickFavRows;
 	TMap<FString, TWeakPtr<class SBorder>> QuickFavRowBorders;
 	TMap<FString, TSharedPtr<SWidget>> QuickUsedRows;

@@ -2,6 +2,7 @@
 // on top of the game UI, next to those windows, so the game's own layout is never changed.
 
 #include "PTSubsystem.h"
+#include "UI/PTTheme.h"
 #include "PTPermissions.h"
 #include "PTPerf.h"
 #include "PTLog.h"
@@ -142,7 +143,7 @@ void APTSubsystem::InjectMamButton(UUserWidget* NodeInfo)
 					{
 						if (IsUnlocked()) return FSlateColor(FLinearColor(1.f, 0.35f, 0.3f));
 						APTSubsystem* S = WeakSelf.Get();
-						return FSlateColor(S ? S->GetSettings().Accent : FLinearColor::White);
+						return FSlateColor(S ? PTTheme::OnDark(S->GetSettings().Accent) : FLinearColor::White);
 					})
 					.Text_Lambda([IsUnlocked, Result, ResultTime]()
 					{

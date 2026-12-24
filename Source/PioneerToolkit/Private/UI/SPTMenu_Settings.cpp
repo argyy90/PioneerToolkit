@@ -496,9 +496,9 @@ TSharedRef<SWidget> SPTMenu::MakeSettingsPage()
 			"Move: drag it by the colored strip on its left."))]);
 
 	AddCard(TEXT("Keys"), EPTCardPlace::Left, Keys);
-	AddCard(TEXT("Menu"), EPTCardPlace::Left, MenuGroup);
+	AddCard(TEXT("Menu"), EPTCardPlace::Right, MenuGroup);
 	AddCard(TEXT("Profiles"), EPTCardPlace::Right, MakeProfilesGroup());
-	AddCard(TEXT("Performance"), EPTCardPlace::Right, Perf);
+	AddCard(TEXT("Performance"), EPTCardPlace::Left, Perf); // left: with all cards on the right the window is too low
 	AddCard(TEXT("Layout"), EPTCardPlace::Right, MakeLayoutGroup());
 	AddCard(TEXT("Theme"), EPTCardPlace::Right, MakeThemeGroup());
 	return ArrangePage(BuildingPage);

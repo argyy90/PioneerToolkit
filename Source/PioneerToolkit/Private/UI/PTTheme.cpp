@@ -142,6 +142,25 @@ namespace PTTheme
 		return ThemeLinear(Colors[FMath::Clamp(Id, 0, NumThemes - 1)]);
 	}
 
+	FLinearColor OnDark(const FLinearColor& Raw)
+	{
+		if (GTheme != EId::DayShift) return Raw;
+		static FLinearColor LastRaw(-1.f, -1.f, -1.f);
+		static FLinearColor LastResult;
+		if (LastRaw == Raw) return LastResult;
+		LastRaw = Raw;
+		const FColor C = Raw.ToFColor(true);
+		const FLinearColor Dark = Hex(24, 24, 24);
+		for (int32 Step = 0; Step <= 20; ++Step)
+		{
+			const float K = Step * 0.05f;
+			auto Mix = [K](uint8 V) { return (uint8)FMath::RoundToInt(V + (255.f - V) * K); };
+			LastResult = Hex(Mix(C.R), Mix(C.G), Mix(C.B));
+			if (ThemeContrast(LastResult, Dark) >= 4.5) break;
+		}
+		return LastResult;
+	}
+
 	FLinearColor Readable(const FLinearColor& Raw)
 	{
 		if (!Active()) return Raw;
@@ -246,6 +265,14 @@ namespace PTTheme
 	{
 		static TUniquePtr<FSlateBrush> Cache[NumThemes];
 		return RoundedThemeBox(Cache, ThemeShape().RowRadius);
+	}
+
+	const FSlateBrush* FieldBox()
+	{
+		static TUniquePtr<FSlateBrush> Cache[NumThemes];
+		TUniquePtr<FSlateBrush>& Brush = Cache[(int32)GTheme];
+		if (!Brush) Brush = MakeUnique<FSlateRoundedBoxBrush>(FLinearColor::White, ThemeShape().RowRadius, PTStyle::ControlOutline, 1.f);
+		return Brush.Get();
 	}
 
 	const FArt* Art(const TCHAR* Name)

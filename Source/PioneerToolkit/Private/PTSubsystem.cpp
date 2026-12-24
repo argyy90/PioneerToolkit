@@ -864,10 +864,12 @@ void APTSubsystem::RebuildMenuNow()
 	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
 	const bool bWasOpen = bMenuOpen;
 	if (bWasOpen) PutMenuOnScreen(Viewport, false);
+	const float SettingsScroll = Menu->GetSettingsScroll();
 	Menu.Reset();
 	MenuContainer.Reset();
 	MenuBackdrop.Reset();
 	PrewarmMenu();
+	if (Menu.IsValid()) Menu->SetSettingsScroll(SettingsScroll);
 	if (bWasOpen && Viewport && MenuContainer.IsValid())
 	{
 		PutMenuOnScreen(Viewport, true);
@@ -1067,14 +1069,14 @@ void APTSubsystem::CreateHud()
 	AddOverlay(Viewport, PerfBarContainer.ToSharedRef(), 1014);
 
 	// easter egg: Iris in the game (collapsed while she is away); above the menu, so the test buttons can be seen working
-	SAssignNew(IrisBuddy, SPTIrisBuddy).Accent_Lambda([this]() { return Settings.Accent; })
+	SAssignNew(IrisBuddy, SPTIrisBuddy).Accent_Lambda([this]() { return PTTheme::OnDark(Settings.Accent); })
 		.Spot(Settings.IrisPos)
 		.OnMoved([this](FVector2D Pos) { Settings.IrisPos = Pos; Settings.Save(); });
 	IrisBuddyContainer = SNew(SWeakWidget).PossiblyNullContent(IrisBuddy.ToSharedRef());
 	AddOverlay(Viewport, IrisBuddyContainer.ToSharedRef(), 1005);
 
 	// own notifications: the game's top-left messages as toolkit toasts (empty and not ticking while none is shown)
-	SAssignNew(Notices, SPTNotices).Accent_Lambda([this]() { return Settings.Accent; })
+	SAssignNew(Notices, SPTNotices).Accent_Lambda([this]() { return PTTheme::OnDark(Settings.Accent); })
 		.Pos(Settings.NoticesPos)
 		.OnMoved([this](FVector2D Pos) { Settings.NoticesPos = Pos; Settings.Save(); });
 	NoticesContainer = SNew(SWeakWidget).PossiblyNullContent(Notices.ToSharedRef());
@@ -1082,7 +1084,7 @@ void APTSubsystem::CreateHud()
 	AddOverlay(Viewport, NoticesContainer.ToSharedRef(), 1004);
 
 	// "Machine inspect" window (collapsed while no machine is looked at); above the menu, so it can be dragged there
-	SAssignNew(Inspect, SPTInspect).Accent_Lambda([this]() { return Settings.Accent; })
+	SAssignNew(Inspect, SPTInspect).Accent_Lambda([this]() { return PTTheme::OnDark(Settings.Accent); })
 		.BgOpacity_Lambda([this]() { return Settings.InspectBgOpacity; })
 		.Pos(Settings.InspectPos)
 		.OnMoved([this](FVector2D Pos) { Settings.InspectPos = Pos; Settings.Save(); });

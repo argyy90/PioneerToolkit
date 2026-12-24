@@ -246,7 +246,7 @@ int32 SPTMenuRing::PaintThemed(const FGeometry& Geometry, FSlateWindowElementLis
 	if (const PTTheme::FArt* Needle = PTTheme::Art(TEXT("needle")))
 	{
 		const FVector2f Pivot(20.f, 296.f);
-		const float Angle = FMath::DegreesToRadians(-65.f + GaugeShown / 60.f * 130.f);
+		const float Angle = FMath::DegreesToRadians(-38.f + GaugeShown / 60.f * 76.f);
 		Layer = SPTThemeArt::Paint(*Needle, Out, Layer, Geometry, Middle - Pivot, Needle->Size, AccentColor, Opacity, Angle, Pivot) + 1;
 	}
 	Out.PopClip();

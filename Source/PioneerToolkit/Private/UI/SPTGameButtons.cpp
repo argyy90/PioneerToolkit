@@ -1,4 +1,5 @@
 #include "UI/SPTGameButtons.h"
+#include "UI/PTTheme.h"
 
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetTree.h"
@@ -209,7 +210,7 @@ TSharedRef<SWidget> SPTGameButtons::MakeBlueprintButton()
 						.ColorAndOpacity_Lambda([this]()
 						{
 							const APTSubsystem* S = Subsystem.Get();
-							return FSlateColor(S ? const_cast<APTSubsystem*>(S)->GetSettings().Accent : FLinearColor::White);
+							return FSlateColor(S ? PTTheme::OnDark(const_cast<APTSubsystem*>(S)->GetSettings().Accent) : FLinearColor::White);
 						})
 						.Text_Lambda([this]()
 						{
@@ -372,7 +373,7 @@ TSharedRef<SWidget> SPTGameButtons::MakeTreeButton()
 						.ColorAndOpacity_Lambda([this]()
 						{
 							const APTSubsystem* S = Subsystem.Get();
-							return FSlateColor(S ? const_cast<APTSubsystem*>(S)->GetSettings().Accent : FLinearColor::White);
+							return FSlateColor(S ? PTTheme::OnDark(const_cast<APTSubsystem*>(S)->GetSettings().Accent) : FLinearColor::White);
 						})
 						.Text_Lambda([this]()
 						{
@@ -489,7 +490,7 @@ TSharedRef<SWidget> SPTGameButtons::MakeButton(int32 Kind)
 						{
 							if (IsUnlocked(Kind)) return FSlateColor(FLinearColor(1.f, 0.35f, 0.3f));
 							const APTSubsystem* S = Subsystem.Get();
-							return FSlateColor(S ? const_cast<APTSubsystem*>(S)->GetSettings().Accent : FLinearColor::White);
+							return FSlateColor(S ? PTTheme::OnDark(const_cast<APTSubsystem*>(S)->GetSettings().Accent) : FLinearColor::White);
 						})
 						.Text_Lambda([this, Kind]()
 						{

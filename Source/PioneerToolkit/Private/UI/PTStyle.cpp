@@ -223,7 +223,7 @@ namespace PTStyle
 		if (!Style)
 		{
 			Style = MakeUnique<FEditableTextBoxStyle>(Core);
-			const FSlateBrush& Box = *PTTheme::RowBox(); // tinted by the box itself
+			const FSlateBrush& Box = *PTTheme::FieldBox(); // filled in the color of the box itself
 			Style->SetBackgroundImageNormal(Box).SetBackgroundImageHovered(Box).SetBackgroundImageFocused(Box).SetBackgroundImageReadOnly(Box);
 			Style->SetForegroundColor(FSlateColor(TextTitle)).SetFocusedForegroundColor(FSlateColor(TextTitle)).SetReadOnlyForegroundColor(FSlateColor(TextNormal));
 		}

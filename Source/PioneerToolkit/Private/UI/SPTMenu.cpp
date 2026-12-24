@@ -174,7 +174,7 @@ void SPTMenu::Construct(const FArguments& InArgs)
 	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeChatPage()) : MakeChatPage()];
 	Took(TEXT("chat"));
 	BuildingPage = 6;
-	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeSettingsPage()) : MakeSettingsPage()];
+	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeSettingsPage(), &SettingsScroll) : MakeSettingsPage()];
 	Took(TEXT("settings"));
 	BuildingPage = 7;
 	Pages->AddSlot()[Layout == EPTMenuLayout::Edge ? MakePageScroll(MakeTeleportPage()) : MakeTeleportPage()]; // index 7, shown second in the sidebar
@@ -2110,6 +2110,16 @@ void SPTMenu::AddCard(FName Id, EPTCardPlace Place, TSharedRef<SWidget> Card, in
 	New.Place = Place;
 	New.Band = Band;
 	New.Widget = Card;
+}
+
+float SPTMenu::GetSettingsScroll() const
+{
+	return SettingsScroll.IsValid() ? SettingsScroll->GetScrollOffset() : 0.f;
+}
+
+void SPTMenu::SetSettingsScroll(float Offset)
+{
+	if (SettingsScroll.IsValid()) SettingsScroll->SetScrollOffset(Offset);
 }
 
 TSharedRef<SWidget> SPTMenu::MakePageScroll(TSharedRef<SWidget> Content, TSharedPtr<SScrollBox>* OutScroll)
