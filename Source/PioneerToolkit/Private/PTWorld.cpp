@@ -145,10 +145,12 @@ void APTSubsystem::ApplyWeatherChange(int32 OldIndex)
 	if (PTCompat::IsOff(EPTCompat::Weather)) return; // game update protection
 	if (GetForcedWeather() == 0)
 	{
-		// back to the game's own weather: let the current preset roll a new state
+		// back to the game's own weather: end the game's countdown, so its next tick picks new weather
+		// (SetWeatherPreset only stores the preset, the forced weather would stay for up to 30 minutes)
 		if (OldIndex > 0)
 		{
-			if (AFGSkySphere* Sky = PT_FindSky(GetWorld())) Sky->SetWeatherPreset(Sky->mCurrentWeatherPreset);
+			AFGSkySphere* Sky = PT_FindSky(GetWorld());
+			if (Sky && Sky->HasAuthority()) Sky->mTimeUntilNextWeatherState = 0.f;
 		}
 		return;
 	}

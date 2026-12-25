@@ -17,6 +17,7 @@ Crash prevention, Bug fixes, Localization. The block of a version can be copied 
 **Bug fixes**
 
 - Closing the activity log, the player list or the alternate recipes with the X could close the whole menu and leave the cursor on the screen
+- Weather: "Game default" now changes the weather right away. Before, the chosen weather could stay for up to 30 minutes
 
 ---
 

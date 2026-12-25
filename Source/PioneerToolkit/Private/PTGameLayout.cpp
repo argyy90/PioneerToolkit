@@ -203,7 +203,7 @@ void FPTGameAccess::CheckGameLayout()
 	{
 		// Weather
 		PT_CLASS(Weather, AFGSkySphere);
-		PT_MEMBER(Weather, AFGSkySphere, mCurrentWeatherPreset);
+		PT_MEMBER(Weather, AFGSkySphere, mTimeUntilNextWeatherState);
 	}
 	{
 		// creature health bars and filter
